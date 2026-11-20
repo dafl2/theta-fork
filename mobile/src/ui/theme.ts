@@ -23,6 +23,8 @@ const light = {
   // A comment or reply new to the reader — the web's (globals.css
   // --highlight-muted): sky in both schemes, the tint alone.
   highlight: "#e0f2fe",
+  // A new comment's dot by its time (the web's --new-dot): a mark that is not colour alone (WCAG 1.4.1).
+  newDot: "#0369a1", // sky-700, as the web's: 5.4:1 on the grey fill, 5.2:1 on the tint
   // A searched word in a message (OSO-815): one marker on every bubble, own or not, with its own dark ink.
   searchMark: "#bae6fd",
   searchMarkText: "#030712",
@@ -162,6 +164,7 @@ const dark: typeof light = {
   // A new comment's tint: a deep blue, so links (#a783ff) and grey text on it
   // pass AA (4.9 / 4.7:1). The web's #193951 was 4:1 under them.
   highlight: "#0a2856",
+  newDot: "#38bdf8",
   searchMark: "#bae6fd",
   searchMarkText: "#030712",
   // An off switch you can see: 3:1 or more on the card and the grey fill.
@@ -274,6 +277,7 @@ const lightContrast: Theme = {
   primaryBorder: "#6e31ff",
   unreadRow: "#d1cffe",
   highlight: "#bae6fd",
+  newDot: "#000000",
   searchMark: "#7dd3fc",
   searchMarkText: "#030712",
   anon: "#111827",
@@ -337,6 +341,7 @@ const darkContrast: Theme = {
   unreadRow: "#40189d",
   // The web's .dark.high-contrast --highlight-muted.
   highlight: "#0c4a6e",
+  newDot: "#ffffff",
   searchMark: "#bae6fd",
   searchMarkText: "#030712",
   anon: "#f3f4f6",

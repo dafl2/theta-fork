@@ -242,6 +242,7 @@
      only the peak of its one-time flash. */
   --highlight-muted: #f0f9ff;     /* sky-50: links 7.4:1 on it */
   --highlight: #abdaf9;           /* Thea's pick, 2026-11-05 */
+  --new-dot: #0369a1;             /* sky-700: a new comment's dot by its time, 5.9:1 on the card and 4:1 on --highlight at the flash's peak (WCAG 1.4.1, 1.4.11) */
   /* A searched word in a message (OSO-815): the same light marker on every
      bubble, own or not, always with dark ink (mark.search-mark below). */
   --search-mark: #bae6fd;
@@ -381,6 +382,7 @@
      Native's dark `highlight` (mobile/src/ui/theme.ts) is the same. */
   --highlight-muted: #0a2856;     /* a deep blue: links (4.9:1) and grey text pass on it; #193951 was 4:1 */
   --highlight: #235f8d;           /* Thea's pick, 2026-11-05 */
+  --new-dot: #38bdf8;             /* sky-400, 8.8:1 on the card, 3.2:1 on --highlight */
   --search-mark: #bae6fd;
   --warning-foreground: #ffffff;
   --warning-muted: #451a03;       /* amber-950 */
@@ -452,6 +454,7 @@
   --warning-muted-foreground: #78350f; /* amber-900 */
   --highlight-muted: #bae6fd;     /* sky-200 */
   --highlight: #4584ad;           /* Thea's pick, 2026-11-05 */
+  --new-dot: var(--foreground);   /* high contrast: the text's own colour */
   --search-mark: #7dd3fc;
 }
 
@@ -490,6 +493,7 @@
   --warning-muted-foreground: #fef3c7; /* amber-100 */
   --highlight-muted: #062638;     /* below sky-950: --primary on it 7.8:1 */
   --highlight: #3f87be;           /* Thea's pick, 2026-11-05 */
+  --new-dot: var(--foreground);
   --search-mark: #bae6fd;
 }
 
@@ -732,6 +736,7 @@ mark.search-mark {
   --color-warning-muted: var(--warning-muted);
   --color-highlight-muted: var(--highlight-muted);
   --color-highlight: var(--highlight);
+  --color-new-dot: var(--new-dot);
   --color-warning-muted-foreground: var(--warning-muted-foreground);
 
   /* Focus ring */

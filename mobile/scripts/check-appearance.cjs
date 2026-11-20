@@ -241,6 +241,13 @@ for (const dark of [false, true]) {
     const r = ratio(p.quoteText, p.quote);
     assert.ok(r >= 7, `${name}${p.contrast ? " HC" : ""}: quoteText on quote is ${r.toFixed(2)}:1`);
   }
+  // A new comment's dot by its time: a mark you can see (3:1) on every ground under a comment.
+  for (const p of [base, hc]) {
+    for (const ground of ["bg", "ground", "card", "fill", "highlight"]) {
+      const r = ratio(p.newDot, p[ground]);
+      assert.ok(r >= 3, `${name}${p.contrast ? " HC" : ""}: newDot on ${ground} is ${r.toFixed(2)}:1`);
+    }
+  }
   // Red text on its own box: AA, and 7:1 under Høj kontrast (as the web's).
   assert.ok(ratio(hc.danger, hc.dangerBg) >= 7, `${name} HC: danger on dangerBg is ${ratio(hc.danger, hc.dangerBg).toFixed(2)}:1`);
   // The pale grounds are stronger: further from the card than without.

@@ -130,6 +130,13 @@ describe.each([
     }
   });
 
+  it("keeps a new comment's dot at 3:1 on the card and on its tint, the flash's peak included", () => {
+    for (const ground of ["surface", "muted", "highlight-muted", "highlight"]) {
+      const r = ratio(tokens["new-dot"], tokens[ground]);
+      expect(r, `${mode}: --new-dot on --${ground} is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXT);
+    }
+  });
+
   it("--primary reaches 7:1 as text on --primary-muted", () => {
     const r = ratio(tokens["primary"], tokens["primary-muted"]);
     expect(r, `${mode}: ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AAA_BODY);

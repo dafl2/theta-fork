@@ -7,6 +7,7 @@ import { messageText, separatorLabel, timeAgo } from "../dm/format";
 import { ReactionSheet } from "../dm/ReactionSheet";
 import type { Theme } from "../ui/theme";
 import { Text } from "../ui/Text";
+import { UnreadDot } from "../ui/UnreadDot";
 import { ReplyIcon, SmilePlusIcon } from "../ui/icons";
 import { AuthorAvatar, AuthorLine, authorLabel, HiddenChip } from "./Author";
 import { BlockBody, bodyLinks, plainText, previewLink, youtubeId, type BodyLinks } from "./blocks";
@@ -52,9 +53,9 @@ export type CommentRowProps = BodyLinks & {
   group: GroupSummary;
   selfId: number | null;
   t: Theme;
-  /** Lit: new since the reader's last visit, or what a notification points at. */
+  /** Lit: new since the reader's last visit, or what a notification points at. Both get the tint and the dot. */
   unread?: boolean;
-  /** Lit because it is new, not only because a notification points at it: says "Ny". Defaults to `unread`. */
+  /** Lit because it is new, not only because a notification points at it: a screen reader hears "Ny". Defaults to `unread`. */
   isNew?: boolean;
   /** The post screen: selectable text. The feed preview: a tap opens the post. */
   selectable?: boolean;
@@ -146,12 +147,6 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
                   <View style={styles.name}>
                     <AuthorLine label={label} author={c.author} affiliation={c.authorAffiliation} t={t} size={13} onOpenProfile={onOpenProfile} onOpenGroup={onOpenGroup} viaApp={c.viaApp} kind="comment" postAuthor={c.byAnonymousPostAuthor === true} />
                   </View>
-                  {/* The word for "new", where the tint cannot say it. */}
-                  {isNew && edge && (
-                    <Text style={[styles.newChip, { color: t.text, borderColor: t.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
-                      {tm.newComment}
-                    </Text>
-                  )}
                 </View>
                 {!!replyToName && (
                   <Text style={[styles.replyTo, { color: t.primary, backgroundColor: t.primaryMuted }]} maxFontSizeMultiplier={CHROME_SCALE}>
@@ -186,10 +181,14 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
         )}
         {!removed && (
           <View style={[styles.actions, !(canReact || canReply || hasReactions) && styles.actionsBare]}>
-            <Text style={[styles.meta, { color: t.subtle }]} maxFontSizeMultiplier={CHROME_SCALE}>
-              {timeAgo(c.createdAt, locale)}
-              {c.editedAt ? tm.editedSuffix : ""}
-            </Text>
+            {/* Wherever the tint is, a dot by the time, so it is not colour alone (WCAG 1.4.1). */}
+            <View style={styles.when}>
+              {unread && <UnreadDot unread color={t.newDot} size={8} />}
+              <Text style={[styles.meta, { color: t.subtle }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                {timeAgo(c.createdAt, locale)}
+                {c.editedAt ? tm.editedSuffix : ""}
+              </Text>
+            </View>
             {c.isHidden && <HiddenChip t={t} />}
             {pending && (
               <Text style={[styles.meta, styles.pending, { color: failed ? t.danger : t.subtle }]} maxFontSizeMultiplier={CHROME_SCALE}>
@@ -262,7 +261,6 @@ const styles = StyleSheet.create({
   // On the name's line (`nameH`), level with it as a post's ⋮ is with its author, so it never lies over the text below it.
   more: { position: "absolute", top: NAME_TOP, right: 0, width: MORE_W },
   name: { flexShrink: 1 },
-  newChip: { fontSize: 11, fontWeight: "600", lineHeight: 15, borderWidth: 1, borderRadius: 999, paddingHorizontal: 6, overflow: "hidden" },
   // `main` sizes its children to their content; a card, player or the media take the column's width, up to the web's frame.
   embed: { marginTop: 6, alignSelf: "stretch", maxWidth: 400 },
   video: { maxWidth: 360, borderRadius: 8, overflow: "hidden" },
@@ -278,6 +276,8 @@ const styles = StyleSheet.create({
   meta: { fontSize: 12 },
   // The pending line wraps under the time when it does not fit beside it.
   pending: { flexShrink: 1 },
+  // The time and its new-dot, closer than the row's 14 gap between buttons.
+  when: { flexDirection: "row", alignItems: "center", gap: 6 },
   action: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
   tight: { marginVertical: -7 },
   actionText: { fontSize: 13, fontWeight: "600" },
