@@ -339,12 +339,19 @@ test("ported Swift Core tests all have a Kotlin twin", () => {
   }
 });
 
-test("call tones are up to date", () => {
+test("call tones are up to date (both platforms)", () => {
   const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-tones.cjs", "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  // Android plays the ringback split at its loop point (A23), and busy and end as on iOS.
+  for (const f of ["ringback_intro.flac", "ringback_loop.flac", "busy.wav", "end.wav"]) {
+    assert.ok(fs.existsSync(path.join("modules/theta-calls/android/src/main/res/raw", f)), `res/raw/${f} is missing`);
+  }
+  const ios = (f) => fs.readFileSync(path.join("modules/theta-calls/ios/Resources/Sounds", f));
+  const android = (f) => fs.readFileSync(path.join("modules/theta-calls/android/src/main/res/raw", f));
+  assert.ok(ios("busy.wav").equals(android("busy.wav")) && ios("end.wav").equals(android("end.wav")), "busy and end differ between the platforms");
 });
 
-test("gen-call-tones --check writes nothing, not even the Sounds folder", () => {
+test("gen-call-tones --check writes nothing on either platform", () => {
   // A copy of the script with no module beside it: everything is stale, and nothing is made.
   const root = fs.mkdtempSync(path.join(out, "tones-"));
   fs.mkdirSync(path.join(root, "scripts"));
@@ -352,6 +359,7 @@ test("gen-call-tones --check writes nothing, not even the Sounds folder", () => 
   const r = require("child_process").spawnSync(process.execPath, [path.join(root, "scripts/gen-call-tones.cjs"), "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /stale call tones/);
+  assert.match(r.stderr, /android/, "the Android tones are checked too");
   assert.strictEqual(fs.existsSync(path.join(root, "modules")), false);
 });
 
