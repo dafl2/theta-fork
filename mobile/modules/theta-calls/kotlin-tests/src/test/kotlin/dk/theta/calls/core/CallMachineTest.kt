@@ -697,7 +697,7 @@ class CallMachineTest {
     /** The server deleted the room (the call ended there): an end, not a failure (the web's ROOM_DELETED). */
     @Test
     fun roomDeletedEndsTheCall() {
-        // D2: no end vibration.
+        // D1/D2: hold 1.0, no end vibration.
         val m = activeCaller()
         assertEquals(listOf(Disconnect, Api(ApiCall.Stats), PlayTone(END), hold), m.handle(RoomDeleted, T0))
         assertEquals(StatusKey.ENDED, m.state.status)
@@ -1091,7 +1091,7 @@ class CallMachineTest {
 
     @Test
     fun groupRingbackStopsAtFirstJoinOrTimer() {
-        // D4: a group call's timer starts when it becomes active.
+        // D4 (A19): the timer starts at the first join; alone at the ring's end, none (as Swift).
         val j = ringingGroup()
         assertEquals(
             listOf(Cancel(RING), Cancel(POLL), PlayTone(null), Os(OutgoingConnected), Emit("active")),
@@ -1105,7 +1105,7 @@ class CallMachineTest {
             "a group call stays up",
         )
         assertEquals(Phase.ACTIVE, t.state.phase)
-        assertEquals(T0, t.state.connectedAt)
+        assertNull(t.state.connectedAt)
 
         // A notify-only group has no ringback.
         val n = CallMachine.outgoing(7, Media.VIDEO, true)
@@ -1191,7 +1191,7 @@ class CallMachineTest {
         assertEquals(StatusKey.ENDED, m.state.status)
     }
 
-    /** D4 (A19): a group call's timer starts at the first join, or at the ring's end for a ringing caller. */
+    /** D4 (A19): a group call's timer starts at the first join, never while this phone is alone in it. */
     @Test
     fun groupTimerStartsAtFirstJoin() {
         val j = ringingGroup()
@@ -1201,17 +1201,36 @@ class CallMachineTest {
         j.handle(RemoteJoined(13), T0 + 9_000)
         assertEquals(T0 + 7_000, j.state.connectedAt, "the first join only")
 
+        // Nobody answered within the ring: up, alone, no timer; it starts at the first join.
         val t = ringingGroup()
         t.handle(TimerFired(RING), T0 + 60_000)
-        assertEquals(T0 + 60_000, t.state.connectedAt)
+        assertEquals(Phase.ACTIVE, t.state.phase)
+        assertNull(t.state.connectedAt)
+        t.handle(RemoteJoined(12), T0 + 75_000)
+        assertEquals(T0 + 75_000, t.state.connectedAt)
 
-        // Joining a running call: from the join; a lost connection resets it for the next join.
+        // A notify-only creator is active at once, alone: no timer until someone joins.
+        val n = CallMachine.outgoing(7, Media.VIDEO, true)
+        n.handle(StartTapped(false), T0)
+        n.handle(PermissionResult(MICROPHONE, true), T0)
+        n.handle(PermissionResult(CAMERA, true), T0)
+        n.handle(Created(join(call(kind = Call.Kind.GROUP, ringMode = Call.RingMode.NOTIFY))), T0)
+        n.handle(RoomConnected, T0 + 1_000)
+        assertEquals(Phase.ACTIVE, n.state.phase)
+        assertNull(n.state.connectedAt)
+        n.handle(RemoteJoined(12), T0 + 30_000)
+        assertEquals(T0 + 30_000, n.state.connectedAt)
+
+        // Joining a running call (two in it): from the first remote the room reports; a lost connection resets it.
         val l = joiningLobby()
         l.handle(StartTapped(null), T0)
         l.handle(PermissionResult(MICROPHONE, true), T0)
         l.handle(Created(join(call(id = 5, kind = Call.Kind.GROUP, joined = 2))), T0)
         l.handle(RoomConnected, T0 + 2_000)
-        assertEquals(T0 + 2_000, l.state.connectedAt)
+        assertNull(l.state.connectedAt, "the room reports its people after it connects")
+        l.handle(RemoteJoined(100), T0 + 2_050)
+        l.handle(RemoteJoined(101), T0 + 2_060)
+        assertEquals(T0 + 2_050, l.state.connectedAt)
         l.handle(Disconnected(false), T0 + 5_000)
         assertNull(l.state.connectedAt)
     }

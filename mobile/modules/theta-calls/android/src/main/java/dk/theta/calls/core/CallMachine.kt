@@ -5,7 +5,7 @@ package dk.theta.calls.core
 // (CallController) runs the effects and feeds the results back. The behavioural reference is the web's
 // engine, next-app/experiments/calls/session.ts. Android's deltas from Swift (A7, A17, A19):
 // D1 the holds (CallConstants), D2 a buzz on reconnecting and none at the end, D3 "Afslutter…" after a
-// decline, D4 a group call's timer, D5 the cancel push.
+// decline, D4 a group call's timer (from the first join), D5 the cancel push.
 
 enum class Role { CALLER, CALLEE }
 
@@ -124,7 +124,7 @@ data class CallState(
     val conversationId: Long,
     val media: Media,
     val isGroup: Boolean,
-    /** Epoch ms the timer runs from; a group's starts when it becomes active (D4). */
+    /** Epoch ms the timer runs from; a group's from the first remote join (D4, A19). */
     val connectedAt: Long?,
     val micOn: Boolean,
     val cameraOn: Boolean,
@@ -352,6 +352,8 @@ class CallMachine private constructor(state: CallState) {
                 if (!live) return
                 if (e.userId !in state.remotes) state = state.copy(remotes = state.remotes + e.userId)
                 if (state.phase == Phase.RINGING) becomeActive(now)
+                // D4 (A19): a group's timer starts at the first join, also when the call went up alone.
+                else if (state.phase == Phase.ACTIVE && state.isGroup && state.connectedAt == null) state = state.copy(connectedAt = now)
             }
 
             is Event.RemoteLeft -> {
@@ -634,8 +636,9 @@ class CallMachine private constructor(state: CallState) {
         stopTone()
         if (!fromPush) report(OsReport.OutgoingConnected)
         wasActive = true
-        // D4 (A19): a group call's timer too, from the first join (or the ring's end).
-        state = state.copy(phase = Phase.ACTIVE, status = null, connectedAt = state.connectedAt ?: now)
+        // D4 (A19): a group call's timer too, but only once someone else is in it (else at the first join).
+        val timed = !state.isGroup || state.remotes.isNotEmpty()
+        state = state.copy(phase = Phase.ACTIVE, status = null, connectedAt = state.connectedAt ?: if (timed) now else null)
         emit("active")
     }
 
