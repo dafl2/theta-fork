@@ -37,6 +37,7 @@ import {
 } from "@/lib/hooks/useConversation";
 import { ReactionChips } from "@/components/ReactionChips";
 import { ChatPostCard } from "@/components/ChatPostCard";
+import { CallLine } from "@/experiments/calls/CallItem";
 import { QuotedMessage } from "./MessageQuote";
 import { useReportPerson } from "./ReportDialog";
 import { personNameIn } from "./participants";
@@ -470,9 +471,9 @@ export function MessageBubble({
     const text = build
       ? build(t, name, message.actionText)
       : t.systemUpdated(name);
-    return (
-      <p className="text-xs text-subtle-foreground py-2 text-center">{text}</p>
-    );
+    const line = <p className="text-xs text-subtle-foreground py-2 text-center">{text}</p>;
+    // A call's line (OSO-1656): drawn as a call item while the experiment is on, else as above.
+    return message.call ? <CallLine message={message} conversationId={conversationId} fallback={line} /> : line;
   }
 
   const mine = message.isMine;

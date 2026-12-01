@@ -2,6 +2,7 @@ import { sql, type SQL } from "drizzle-orm";
 import { Problem } from "../http/problems.ts";
 import type { DataContext } from "./context.ts";
 import { featureOnSql } from "../db/feature-flags.ts";
+import { CALL_RING_SECONDS } from "../experiments/calls/constants.ts";
 
 /**
  * CALLS IN DIRECT MESSAGES (OSO-1655, experiment `calls`). The rows
@@ -170,6 +171,28 @@ export async function createCall(
 /** One call, or `null` when it does not exist or the viewer may not see it. */
 export async function getCall(ctx: DataContext, callId: number): Promise<CallRow | null> {
   return (await selectCalls(ctx, sql`c.id = ${callId}`))[0] ?? null;
+}
+
+/**
+ * The newest call that is ringing the viewer right now: not ended, inside the
+ * ring window, and their own seat `ringing`. Driven from
+ * `calls_state_created_at_idx`; the seat is a primary-key lookup (no index
+ * covers `ringing`, and none is needed).
+ */
+export async function incomingCallFor(ctx: DataContext, userId: number): Promise<CallRow | null> {
+  return (
+    (
+      await selectCalls(
+        ctx,
+        sql`c.state <> 'ended'
+        AND c.created_at > now() - make_interval(secs => ${CALL_RING_SECONDS})
+        AND EXISTS (SELECT 1 FROM call_participants me
+                     WHERE me.call_id = c.id AND me.user_id = ${userId} AND me.state = 'ringing')
+      ORDER BY c.created_at DESC
+      LIMIT 1`,
+      )
+    )[0] ?? null
+  );
 }
 
 /** The conversation's ringing or active call, if it has one. */

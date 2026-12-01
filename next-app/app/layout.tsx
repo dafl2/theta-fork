@@ -15,6 +15,7 @@ import { VerificationSheetHost } from "@/components/VerificationSheet";
 import { SignOutUnconfirmedDialog } from "@/components/SignOutUnconfirmedDialog";
 import { FeedbackProvider } from "@/components/FeedbackButton";
 import { ChatDockProvider } from "@/components/ChatDock";
+import { CallProvider } from "@/experiments/calls/CallProvider";
 import { ChannelShell } from "@/experiments/channels/ChannelShell";
 import { CHANNEL_BOOT_SCRIPT } from "@/experiments/channels/channelBoot";
 import { LocaleProvider } from "@/lib/i18n/client";
@@ -241,6 +242,8 @@ export default async function RootLayout({
           <LocaleSync />
           <ThemeSync />
           <ChatDockProvider>
+            {/* Experiment `calls` (OSO-1656): the tab's one call session, so a call survives navigation. Off inside the app. */}
+            <CallProvider inApp={inApp}>
             {/* Wraps the header so the mobile menu can open the feedback modal. */}
             <FeedbackProvider>
               {/* Renders nothing; remembers which page the reader came from so
@@ -295,6 +298,7 @@ export default async function RootLayout({
                   choices opens in below `sm` (components/ui/Drawer). */}
               <DrawerHost />
             </FeedbackProvider>
+            </CallProvider>
           </ChatDockProvider>
         </Providers>
         </LocaleProvider>

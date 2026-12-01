@@ -25554,7 +25554,7 @@ export interface paths {
         put?: never;
         /**
          * Ring op i en samtale.
-         * @description Experiment `calls` (OSO-1655). Starts a call in a DM where `can.call` is true (else 403) and answers the call with the caller's LiveKit token. A 1:1 call, or a group DM of at most 8 accepted members, rings every other accepted member; a bigger group gets a push instead (`ringMode: notify`). More than 16 accepted members is `callFull`. A caller already in a call gets `alreadyInCall`; a conversation that already has a live call gets `callInProgress`, whose `error.callId` names it. `Idempotency-Key` is accepted: a repeat answers the same call, with a fresh token, and rings nobody again.
+         * @description Experiment `calls` (OSO-1655). Starts a call in a DM where `can.call` is true (else 403) and answers the call with the caller's LiveKit token. A 1:1 call, or a group DM of at most 8 accepted members, rings every other accepted member; a bigger group gets a push instead (`ringMode: notify`); `ring: false` on a group DM does the same at any size (the lobby's bell) and is ignored on a 1:1 call. More than 16 accepted members is `callFull`. A caller already in a call gets `alreadyInCall`; a conversation that already has a live call gets `callInProgress`, whose `error.callId` names it. `Idempotency-Key` is accepted: a repeat answers the same call, with a fresh token, and rings nobody again.
          */
         post: {
             parameters: {
@@ -25711,6 +25711,150 @@ export interface paths {
                 path: {
                     id: number;
                 };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Call"] | null;
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/incoming-call": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Opkaldet, der ringer hos mig.
+         * @description Experiment `calls` (OSO-1656). The newest call ringing the viewer right now (their seat is `ringing`, the call is under 60 s old), or `null`. A web page polls it (`?ifChanged=`) to ring in the browser. `?deviceId=` is this device's own id, for `you.answeredHere`.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    ifChanged?: string;
+                    deviceId?: string;
+                };
+                header?: never;
+                path?: never;
                 cookie?: never;
             };
             requestBody?: never;
@@ -46016,6 +46160,7 @@ export interface components {
         CreateCallBodyInput: {
             /** @enum {string} */
             media: "audio" | "video";
+            ring?: boolean;
         };
         CallDeviceBodyInput: {
             deviceId: string;
