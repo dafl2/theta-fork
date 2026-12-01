@@ -16,6 +16,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 /**
@@ -33,6 +35,9 @@ class LiveKitRoom(
     audio: (AudioOutputs) -> Unit,
 ) {
     private val scope = MainScope()
+
+    /** Every mic change runs in the order asked: a fast retry cannot interleave with a pending unpublish. */
+    private val micLock = Mutex()
     private var leaving = false
     private var shownRemote: VideoTrack? = null
     private val stopListening = CallAudio.listen(room) { if (!leaving) audio(it) }
@@ -71,7 +76,7 @@ class LiveKitRoom(
     fun setMicrophone(on: Boolean) {
         scope.launch {
             try {
-                room.localParticipant.setMicrophoneEnabled(on)
+                micLock.withLock { room.localParticipant.setMicrophoneEnabled(on) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -87,7 +92,9 @@ class LiveKitRoom(
     fun releaseMicrophone() {
         scope.launch {
             try {
-                room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)?.track?.let { room.localParticipant.unpublishTrack(it) }
+                micLock.withLock {
+                    room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)?.track?.let { room.localParticipant.unpublishTrack(it) }
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
