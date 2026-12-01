@@ -25,7 +25,7 @@ object CallConstants {
     const val PILL_EXIT_MS = 90
     const val PILL_ENTER_SCALE = 0.92f
     const val GRID_ANIM_MS = 350
-    /** iOS and the web throw their PiP to an edge; slower than this (dp/s) is no throw (Geometry.projectToEdge). */
+    /** A release at least this fast (dp/s) is a throw: the group sheet's (GridLayout, Task 9). */
     const val FLING_MIN_VELOCITY = 500
     const val FLING_DECELERATION = 0.99
     const val PIP_ASPECT_MIN = 0.42
