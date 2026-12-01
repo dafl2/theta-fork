@@ -4143,12 +4143,15 @@ export interface CommentPreviewRow {
  * for — see `topLevelCounts` and `unreadCounts` below, which is what tells the
  * client its embedded preview undercounts and a correction is owed.
  *
- * ONE QUERY, WHOLE THREAD. The walk fetches every visible comment of every
- * post on the page and the selection happens here, in TypeScript, because the
- * threads are small — the biggest in this corpus is 14 comments and the mean
- * is 2.7. If they ever stop being small, the split to make is fetching the
- * shape first and hydrating only the survivors; there is no reason to carry
- * that complexity now.
+ * THE SHAPE OF THE WHOLE THREAD, THE BODIES OF THE SURVIVORS (OSO-1676). The
+ * walk fetches every visible comment of every post on the page, but only the
+ * columns the selection and the counts need — the counts are over the whole
+ * thread, so the walk must be too. The selection happens here, in TypeScript,
+ * and a second query hydrates only the ≤`limit` rows per root it kept: bodies,
+ * author names, the anonymous-author flag, by primary key. A launch-sized
+ * thread no longer ships every body to be thrown away, and neither query joins
+ * back onto a CTE whose row count the planner cannot see (it chose a sequential
+ * scan of `posts`, and of `users`, for that join).
  */
 const DEFAULT_TOP_LEVEL_PREVIEW = 3;
 const REPLY_CONTEXT_BEFORE = 3;
@@ -4239,50 +4242,36 @@ export async function commentPreviewsFor(
   // one for its author. Anything else prunes its subtree.
   const walkable = sql`${heldPostVisibleSql("p", ctx.viewer.id, { events: true })}
     AND ${publishedSql("p", ctx.viewer.id)}`;
+  // The shape only: what the selection and the counts below read. Columns
+  // are carried down the CTE, so nothing joins back onto it.
   const rows = await ctx.tx.execute<{
     id: string | number;
     parent_id: string | number;
     root_id: string | number;
     author_id: string | number | null;
-    author_name: string | null;
-    author_avatar_upload_id: string | number | null;
-    author_is_bot: boolean | null;
     is_anonymous: boolean;
-    by_anonymous_post_author: boolean;
     deleted: boolean;
-    body_html: string | null;
-    body_blocks: Block[] | null;
-    dismissed_link_preview_url: string | null;
     // A raw `execute` bypasses drizzle's column decoders, so timestamps arrive
     // as the driver's representation and are coerced below.
     created_at: string | Date;
     published_at: string | Date | null;
     hidden_at: string | Date | null;
-    edited_at: string | Date | null;
   }>(sql`
     WITH RECURSIVE thread AS (
-      SELECT p.id, p.parent_id, p.parent_id AS root_id
+      SELECT p.id, p.parent_id, p.parent_id AS root_id,
+             p.author_id, p.is_anonymous, p.created_at, p.published_at, p.hidden_at,
+             p.deleted_at IS NOT NULL AS deleted
       FROM posts p
       WHERE p.parent_id IN ${rootPostIds} AND ${walkable}
       UNION ALL
-      SELECT p.id, p.parent_id, t.root_id
+      SELECT p.id, p.parent_id, t.root_id,
+             p.author_id, p.is_anonymous, p.created_at, p.published_at, p.hidden_at,
+             p.deleted_at IS NOT NULL
       FROM posts p
       JOIN thread t ON p.parent_id = t.id
       WHERE ${walkable}
     )
-    SELECT t.id, t.parent_id, t.root_id,
-           p.author_id, u.name AS author_name,
-           u.avatar_upload_id AS author_avatar_upload_id,
-           u.is_bot AS author_is_bot,
-           p.is_anonymous, p.body_html, p.body_blocks, p.dismissed_link_preview_url,
-           ${byAnonymousRootAuthorSql({ isAnonymous: sql`p.is_anonymous`, authorId: sql`p.author_id` }, sql`t.root_id`)}
-             AS by_anonymous_post_author,
-           p.created_at, p.published_at, p.hidden_at,
-           p.edited_at,
-           p.deleted_at IS NOT NULL AS deleted
-    FROM thread t
-    JOIN posts p ON p.id = t.id
-    LEFT JOIN users u ON u.id = p.author_id
+    SELECT * FROM thread
   `);
 
   const date = (v: string | Date): Date => (v instanceof Date ? v : new Date(v));
@@ -4303,21 +4292,19 @@ export async function commentPreviewsFor(
       // the post itself.
       parentId: null,
       authorId: raw.author_id == null ? null : Number(raw.author_id),
-      authorName: raw.author_name,
-      authorAvatarUploadId:
-        raw.author_avatar_upload_id == null
-          ? null
-          : Number(raw.author_avatar_upload_id),
-      authorIsBot: raw.author_is_bot,
+      // The rest of the row is hydrated below, for the rows a card keeps.
+      authorName: null,
+      authorAvatarUploadId: null,
+      authorIsBot: null,
       isAnonymous: raw.is_anonymous,
-      byAnonymousPostAuthor: raw.by_anonymous_post_author,
-      bodyHtml: raw.body_html ?? "",
-      bodyBlocks: raw.body_blocks,
-      dismissedLinkPreviewUrl: raw.dismissed_link_preview_url,
+      byAnonymousPostAuthor: false,
+      bodyHtml: "",
+      bodyBlocks: null,
+      dismissedLinkPreviewUrl: null,
       createdAt: date(raw.created_at),
       publishedAt: raw.published_at == null ? null : date(raw.published_at),
       isHidden: raw.hidden_at != null,
-      editedAt: raw.edited_at == null ? null : date(raw.edited_at),
+      editedAt: null,
       // Counted from the walk below. The stored `posts.reply_count` column
       // is maintained for ROOT posts only and reads 0 on every comment, so
       // a card showed "no replies" until a thread fetch corrected it.
@@ -4516,6 +4503,59 @@ export async function commentPreviewsFor(
             a.createdAt.getTime() - b.createdAt.getTime() || a.id - b.id,
         ),
     );
+  }
+
+  // Hydrate the survivors by primary key. The VALUES list carries each row's
+  // root for the anonymous-author test and gives the planner the real row
+  // count, so `users` is probed per row rather than scanned whole.
+  const kept = [...byRoot.values()].flat();
+  if (kept.length === 0) return { previews: byRoot, unreadCounts, topLevelCounts };
+  const bodies = await ctx.tx.execute<{
+    id: string | number;
+    author_name: string | null;
+    author_avatar_upload_id: string | number | null;
+    author_is_bot: boolean | null;
+    by_anonymous_post_author: boolean;
+    body_html: string | null;
+    body_blocks: Block[] | null;
+    dismissed_link_preview_url: string | null;
+    edited_at: string | Date | null;
+  }>(sql`
+    SELECT p.id, u.name AS author_name,
+           u.avatar_upload_id AS author_avatar_upload_id,
+           u.is_bot AS author_is_bot,
+           ${byAnonymousRootAuthorSql({ isAnonymous: sql`p.is_anonymous`, authorId: sql`p.author_id` }, sql`k.root_id`)}
+             AS by_anonymous_post_author,
+           p.body_html, p.body_blocks, p.dismissed_link_preview_url, p.edited_at
+    FROM (VALUES ${sql.join(
+      kept.map((c) => sql`(${c.id}::bigint, ${c.rootId}::bigint)`),
+      sql`, `,
+    )}) AS k(id, root_id)
+    JOIN posts p ON p.id = k.id
+    LEFT JOIN users u ON u.id = p.author_id
+  `);
+  const hydrated = new Set<number>();
+  for (const raw of bodies) {
+    const node = nodes.get(Number(raw.id))!;
+    hydrated.add(node.id);
+    node.authorName = raw.author_name;
+    node.authorAvatarUploadId =
+      raw.author_avatar_upload_id == null ? null : Number(raw.author_avatar_upload_id);
+    node.authorIsBot = raw.author_is_bot;
+    node.byAnonymousPostAuthor = raw.by_anonymous_post_author;
+    node.bodyHtml = raw.body_html ?? "";
+    node.bodyBlocks = raw.body_blocks;
+    node.dismissedLinkPreviewUrl = raw.dismissed_link_preview_url;
+    node.editedAt = raw.edited_at == null ? null : date(raw.edited_at);
+  }
+  // A row that left between the two statements (READ COMMITTED: each has its
+  // own snapshot) is dropped rather than shipped without a body.
+  if (hydrated.size < kept.length) {
+    for (const [rootId, list] of byRoot) {
+      const left = list.filter((c) => hydrated.has(c.id));
+      if (left.length > 0) byRoot.set(rootId, left);
+      else byRoot.delete(rootId);
+    }
   }
 
   return { previews: byRoot, unreadCounts, topLevelCounts };
