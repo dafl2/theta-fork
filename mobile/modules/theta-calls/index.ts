@@ -24,8 +24,10 @@ type ThetaCallsModule = {
   setSession(session: CallsSession | null): void;
   // Both bring the live call back for its own conversation, and reject with the code "alreadyInCall"
   // for any other while a call is live (`callRefusal` in src/experiments/calls/bridge.ts).
-  startCall(opts: { conversationId: number; media: CallMedia; isGroup: boolean }): Promise<void>; // group → lobby (Task 8)
-  joinCall(opts: { callId: number; conversationId: number }): Promise<void>; // "Tilbage"; group joins in Task 8
+  /** A 1:1 call, or a group's lobby (camera on, "Start opkald"). */
+  startCall(opts: { conversationId: number; media: CallMedia; isGroup: boolean }): Promise<void>;
+  /** "Tilbage" to the live call, else the group's lobby with "Deltag" for the running call `callId`. */
+  joinCall(opts: { callId: number; conversationId: number }): Promise<void>;
   /** The app navigated while the call is full screen: it shrinks to its floating window (spec §6.7). No-op otherwise. */
   minimise(): Promise<void>;
   callCapabilities(): string[]; // ["calls"]

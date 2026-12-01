@@ -41,6 +41,24 @@ final class CallController {
     private(set) var closed = false
     private let window = CallWindow(lightStatusBar: true)
     private var screen: CallViewController?
+    /// The group lobby (F9), while `machine.showsLobby`.
+    private var lobbyScreen: LobbyViewController?
+    /// The conversation (R15): names, avatars, the member count and its running call.
+    private(set) var directory: Directory?
+    /// The call as the server last told it (create, join, answer, poll): who is rung, who joined.
+    private(set) var lastCall: Call?
+    /// The lobby's running call, read (`GET /calls/:id`): its joined people and its starter.
+    private(set) var lobbyCall: Call?
+    private var lobbyTimer: Timer?
+    /// The lobby's bell (spec §7.1): on by default; the machine gets it as the create's `ring`.
+    private(set) var ringOn = true
+    /// The server said `callFull`: the big button reads "Opkaldet er fuldt" until the lobby closes.
+    private(set) var refusedFull = false
+    /// Whoever rang this group (an incoming group ring's "%@ ringer til gruppen").
+    var ringCaller: String?
+    /// The group's people in the room (LiveKit), and who was there at the last look (banners, tones).
+    private(set) var remotePeers: [RemotePeer] = []
+    private var knownRemotes: [Int] = []
     /// The back chevron shrank the call to its floating window (F8).
     private(set) var minimised = false
     private var noMicNoticed = false
@@ -94,7 +112,26 @@ final class CallController {
         let fx = machine.handle(e, now: Date())
         for f in fx { perform(f) }
         syncPreview()
+        peopleChanged()
         render()
+    }
+
+    /// The machine's remotes changed: a group's join and leave banners (only once you are in) and,
+    /// with the app not in front, its join and leave tones.
+    private func peopleChanged() {
+        let now = state.remotes
+        guard now != knownRemotes else { return }
+        let before = Set(knownRemotes)
+        let after = Set(now)
+        knownRemotes = now
+        guard state.isGroup, !closed else { return }
+        let joined = now.filter { !before.contains($0) }
+        let left = before.subtracting(after).sorted()
+        let youJoined = [.ringing, .active, .reconnecting].contains(state.phase)
+        screen?.peopleChanged(joined: joined, left: left, youJoined: youJoined)
+        if youJoined && UIApplication.shared.applicationState != .active {
+            if !joined.isEmpty { Tones.cue("join") } else if !left.isEmpty { Tones.cue("leave") }
+        }
     }
 
     /// An event fed back after the current one's effects, never inside them.
@@ -103,23 +140,164 @@ final class CallController {
     }
 
     /// An outgoing 1:1 call: the name and picture come from the conversation (R15); the machine asks
-    /// for the microphone (and the camera for video) before it dials through CallKit.
+    /// for the microphone (and the camera for video) before it dials through CallKit. A group opens its
+    /// lobby (F9): the camera preview, ambient audio, and Start.
     func start() {
-        loadPeer()
-        handle(.startTapped(ring: nil))
+        loadDirectory()
+        if machine.showsLobby {
+            AudioSession.ambient()
+            render()
+            lobbyCamera()
+        } else {
+            handle(.startTapped(ring: nil))
+        }
     }
 
-    private func loadPeer() {
+    /// The conversation (R15). A group's name and picture are the group's; the lobby hears of its running call.
+    func loadDirectory() {
         let request = api.request(.conversation(id: state.conversationId))
         Task { @MainActor in
             let o: CallApi.Outcome<Directory> = await HttpClient.send(request)
             guard case let .ok(d, _) = o, !closed else { return }
-            let other = d.participants.first { !$0.isSelf }
-            peer = Peer(
-                name: d.title(strings: strings) { $0.user.name ?? "" },
-                avatar: other.flatMap { Self.avatarURL($0.user.avatar.large, session: session) })
+            directory = d
+            if state.isGroup {
+                peer = Peer(name: d.title(strings: strings) { $0.user.name ?? "" }, avatar: Self.avatarURL(d.avatar.large, session: session))
+            } else if state.role == .caller {
+                let other = d.participants.first { !$0.isSelf }
+                peer = Peer(
+                    name: d.title(strings: strings) { $0.user.name ?? "" },
+                    avatar: other.flatMap { Self.avatarURL($0.user.avatar.large, session: session) })
+            }
+            if state.phase == .lobby {
+                handle(.lobbyCall(d.activeCall.flatMap { $0.kind == .group ? $0.id : nil }))
+                loadLobbyCall()
+            }
             reportName()
             render()
+        }
+    }
+
+    /// Who is in the lobby's running call (`GET /calls/:id`): "Anna og Bo er i opkaldet" (R15 names them).
+    private func loadLobbyCall() {
+        guard let id = machine.joinCallId else { lobbyCall = nil; return render() }
+        let request = api.request(.get(callId: id, ifChanged: nil, deviceId: deviceId))
+        Task { @MainActor in
+            let o: CallApi.Outcome<Call> = await HttpClient.send(request)
+            guard !closed, machine.joinCallId == id else { return }
+            if case let .ok(call, _) = o { lobbyCall = call.state == .ended ? nil : call }
+            render()
+        }
+    }
+
+    /// The lobby looks again every 5 s: a call started or ended meanwhile, people joined or left.
+    private func syncLobbyTimer() {
+        let wanted = !closed && state.phase == .lobby
+        if wanted && lobbyTimer == nil {
+            lobbyTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+                MainActor.assumeIsolated { self?.loadDirectory() }
+            }
+        } else if !wanted, let t = lobbyTimer {
+            t.invalidate()
+            lobbyTimer = nil
+        }
+    }
+
+    // MARK: - People (group)
+
+    /// A seat's name; someone the conversation does not know is "Ukendt", never an empty name.
+    func name(_ userId: Int) -> String {
+        let n = directory?.participants.first { $0.user.id == userId }?.user.name ?? ""
+        return n.isEmpty ? strings("unknown") : n
+    }
+
+    func avatar(_ userId: Int) -> URL? {
+        directory?.participants.first { $0.user.id == userId }.flatMap { Self.avatarURL($0.user.avatar.large, session: session) }
+    }
+
+    /// Who spoke last (never: who joined first): the speaker page, and the minimised group call's video.
+    var activeSpeaker: RemotePeer? {
+        remotePeers.max { a, b in
+            switch (a.lastSpokeAt, b.lastSpokeAt) {
+            case let (x?, y?): return x < y
+            case (nil, .some): return true
+            case (.some, nil): return false
+            default: return a.joinedAt > b.joinedAt
+            }
+        }
+    }
+
+    /// Your own seat: the participant sheet's first row, the lobby's camera-off picture.
+    var me: Directory.Seat? { directory?.participants.first { $0.isSelf } }
+
+    /// Everyone else in the group, by name.
+    var others: [String] {
+        (directory?.participants ?? []).filter { !$0.isSelf }.map { name($0.user.id) }
+    }
+
+    // MARK: - The lobby (F9)
+
+    /// What the lobby shows, from the machine (its running call) and the server.
+    struct LobbyModel {
+        var status: String
+        var bell: GridLayout.Bell
+        var button: GridLayout.StartButton
+        var joining: Bool
+        var connectionLost: Bool
+    }
+
+    var lobby: LobbyModel {
+        let running = machine.joinCallId != nil
+        let joined = (lobbyCall?.participants ?? []).filter { $0.state == "joined" }.map(\.userId)
+        let memberCount = directory?.participantCount ?? 0
+        let starter = (lobbyCall?.createdBy ?? directory?.activeCall?.startedBy).map { name($0) }
+        let st = GridLayout.lobbyStatus(
+            ringOn: ringOn, members: others, memberCount: memberCount, inCall: joined.map(name), running: running,
+            starter: starter ?? strings("unknown"))
+        // Before the conversation is read there is no one to name.
+        let status = directory == nil ? "" : strings(st.key, strings.names(st.names))
+        return LobbyModel(
+            status: status, bell: GridLayout.bell(ringOn: ringOn, memberCount: memberCount, running: running),
+            button: GridLayout.startButton(running: running, joinedCount: joined.count, refusedFull: refusedFull),
+            joining: state.phase != .lobby, connectionLost: state.phase == .lobby && state.callId != nil)
+    }
+
+    /// The lobby asks for the camera as it opens (its background is the preview); a denial keeps the
+    /// lobby with the camera off and the sheet over it; no camera, just off.
+    private func lobbyCamera() {
+        guard state.cameraOn else { return }
+        guard Permission.cameraPresent else { return handle(.cameraTapped) }
+        Permission.ask(.camera) { [weak self] granted in
+            guard let self, !self.closed, self.state.phase == .lobby else { return }
+            if granted {
+                self.syncPreview()
+                return self.render()
+            }
+            if self.state.cameraOn { self.handle(.cameraTapped) }
+            self.showSheet(.camera) { [weak self] in self?.cameraButtonTapped() }
+        }
+    }
+
+    /// The big green button: start or join; a full call says so for 8 s instead.
+    func lobbyStartTapped() {
+        guard state.phase == .lobby else { return }
+        let l = lobby
+        if l.button == .full {
+            lobbyScreen?.showToast(strings("callFullToast", CallConstants.callMaxParticipants))
+            return
+        }
+        let ring = GridLayout.ring(ringOn: ringOn, memberCount: directory?.participantCount ?? 0, running: machine.joinCallId != nil)
+        handle(.startTapped(ring: ring))
+    }
+
+    /// The bell: ring everyone or notify them; above eight members it only says why not.
+    func bellTapped() {
+        switch lobby.bell {
+        case .hidden: return
+        case .disabled: lobbyScreen?.showPill(strings("groupTooBig"))
+        case .on, .off:
+            ringOn.toggle()
+            render()
+            lobbyScreen?.showPill(strings(ringOn ? "ringOn" : "ringOff"))
         }
     }
 
@@ -136,7 +314,11 @@ final class CallController {
         answerAction?.fail()
         answerAction = action
         answeredOutside = UIApplication.shared.applicationState != .active
-        handle(.answerTapped(withVideo: answerWithVideo))
+        // CallKit's own answer of a group ring (always video there): the camera only if it is already
+        // allowed, so no prompt comes before the call (spec §7.2).
+        let video = answering ? answerWithVideo
+            : state.isGroup && Permission.cameraPresent && Permission.status(.camera) == .authorized
+        handle(.answerTapped(withVideo: video))
         // Not answerable any more (ended meanwhile): CallKit must not wait for it.
         if state.phase != .accepting, let a = answerAction { answerAction = nil; a.fail() }
     }
@@ -176,11 +358,16 @@ final class CallController {
 
     // MARK: - The screen's buttons (through CallKit where CallKit keeps the state)
 
+    /// CallKit has no call yet (the lobby, its permission check): the machine hears it directly.
+    private var outsideCallKit: Bool { state.phase == .lobby || state.phase == .preflight }
+
     func hangUpTapped() {
+        if outsideCallKit { return handle(.hangUpTapped) }
         CallCenter.shared.callKit.request(CXEndCallAction(call: uuid)) { [weak self] in self?.handle(.hangUpTapped) }
     }
 
     func muteTapped() {
+        if outsideCallKit { return handle(.micTapped) }
         CallCenter.shared.callKit.request(CXSetMutedCallAction(call: uuid, muted: state.micOn)) { [weak self] in self?.handle(.micTapped) }
     }
 
@@ -220,7 +407,7 @@ final class CallController {
 
     /// No microphone: the notice. Turning it on asks again; denied: the sheet, and it stays off.
     func micButtonTapped() {
-        guard state.micAvailable else { screen?.showNotice(strings("noMicNotice")); return }
+        guard state.micAvailable else { return notice(strings("noMicNotice")) }
         guard !state.micOn else { return muteTapped() }
         Permission.ask(.microphone) { [weak self] granted in
             guard let self else { return }
@@ -249,7 +436,7 @@ final class CallController {
     func speakerTapped() {
         speaker.toggle()
         applyRoute()
-        screen?.showPill(strings(speaker ? "speakerOn" : "speakerOff"))
+        pill(strings(speaker ? "speakerOn" : "speakerOff"))
     }
 
     /// The preview's camera before it is published, the room's after.
@@ -287,17 +474,30 @@ final class CallController {
                 // Turned off, ended or published meanwhile: this capture is not needed.
                 guard self.previewWanted, self.preview == nil else { return CallController.stop(track) }
                 self.preview = track
-                self.screen?.videoChanged()
+                self.screensVideoChanged()
             }
         } else if let p = preview {
             preview = nil
             Self.stop(p)
-            screen?.videoChanged()
+            screensVideoChanged()
         }
+    }
+
+    private func screensVideoChanged() {
+        screen?.videoChanged()
+        lobbyScreen?.videoChanged()
     }
 
     private static func stop(_ track: LocalVideoTrack) {
         Task { try? await track.stop() }
+    }
+
+    private func pill(_ text: String) {
+        if let l = lobbyScreen, machine.showsLobby { l.showPill(text) } else { screen?.showPill(text) }
+    }
+
+    private func notice(_ text: String) {
+        if let l = lobbyScreen, machine.showsLobby { l.showPill(text, hold: 2 * CallConstants.togglePill) } else { screen?.showNotice(text) }
     }
 
     /// Only once CallKit has activated the session; before that `AudioSession.configure` set it.
@@ -311,7 +511,7 @@ final class CallController {
     /// The back chevron: the call shrinks to its floating window over the app (F8). A tap on it, or
     /// `startCall`/`joinCall` for its conversation, bring it back.
     func minimise() {
-        guard !minimised, let s = screen else { return }
+        guard !minimised, !machine.showsLobby, let s = screen else { return }
         minimised = s.minimise()
     }
 
@@ -335,15 +535,16 @@ final class CallController {
     /// The room published the handed preview, or gave up on it.
     func cameraSettled() {
         handedPreview = nil
-        screen?.videoChanged()
+        screensVideoChanged()
     }
 
-    /// From `LiveKitRoom`, on the main queue.
-    func videoChanged(remote: VideoTrack?, local: VideoTrack?) {
+    /// From `LiveKitRoom`, on the main queue. A group's controls auto-hide while anyone's video shows.
+    func videoChanged(remote: VideoTrack?, local: VideoTrack?, peers: [RemotePeer] = []) {
         remoteVideo = remote
         localVideo = local
+        remotePeers = peers
         if local != nil { handedPreview = nil }
-        screen?.videoChanged()
+        screensVideoChanged()
         remoteVideoOn = remote != nil
     }
 
@@ -389,8 +590,14 @@ final class CallController {
         case let .permissionSheet(d):
             if state.phase == .ended {
                 // The call could not start: "Prøv igen" starts it again.
-                let (id, media) = (state.conversationId, state.media)
-                showSheet(d) { _ = try? CallCenter.shared.startCall(conversationId: id, media: media, isGroup: false) }
+                let (id, media, group, join) = (state.conversationId, state.media, state.isGroup, machine.joinCallId)
+                showSheet(d) {
+                    if group, let join {
+                        _ = try? CallCenter.shared.joinCall(callId: join, conversationId: id)
+                    } else {
+                        _ = try? CallCenter.shared.startCall(conversationId: id, media: media, isGroup: group)
+                    }
+                }
             } else if d == .camera {
                 // Only the group lobby stays up after a denied camera (camera off): "Prøv igen" turns it on.
                 showSheet(d) { [weak self] in self?.cameraButtonTapped() }
@@ -403,6 +610,14 @@ final class CallController {
             close()
         case .vibrate:
             if session.haptics { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
+        case let .lobbyFailed(code):
+            if code == "callFull" {
+                refusedFull = true
+                lobbyScreen?.showToast(strings("callFullToast", CallConstants.callMaxParticipants))
+            } else {
+                lobbyScreen?.showPill(strings("failed"))
+            }
+            loadDirectory()
         case let .emit(s):
             guard let callId = state.callId else { return }
             CallCenter.shared.emit(callId: callId, conversationId: state.conversationId, state: s, answeredOutside: answeredOutside)
@@ -458,12 +673,13 @@ final class CallController {
         case .create, .join, .answer:
             Task { @MainActor in
                 let o: CallApi.Outcome<CallJoin> = await HttpClient.send(request)
+                if case let .ok(join, _) = o { lastCall = join.call }
                 handle(call.event(o))
             }
         case .get:
             Task { @MainActor in
                 let o: CallApi.Outcome<Call> = await HttpClient.send(request)
-                if case let .ok(_, s) = o { pollState = s }
+                if case let .ok(c, s) = o { pollState = s; lastCall = c }
                 handle(ApiCall.polled(o))
             }
         case .decline, .cancel, .stats:
@@ -489,12 +705,28 @@ final class CallController {
     /// In the call window while the app is in front: the ring (CallKit shows it too), then the call.
     func render() {
         guard !closed else { return }
-        let shows = ![.ended, .lobby, .preflight].contains(state.phase)
-        if shows && !minimised && UIApplication.shared.applicationState == .active {
-            let s = screen ?? CallViewController(controller: self, window: window)
-            screen = s
-            if !window.isShown { window.show(s) }
+        syncLobbyTimer()
+        let inLobby = machine.showsLobby
+        if inLobby, let s = screen {
+            // A lost group connection: back to the lobby, full screen (spec §7.4).
+            s.prepareToLeave()
+            screen = nil
+            minimised = false
         }
+        let shows = inLobby || ![.ended, .lobby, .preflight].contains(state.phase)
+        if shows && !minimised && UIApplication.shared.applicationState == .active {
+            if inLobby {
+                let l = lobbyScreen ?? LobbyViewController(controller: self)
+                lobbyScreen = l
+                window.show(l)
+            } else {
+                let s = screen ?? CallViewController(controller: self, window: window)
+                screen = s
+                lobbyScreen = nil
+                window.show(s)
+            }
+        }
+        lobbyScreen?.render()
         screen?.render()
         if state.phase == .active && !state.micAvailable && !noMicNoticed, let s = screen {
             noMicNoticed = true
@@ -518,8 +750,14 @@ final class CallController {
         handedPreview = nil
         answerAction?.fail()
         answerAction = nil
+        lobbyTimer?.invalidate()
+        lobbyTimer = nil
+        // A group's screen goes: its participant sheet first, then the whole call fades over 0.2 s.
+        let fade = state.isGroup
+        screen?.prepareToLeave()
         screen = nil
-        window.hide()
+        lobbyScreen = nil
+        window.hide(fade: fade ? 0.2 : 0)
         CallCenter.shared.controllerDidClose(self)
     }
 }

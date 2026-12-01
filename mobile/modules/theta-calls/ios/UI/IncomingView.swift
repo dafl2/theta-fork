@@ -2,16 +2,19 @@ import UIKit
 
 /// The ring with the app in front (F3, iOS ref §2.4): `[Afvis] 124 pt [Besvar]`, labelled underneath;
 /// a video call adds a grey "Besvar uden video" 20 pt above and a video icon on Besvar. No swipe, no
-/// appear animation. The bottom margin scales 23–41 pt with the screen height.
+/// appear animation. The bottom margin scales 23–41 pt with the screen height. A group ring (spec §7.2)
+/// is one row of three equal buttons instead: Afvis, Besvar, Besvar uden video; 12 apart, at most 430
+/// wide, 56 pt above the safe area, alpha 0.9.
 @MainActor
 final class IncomingView: UIView {
     var onAnswer: ((_ withVideo: Bool) -> Void)?
     var onDecline: (() -> Void)?
     private var bottom: NSLayoutConstraint?
 
-    init(video: Bool, strings: CallStrings) {
+    init(video: Bool, group: Bool = false, strings: CallStrings) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
+        if group { return buildGroup(strings) }
 
         let decline = Self.round(CallButton(symbol: "phone.down.fill", style: .danger), label: strings("decline"))
         decline.button.addTarget(self, action: #selector(declineTapped), for: .touchUpInside)
@@ -61,8 +64,57 @@ final class IncomingView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+    private var groupRow = false
+
+    private func buildGroup(_ strings: CallStrings) {
+        groupRow = true
+        func button(_ title: String, _ symbol: String, _ color: UIColor, _ action: Selector) -> UIButton {
+            var config = UIButton.Configuration.filled()
+            config.title = title
+            config.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+            config.imagePlacement = .top
+            config.imagePadding = 4
+            config.baseBackgroundColor = color
+            config.baseForegroundColor = .white
+            config.cornerStyle = .large
+            config.titleLineBreakMode = .byTruncatingTail
+            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attrs in
+                var a = attrs
+                a.font = UIFontMetrics(forTextStyle: .footnote).scaledFont(for: .systemFont(ofSize: 13, weight: .semibold))
+                return a
+            }
+            let b = UIButton(configuration: config)
+            b.alpha = 0.9
+            b.addTarget(self, action: action, for: .touchUpInside)
+            b.heightAnchor.constraint(greaterThanOrEqualToConstant: 56).isActive = true
+            return b
+        }
+        let row = UIStackView(arrangedSubviews: [
+            button(strings("decline"), "phone.down.fill", CallButton.red, #selector(declineTapped)),
+            button(strings("answer"), "video.fill", CallButton.green, #selector(answerGroupTapped)),
+            button(strings("answerWithoutVideo"), "video.slash.fill", UIColor(white: 1, alpha: 0.25), #selector(answerWithoutVideoTapped)),
+        ])
+        row.axis = .horizontal
+        row.distribution = .fillEqually
+        row.spacing = 12
+        row.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(row)
+        let full = row.widthAnchor.constraint(equalTo: widthAnchor, constant: -32)
+        full.priority = .defaultHigh
+        NSLayoutConstraint.activate([
+            row.topAnchor.constraint(equalTo: topAnchor),
+            row.centerXAnchor.constraint(equalTo: centerXAnchor),
+            row.widthAnchor.constraint(lessThanOrEqualToConstant: 430),
+            full,
+            row.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -56),
+        ])
+    }
+
+    @objc private func answerGroupTapped() { onAnswer?(true) }
+
     override func layoutSubviews() {
         super.layoutSubviews()
+        guard !groupRow else { return }
         let height = window?.windowScene?.screen.bounds.height ?? bounds.height
         bottom?.constant = -CGFloat(CallLayout.incomingBottomMargin(screenHeight: Double(height)))
     }

@@ -31,6 +31,19 @@ enum Tones {
         p.play()
         player = p
     }
+
+    private static var cuePlayer: AVAudioPlayer?
+
+    /// A group's join or leave tone ("join", "leave", R11), once, beside whatever plays: only with the
+    /// app not in front (spec §7.4).
+    static func cue(_ name: String) {
+        guard let url = CallResources.url(name, "wav", subdirectory: "Sounds"),
+              let p = try? AVAudioPlayer(contentsOf: url) else { return }
+        cuePlayer?.stop()
+        p.prepareToPlay()
+        p.play()
+        cuePlayer = p
+    }
 }
 
 /// `Sounds/ringback.caf` (next-app/public/sounds/ringback.flac as ALAC, `scripts/gen-call-tones.cjs`):

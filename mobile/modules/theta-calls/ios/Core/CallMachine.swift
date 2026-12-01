@@ -41,6 +41,9 @@ enum Effect: Equatable {
     case requestPermission(Device), permissionSheet(Device)
     /// `emit` is the JS `callState` event: "ringing", "active" or "ended".
     case close(immediately: Bool), vibrate, emit(state: String)
+    /// A start or a join from the lobby failed and the lobby is back: `callFull` shows "Opkaldet er fuldt"
+    /// and its toast, anything else that it failed.
+    case lobbyFailed(code: String?)
 }
 
 enum Event {
@@ -55,6 +58,8 @@ enum Event {
     case microphoneMissing
     /// This phone has no camera: the call goes ahead without video.
     case cameraMissing
+    /// The lobby read the conversation again: its running group call, or none. Only before Start.
+    case lobbyCall(Int?)
 }
 
 struct CallState: Equatable {
@@ -114,10 +119,22 @@ struct CallMachine {
 
     /// A 1:1 call starts at the permission check; a group call in the lobby, camera on.
     static func outgoing(conversationId: Int, media: Media, isGroup: Bool) -> CallMachine {
-        CallMachine(CallState(
+        if isGroup { return lobby(conversationId: conversationId, activeCallId: nil) }
+        return CallMachine(CallState(
             phase: isGroup ? .lobby : .preflight, status: isGroup ? nil : .connecting, role: .caller, callId: nil,
             conversationId: conversationId, media: media, isGroup: isGroup, connectedAt: nil, micOn: true,
             cameraOn: isGroup || media == .video, micTouched: false, micAvailable: true, audioActive: false, remotes: []))
+    }
+
+    /// The group lobby, camera on: Start makes the call, or joins `activeCallId` ("Deltag"). The running
+    /// call is the machine's (`joinCallId`), never the screen's.
+    static func lobby(conversationId: Int, activeCallId: Int?) -> CallMachine {
+        var m = CallMachine(CallState(
+            phase: .lobby, status: nil, role: .caller, callId: nil, conversationId: conversationId, media: .video,
+            isGroup: true, connectedAt: nil, micOn: true, cameraOn: true, micTouched: false, micAvailable: true,
+            audioActive: false, remotes: []))
+        m.joinCallId = activeCallId
+        return m
     }
 
     /// A ring CallKit already shows; `handle(.incoming(p))` starts its timers.
@@ -148,6 +165,11 @@ struct CallMachine {
     }
 
     // MARK: - Transitions
+
+    /// The lobby is the screen: before Start, and while Start is checking permissions and joining.
+    var showsLobby: Bool {
+        state.isGroup && (state.phase == .lobby || (fromLobby && [.preflight, .connecting].contains(state.phase)))
+    }
 
     private var over: Bool { state.phase == .ending || state.phase == .ended }
     private var live: Bool { [.connecting, .ringing, .active, .reconnecting].contains(state.phase) }
@@ -338,6 +360,10 @@ struct CallMachine {
 
         case let .appActive(active):
             background = !active
+
+        case let .lobbyCall(id):
+            guard state.phase == .lobby else { return }
+            joinCallId = id
         }
     }
 
@@ -384,6 +410,12 @@ struct CallMachine {
                 cancelTimers()
                 endCallKit(.failed)
                 backToLobby()
+                // The call ended meanwhile: the next Start makes a new one.
+                if case .join = api, ["callEnded", "notFound"].contains(problem?.code) {
+                    joinCallId = nil
+                    state.callId = nil
+                }
+                fx.append(.lobbyFailed(code: problem?.code))
             } else {
                 finishHeld(.failed, sound: false)
             }
@@ -566,6 +598,8 @@ struct CallMachine {
     /// `connectionLost` when `callId` is set.
     private mutating func backToLobby() {
         joinCallId = state.callId ?? joinCallId
+        // An answered ring is a lobby like any other now: Start joins it again.
+        fromPush = false
         state.phase = .lobby
         state.status = nil
         state.connectedAt = nil

@@ -79,7 +79,9 @@ final class LocalPipView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    var size: Geometry.Size { expanded ? Geometry.pipExpanded : Geometry.pip }
+    /// A group's small fixed PiP (`Geometry.groupPip`).
+    var small = false
+    var size: Geometry.Size { small ? Geometry.groupPip : expanded ? Geometry.pipExpanded : Geometry.pip }
 
     override func layoutSubviews() {
         super.layoutSubviews()

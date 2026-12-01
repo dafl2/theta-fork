@@ -60,6 +60,8 @@ const da = {
   ringingGroup: "Ringer til %@…",
   joinedBanner: "%@ deltager nu",
   leftBanner: "%@ har forladt opkaldet",
+  someoneStarted: "%@ startede et opkald",
+  unknown: "Ukendt",
   // Name lists (`names` in CallStrings.swift)
   and: "og",
   andOthers: "%d andre",
@@ -127,6 +129,8 @@ const en: typeof da = {
   ringingGroup: "Calling %@…",
   joinedBanner: "%@ joined",
   leftBanner: "%@ left the call",
+  someoneStarted: "%@ started a call",
+  unknown: "Unknown",
   and: "and",
   andOthers: "%d others",
   deniedBodyIos: "You can give Theta access in Settings on your iPhone.",

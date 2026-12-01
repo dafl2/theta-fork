@@ -39,6 +39,16 @@ enum AudioSession {
         }
     }
 
+    /// The group lobby (spec §7.1): ambient, capturing nothing, until Start hands the session to CallKit.
+    static func ambient() {
+        guard !isActive else { return }
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.ambient)
+        } catch {
+            NSLog("[ThetaCalls] audio session ambient: \(error)")
+        }
+    }
+
     /// The mode and the speaker mid-call (iOS ref §6): `.videoChat` for video or the speaker, `.voiceChat`
     /// (the earpiece, with the proximity sensor) otherwise.
     static func route(mode: AudioPolicy.Mode, speaker: Bool) {

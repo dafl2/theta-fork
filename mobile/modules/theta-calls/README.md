@@ -39,6 +39,12 @@ number in the code.
   (LiveKit's `VideoView`, so adaptive stream sees it), `LocalPipView` (your camera, drag/fling/expand, the flip
   tooltip), `MinimisedWindow` (F8: the call window shrinks to it and holds the same video views);
   `ios/Core/Geometry.swift` places them
+- `ios/UI/` group calls (F9–F11): `LobbyViewController` (the lobby: preview, who is rung, notified or in, the bell,
+  Start/Deltag; ambient audio), `GroupCallViewController` (the stage inside `CallViewController`: the grid and the
+  speaker page, the swipe hint), `GridView`, `GroupTile` (keyed by user id: a video view is never made again),
+  `OverflowStrip`, `JoinLeaveBanner`, `ParticipantSheet` (behind the controls, dragged up or the ⓘ);
+  `ios/Core/GridLayout.swift` (tiles, shapes, the lobby's status, bell and button, `SheetMotion`) and
+  `ios/Core/BannerQueue.swift` hold their rules. The lobby's running call is the machine's (`joinCallId`)
 
 ## Touch points
 

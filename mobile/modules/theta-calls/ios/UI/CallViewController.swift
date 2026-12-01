@@ -28,6 +28,13 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     private let pill = TogglePill()
     private var incoming: IncomingView?
 
+    // A group call (spec §7): the stage (grid, speaker page, strip, banners), the header's ⓘ and the
+    // participant sheet behind the controls.
+    private let group: Bool
+    private var stage: GroupCallViewController?
+    private let info = UIButton(type: .system)
+    private var participants: ParticipantSheet?
+
     private var ticker: Timer?
     private var avatarURL: URL?
     private var controlsVisible = true
@@ -66,6 +73,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         sheet = ControlsSheet(strings: controller.strings)
         pip = LocalPipView(strings: controller.strings)
         mini = MinimisedWindow(strings: controller.strings)
+        group = controller.state.isGroup
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -111,6 +119,15 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         remoteVideo.frame = view.bounds
         remoteVideo.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(remoteVideo)
+        if group, let c = controller {
+            let st = GroupCallViewController(controller: c)
+            addChild(st)
+            st.view.frame = view.bounds
+            st.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.addSubview(st.view)
+            st.didMove(toParent: self)
+            stage = st
+        }
 
         // The header: black 60% to clear, the chevron 40×40, the name, the status 3 pt under it.
         top.translatesAutoresizingMaskIntoConstraints = false
@@ -127,7 +144,12 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         status.layer.shadowOpacity = 0.25
         status.layer.shadowRadius = 4
         status.layer.shadowOffset = .zero
-        for v in [back, name, status] as [UIView] {
+        info.setImage(UIImage(systemName: "info.circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
+        info.tintColor = .white
+        info.accessibilityLabel = strings("participants")
+        info.addTarget(self, action: #selector(infoTapped), for: .touchUpInside)
+        info.isHidden = !group
+        for v in [back, name, status, info] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
             top.addSubview(v)
         }
@@ -140,6 +162,10 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
             back.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 8),
             back.widthAnchor.constraint(equalToConstant: 40),
             back.heightAnchor.constraint(equalToConstant: 40),
+            info.topAnchor.constraint(equalTo: g.topAnchor, constant: 4),
+            info.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -8),
+            info.widthAnchor.constraint(equalToConstant: 40),
+            info.heightAnchor.constraint(equalToConstant: 40),
             name.topAnchor.constraint(equalTo: back.bottomAnchor, constant: 8),
             name.leadingAnchor.constraint(equalTo: g.leadingAnchor, constant: 24),
             name.trailingAnchor.constraint(equalTo: g.trailingAnchor, constant: -24),
@@ -173,6 +199,18 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         sheet.onVideo = { [weak self] in self?.controller?.cameraButtonTapped(); self?.poke() }
         sheet.onMic = { [weak self] in self?.controller?.micButtonTapped(); self?.poke() }
         sheet.onHangUp = { [weak self] in self?.controller?.hangUpTapped() }
+        if group {
+            // Behind the controls: dragging them up opens it.
+            let p = ParticipantSheet(strings: strings)
+            view.insertSubview(p, belowSubview: sheet)
+            p.attach(to: sheet)
+            p.onChange = { [weak self] open in
+                guard let self else { return }
+                if open { self.setControls(visible: true) }
+                self.scheduleAutoHide()
+            }
+            participants = p
+        }
 
         view.addSubview(pill)
         NSLayoutConstraint.activate([
@@ -209,8 +247,18 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
             content.bounds = view.bounds
             content.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
             content.layoutIfNeeded()
+            layoutStage()
             layoutPip(animated: false)
         }
+    }
+
+    /// The stage fills the room between the header's name row and the controls; the participant
+    /// sheet keeps to the controls' width.
+    private func layoutStage() {
+        guard group else { return }
+        let topInset = content.safeAreaInsets.top + 52
+        stage?.setInsets(UIEdgeInsets(top: topInset, left: 0, bottom: max(0, content.bounds.height - sheet.frame.minY), right: 0))
+        if let p = participants, p.isOpen { p.apply(alphas: false) }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -264,8 +312,9 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         renderStatus()
 
         let ringing = s.phase == .incoming
+        info.isHidden = !group || ringing
         if ringing && incoming == nil {
-            let v = IncomingView(video: s.isGroup || s.media == .video, strings: strings)
+            let v = IncomingView(video: s.isGroup || s.media == .video, group: s.isGroup, strings: strings)
             v.onAnswer = { [weak self] video in self?.controller?.answerInApp(withVideo: video) }
             v.onDecline = { [weak self] in self?.controller?.hangUpTapped() }
             content.insertSubview(v, belowSubview: pill)
@@ -284,11 +333,12 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         let external = AudioSession.hasExternalRoute
         let audio = AudioPolicy.audioButtonVisible(external: external, cameraOn: s.cameraOn)
         sheet.render(.init(
-            controls: CallLayout.controls(audioVisible: audio, cameraOn: s.cameraOn, connected: s.connectedAt != nil),
+            controls: CallLayout.controls(audioVisible: audio, cameraOn: s.cameraOn, connected: joined),
             micOn: s.micOn, micAvailable: s.micAvailable, cameraOn: s.cameraOn, externalRoute: external,
             speakerOn: c.speaker, output: AudioSession.output),
             width: content.bounds.width, compact: traitCollection.horizontalSizeClass == .compact)
         renderVideo()
+        renderGroup()
 
         // The pill names a mic that changed; without a microphone the notice says it.
         if let seen = seenMic, seen != s.micOn, s.micAvailable {
@@ -301,7 +351,9 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     private func renderStatus() {
         guard let c = controller else { return }
         let s = c.state
-        if let key = s.status {
+        if group, let text = groupStatus(c) {
+            status.text = text
+        } else if let key = s.status {
             status.text = strings(key.rawValue)
         } else if let at = s.connectedAt {
             status.text = callDuration(Int(Date().timeIntervalSince(at)))
@@ -327,6 +379,60 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         }
     }
 
+    /// A group's header: "%@ ringer til gruppen" while it rings here; "Ringer til …" while you ring
+    /// and nobody has joined; reconnecting and the end as for 1:1; otherwise nothing (no timer, §7.2).
+    private func groupStatus(_ c: CallController) -> String? {
+        let s = c.state
+        switch s.phase {
+        case .incoming:
+            return strings("groupCalling", c.ringCaller ?? c.peer.name)
+        case .ringing where s.remotes.isEmpty:
+            let rung = (c.lastCall?.participants ?? []).filter { ["ringing", "invited"].contains($0.state) }.map { c.name($0.userId) }
+            return strings("ringingGroup", strings.names(rung.isEmpty ? c.others : rung))
+        case .reconnecting, .ending, .connecting, .accepting:
+            return s.status.map { strings($0.rawValue) } ?? ""
+        default:
+            return ""
+        }
+    }
+
+    /// Someone is there: a group's version of "connected" (its flip moves into the PiP, the vanity view ends).
+    private var joined: Bool {
+        guard let s = controller?.state else { return false }
+        return group ? !s.remotes.isEmpty : s.connectedAt != nil
+    }
+
+    /// The group's PiP is the small one (72 tall, 9:16, bottom-right, fixed) with more than one person.
+    private var smallPip: Bool { group && (controller?.remotePeers.count ?? 0) > 1 }
+
+    /// The stage and the participant sheet.
+    private func renderGroup() {
+        guard group, let c = controller else { return }
+        let pipRoom: CGFloat = smallPip && !pip.isHidden ? CGFloat(Geometry.groupPip.width) + 4 : 0
+        stage?.render(pipRoom: pipRoom)
+        let you = c.me
+        var rows = [ParticipantSheet.Row(
+            name: you.map { c.name($0.user.id) } ?? "", avatar: you.flatMap { c.avatar($0.user.id) }, muted: !c.state.micOn)]
+        rows += c.state.remotes.map { id in
+            ParticipantSheet.Row(name: c.name(id), avatar: c.avatar(id), muted: !(c.remotePeers.first { $0.userId == id }?.audioOn ?? true))
+        }
+        participants?.setRows(rows)
+    }
+
+    func peopleChanged(joined: [Int], left: [Int], youJoined: Bool) {
+        stage?.peopleChanged(joined: joined, left: left, youJoined: youJoined)
+    }
+
+    /// The call is going (or back to the lobby): the participant sheet goes first.
+    func prepareToLeave() {
+        participants?.close(animated: false)
+    }
+
+    @objc private func infoTapped() {
+        poke()
+        participants?.open()
+    }
+
     private func loadAvatar(_ url: URL?) {
         guard let url, url != avatarURL else { return }
         avatarURL = url
@@ -346,7 +452,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     // MARK: - Controls: auto-hide (iOS ref §3.3)
 
     private var autoHides: Bool {
-        guard let c = controller else { return false }
+        guard let c = controller, participants?.isOpen != true else { return false }
         return AutoHide.runs(remoteVideoOn: c.remoteVideoOn, phase: c.state.phase, controlsForced: UIAccessibility.isVoiceOverRunning)
     }
 
@@ -359,15 +465,25 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     // MARK: - Video
 
     /// LiveKit's tracks changed (`CallController.videoChanged`).
-    func videoChanged() { renderVideo() }
+    func videoChanged() {
+        renderVideo()
+        renderGroup()
+    }
 
     private func renderVideo() {
         guard isViewLoaded, let c = controller else { return }
-        remoteVideo.videoTrack = c.remoteVideo
+        // A group's people are on the stage; minimised, the window shows who spoke last.
+        remoteVideo.videoTrack = group ? (minimised ? c.activeSpeaker?.video : nil) : c.remoteVideo
         let local = c.shownLocalVideo
         if local !== pip.video.track { pip.video.track = local }
         localOn = c.state.cameraOn && local != nil
-        let connected = c.state.connectedAt != nil
+        let connected = joined
+        let small = smallPip
+        if small != pip.small {
+            pip.small = small
+            if small && pip.expanded { pip.setExpanded(false, animated: false) }
+            layoutPip(animated: !pip.isHidden)
+        }
         // Before connect your camera fills the screen behind the call (spec §6.1); then it is the PiP.
         let vanity = localOn && !connected
         if !minimised {
@@ -381,13 +497,14 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         }
         let wasHidden = pip.isHidden
         pip.isHidden = !localOn || vanity
-        pip.render(micOn: c.state.micOn, connected: connected)
-        pipPan.isEnabled = connected
-        pipTap.isEnabled = connected
+        // The small group PiP has no badges and does not move.
+        pip.render(micOn: small || c.state.micOn, connected: connected && !small)
+        pipPan.isEnabled = connected && !small
+        pipTap.isEnabled = connected && !small
         mini.setLocalOn(localOn)
         if wasHidden && !pip.isHidden { layoutPip(animated: false) }
         if pip.isHidden { dismissTooltip() }
-        if !pip.isHidden && connected && !minimised && !FlipTooltip.shown { showTooltip() }
+        if !pip.isHidden && connected && !small && !minimised && !FlipTooltip.shown { showTooltip() }
     }
 
     /// The PiP's area now: the margins, or between the header and the sheet while they show.
@@ -401,6 +518,15 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     /// Where the PiP rests: top-right at first; then on the edge it touches as the area changes (0.25 s).
     private func layoutPip(animated: Bool) {
         guard content.bounds.width > 0, pipDragOffset == nil else { return }
+        if pip.small {
+            // Bottom-right above the controls, 16 in, the overflow strip beside it.
+            let size = CGSize(Geometry.groupPip)
+            let frame = CGRect(x: content.bounds.width - content.safeAreaInsets.right - 16 - size.width,
+                               y: sheet.frame.minY - 16 - size.height, width: size.width, height: size.height)
+            pipOrigin = nil
+            if animated && !Spring.reduced { FloatMotion.relayout { self.pip.frame = frame; self.pip.layoutIfNeeded() } } else { pip.frame = frame }
+            return
+        }
         let area = currentPipArea()
         let size = CGSize(pip.size)
         let origin: CGPoint
@@ -521,6 +647,8 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     func minimise() -> Bool {
         guard isViewLoaded, !minimised, let w = view.window else { return false }
         minimised = true
+        // A group's window shows who spoke last.
+        if group { remoteVideo.videoTrack = controller?.activeSpeaker?.video }
         transitioning = true
         dismissTooltip()
         hideItem?.cancel()
@@ -738,7 +866,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         var v = touch.view
         while let x = v {
-            if x is UIControl || x === sheet || x === incoming || x === pip { return false }
+            if x is UIControl || x === sheet || x === incoming || x === pip || x === participants || x === stage?.overflow { return false }
             v = x.superview
         }
         return true

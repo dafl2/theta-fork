@@ -29,6 +29,8 @@ enum Geometry {
     static let pip = Size(width: 90, height: 160)
     static let pipExpanded = Size(width: 170, height: 300)
     static let minimised = Size(width: 90, height: 160)
+    /// A group's PiP with more than one person: 72 tall at 9:16 (spec §7.3).
+    static let groupPip = Size(width: 40.5, height: 72)
 
     /// Where a released PiP comes to rest: per-axis velocities under `flingMinVelocity` count as 0; it
     /// travels along the rest until it meets the first bounds edge, then goes to the nearer side edge,

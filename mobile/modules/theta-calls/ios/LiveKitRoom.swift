@@ -6,6 +6,20 @@ import LiveKitClient
 import LiveKit
 #endif
 
+/// One remote person in a group call, as the grid draws them (spec §7.3).
+struct RemotePeer {
+    let userId: Int
+    let joinedAt: Date
+    let lastSpokeAt: Date?
+    /// Their camera while it is subscribed and on.
+    let video: VideoTrack?
+    let audioOn: Bool
+    /// false only while a publication of theirs has no track yet (`GridLayout.hasMedia`).
+    let hasMedia: Bool
+
+    var remote: GridLayout.Remote { GridLayout.Remote(userId: userId, joinedAt: joinedAt, lastSpokeAt: lastSpokeAt) }
+}
+
 /// One LiveKit room for one call, turned into machine `Event`s. LiveKit calls its delegate on any thread;
 /// every event hops to the main queue, in order, and none arrives once we leave.
 final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
@@ -15,6 +29,8 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
     /// Main queue only.
     private weak var controller: CallController?
     private var leaving = false
+    /// Main queue only: when a remote without a server `joinedAt` was first seen.
+    private var firstSeen: [Int: Date] = [:]
 
     @MainActor
     init(controller: CallController) {
@@ -111,8 +127,22 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
                 guard let self, !self.leaving else { return }
                 let remote = self.room.remoteParticipants.values.lazy.compactMap(\.firstCameraVideoTrack).first
                 let local = self.room.localParticipant.firstCameraPublication.flatMap { $0.isMuted ? nil : $0.track as? VideoTrack }
-                self.controller?.videoChanged(remote: remote, local: local)
+                self.controller?.videoChanged(remote: remote, local: local, peers: self.peers())
             }
+        }
+    }
+
+    /// Main queue only.
+    private func peers() -> [RemotePeer] {
+        room.remoteParticipants.values.compactMap { p in
+            guard let id = Self.userId(p) else { return nil }
+            let joined = p.joinedAt ?? firstSeen[id] ?? Date()
+            if p.joinedAt == nil { firstSeen[id] = joined }
+            let pubs = Array(p.trackPublications.values)
+            return RemotePeer(
+                userId: id, joinedAt: joined, lastSpokeAt: p.lastSpokeAt, video: p.firstCameraVideoTrack,
+                audioOn: p.isMicrophoneEnabled(),
+                hasMedia: GridLayout.hasMedia(publications: pubs.count, withTrack: pubs.filter { $0.track != nil }.count))
         }
     }
 
@@ -124,6 +154,16 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
 
     func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) {
         forward { Self.userId(participant).map { .remoteLeft(userId: $0) } }
+        videoChanged()
+    }
+
+    /// A new publication waits for its track: the tile's spinner (group).
+    func room(_ room: Room, participant: RemoteParticipant, didPublishTrack publication: RemoteTrackPublication) {
+        videoChanged()
+    }
+
+    /// Who spoke last picks the grid's tiles and the speaker page (group).
+    func room(_ room: Room, didUpdateSpeakingParticipants participants: [Participant]) {
         videoChanged()
     }
 

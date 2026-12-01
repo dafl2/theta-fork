@@ -48,6 +48,11 @@ final class CallCenter {
             let avatar = CallController.avatarURL(p.isGroup ? p.group?.avatar : p.caller.avatar, session: session)
             let c = CallController(uuid: uuid, machine: .incoming(p), session: session, peer: Peer(name: p.callKitName, avatar: avatar))
             controller = c
+            if p.isGroup {
+                // "%@ ringer til gruppen", and the names and pictures of the grid (R15).
+                c.ringCaller = p.caller.name
+                c.loadDirectory()
+            }
             let update = CallKitProvider.update(handle: p.callKitHandle, name: p.callKitName, video: p.callKitVideo)
             callKit.reportIncoming(uuid, callId: p.callId, update: update) { [weak self] error in
                 MainActor.assumeIsolated {
@@ -139,32 +144,33 @@ final class CallCenter {
 
     // MARK: - Starting from JS
 
-    /// `startCall`: a 1:1 call through CallKit (`CXStartCallAction`). The conversation of the live call
-    /// brings that call back (§6.1 step 1); any other while a call is live is refused.
+    /// `startCall`: a 1:1 call through CallKit (`CXStartCallAction`), or a group's lobby (F9). The
+    /// conversation of the live call brings that call back (§6.1 step 1); any other while a call is live
+    /// is refused.
     func startCall(conversationId: Int, media: Media, isGroup: Bool) throws {
-        if let c = controller {
-            guard c.state.conversationId == conversationId else { throw CallRefusal.alreadyInCall }
-            return c.unminimise()
-        }
-        guard !isGroup else { throw CallRefusal.unsupported } // the group lobby: Task 8
-        guard let session = SessionStore.session() else { throw CallRefusal.signedOut }
-        closePermissionSheet()
-        Ringback.preload()
-        let c = CallController(
-            uuid: UUID(), machine: .outgoing(conversationId: conversationId, media: media, isGroup: false),
-            session: session, peer: Peer(name: "", avatar: nil))
-        controller = c
-        c.start()
+        try openCall(conversationId) { .outgoing(conversationId: conversationId, media: isGroup ? .video : media, isGroup: isGroup) }
     }
 
     /// JS navigated while the call is full screen: it shrinks to its window.
     func minimiseForNavigation() { controller?.minimiseForNavigation() }
 
-    /// `joinCall`: for now only the way back to the live call ("Tilbage"); joining a group call is Task 8.
+    /// `joinCall`: back to the live call ("Tilbage"), else the group's lobby with "Deltag" for its running
+    /// call (the machine's `joinCallId`, so the lobby joins that call and no other).
     func joinCall(callId: Int, conversationId: Int) throws {
-        guard let c = controller else { throw CallRefusal.unsupported }
-        guard c.state.conversationId == conversationId else { throw CallRefusal.alreadyInCall }
-        c.unminimise()
+        try openCall(conversationId) { .lobby(conversationId: conversationId, activeCallId: callId) }
+    }
+
+    private func openCall(_ conversationId: Int, _ machine: () -> CallMachine) throws {
+        if let c = controller {
+            guard c.state.conversationId == conversationId else { throw CallRefusal.alreadyInCall }
+            return c.unminimise()
+        }
+        guard let session = SessionStore.session() else { throw CallRefusal.signedOut }
+        closePermissionSheet()
+        Ringback.preload()
+        let c = CallController(uuid: UUID(), machine: machine(), session: session, peer: Peer(name: "", avatar: nil))
+        controller = c
+        c.start()
     }
 
     // MARK: - The permission sheet (F13)
@@ -233,8 +239,6 @@ enum CallRefusal: String, Error {
     case alreadyInCall
     /// No stored session (signed out, or `calls` off).
     case signedOut
-    /// Not on this build yet (group calls).
-    case unsupported
 }
 
 /// What the JS side reads and hears. The module's functions run on the JS thread and the calls on the

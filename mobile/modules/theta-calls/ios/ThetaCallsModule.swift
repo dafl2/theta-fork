@@ -21,8 +21,8 @@ public class ThetaCallsModule: Module {
       SessionStore.save(s.flatMap { SessionStore.Session($0) })
     }
 
-    // A 1:1 call through CallKit; the live call's own conversation brings it back; another one rejects
-    // with the code `alreadyInCall`.
+    // A 1:1 call through CallKit, or a group's lobby; the live call's own conversation brings it back;
+    // another one rejects with the code `alreadyInCall`.
     AsyncFunction("startCall") { (opts: [String: Any]) async throws in
       let conversationId = (opts["conversationId"] as? NSNumber)?.intValue ?? 0
       let media: Media = (opts["media"] as? String) == "video" ? .video : .audio
@@ -30,7 +30,7 @@ public class ThetaCallsModule: Module {
       try await ThetaCallsModule.onMain { try CallCenter.shared.startCall(conversationId: conversationId, media: media, isGroup: isGroup) }
     }
 
-    // "Tilbage" to the live call; group joins come with the group calls.
+    // "Tilbage" to the live call, else the group's lobby with "Deltag" for that running call.
     AsyncFunction("joinCall") { (opts: [String: Any]) async throws in
       let callId = (opts["callId"] as? NSNumber)?.intValue ?? 0
       let conversationId = (opts["conversationId"] as? NSNumber)?.intValue ?? 0

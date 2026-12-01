@@ -35,9 +35,19 @@ final class CallWindow {
 
     var isShown: Bool { window != nil }
 
+    /// Shows `root`; already shown, a different root takes its place, full screen and key (the lobby
+    /// and the group call trade places).
     func show(_ root: UIViewController) {
-        guard window == nil,
-              let scene = UIApplication.shared.connectedScenes
+        if let w = window {
+            guard w.rootViewController !== root else { return }
+            if let scene = w.windowScene { w.frame = scene.coordinateSpace.bounds }
+            UIView.transition(with: w, duration: 0.2, options: [.transitionCrossDissolve, .allowUserInteraction]) {
+                w.rootViewController = root
+            }
+            takeKey()
+            return
+        }
+        guard let scene = UIApplication.shared.connectedScenes
                 .compactMap({ $0 as? UIWindowScene })
                 .first(where: { $0.activationState == .foregroundActive }) else { return }
         previousKey = scene.windows.first(where: { $0.isKeyWindow })
@@ -67,12 +77,18 @@ final class CallWindow {
         setStatusBar(light: true)
     }
 
-    func hide() {
+    /// `fade`: a group call goes out over that many seconds (spec §7.4); a 1:1 call at once.
+    func hide(fade: TimeInterval = 0) {
         guard let w = window else { return }
-        w.isHidden = true
-        w.rootViewController = nil
         window = nil
         previousKey?.makeKey()
         setStatusBar(light: false)
+        let gone = {
+            w.isHidden = true
+            w.rootViewController = nil
+        }
+        guard fade > 0 else { return gone() }
+        w.isUserInteractionEnabled = false
+        UIView.animate(withDuration: fade, animations: { w.alpha = 0 }, completion: { _ in gone() })
     }
 }

@@ -52,6 +52,7 @@
     "ringing": "Ringer…",
     "ringingAll": "Theta ringer til %@",
     "ringingGroup": "Ringer til %@…",
+    "someoneStarted": "%@ startede et opkald",
     "speakerOff": "Højttaler fra",
     "speakerOn": "Højttaler til",
     "startCall": "Start opkald",
@@ -60,6 +61,7 @@
     "stepOpenSettings": "Tryk på Åbn Indstillinger.",
     "stepRetry": "Kom tilbage, og tryk på Prøv igen.",
     "swipeHint": "Stryg op for at skifte visning",
+    "unknown": "Ukendt",
     "videoCallIncoming": "Videoopkald…",
     "voiceCallIncoming": "Taleopkald…"
   },
@@ -116,6 +118,7 @@
     "ringing": "Ringing…",
     "ringingAll": "Theta is calling %@",
     "ringingGroup": "Calling %@…",
+    "someoneStarted": "%@ started a call",
     "speakerOff": "Speaker off",
     "speakerOn": "Speaker on",
     "startCall": "Start call",
@@ -124,6 +127,7 @@
     "stepOpenSettings": "Tap Open Settings.",
     "stepRetry": "Come back and tap Try again.",
     "swipeHint": "Swipe up to switch view",
+    "unknown": "Unknown",
     "videoCallIncoming": "Video call…",
     "voiceCallIncoming": "Voice call…"
   },
@@ -180,6 +184,7 @@
     "ringing": "Ringer…",
     "ringingAll": "Theta ringer til %@",
     "ringingGroup": "Ringer til %@…",
+    "someoneStarted": "%@ startede et opkald",
     "speakerOff": "Højttaler fra",
     "speakerOn": "Højttaler til",
     "startCall": "Start opkald",
@@ -188,6 +193,7 @@
     "stepOpenSettings": "Tryk på Åbn Indstillinger.",
     "stepRetry": "Kom tilbage, og tryk på Prøv igen.",
     "swipeHint": "Stryg op for at skifte visning",
+    "unknown": "Ukendt",
     "videoCallIncoming": "Videoopkald…",
     "voiceCallIncoming": "Taleopkald…"
   }

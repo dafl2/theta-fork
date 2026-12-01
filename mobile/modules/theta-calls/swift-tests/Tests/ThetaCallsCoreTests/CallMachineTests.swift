@@ -732,9 +732,91 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(c.handle(.permissionResult(.microphone, granted: true), now: t0), [.callKit(.startOutgoing), .api(.create(ring: false))])
 
         // A failed create goes back to the lobby.
-        XCTAssertEqual(c.handle(.apiFailed(.create(ring: false), Problem(code: "callFull", callId: nil)), now: t0), [.callKit(.ended(.failed))])
+        XCTAssertEqual(c.handle(.apiFailed(.create(ring: false), Problem(code: "callFull", callId: nil)), now: t0),
+                       [.callKit(.ended(.failed)), .lobbyFailed(code: "callFull")])
         XCTAssertEqual(c.state.phase, .lobby)
         XCTAssertNil(c.state.callId)
+    }
+
+    func testLobbyForARunningCallJoinsIt() {
+        var m = CallMachine.lobby(conversationId: 7, activeCallId: 5)
+        XCTAssertEqual(m.state.phase, .lobby)
+        XCTAssertTrue(m.state.cameraOn, "the lobby opens with the camera on")
+        XCTAssertEqual(m.joinCallId, 5, "the lobby's running call is the machine's")
+        XCTAssertNil(m.state.callId, "no connection-lost line")
+        XCTAssertTrue(m.showsLobby)
+        _ = m.handle(.startTapped(ring: nil), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.camera, granted: true), now: t0), [.callKit(.startOutgoing), .api(.join)])
+        XCTAssertTrue(m.showsLobby, "the lobby stays, with its spinner, while joining")
+        XCTAssertEqual(m.handle(.created(join(call(id: 5, kind: .group, joined: 2))), now: t0), [.connect(url: "wss://lk.test", token: "tok")])
+        _ = m.handle(.audioActivated, now: t0)
+        _ = m.handle(.roomConnected, now: t0)
+        XCTAssertEqual(m.state.phase, .active)
+        XCTAssertFalse(m.showsLobby)
+    }
+
+    func testLobbyJoinOfAnEndedCallStartsAFreshOne() {
+        var m = CallMachine.lobby(conversationId: 7, activeCallId: 5)
+        _ = m.handle(.startTapped(ring: nil), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+        XCTAssertEqual(m.handle(.apiFailed(.join, Problem(code: "callEnded", callId: nil)), now: t0),
+                       [.callKit(.ended(.failed)), .lobbyFailed(code: "callEnded")])
+        XCTAssertEqual(m.state.phase, .lobby)
+        XCTAssertNil(m.joinCallId)
+        XCTAssertNil(m.state.callId)
+        _ = m.handle(.startTapped(ring: true), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.camera, granted: true), now: t0), [.callKit(.startOutgoing), .api(.create(ring: true))])
+    }
+
+    func testLobbyFullKeepsTheRunningCall() {
+        var m = CallMachine.lobby(conversationId: 7, activeCallId: 5)
+        _ = m.handle(.startTapped(ring: nil), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+        XCTAssertEqual(m.handle(.apiFailed(.join, Problem(code: "callFull", callId: nil)), now: t0),
+                       [.callKit(.ended(.failed)), .lobbyFailed(code: "callFull")])
+        XCTAssertEqual(m.joinCallId, 5)
+    }
+
+    func testLobbyCallFollowsTheConversation() {
+        var m = CallMachine.lobby(conversationId: 7, activeCallId: nil)
+        XCTAssertEqual(m.handle(.lobbyCall(5), now: t0), [])
+        XCTAssertEqual(m.joinCallId, 5)
+        _ = m.handle(.lobbyCall(nil), now: t0)
+        XCTAssertNil(m.joinCallId)
+        // Once Start is pressed the machine's call stands.
+        _ = m.handle(.lobbyCall(5), now: t0)
+        _ = m.handle(.startTapped(ring: nil), now: t0)
+        _ = m.handle(.lobbyCall(nil), now: t0)
+        XCTAssertEqual(m.joinCallId, 5)
+    }
+
+    func testOutgoingGroupIsTheLobbyAndAGroupRingIsNot() {
+        XCTAssertTrue(CallMachine.outgoing(conversationId: 7, media: .video, isGroup: true).showsLobby)
+        XCTAssertFalse(CallMachine.outgoing(conversationId: 7, media: .video, isGroup: false).showsLobby)
+        var callee = ringingCallee(isGroup: true)
+        XCTAssertFalse(callee.showsLobby)
+        _ = callee.handle(.answerTapped(withVideo: false), now: t0)
+        XCTAssertFalse(callee.showsLobby)
+    }
+
+    /// An answered group ring that loses its connection is a lobby like any other: Deltag joins it again.
+    func testAnsweredGroupRingLostConnectionRejoinsFromTheLobby() {
+        var m = ringingCallee(isGroup: true)
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        _ = m.handle(.answered(join(call(kind: .group, state: .active, you: Viewer(state: "joined", answeredHere: true), joined: 3))), now: t0)
+        _ = m.handle(.audioActivated, now: t0)
+        _ = m.handle(.roomConnected, now: t0)
+        XCTAssertEqual(m.state.phase, .active)
+        _ = m.handle(.disconnected(byUser: false), now: t0)
+        XCTAssertEqual(m.state.phase, .lobby)
+        XCTAssertTrue(m.showsLobby)
+        XCTAssertEqual(m.joinCallId, 9)
+        XCTAssertEqual(m.handle(.startTapped(ring: nil), now: t0), [.requestPermission(.microphone)])
+        XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [.callKit(.startOutgoing), .api(.join)])
     }
 
     func testLobbyRetryWaitsForTheNewAudioSession() {

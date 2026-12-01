@@ -10,9 +10,10 @@ import { callRefusal } from "./bridge";
 import type { HeaderState } from "./headerState";
 
 /**
- * The taps of the call touch points: start or bring back a call, or say why not. A refusal of the
- * native side reads "Du er allerede i et opkald"; any other failure (a group's lobby is not built on
- * this platform yet) reads the header's "kan ikke ringe" notice.
+ * The taps of the call touch points: start a call (a group's opens the native lobby), join a running
+ * group call (the lobby with "Deltag"), bring back the live one, or say why not. A refusal of the
+ * native side reads "Du er allerede i et opkald"; any other failure (signed out natively) reads the
+ * header's "kan ikke ringe" notice.
  */
 export function useCallActions(conversation: Conversation) {
   const t = useT(m);
