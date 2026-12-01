@@ -442,6 +442,13 @@ struct CallMachine {
             fx.append(.api(.decline))
             return finishNow(.ended, .remoteEnded)
         }
+        if state.phase == .ending {
+            // A hang-up during the hold (or CallKit's end action) closes at once.
+            stopTone()
+            cancelTimers()
+            endCallKit(heldEnd)
+            return close(immediately: true)
+        }
         guard !over else { return }
         awaiting = nil
         if oneToOneCaller && !wasActive && state.callId != nil { fx.append(.api(.cancel)) }

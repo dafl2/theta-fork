@@ -548,6 +548,25 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(active.handle(.hangUpTapped, now: t0), [])
     }
 
+    func testHangUpDuringTheHoldClosesAtOnce() {
+        var m = ringingCaller()
+        _ = m.handle(.signal("expired"), now: t0)
+        XCTAssertEqual(m.handle(.hangUpTapped, now: t0), [
+            .tone(nil), .cancel(.hold), .callKit(.ended(.unanswered)), .close(immediately: true), .emit(state: "ended"),
+        ])
+        XCTAssertEqual(m.state.phase, .ended)
+        XCTAssertTrue(m.timers.isEmpty)
+        XCTAssertEqual(m.handle(.timerFired(.hold), now: t0), [])
+
+        var b = ringingCaller()
+        _ = b.handle(.signal("busy"), now: t0)
+        XCTAssertEqual(b.handle(.hangUpTapped, now: t0), [
+            .tone(nil), .cancel(.busyReset), .callKit(.ended(.remoteEnded)), .close(immediately: true), .emit(state: "ended"),
+        ])
+        XCTAssertTrue(b.timers.isEmpty)
+        XCTAssertEqual(b.handle(.timerFired(.busyReset), now: t0), [])
+    }
+
     func testHangUpWhileCreatingCancelsWhenTheCallArrives() {
         var m = CallMachine.outgoing(conversationId: 7, media: .audio, isGroup: false)
         _ = m.handle(.startTapped(ring: nil), now: t0)
