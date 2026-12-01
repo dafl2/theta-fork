@@ -657,10 +657,11 @@ function CardAwareBody({
 
 function HidingBody({ cooked, url, children }: { cooked: string; url: string; children: (html: string) => ReactNode }) {
   const { data, isError, fetchStatus } = useResolvedLinkPreview(url);
+  // Data first: a failed or paused REFETCH still has the card on screen.
   const drawn =
-    !isError &&
-    fetchStatus !== "paused" &&
-    (data === undefined || (data.kind === "preview" && isDrawableLinkPreview(data.preview)));
+    data !== undefined
+      ? data.kind === "preview" && isDrawableLinkPreview(data.preview)
+      : !isError && fetchStatus !== "paused";
   const html = useMemo(() => tidyBodyLinks(cooked, drawn ? url : null), [cooked, drawn, url]);
   // A body that was only the link leaves no empty box above the card.
   return html.trim() ? <>{children(html)}</> : null;

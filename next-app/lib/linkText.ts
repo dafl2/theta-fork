@@ -71,18 +71,31 @@ function decoded(s: string): string {
 /** Past this many characters the short text is cut with "…". */
 const SHORT_MAX = 40;
 
+/** Direction overrides and control characters: never drawn, so a link cannot read backwards. */
+const INVISIBLE = /[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
 /**
  * A bare link as a reader wants to see it: `paulfwalsh.substack.com/p/muse`.
  * No scheme, no `www.`, no query or fragment, no trailing slash, and cut short.
  * The link itself still goes to the whole address.
+ *
+ * THE DOMAIN IS NEVER CUT FROM ITS END. Only the path is shortened; a host
+ * too long on its own keeps its END, which is the part that says whose site
+ * it is: `paypal.com.secure-login….evil.example` must not read as paypal.com.
+ * For the same reason a `user@` in front of the host is not shown.
  */
 export function shortLinkText(url: string): string {
   // From the string, not through `URL`, whose hostname is punycode: æbler.dk
   // would read xn--bler-uoa.dk.
   const m = url.match(/^https?:\/\/([^/?#\s]+)([^?#\s]*)/i);
   if (!m) return url;
-  const text = decoded(m[1]!.replace(/^www\./i, "") + m[2]!.replace(/\/+$/, ""));
-  return text.length > SHORT_MAX ? `${text.slice(0, SHORT_MAX - 1)}…` : text;
+  const clean = (s: string) => decoded(s).replace(INVISIBLE, "");
+  const host = clean(m[1]!.replace(/^[^@]*@/, "").replace(/^www\./i, ""));
+  const path = clean(m[2]!.replace(/\/+$/, ""));
+  const shownHost = host.length > SHORT_MAX ? `…${host.slice(-(SHORT_MAX - 1))}` : host;
+  const room = SHORT_MAX - shownHost.length;
+  if (path.length <= room) return shownHost + path;
+  return `${shownHost}${path.slice(0, Math.max(0, room - 1))}…`;
 }
 
 function bare(s: string): string {
@@ -112,7 +125,7 @@ const escapeHtml = (s: string) =>
 
 /** An absolute link the author shared: not the renderer's own mention or hashtag anchors. */
 const ANCHOR = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
-const HREF = /\bhref=(["'])(https?:\/\/[^"']+)\1/i;
+const HREF = /(?<![\w-])href=(["'])(https?:\/\/[^"']+)\1/i;
 const OWN_ANCHOR = /\bclass=["'][^"']*\b(?:mention|hashtag)\b/i;
 /**
  * What may follow the last link for it to count as the last thing in the

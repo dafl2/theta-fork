@@ -73,13 +73,15 @@ export function describe(p: LinkPreview, locale: Locale): { eyebrow: string; tit
  * Is the card for `url` drawn, or still on its way? Then a bare address that
  * ends the body is hidden (`withoutTrailingLink`, OSO-1675); a link that turns
  * out to have no card puts it back, so a reader never loses a link. The web's
- * `cardDrawn` in `RichContent`; the same query as the card's, so one request.
+ * `HidingBody` in `RichContent`; the same query as the card's, so one request.
  */
 export function useCardShown(url: string | null): boolean {
   const { data, isError, fetchStatus } = useLinkPreview(url);
   const locale = useLocale();
-  // Offline the query waits rather than fails; the address stays until a card can come.
-  return !!url && !isError && fetchStatus !== "paused" && (data === undefined || (data !== null && !!describe(data, locale)));
+  // Data first: a failed or paused refetch still has the card on screen. With
+  // none yet, offline the query waits rather than fails; the address stays.
+  if (!url) return false;
+  return data !== undefined ? data !== null && !!describe(data, locale) : !isError && fetchStatus !== "paused";
 }
 
 /** The card for a body's first link (`GET /link-previews`); nothing while loading or when there is none. */

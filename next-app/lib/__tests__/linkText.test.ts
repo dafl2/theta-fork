@@ -46,6 +46,20 @@ describe("shortLinkText", () => {
     expect(out.endsWith("…")).toBe(true);
   });
 
+  it("never cuts the domain from its end, and hides no real host behind a user@", () => {
+    const long = shortLinkText("https://paypal.com.secure-login-verification-center.evil.example/x");
+    expect(long.startsWith("…")).toBe(true);
+    expect(long.endsWith("center.evil.example…")).toBe(true);
+    expect(shortLinkText("https://paypal.com.secure-login.evil.example/a/very/long/path")).toBe(
+      "paypal.com.secure-login.evil.example/a/…",
+    );
+    expect(shortLinkText("https://dr.dk.login@evil.example/a")).toBe("evil.example/a");
+  });
+
+  it("draws no direction overrides", () => {
+    expect(shortLinkText("https://dr.dk/a%E2%80%AEtxt.exe")).toBe("dr.dk/atxt.exe");
+  });
+
   it("leaves what it cannot read alone", () => {
     expect(shortLinkText("mailto:a@example.org")).toBe("mailto:a@example.org");
     expect(shortLinkText("nonsense")).toBe("nonsense");
