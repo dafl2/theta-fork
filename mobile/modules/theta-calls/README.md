@@ -47,11 +47,19 @@ number in the code.
 
 ## Android
 
-OSO-1658, in progress: the scaffold only so far (`android/`: Gradle, manifest components, `Theme.ThetaCall`, a module that
-answers `callCapabilities` with `[]`, `core/CallConstants.kt` and `core/Capabilities.kt`). The design is rulings A1-A24 of
-`2026-12-02-calls-android` (non-Telecom, a `microphone` foreground service, the `calls` channel's own insistent ring,
-Compose for the call Activity, LiveKit 2.31.0 pinned, portrait, and so on); they are referred to by number in the code.
+OSO-1658, in progress. The design is rulings A1-A24 of `2026-12-02-calls-android` (non-Telecom, a `microphone` foreground
+service, the `calls` channel's own insistent ring, Compose for the call Activity, LiveKit 2.31.0 pinned, portrait, and so on);
+they are referred to by number in the code. `callCapabilities` still answers `[]`, so the server rings no Android build yet.
 
+- Ringing: theta-notify's `ThetaMessagingService` hands `call_ring` and `call_cancel` to `CallPushReceiver` by explicit
+  broadcast (A6), in every app state. `CallCenter` (process-wide, main thread) decides (`RingPayload.decide`, then
+  `CallPush.shouldPost`: notifications off rings nothing), fetches the avatar (1 s cap, A20) and has a `CallController` post
+  the ring: `CallNotifications.ring`, `CallStyle.forIncomingCall` with a full-screen intent to `ui/CallActivity`, tag
+  `call-<callId>`, id `RING_ID`, `setTimeoutAfter` at `expires_at` (A7) and `FLAG_INSISTENT` on the `calls` channel's
+  ringtone (A1). A screen wake lock (`theta:ring`) for the ring; the power button re-posts it silent (A21). A cancel push
+  removes only the ring notification, never the ongoing call's. Afvis is `CallActionReceiver` (`goAsync`, 9 s cap, A22).
+- The session copy is `SessionStore` (A4): AES/GCM under the AndroidKeyStore key `dk.theta.calls.session`, in
+  `SharedPreferences("theta_calls")`; `setSession` also (re)makes the channels in the account's language (A12).
 - `app.plugin.js` adds `CALL_PERMISSIONS` as `uses-permission` and throws on `FORBIDDEN` (`MANAGE_OWN_CALLS`,
   `FOREGROUND_SERVICE_PHONE_CALL`, `FOREGROUND_SERVICE_DATA_SYNC`) or when `android.blockedPermissions` blocks one of ours.
 - `android/src/main/java/dk/theta/calls/core/` is pure Kotlin (no `android.`, `androidx.`, `io.livekit`, `kotlinx.coroutines`;
@@ -60,7 +68,7 @@ Compose for the call Activity, LiveKit 2.31.0 pinned, portrait, and so on); they
   `core/` in place from `kotlin-tests/` and runs its tests on the JVM, as your user, with the module mounted read-only and
   Gradle's cache in `~/.cache/theta-calls-gradle`: nothing is written into the repo.
 - The Android compile gate: `node scripts/check-calls-android.cjs` from `mobile/` (Docker, local only, not in Actions). It prebuilds
-  a disposable copy of `mobile/` under `~/.cache/theta-android-gate` and runs `:theta-calls:compileDebugKotlin` against the real
+  a disposable copy of `mobile/` under `~/.cache/theta-android-gate` and runs `:theta-calls:compileDebugKotlin` (and theta-notify's) against the real
   Compose BOM, compiler plugin and LiveKit, so Kotlin errors and dependency clashes show up here; it does not build the APK or run anything.
 - What prebuild resolves (Expo SDK 57, from `react-native/gradle/libs.versions.toml`): Kotlin 2.1.20 (`kotlin-tests` uses the
   same), minSdk 24, targetSdk 36, compileSdk 36. The app's `android/build.gradle` already has jitpack.
@@ -69,7 +77,8 @@ Compose for the call Activity, LiveKit 2.31.0 pinned, portrait, and so on); they
 
 - `mobile/app.json` — the plugin after theta-notify's; mic and camera strings of `expo-image-picker` and `expo-audio` — remove the plugin, restore the strings
 - `mobile/src/push.ts` — `pushCapabilities()` adds `callCapabilities()` — remove that spread
-- `mobile/scripts/check-calls.cjs`, `mobile/scripts/check-calls-swift.cjs`, `mobile/scripts/check-calls-kotlin.cjs` — the checks — delete
+- `mobile/scripts/check-calls.cjs`, `mobile/scripts/check-calls-swift.cjs`, `mobile/scripts/check-calls-kotlin.cjs`, `mobile/scripts/check-calls-android.cjs` (also compiles theta-notify) — the checks — delete
+- `mobile/modules/theta-notify/android/src/main/java/dk/theta/notify/ThetaMessagingService.kt` — `call_ring` and `call_cancel` go to `dk.theta.calls.CallPushReceiver` by explicit broadcast, before anything else (A6) — remove `callPush` and its branch (the pushes then reach Expo, which draws nothing for data-only ones)
 - `mobile/scripts/gen-call-tones.cjs` — writes `ios/Resources/Sounds`, the ringback from `next-app/public/sounds/ringback.flac` (needs ffmpeg; `--check` does not) — delete
 - `mobile/src/i18n/messages/callsNative.ts`, `mobile/scripts/gen-call-strings.cjs` — the native strings (R4) and the script that writes `CallStrings.json` from them — delete with `CallStrings.json`
 - `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call

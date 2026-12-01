@@ -1,0 +1,66 @@
+package dk.theta.calls
+
+import android.content.Context
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import dk.theta.calls.core.CallApi
+import dk.theta.calls.core.Outcome
+import dk.theta.calls.core.Request
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+import org.json.JSONObject
+
+/**
+ * Sends `CallApi` requests, one at a time on one background thread: 10 s to connect and 10 s to read, then it
+ * counts as a transport failure. The outcome is posted to the main thread.
+ */
+object HttpClient {
+    private const val TIMEOUT_MS = 10_000
+    private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "theta-calls-http").apply { isDaemon = true } }
+    private val main = Handler(Looper.getMainLooper())
+
+    fun <T> send(request: Request, parse: (JSONObject) -> T, done: (Outcome<T>) -> Unit) {
+        executor.execute {
+            val o = perform(request, parse)
+            main.post { done(o) }
+        }
+    }
+
+    private fun <T> perform(request: Request, parse: (JSONObject) -> T): Outcome<T> {
+        var c: HttpURLConnection? = null
+        return try {
+            c = URL(request.url).openConnection() as HttpURLConnection
+            c.connectTimeout = TIMEOUT_MS
+            c.readTimeout = TIMEOUT_MS
+            c.requestMethod = request.method
+            c.useCaches = false
+            request.headers.forEach { (k, v) -> c.setRequestProperty(k, v) }
+            request.body?.let { body ->
+                c.doOutput = true
+                c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
+            }
+            val status = c.responseCode
+            val stream = if (status >= 400) c.errorStream else c.inputStream
+            val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            CallApi.decode(status, text, parse)
+        } catch (_: Exception) {
+            Outcome.Transport
+        } finally {
+            c?.disconnect()
+        }
+    }
+
+    @Volatile private var agent: String? = null
+
+    /** `Theta-app/<version> (android <release>)`, as the JS side names itself in "Mine aktive logins". */
+    fun userAgent(ctx: Context): String = agent ?: run {
+        val version = try {
+            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "0"
+        } catch (_: Exception) {
+            "0"
+        }
+        "Theta-app/$version (android ${Build.VERSION.RELEASE})".also { agent = it }
+    }
+}
