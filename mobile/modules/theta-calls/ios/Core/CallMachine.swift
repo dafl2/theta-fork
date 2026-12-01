@@ -53,6 +53,8 @@ enum Event {
     case audioActivated, roomConnected, remoteJoined(userId: Int), remoteLeft(userId: Int), signal(String)
     /// An unchanged or failed poll is `apiFailed(.get, nil)`: the machine polls again.
     case polled(Call), timerFired(CallTimer), reconnecting, reconnected, disconnected(byUser: Bool)
+    /// The server deleted the room (LiveKit's ROOM_DELETED): the call ended there, it did not fail.
+    case roomDeleted
     case micTapped, cameraTapped, appActive(Bool)
     /// This phone has no microphone: the call goes ahead listen-only (F13, the web's `noMic`).
     case microphoneMissing
@@ -343,6 +345,11 @@ struct CallMachine {
                 roomConnected = false
                 finishHeld(.failed, sound: false)
             }
+
+        case .roomDeleted:
+            guard room, live else { return }
+            // The web's parity: the end tone only for a 1:1 call that was answered; a group ends, no lobby.
+            finishHeld(.ended, sound: !state.isGroup && wasActive)
 
         case .microphoneMissing:
             guard !over else { return }

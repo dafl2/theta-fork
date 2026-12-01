@@ -614,6 +614,36 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(own.handle(.disconnected(byUser: true), now: t0), [])
     }
 
+    /// The server deleted the room (the call ended there): an end, not a failure (the web's ROOM_DELETED).
+    func testRoomDeletedEndsTheCall() {
+        var m = activeCaller()
+        XCTAssertEqual(m.handle(.roomDeleted, now: t0), [
+            .disconnect, .api(.stats), .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
+        ])
+        XCTAssertEqual(m.state.status, .ended)
+        XCTAssertEqual(m.handle(.timerFired(.hold), now: t0),
+                       [.callKit(.ended(.remoteEnded)), .close(immediately: false), .emit(state: "ended")])
+
+        // Not yet answered: no end tone.
+        var r = ringingCaller()
+        XCTAssertEqual(r.handle(.roomDeleted, now: t0),
+                       [.cancel(.ring), .cancel(.poll), .tone(nil), .disconnect, .start(.hold, seconds: 1.5)])
+        XCTAssertEqual(r.state.status, .ended)
+
+        // A group call ends too, never back to the lobby's "connection lost".
+        var g = CallMachine.lobby(conversationId: 7, activeCallId: 5)
+        _ = g.handle(.cameraTapped, now: t0)
+        _ = g.handle(.startTapped(ring: nil), now: t0)
+        _ = g.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = g.handle(.created(join(call(id: 5, kind: .group))), now: t0)
+        _ = g.handle(.roomConnected, now: t0)
+        XCTAssertEqual(g.handle(.roomDeleted, now: t0), [.disconnect, .api(.stats), .start(.hold, seconds: 1.5)])
+        XCTAssertEqual(g.state.phase, .ending)
+        XCTAssertEqual(g.state.status, .ended)
+        XCTAssertEqual(g.handle(.timerFired(.hold), now: t0),
+                       [.callKit(.ended(.remoteEnded)), .close(immediately: false), .emit(state: "ended")])
+    }
+
     func testRemoteLeavesOneToOne() {
         var m = activeCaller()
         XCTAssertEqual(m.handle(.remoteLeft(userId: 12), now: t0), [
