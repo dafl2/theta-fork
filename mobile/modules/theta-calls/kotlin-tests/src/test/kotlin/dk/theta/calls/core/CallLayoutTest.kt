@@ -13,7 +13,7 @@ class CallLayoutTest {
     @Test
     fun oneToOneRowOrder() {
         assertEquals(listOf(AUDIO, VIDEO, MIC, HANG_UP), CallLayout.controls(audioVisible = true, lobby = false, ringToggle = false))
-        // The lobby (Task 9): ring for a group that may ring, no hang-up.
+        // The lobby: ring for a group that may ring, no hang-up.
         assertEquals(listOf(AUDIO, VIDEO, MIC, RING), CallLayout.controls(audioVisible = true, lobby = true, ringToggle = true))
         assertEquals(listOf(VIDEO, MIC), CallLayout.controls(audioVisible = false, lobby = true, ringToggle = false))
     }

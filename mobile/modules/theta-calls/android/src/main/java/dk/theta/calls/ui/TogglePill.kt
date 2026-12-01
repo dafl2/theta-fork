@@ -27,13 +27,13 @@ import kotlinx.coroutines.delay
 
 /**
  * "Mikrofon fra", "Højttaler til" and the like (appendix §5): top-anchored; in fade + scale from 0.92 over
- * 220 ms after 90 ms, out a 90 ms fade, no size transform; gone after `TOGGLE_PILL`.
+ * 220 ms after 90 ms, out a 90 ms fade, no size transform; gone after [hold] (`TOGGLE_PILL`; the lobby's toast 8 s).
  */
 @Composable
-fun TogglePill(pill: Pill?, expired: (Pill) -> Unit, modifier: Modifier = Modifier) {
+fun TogglePill(pill: Pill?, expired: (Pill) -> Unit, modifier: Modifier = Modifier, hold: Double = CallConstants.TOGGLE_PILL) {
     LaunchedEffect(pill) {
         val p = pill ?: return@LaunchedEffect
-        delay((CallConstants.TOGGLE_PILL * 1000).toLong())
+        delay((hold * 1000).toLong())
         expired(p)
     }
     AnimatedContent(

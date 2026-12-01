@@ -96,6 +96,14 @@ class CallActivity : ComponentActivity() {
         controller?.cameraTapped(ok)
     }
 
+    /** F9: the lobby's background is the camera, asked for as it opens. */
+    private val lobbyCamera = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        asking = null
+        controller?.lobbyCamera(ok)
+    }
+    /** The lobby asked once per call screen; a denial is not asked again. */
+    private var lobbyCameraAsked = false
+
     private val actions = object : CallActions {
         override fun back() = this@CallActivity.back()
 
@@ -178,6 +186,7 @@ class CallActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         openingOwn = false
+        askLobbyCamera()
         askPendingPermission()
         // A2: the service was refused; in front, it may start now.
         controller?.retryService()
@@ -192,9 +201,11 @@ class CallActivity : ComponentActivity() {
 
     /**
      * Back and the back arrow: a live call into the PiP window (A10); a ring rings on and anything else goes on
-     * behind (its notification leads back).
+     * behind (its notification leads back). A group's lobby is left (appendix §4.2), joining or not.
      */
     private fun back() {
+        val c = controller
+        if (c != null && !c.closed && c.machine.showsLobby) return c.handle(Event.HangUpTapped)
         if (!enterPip()) moveTaskToBack(true)
     }
 
@@ -206,14 +217,15 @@ class CallActivity : ComponentActivity() {
     private val pipSupported: Boolean
         get() = Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
-    /** A10: a call on its way or live, never a ring, a group lobby, or with the permission sheet open. */
+    /** A10: a call on its way or live, never a ring, a group lobby, or with a sheet open (permission, participants). */
     private val canEnterPip: Boolean
         get() {
             val c = controller?.takeIf { !it.closed } ?: return false
             return pipSupported && mayShrink(c)
         }
 
-    private fun mayShrink(c: CallController) = c.state.phase.minimisesOnNavigation && !c.machine.showsLobby && CallCenter.sheet == null
+    private fun mayShrink(c: CallController) =
+        c.state.phase.minimisesOnNavigation && !c.machine.showsLobby && CallCenter.sheet == null && !c.infoOpen
 
     private fun pipParams(): PictureInPictureParams? {
         if (Build.VERSION.SDK_INT < 26) return null
@@ -263,10 +275,12 @@ class CallActivity : ComponentActivity() {
             finishAndRemoveTask()
             return
         }
+        if (controller !== c) lobbyCameraAsked = false
         controller = c
         if (c != null) {
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) c.screenVisible(true)
             setCall(c)
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) askLobbyCamera()
         } else {
             // Spike §2, killed app: the ring outlived its process. Besvar asks the server (CallCenter.recoverAnswer).
             lostCallId = id
@@ -292,6 +306,7 @@ class CallActivity : ComponentActivity() {
         setContent {
             Root {
                 WindowFlags(c)
+                LobbyLock(c)
                 PipParams(c)
                 if (inPip) PipScreen(c) else CallScreen(c, actions)
             }
@@ -310,6 +325,28 @@ class CallActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** A8: a lobby is no call yet: it does not show over the lock screen or wake it, as a ring and a call do. */
+    @Composable
+    private fun LobbyLock(c: CallController) {
+        val lobby = c.state.let { c.machine.showsLobby }
+        LaunchedEffect(lobby) {
+            if (Build.VERSION.SDK_INT >= 27) {
+                setShowWhenLocked(!lobby)
+                setTurnScreenOn(!lobby)
+            }
+        }
+    }
+
+    /** The lobby's camera, once, as it opens: its preview is the background (CallController.lobbyCamera). */
+    private fun askLobbyCamera() {
+        val c = controller ?: return
+        if (lobbyCameraAsked || asking != null || c.state.phase != Phase.LOBBY || !c.state.cameraOn) return
+        lobbyCameraAsked = true
+        if (granted(Manifest.permission.CAMERA)) return c.lobbyCamera(true)
+        asking = Device.CAMERA
+        own { lobbyCamera.launch(Manifest.permission.CAMERA) }
     }
 
     /** Appendix §3.14: video keeps the screen on; once connected, a cheek on the glass presses nothing. */
@@ -355,6 +392,10 @@ class CallActivity : ComponentActivity() {
         } else if (c.state.phase != Phase.INCOMING) {
             return
         }
+        // A group ring answered from the notification (spec §7.2): the camera only if it is already allowed, so no
+        // prompt but the mic's comes before the call.
+        @Suppress("NAME_SHADOWING")
+        val withVideo = if (c?.state?.isGroup == true && path == "notif-action") withVideo && granted(Manifest.permission.CAMERA) else withVideo
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
             // No mic at all: listen-only, as iOS (A16).
             c?.handle(Event.MicrophoneMissing)

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,19 +26,23 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetScaffoldState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import dk.theta.calls.core.SheetMotion
 
 /**
  * The sheet's own state (appendix §3.2): starts PartiallyExpanded (Hidden for a screen that opens on a call
@@ -60,13 +65,33 @@ fun rememberControlsSheetState(hidden: Boolean, confirm: (SheetValue) -> Boolean
 
 /**
  * The controls (appendix §3.2, §3.4): an M3 bottom sheet scaffold with its own handle, at most 540 dp wide.
- * Peek is the measured content (handle 22 + 9 + the row + 16 + the navigation bar), 88 dp until measured.
- * [content] gets the bottom padding it should keep clear, following the sheet by spring(1, 1500).
+ * Peek is the measured controls (handle 22 + 9 + the row + 16 + the navigation bar), 88 dp until measured.
+ * [content] gets the bottom padding it should keep clear, following the sheet by spring(1, 1500). A group gives
+ * [info] (the participants): the sheet's Expanded state, at least 66 % of the screen, cross-faded with the
+ * controls linearly in the drag (`SheetMotion`); each is composed only while it shows.
  */
 @Composable
-fun ControlsSheet(state: SheetState, row: @Composable RowScope.() -> Unit, content: @Composable (bottom: Dp) -> Unit) {
+fun ControlsSheet(
+    state: SheetState,
+    row: @Composable RowScope.() -> Unit,
+    info: (@Composable (Modifier) -> Unit)? = null,
+    content: @Composable (bottom: Dp) -> Unit,
+) {
     val density = LocalDensity.current
     var peek by remember { mutableStateOf(88.dp) }
+    var layoutH by remember { mutableIntStateOf(0) }
+    var sheetH by remember { mutableIntStateOf(0) }
+    val nav = WindowInsets.navigationBars.getBottom(density)
+    val hasInfo = info != null
+    // 0 at the peek, 1 open; read where it is drawn, so a drag redraws without recomposing.
+    val progress: () -> Float = {
+        val from = layoutH - with(density) { peek.toPx() }
+        val to = (layoutH - sheetH).coerceAtLeast(0).toFloat()
+        val offset = runCatching { state.requireOffset() }.getOrNull()
+        if (!hasInfo || offset == null || from - to < 1f) 0f else ((from - offset) / (from - to)).coerceIn(0f, 1f)
+    }
+    val infoShown by remember(hasInfo) { derivedStateOf { hasInfo && progress() > 0f } }
+    val controlsShown by remember { derivedStateOf { SheetMotion.controlsAlpha(progress()) > 0f } }
     val bottom by animateDpAsState(
         if (state.targetValue == SheetValue.Hidden) 0.dp else peek,
         spring(dampingRatio = 1f, stiffness = 1500f),
@@ -74,6 +99,7 @@ fun ControlsSheet(state: SheetState, row: @Composable RowScope.() -> Unit, conte
     )
     BottomSheetScaffold(
         scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = state),
+        modifier = Modifier.onSizeChanged { layoutH = it.height },
         sheetPeekHeight = peek,
         sheetMaxWidth = 540.dp,
         sheetContainerColor = CallColors.Sheet,
@@ -82,17 +108,31 @@ fun ControlsSheet(state: SheetState, row: @Composable RowScope.() -> Unit, conte
         containerColor = Color.Black,
         contentColor = Color.White,
         sheetContent = {
-            Column(Modifier.fillMaxWidth().onSizeChanged { peek = with(density) { it.height.toDp() } }) {
+            Column(Modifier.fillMaxWidth().onSizeChanged { sheetH = it.height }) {
                 Box(Modifier.fillMaxWidth().height(22.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(32.dp, 4.dp).background(Color.White.copy(alpha = 0.4f), RoundedCornerShape(2.dp)))
                 }
-                Column(Modifier.padding(top = 9.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(30.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                        horizontalArrangement = SpaceBetweenUpTo(20.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        content = row,
-                    )
+                val min = if (hasInfo) with(density) { (layoutH * 0.66f).toDp() } - 22.dp else 0.dp
+                Box(Modifier.fillMaxWidth().heightIn(min = min)) {
+                    Column(
+                        Modifier
+                            // Measured while the row is there: gone (the list fully open) it keeps the last peek.
+                            .onSizeChanged { if (controlsShown) peek = 22.dp + with(density) { (it.height + nav).toDp() } }
+                            .graphicsLayer { alpha = SheetMotion.controlsAlpha(progress()) }
+                            .padding(top = 9.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(30.dp),
+                    ) {
+                        // Faded out entirely: not there for TalkBack or a tap.
+                        if (controlsShown) {
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                                horizontalArrangement = SpaceBetweenUpTo(20.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                content = row,
+                            )
+                        }
+                    }
+                    if (infoShown) info?.invoke(Modifier.matchParentSize().graphicsLayer { alpha = SheetMotion.infoAlpha(progress()) })
                 }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
@@ -101,7 +141,7 @@ fun ControlsSheet(state: SheetState, row: @Composable RowScope.() -> Unit, conte
 }
 
 /** Space between the buttons, but never more than [max]: the row stays together in the middle on a wide screen. */
-private class SpaceBetweenUpTo(private val max: Dp) : Arrangement.Horizontal {
+class SpaceBetweenUpTo(private val max: Dp) : Arrangement.Horizontal {
     override val spacing: Dp get() = 0.dp
 
     override fun Density.arrange(totalSize: Int, sizes: IntArray, layoutDirection: LayoutDirection, outPositions: IntArray) {

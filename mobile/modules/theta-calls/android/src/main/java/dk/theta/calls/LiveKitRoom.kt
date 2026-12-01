@@ -3,6 +3,7 @@ package dk.theta.calls
 import android.util.Log
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.Event
+import dk.theta.calls.core.GridLayout
 import dk.theta.calls.core.str
 import io.livekit.android.events.DisconnectReason
 import io.livekit.android.events.RoomEvent
@@ -20,11 +21,28 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
+/** One remote person in a group call, as the grid draws them (spec §7.3). Times are epoch ms. */
+class RemotePeer(
+    val userId: Long,
+    val joinedAt: Long,
+    val lastSpokeAt: Long?,
+    /** Their camera while it is subscribed and on. */
+    val video: VideoTrack?,
+    val audioOn: Boolean,
+    /** false only while a publication of theirs has no track yet (`GridLayout.hasMedia`). */
+    val hasMedia: Boolean,
+    /** Their audio level now, 0–1 (the tile's bars poll it, appendix §4.7). */
+    val level: () -> Float,
+) {
+    val remote: GridLayout.Remote get() = GridLayout.Remote(userId, joinedAt, lastSpokeAt)
+}
+
 /**
  * One LiveKit room for one call, turned into machine `Event`s on the main thread. Nothing reaches the
  * machine once we leave. Never logs the token or a name. The screen hears three more things: the other
  * person's camera ([remoteVideo], null while off: the picture, auto-hide and the locks), our own published camera
- * ([localVideo]) and the audio outputs ([audio], A9). [room] may be the one the preview was made from.
+ * ([localVideo]), the audio outputs ([audio], A9) and, for a group, everyone in the room ([peers]). [room] may be
+ * the one the preview was made from.
  */
 class LiveKitRoom(
     val room: Room,
@@ -32,6 +50,7 @@ class LiveKitRoom(
     private val sink: (Event) -> Unit,
     private val remoteVideo: (VideoTrack?) -> Unit,
     private val localVideo: (LocalVideoTrack?) -> Unit,
+    private val peers: (List<RemotePeer>) -> Unit,
     audio: (AudioOutputs) -> Unit,
 ) {
     private val scope = MainScope()
@@ -40,6 +59,8 @@ class LiveKitRoom(
     private val micLock = Mutex()
     private var leaving = false
     private var shownRemote: VideoTrack? = null
+    /** When a remote the server gave no `joinedAt` was first seen. */
+    private val firstSeen = mutableMapOf<Long, Long>()
     private val stopListening = CallAudio.listen(room) { if (!leaving) audio(it) }
 
     /** Remotes already in the room join first, then `RoomConnected`; a failure is a lost connection. */
@@ -53,6 +74,7 @@ class LiveKitRoom(
                 if (leaving) return@launch
                 for (p in room.remoteParticipants.values) userId(p)?.let { sink(Event.RemoteJoined(it)) }
                 sink(Event.RoomConnected)
+                checkPeers()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -71,6 +93,27 @@ class LiveKitRoom(
         if (track === shownRemote) return
         shownRemote = track
         remoteVideo(track)
+    }
+
+    /** Everyone in the room, read again after anything that may change the grid: told on every such event. */
+    private fun checkPeers() {
+        val now = System.currentTimeMillis()
+        peers(
+            room.remoteParticipants.values.mapNotNull { p ->
+                val id = userId(p) ?: return@mapNotNull null
+                val pubs = p.trackPublications.values
+                RemotePeer(
+                    userId = id,
+                    joinedAt = p.joinedAt ?: firstSeen.getOrPut(id) { now },
+                    lastSpokeAt = p.lastSpokeAt,
+                    video = pubs.firstOrNull { it.kind == Track.Kind.VIDEO && it.source == Track.Source.CAMERA && it.track != null && !it.muted }
+                        ?.track as? VideoTrack,
+                    audioOn = p.isMicrophoneEnabled,
+                    hasMedia = GridLayout.hasMedia(pubs.size, pubs.count { it.track != null }),
+                    level = { p.audioLevel },
+                )
+            },
+        )
     }
 
     fun setMicrophone(on: Boolean) {
@@ -139,6 +182,13 @@ class LiveKitRoom(
         when (e) {
             is RoomEvent.TrackSubscribed, is RoomEvent.TrackUnsubscribed, is RoomEvent.TrackMuted, is RoomEvent.TrackUnmuted,
             is RoomEvent.TrackUnpublished, is RoomEvent.ParticipantDisconnected, is RoomEvent.Reconnected -> checkVideo()
+            else -> Unit
+        }
+        when (e) {
+            is RoomEvent.TrackSubscribed, is RoomEvent.TrackUnsubscribed, is RoomEvent.TrackMuted, is RoomEvent.TrackUnmuted,
+            is RoomEvent.TrackPublished, is RoomEvent.TrackUnpublished, is RoomEvent.ParticipantConnected,
+            is RoomEvent.ParticipantDisconnected, is RoomEvent.ActiveSpeakersChanged, is RoomEvent.Reconnected,
+            -> checkPeers()
             else -> Unit
         }
         when (e) {

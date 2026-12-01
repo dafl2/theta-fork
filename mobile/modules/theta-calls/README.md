@@ -76,6 +76,14 @@ they are referred to by number in the code. `callCapabilities` answers `["calls"
   (one capture). The self-PiP is `ui/LocalPip.kt` on `core/PipGeometry.kt`; back, Home and auto-enter (31+) put a live call
   into the system picture-in-picture (`ui/PipScreen.kt`, shape from `core/PipAspect.kt`), and JS `minimise()` does when the
   call screen is in front. The camera joins the service's types only from the visible screen (`CallService.upgradeCamera`).
+- Group calls (F9–F11): `startCall({isGroup: true})` and `joinCall` (with "Deltag" for its `callId`) open `ui/LobbyScreen.kt`
+  (the preview, who is rung, notified or in, the bell, Start/Deltag, a lost connection's notice; back leaves; it neither shows
+  over the lock screen nor wakes it, A8); then `ui/GroupScreen.kt`: the grid of the six latest speakers (`ui/GroupTile.kt`,
+  every change 350 ms), a vertical pager to the latest speaker with a once-ever hint (`swipeHintSeen` in `theta_calls`),
+  `ui/OverflowStrip.kt`, `ui/JoinLeaveBanner.kt` (10 s, A19) and "Deltagere" (`ui/ParticipantsSheet.kt`) as the controls
+  sheet's Expanded state. Their rules are `core/GridLayout.kt` (+ `SheetMotion`, linear), `core/BannerQueue.kt` and
+  `core/Speaking.kt` (the tiles' level bars); `LiveKitRoom` reports everyone in the room as `RemotePeer`s, and names come
+  from the conversation (`GET /conversations/:id`), the lobby's people from `GET /calls/:id`.
 - `app.plugin.js` adds `CALL_PERMISSIONS` as `uses-permission` and throws on `FORBIDDEN` (`MANAGE_OWN_CALLS`,
   `FOREGROUND_SERVICE_PHONE_CALL`, `FOREGROUND_SERVICE_DATA_SYNC`) or when `android.blockedPermissions` blocks one of ours.
 - `android/src/main/java/dk/theta/calls/core/` is pure Kotlin (no `android.`, `androidx.`, `io.livekit`, `kotlinx.coroutines`;
@@ -104,7 +112,7 @@ they are referred to by number in the code. `callCapabilities` answers `["calls"
 - `mobile/src/dm/ThreadScreen.tsx` — `callRows`/`callButtons` (asked once per render); with `callButtons`, `HeaderCallButtons` before the ⋯ in `headerRight` (in a row; without, the header as before), `case "call"` rendering `CallItem`, `calls: callRows` into `buildRows` — remove those lines (the call items fall back to the system line)
 - `mobile/src/dm/api.ts` — spreads `callsCalls` (`callDetail`, `GET /calls/:id`) into `createApi` — remove the import and the spread
 - `mobile/src/dm/format.ts` — the `call` row kind, `buildRows`'s `calls` option, `systemLine`'s `call_missed` case and `opts` — remove them
-- `mobile/src/dm/ConversationListScreen.tsx` — the inbox row passes `{ calls, mine }` to `systemLine` ("📞 Mistet opkald"); `<CallHealthCard />` in `ListHeaderComponent` after the search field (Android, F13) — remove the third argument and the card
+- `mobile/src/dm/ConversationListScreen.tsx` — the inbox row passes `{ calls, mine }` to `systemLine` ("📞 Mistet opkald"); `<CallHealthCard />` in `ListHeaderComponent` after the search field, on the inbox only (Android, F13) — remove the third argument and the card
 - `mobile/src/experiments/news/NewsSettings.tsx` — `ExperimentsSection` also shows `CallsSwitch` when `calls` is granted and the module exists — remove the `calls` lines
 - `mobile/src/shell/Shell.tsx` — `openPath`/`openWeb`/`openOutside` call `minimiseCall()` (a full-screen call shrinks when the app navigates, §6.7); the bridge gets `openUnderCall` — remove them
 - `mobile/src/i18n/messages/calls.ts` — the RN strings (the web's keys) — delete with the components

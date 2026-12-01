@@ -49,7 +49,7 @@ object SessionStore {
     }
 
     private const val TAG = "ThetaCalls"
-    private const val PREFS = "theta_calls"
+    const val PREFS = "theta_calls"
     private const val KEY_ALIAS = "dk.theta.calls.session"
 
     private val lock = Any()

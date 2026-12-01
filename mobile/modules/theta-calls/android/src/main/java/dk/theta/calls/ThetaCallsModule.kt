@@ -40,8 +40,8 @@ class ThetaCallsModule : Module() {
             }
         }
 
-        // A 1:1 call; the live call's own conversation brings it back, another one rejects with `alreadyInCall`.
-        // A group's lobby is Task 9: `notYet` until then.
+        // A 1:1 call, or a group's lobby (F9); the live call's own conversation brings it back, another one
+        // rejects with `alreadyInCall`.
         AsyncFunction("startCall") { opts: Map<String, Any?> ->
             val id = id(opts["conversationId"])
             val media = if (opts["media"] == "video") Media.VIDEO else Media.AUDIO
@@ -49,9 +49,9 @@ class ThetaCallsModule : Module() {
             refusals { CallCenter.startOutgoing(context(), id, media, group) }
         }.runOnQueue(Queues.MAIN)
 
-        // "Tilbage" to the live call; the group lobby with "Deltag" is Task 9 (`notYet`).
+        // "Tilbage" to the live call, else the group's lobby with "Deltag" for `callId`.
         AsyncFunction("joinCall") { opts: Map<String, Any?> ->
-            refusals { CallCenter.joinCall(context(), id(opts["conversationId"])) }
+            refusals { CallCenter.joinCall(context(), id(opts["conversationId"]), id(opts["callId"])) }
         }.runOnQueue(Queues.MAIN)
 
         // The app navigated: a call on its way or live, with its screen in front, shrinks to the system PiP (A10).

@@ -224,12 +224,12 @@ fun LocalPip(
                 CallButton(
                     if (focused) R.drawable.ic_call_shrink else R.drawable.ic_call_expand,
                     if (focused) strings("shrinkVideo") else strings("expandVideo"),
-                    size = 48.dp, iconSize = 24.dp, container = Surface70, tint = Color.White,
+                    size = 48.dp, iconSize = 24.dp, container = CallColors.Surface70, tint = Color.White,
                 ) { onPipState(if (focused) PipState.EXPANDED else PipState.FOCUSED) }
             }
             if (!micOn) {
                 Box(
-                    Modifier.align(Alignment.BottomStart).padding(if (pipState == PipState.FOCUSED) 12.dp else 10.dp).size(28.dp).background(Surface70, CircleShape),
+                    Modifier.align(Alignment.BottomStart).padding(if (pipState == PipState.FOCUSED) 12.dp else 10.dp).size(28.dp).background(CallColors.Surface70, CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(painterResource(R.drawable.ic_call_mic_off), contentDescription = strings("micOff"), tint = Color.White, modifier = Modifier.size(16.dp))
@@ -240,8 +240,6 @@ fun LocalPip(
     }
 }
 
-/** 70 % of the call's surface, behind the PiP's small controls (appendix §3.11). */
-private val Surface70 = Color(0xB31E1E21)
 
 /**
  * The flip button inside the PiP (appendix §3.11): 28 and a hint while small, 48 and clickable when expanded or
@@ -252,7 +250,7 @@ private fun FlipButton(enabled: Boolean, focused: Boolean, label: String, onFlip
     val size by animateDpAsState(if (enabled) 48.dp else 28.dp, label = "flipSize")
     val margin by animateDpAsState(if (focused) 12.dp else 10.dp, label = "flipMargin")
     val inset by animateDpAsState(if (enabled) 12.dp else 6.dp, label = "flipInset")
-    val color by animateColorAsState(if (enabled) MaterialTheme.colorScheme.secondaryContainer else Surface70, label = "flipColor")
+    val color by animateColorAsState(if (enabled) MaterialTheme.colorScheme.secondaryContainer else CallColors.Surface70, label = "flipColor")
     val click = if (enabled) Modifier.clickable(onClickLabel = label, onClick = onFlip) else Modifier
     Box(modifier.padding(margin).size(size).clip(CircleShape).background(color).then(click), contentAlignment = Alignment.Center) {
         Icon(

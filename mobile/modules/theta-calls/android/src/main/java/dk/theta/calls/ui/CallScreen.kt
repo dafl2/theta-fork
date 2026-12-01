@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 
 /** What the screens ask of the Activity. */
 interface CallActions {
-    /** Back, or the back arrow: a live call shrinks to the system PiP (A10); a ring goes on behind. */
+    /** Back, or the back arrow: a live call shrinks to the system PiP (A10); a ring goes on behind; a lobby is left. */
     fun back()
 
     fun answer(withVideo: Boolean, path: String)
@@ -28,7 +28,7 @@ interface CallActions {
     fun immersive(on: Boolean)
 }
 
-/** The mode switch (appendix §3.1): the ring while it rings here, else the 1:1 screen. */
+/** The mode switch (appendix §3.1): the ring while it rings here, a group's lobby until it has joined, the group or 1:1 call. */
 @Composable
 fun CallScreen(c: CallController, actions: CallActions) {
     val s = c.state
@@ -50,6 +50,10 @@ fun CallScreen(c: CallController, actions: CallActions) {
                 null
             },
         )
+    } else if (c.machine.showsLobby) {
+        LobbyScreen(c, actions)
+    } else if (s.isGroup) {
+        GroupScreen(c, actions)
     } else {
         OneToOneScreen(c, actions)
     }

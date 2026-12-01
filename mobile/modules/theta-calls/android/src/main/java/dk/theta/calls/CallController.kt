@@ -22,6 +22,8 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import dk.theta.calls.core.ApiCall
 import dk.theta.calls.core.AudioRoute
+import dk.theta.calls.core.Banner
+import dk.theta.calls.core.BannerQueue
 import dk.theta.calls.core.Call
 import dk.theta.calls.core.CallApi
 import dk.theta.calls.core.CallConstants
@@ -34,6 +36,7 @@ import dk.theta.calls.core.Directory
 import dk.theta.calls.core.Effect
 import dk.theta.calls.core.Endpoint
 import dk.theta.calls.core.Event
+import dk.theta.calls.core.GridLayout
 import dk.theta.calls.core.Media
 import dk.theta.calls.core.MicGate
 import dk.theta.calls.core.OsReport
@@ -166,6 +169,45 @@ class CallController(
     var lock: PhoneState.Lock? by mutableStateOf(null)
         private set
 
+    // A group (spec §7)
+
+    /** The conversation (R15): names, avatars, the member count and its running call. */
+    var directory: Directory? by mutableStateOf(null)
+        private set
+    /** The call as the server last told it (create, join, answer, poll): who is rung. */
+    private var lastCall: Call? by mutableStateOf(null)
+    /** The lobby's running call (`GET /calls/:id`): who is in it, who started it. */
+    private var lobbyCall: Call? by mutableStateOf(null)
+    /** The lobby's bell (spec §7.1): on by default; the machine gets it as the create's `ring`. */
+    var ringOn: Boolean by mutableStateOf(true)
+        private set
+    /** The server said `callFull`: the big button reads "Opkaldet er fuldt" until the lobby closes. */
+    private var refusedFull: Boolean by mutableStateOf(false)
+    /** Everyone in the room (LiveKit), for the grid, the strip and the speaker page. */
+    var peers: List<RemotePeer> by mutableStateOf(emptyList())
+        private set
+    /** The join or leave banner showing now (A19: `BANNER_HOLD`). */
+    var banner: Banner? by mutableStateOf(null)
+        private set
+    /** The lobby's toast ("Der kan højst være 16 …"), held `CALL_FULL_TOAST`. */
+    var toast: Pill? by mutableStateOf(null)
+        private set
+    /** The participants list is open: the call does not shrink to the system PiP under it. */
+    var infoOpen: Boolean by mutableStateOf(false)
+    private val banners = BannerQueue()
+    private var knownRemotes: List<Long> = emptyList()
+    private var avatarPath: String? = null
+    private val bannerTimeout = Runnable { dismissBanner() }
+    /** The lobby reads the conversation again every 5 s: a call started or ended, people joined or left. */
+    private val lobbyPoll = object : Runnable {
+        override fun run() {
+            if (closed || state.phase != Phase.LOBBY) return
+            loadDirectory()
+            main.postDelayed(this, LOBBY_POLL_MS)
+        }
+    }
+    private var lobbyPolling = false
+
     // The ring, while it rings
     private var ringing: RingPayload? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -181,12 +223,17 @@ class CallController(
 
     fun handle(e: Event) {
         if (closed) return
+        val micWas = machine.state.micOn
         val fx = machine.handle(e, System.currentTimeMillis())
         for (f in fx) perform(f)
         state = machine.state
+        // Auto-mute (spec §5.1): a group of eight or more took the mic as you joined; the pill says so.
+        if (state.isGroup && micWas && !state.micOn && (e is Event.Created || e is Event.Answered)) showPill(strings("micOff"))
         updateOngoing()
         updateLocks()
         syncPreview()
+        peopleChanged()
+        syncLobbyPoll()
     }
 
     /** Fed on the next main-loop turn: an effect's answer never re-enters the machine mid-effect. */
@@ -451,19 +498,27 @@ class CallController(
         HttpClient.send(request, { Directory.from(it) }) { o ->
             if (closed || o !is Outcome.Ok) return@send
             val d = o.value
+            directory = d
             val other = d.participants.firstOrNull { !it.isSelf }
             peerName = d.title(strings) { it.user.name ?: "" }
+            if (state.phase == Phase.LOBBY) {
+                handle(Event.LobbyCall(d.activeCall?.takeIf { it.kind == Call.Kind.GROUP }?.id))
+                loadLobbyCall()
+            }
             val path = if (d.isGroup) d.avatar.large else other?.user?.avatar?.large
-            path?.takeIf { it.isNotEmpty() }?.let { p ->
-                AvatarLoader.load(Directory.avatarUrl(p, session.apiBase), CallConstants.AVATAR_FETCH_CAP_MS) { b ->
-                    if (!closed && b != null) {
-                        avatar = b
-                        ongoingKey = null
-                        updateOngoing()
+            // The lobby reads it every 5 s: the picture again only when it changed (or did not come).
+            if (path != avatarPath || avatar == null) {
+                avatarPath = path
+                path?.takeIf { it.isNotEmpty() }?.let { p ->
+                    AvatarLoader.load(Directory.avatarUrl(p, session.apiBase), CallConstants.AVATAR_FETCH_CAP_MS) { b ->
+                        if (!closed && b != null) {
+                            avatar = b
+                            ongoingKey = null
+                            updateOngoing()
+                        }
                     }
                 }
             }
-            ongoingKey = null
             updateOngoing()
         }
     }
@@ -509,6 +564,159 @@ class CallController(
         lock = null
     }
 
+    // A group (spec §7)
+
+    /** F9: the lobby opens, camera on (off for good on a phone without one), and reads its conversation. */
+    fun openLobby() {
+        if (!ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) handle(Event.CameraTapped)
+        loadDirectory()
+        syncLobbyPoll()
+    }
+
+    private fun syncLobbyPoll() {
+        val wanted = !closed && state.phase == Phase.LOBBY
+        if (wanted == lobbyPolling) return
+        lobbyPolling = wanted
+        if (wanted) main.postDelayed(lobbyPoll, LOBBY_POLL_MS) else main.removeCallbacks(lobbyPoll)
+    }
+
+    /** The lobby asked for the camera as it opened (its background is the preview): denied, it goes off and the sheet says why. */
+    fun lobbyCamera(granted: Boolean) {
+        if (closed || state.phase != Phase.LOBBY) return
+        if (granted) return syncPreview()
+        if (state.cameraOn) handle(Event.CameraTapped)
+        CallCenter.showPermissionSheet(cameraSheet())
+    }
+
+    /** Who is in the lobby's running call (`GET /calls/:id`): "Anna og Bo er i opkaldet". */
+    private fun loadLobbyCall() {
+        val id = machine.joinCallId ?: run { lobbyCall = null; return }
+        HttpClient.send(api.request(Endpoint.Get(id, null, deviceId)), { Call.from(it) }) { o ->
+            if (closed || machine.joinCallId != id) return@send
+            if (o is Outcome.Ok) lobbyCall = o.value.takeIf { it.state != Call.State.ENDED }
+        }
+    }
+
+    /** A seat's name; someone the conversation does not know is "Ukendt", never an empty name. */
+    fun name(userId: Long): String {
+        val n = directory?.participants?.firstOrNull { it.user.id == userId }?.user?.name.orEmpty()
+        return n.ifEmpty { strings("unknown") }
+    }
+
+    fun avatarUrl(userId: Long): String? =
+        directory?.participants?.firstOrNull { it.user.id == userId }?.user?.avatar?.large?.takeIf { it.isNotEmpty() }
+            ?.let { Directory.avatarUrl(it, session.apiBase) }
+
+    /** Your own seat: the participants list's first row. */
+    val me: Directory.Seat? get() = directory?.participants?.firstOrNull { it.isSelf }
+
+    /** Everyone else in the group, by name. */
+    val others: List<String> get() = directory?.participants.orEmpty().filter { !it.isSelf }.map { name(it.user.id) }
+
+    /** Who spoke last (never: who joined first): the speaker page and the system PiP. */
+    val speaker: RemotePeer? get() = GridLayout.speaker(peers.map { it.remote })?.let { r -> peers.firstOrNull { it.userId == r.userId } }
+
+    /** What the lobby shows, from the machine (its running call) and the server. */
+    class LobbyModel(
+        val status: String,
+        val bell: GridLayout.Bell,
+        val button: GridLayout.StartButton,
+        val joining: Boolean,
+        val connectionLost: Boolean,
+    )
+
+    val lobby: LobbyModel
+        get() {
+            val s = state
+            val running = machine.joinCallId != null
+            val joined = lobbyCall?.participants.orEmpty().filter { it.state == "joined" }.map { it.userId }
+            val memberCount = directory?.participantCount ?: 0
+            val starter = (lobbyCall?.createdBy ?: directory?.activeCall?.startedBy)?.let(::name)
+            val st = GridLayout.lobbyStatus(ringOn, others, memberCount, joined.map(::name), running, starter ?: strings("unknown"))
+            return LobbyModel(
+                // Before the conversation is read there is no one to name.
+                status = if (directory == null) "" else strings(st.key, strings.names(st.names)),
+                bell = GridLayout.bell(ringOn, memberCount, running),
+                button = GridLayout.startButton(running, joined.size, refusedFull),
+                joining = s.phase != Phase.LOBBY,
+                connectionLost = s.phase == Phase.LOBBY && s.callId != null,
+            )
+        }
+
+    /** The status under a group's name: "%@ ringer til gruppen" is the ring's; "Ringer til …" while nobody has come. */
+    fun groupRinging(): String? {
+        val s = state
+        if (s.phase != Phase.RINGING || s.remotes.isNotEmpty()) return null
+        val rung = lastCall?.participants.orEmpty().filter { it.state == "ringing" || it.state == "invited" }.map { name(it.userId) }
+        return strings("ringingGroup", strings.names(rung.ifEmpty { others }))
+    }
+
+    /** The big button: start or join; a full call says so for 8 s instead. */
+    fun lobbyStartTapped() {
+        if (state.phase != Phase.LOBBY) return
+        if (lobby.button == GridLayout.StartButton.FULL) return showToast(strings("callFullToast", CallConstants.CALL_MAX_PARTICIPANTS))
+        handle(Event.StartTapped(GridLayout.ring(ringOn, directory?.participantCount ?: 0, machine.joinCallId != null)))
+    }
+
+    /** The bell: ring everyone or notify them; above eight members it only says why not. */
+    fun bellTapped() {
+        when (lobby.bell) {
+            GridLayout.Bell.HIDDEN -> Unit
+            GridLayout.Bell.DISABLED -> showPill(strings("groupTooBig"))
+            GridLayout.Bell.ON, GridLayout.Bell.OFF -> {
+                ringOn = !ringOn
+                showPill(strings(if (ringOn) "ringOn" else "ringOff"))
+            }
+        }
+    }
+
+    private fun showToast(text: String) {
+        toast = Pill(text, ++pills)
+    }
+
+    fun clearToast(p: Pill) {
+        if (toast == p) toast = null
+    }
+
+    /** The machine's remotes changed: a group's join and leave banners, only once you are in (BannerQueue). */
+    private fun peopleChanged() {
+        val now = state.remotes
+        if (now == knownRemotes) return
+        val before = knownRemotes.toSet()
+        knownRemotes = now
+        if (!state.isGroup || closed) return
+        val joined = now.filter { it !in before }
+        val left = (before - now.toSet()).sorted()
+        val youJoined = state.phase == Phase.RINGING || state.phase == Phase.ACTIVE || state.phase == Phase.RECONNECTING
+        banners.add(joined, left, youJoined)
+        // Someone the conversation did not know yet (they joined it since it was read): their name.
+        val d = directory
+        if (d != null && joined.any { id -> d.participants.none { it.user.id == id } }) loadDirectory()
+        if (banner == null) main.post { nextBanner() }
+    }
+
+    private fun nextBanner() {
+        if (closed || banner != null) return
+        banner = banners.next() ?: return
+        main.postDelayed(bannerTimeout, (CallConstants.BANNER_HOLD * 1000).toLong())
+    }
+
+    /** Held `BANNER_HOLD`, or tapped away: the next one comes once this one has slid out. */
+    fun dismissBanner() {
+        if (banner == null) return
+        main.removeCallbacks(bannerTimeout)
+        banner = null
+        main.postDelayed({ nextBanner() }, BANNER_GAP_MS)
+    }
+
+    /** Appendix §4.7: the "Stryg for at se den, der taler" hint shows once, ever. */
+    fun takeSwipeHint(): Boolean {
+        val prefs = ctx.getSharedPreferences(SessionStore.PREFS, Context.MODE_PRIVATE)
+        if (prefs.getBoolean(SWIPE_HINT_SEEN, false)) return false
+        prefs.edit().putBoolean(SWIPE_HINT_SEEN, true).apply()
+        return true
+    }
+
     // The ring
 
     /** D5 (A7): the cancel push; before the ring is posted it stops the post (CallCenter). Its poll asks without `ifChanged`. */
@@ -525,6 +733,8 @@ class CallController(
     fun ring(p: RingPayload, picture: Bitmap?) {
         avatar = picture
         callerName = p.caller.name
+        // A group's names and pictures for the grid (R15).
+        if (p.isGroup) loadDirectory()
         val timeout = maxOf(1L, ringTimeoutMs(p.expiresAt, System.currentTimeMillis()))
         if (!CallNotifications.postRing(ctx, p, picture, timeout, strings)) return discard()
         ringing = p
@@ -643,6 +853,7 @@ class CallController(
                             if (t != null) localFront = t.options.position != CameraPosition.BACK
                         }
                     },
+                    peers = { p -> if (!closed && room?.room === lk) peers = p },
                 ) { a ->
                     if (closed) return@LiveKitRoom
                     audio = a
@@ -652,12 +863,15 @@ class CallController(
                 sampler.start(r.room)
                 r.connect(f.url, f.token)
             }
+            // A lost group connection too: the dead room and its sampler go, and the lobby's preview comes back
+            // (syncPreview, with the camera ours again).
             Effect.Disconnect -> {
                 sampler.stop()
                 releaseCamera()
                 room?.leave()
                 room = null
                 published = false
+                peers = emptyList()
                 remoteVideoChanged(null)
             }
             is Effect.PublishMic -> {
@@ -675,8 +889,15 @@ class CallController(
             is Effect.PlayTone -> Tones.play(ctx, f.tone)
             is Effect.RequestPermission -> requestPermission(f.device)
             is Effect.PermissionSheet -> permissionSheet(f.device)
-            // Task 9: the lobby.
-            is Effect.LobbyFailed -> Unit
+            is Effect.LobbyFailed -> {
+                if (f.code == "callFull") {
+                    refusedFull = true
+                    showToast(strings("callFullToast", CallConstants.CALL_MAX_PARTICIPANTS))
+                } else {
+                    showPill(strings("failed"))
+                }
+                loadDirectory()
+            }
         }
     }
 
@@ -699,10 +920,12 @@ class CallController(
         val s = machine.state
         val request = if (s.phase == Phase.ENDED) {
             val (id, media) = s.conversationId to s.media
-            val retry: (() -> Unit)? = if (s.role == Role.CALLER && !s.isGroup) {
+            val (group, join) = s.isGroup to machine.joinCallId
+            // A group's lobby comes back, for the call it was to join, if any.
+            val retry: (() -> Unit)? = if (s.role == Role.CALLER) {
                 {
                     try {
-                        CallCenter.startOutgoing(ctx, id, media, isGroup = false)
+                        if (group && join != null) CallCenter.joinCall(ctx, id, join) else CallCenter.startOutgoing(ctx, id, media, group)
                     } catch (e: CallRefusal) {
                         Log.i(TAG, "retry refused: ${e.code}")
                     }
@@ -712,7 +935,7 @@ class CallController(
             }
             PermissionRequest(d, strings, owner = null, retry = retry)
         } else if (d == Device.CAMERA) {
-            // The group lobby (Task 9), camera off: "Prøv igen" is the video button again.
+            // The group lobby, camera off: "Prøv igen" is the video button again.
             cameraSheet()
         } else {
             PermissionRequest(d, strings, owner = this, retry = { requestPermission(d) })
@@ -759,9 +982,15 @@ class CallController(
         val request = api.request(ep)
         when (call) {
             is ApiCall.Create, ApiCall.Join, ApiCall.Answer ->
-                HttpClient.send(request, { CallJoin.from(it) }, urgent = call == ApiCall.Answer) { o -> handle(call.event(o)) }
+                HttpClient.send(request, { CallJoin.from(it) }, urgent = call == ApiCall.Answer) { o ->
+                    if (o is Outcome.Ok && !closed) lastCall = o.value.call
+                    handle(call.event(o))
+                }
             ApiCall.Get -> HttpClient.send(request, { Call.from(it) }) { o ->
-                if (o is Outcome.Ok) pollState = o.state
+                if (o is Outcome.Ok && !closed) {
+                    pollState = o.state
+                    lastCall = o.value
+                }
                 handle(polled(o))
             }
             ApiCall.Decline, ApiCall.Cancel -> CallCenter.finalRequest(request)
@@ -793,6 +1022,8 @@ class CallController(
         timers.values.forEach(main::removeCallbacks)
         timers.clear()
         main.removeCallbacks(debugTick)
+        main.removeCallbacks(lobbyPoll)
+        main.removeCallbacks(bannerTimeout)
         sampler.stop()
         Tones.play(ctx, null)
         releaseCamera()
@@ -812,6 +1043,10 @@ class CallController(
 
     companion object {
         private const val TAG = "ThetaCalls"
+        private const val LOBBY_POLL_MS = 5_000L
+        /** A banner's exit (the default spring) settles before the next slides in. */
+        private const val BANNER_GAP_MS = 400L
+        private const val SWIPE_HINT_SEEN = "swipeHintSeen"
     }
 }
 

@@ -22,9 +22,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dk.theta.calls.R
 
-/** The connected call's header (appendix §3.6): 240 dp, black 70 % to clear; back, the name, the status or timer. */
+/** The connected call's header (appendix §3.6): 240 dp, black 70 % to clear; back, the name, the status or timer, and a group's ⓘ ([action]). */
 @Composable
-fun TopBar(title: String, status: String, backLabel: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun TopBar(
+    title: String,
+    status: String,
+    backLabel: String,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
     Box(
         modifier
             .fillMaxWidth()
@@ -33,11 +40,20 @@ fun TopBar(title: String, status: String, backLabel: String, onBack: () -> Unit,
     ) {
         Row(Modifier.statusBarsPadding().height(64.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BackArrow(backLabel, onBack)
-            Column(Modifier.padding(end = 16.dp)) {
+            Column(Modifier.weight(1f).padding(end = 16.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.onVideo(), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodyMedium.onVideo(), maxLines = 1)
+                if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodyMedium.onVideo(), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            action?.let { Box(Modifier.padding(end = 4.dp)) { it() } }
         }
+    }
+}
+
+/** The header's ⓘ (appendix §3.2): the participants. */
+@Composable
+fun InfoButton(label: String, onClick: () -> Unit) {
+    IconButton(onClick = onClick) {
+        Icon(painterResource(R.drawable.ic_call_info), contentDescription = label, tint = Color.White)
     }
 }
 

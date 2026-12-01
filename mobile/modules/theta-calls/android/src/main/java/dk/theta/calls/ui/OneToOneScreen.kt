@@ -77,7 +77,7 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
     var picker by remember { mutableStateOf(false) }
     val runs = AutoHide.runs(c.remoteVideoOn, s.phase, controlsForced = picker)
     val mayHide by rememberUpdatedState(runs || over)
-    // Hidden only when auto-hide may run (or the call is over); Expanded is the group's (Task 9).
+    // Hidden only when auto-hide may run (or the call is over); Expanded is the group's (GroupScreen).
     val sheet = rememberControlsSheetState(hidden = over) { v ->
         when (v) {
             SheetValue.Hidden -> mayHide
@@ -145,7 +145,7 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
                     CallLayout.Control.HANG_UP -> CallButton(
                         R.drawable.ic_call_hang_up, strings("hangUp"), size, 24.dp, CallColors.HangUp, Color.White,
                     ) { c.handle(Event.HangUpTapped) }
-                    // The lobby's (Task 9).
+                    // The lobby's (LobbyScreen).
                     CallLayout.Control.RING -> Unit
                 }
             }
@@ -230,7 +230,7 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
 
 /** A toggle (appendix §3.4): 28 dp icon; dark while on, light while off. */
 @Composable
-private fun Toggle(on: Boolean, onIcon: Int, offIcon: Int, label: String, state: String, size: Dp, onClick: () -> Unit) {
+internal fun Toggle(on: Boolean, onIcon: Int, offIcon: Int, label: String, state: String, size: Dp, onClick: () -> Unit) {
     CallButton(
         if (on) onIcon else offIcon, label, size, 28.dp,
         state = state,

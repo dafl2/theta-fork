@@ -18,7 +18,7 @@ import dk.theta.calls.CallController
 import dk.theta.calls.R
 
 /**
- * The call in the system picture-in-picture window (A10, appendix §3.12): the other person full window (their
+ * The call in the system picture-in-picture window (A10, appendix §3.12): the other person (a group's latest speaker) full window (their
  * picture and a 64 dp avatar while their camera is off), or our camera while no one else is here; our own
  * 48×86 thumbnail bottom-end over theirs. Nothing else: no bars, pills, banners or picker.
  */
@@ -29,7 +29,9 @@ fun PipScreen(c: CallController) {
     val local = c.localVideo?.takeIf { s.cameraOn }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (s.remotes.isNotEmpty()) {
-            RemoteVideo(c.remoteVideo, egl, onFrameSize = { w, h -> c.remoteFrame = w to h }) { PipAvatar(c) }
+            // A group's window shows who spoke last.
+            val remote = if (s.isGroup) c.speaker?.video else c.remoteVideo
+            RemoteVideo(remote, egl, onFrameSize = { w, h -> c.remoteFrame = w to h }) { PipAvatar(c) }
             Box(
                 Modifier.align(Alignment.BottomEnd).padding(10.dp).size(48.dp, 86.dp).clip(RoundedCornerShape(8.dp))
                     .background(Color.Black.copy(alpha = 0.7f)),

@@ -169,13 +169,13 @@ object CallCenter {
 
     /**
      * A 1:1 call: the call screen, then Start (its permission check runs there, CallService starts when it is
-     * granted, A2). The live call's own conversation brings it back; another one is refused.
+     * granted, A2). A group opens its lobby (F9). The live call's own conversation brings it back; another one
+     * is refused.
      */
     fun startOutgoing(ctx: Context, conversationId: Long, media: Media, isGroup: Boolean) {
         observeApp()
         if (bringBack(ctx, conversationId)) return
-        // Task 9: the group lobby.
-        if (isGroup) throw CallRefusal("notYet")
+        if (isGroup) return openLobby(ctx, conversationId, null)
         val session = SessionStore.session(ctx) ?: throw CallRefusal("signedOut")
         sheet = null
         CallNotifications.ensureChannels(ctx, CallResources.strings(ctx, session.locale))
@@ -186,10 +186,25 @@ object CallCenter {
         c.handle(Event.StartTapped(null))
     }
 
-    /** "Tilbage" to the live call (out of the PiP window too); the group lobby ("Deltag") comes in Task 9. */
-    fun joinCall(ctx: Context, conversationId: Long) {
+    /**
+     * "Tilbage" to the live call (out of the PiP window too), else the group's lobby with "Deltag" for its
+     * running call (the machine's `joinCallId`: the lobby joins that call and no other).
+     */
+    fun joinCall(ctx: Context, conversationId: Long, callId: Long) {
+        observeApp()
         if (bringBack(ctx, conversationId)) return
-        throw CallRefusal("notYet")
+        openLobby(ctx, conversationId, callId)
+    }
+
+    /** F9: the lobby, camera on, ringing nobody until Start; the conversation names it (R15). */
+    private fun openLobby(ctx: Context, conversationId: Long, callId: Long?) {
+        val session = SessionStore.session(ctx) ?: throw CallRefusal("signedOut")
+        sheet = null
+        CallNotifications.ensureChannels(ctx, CallResources.strings(ctx, session.locale))
+        val c = CallController(ctx.applicationContext, CallMachine.lobby(conversationId, callId), session, "")
+        controller = c
+        c.openLobby()
+        showScreen(ctx)
     }
 
     /** true: the live call is this conversation's and its screen is in front again; refused for any other. */

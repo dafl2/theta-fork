@@ -38,6 +38,8 @@ object CallColors {
     val ToggleOff = Color(0xFFE6E6EA)
     val Sheet = Color(0xFF1E1E21)
     val Pill = Color(0xFFE6E6EA)
+    /** 70 % of the call's surface, behind small controls over video (appendix §3.9, §3.11). */
+    val Surface70 = Color(0xB31E1E21)
 }
 
 private val scheme = darkColorScheme(
