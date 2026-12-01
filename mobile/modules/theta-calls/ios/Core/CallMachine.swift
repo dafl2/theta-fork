@@ -171,6 +171,10 @@ struct CallMachine {
         state.isGroup && (state.phase == .lobby || (fromLobby && [.preflight, .connecting].contains(state.phase)))
     }
 
+    /// R8: a ring is turned away only while this phone has a call. An idle lobby (Start not pressed,
+    /// nothing in CallKit) is not one: the ring closes it.
+    var blocksRing: Bool { state.phase != .lobby }
+
     private var over: Bool { state.phase == .ending || state.phase == .ended }
     private var live: Bool { [.connecting, .ringing, .active, .reconnecting].contains(state.phase) }
     private var oneToOneCaller: Bool { state.role == .caller && !state.isGroup }
@@ -321,13 +325,18 @@ struct CallMachine {
         case let .disconnected(byUser):
             // Our own leaving is not news.
             guard !byUser, room, live else { return }
-            room = false
-            roomConnected = false
             if state.isGroup {
-                cancelTimers(); stopTone()
+                // The dead room goes (its stats sent if it was live); JS hears the call is over for now.
+                teardown()
                 endCallKit(.failed)
+                if emitted {
+                    emitted = false
+                    fx.append(.emit(state: "ended"))
+                }
                 backToLobby()
             } else {
+                room = false
+                roomConnected = false
                 finishHeld(.failed, sound: false)
             }
 

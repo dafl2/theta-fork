@@ -18,7 +18,11 @@ struct Peer: Equatable {
 /// and its CallKit UUID (a new one per call). Main actor only.
 @MainActor
 final class CallController {
-    let uuid: UUID
+    /// The CallKit call's UUID: a new one for every dial (a lobby can start, drop and start again), so a
+    /// late action or activation of an earlier one never reaches this one.
+    private(set) var uuid: UUID
+    /// This controller, for as long as it lives (the permission sheet's owner), whatever the dial.
+    let id = UUID()
     private var machine: CallMachine
     private let session: SessionStore.Session
     private let api: CallApi
@@ -59,6 +63,8 @@ final class CallController {
     /// The group's people in the room (LiveKit), and who was there at the last look (banners, tones).
     private(set) var remotePeers: [RemotePeer] = []
     private var knownRemotes: [Int] = []
+    /// The machine was in `.lobby` after the last event (`backInLobby` on the way back).
+    private var inLobbyPhase: Bool
     /// The back chevron shrank the call to its floating window (F8).
     private(set) var minimised = false
     private var noMicNoticed = false
@@ -88,6 +94,7 @@ final class CallController {
 
     init(uuid: UUID, machine: CallMachine, session: SessionStore.Session, peer: Peer) {
         self.uuid = uuid
+        inLobbyPhase = machine.state.phase == .lobby
         self.machine = machine
         self.session = session
         self.peer = peer
@@ -111,9 +118,23 @@ final class CallController {
     func handle(_ e: Event) {
         let fx = machine.handle(e, now: Date())
         for f in fx { perform(f) }
+        let lobbyNow = state.phase == .lobby
+        if lobbyNow && !inLobbyPhase { backInLobby() }
+        inLobbyPhase = lobbyNow
         syncPreview()
         peopleChanged()
         render()
+    }
+
+    /// R8: an idle lobby lets a ring in (it closes for it); anything further on turns the ring away.
+    var blocksRing: Bool { machine.blocksRing }
+
+    /// Back in the lobby (a lost connection, a failed start): the camera is ours again, for the preview,
+    /// and the audio ambient once CallKit has let the session go (`CallCenter.audioDidDeactivate`).
+    private func backInLobby() {
+        cameraHandedOver = false
+        handedPreview = nil
+        AudioSession.ambient()
     }
 
     /// The machine's remotes changed: a group's join and leave banners (only once you are in) and,
@@ -303,7 +324,8 @@ final class CallController {
 
     /// CallKit's name for our outgoing call (Recents stay off, R3; the banner and the lock screen use it).
     func reportName() {
-        guard !peer.name.isEmpty, state.role == .caller else { return }
+        // Not before the dial: CallKit has no call under this UUID yet.
+        guard !peer.name.isEmpty, state.role == .caller, !outsideCallKit else { return }
         let u = CXCallUpdate()
         u.localizedCallerName = peer.name
         CallCenter.shared.callKit.reportUpdate(uuid, u)
@@ -630,7 +652,7 @@ final class CallController {
     /// The sheet goes with this call, except for a call that could not start (`state.phase == .ended`):
     /// that one's sheet outlives it.
     private func showSheet(_ d: Device, retry: @escaping () -> Void) {
-        CallCenter.shared.showPermissionSheet(d, strings: strings, owner: state.phase == .ended ? nil : uuid, retry: retry)
+        CallCenter.shared.showPermissionSheet(d, strings: strings, owner: state.phase == .ended ? nil : id, retry: retry)
     }
 
     private func report(_ r: CallKitReport) {
@@ -639,6 +661,7 @@ final class CallController {
         case .startOutgoing:
             // The handle is the conversation: R15 gives the name, not a callee id, until the directory loads.
             let handle = state.isGroup ? "group-\(state.conversationId)" : "conversation-\(state.conversationId)"
+            uuid = UUID()
             let start = CXStartCallAction(call: uuid, handle: CXHandle(type: .generic, value: handle))
             start.isVideo = state.isGroup || state.media == .video
             callKit.request(start) { [weak self] in self?.handle(.hangUpTapped) }

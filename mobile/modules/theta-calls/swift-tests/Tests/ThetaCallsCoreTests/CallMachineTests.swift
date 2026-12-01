@@ -624,8 +624,11 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.handle(.remoteLeft(userId: 101), now: t0), [], "one person leaving a group is not an end")
 
         _ = m.handle(.remoteJoined(userId: 102), now: t0)
-        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0), [.callKit(.ended(.failed))])
+        // The dead room is torn down (its stats sent), CallKit hears the end, JS that the call is over.
+        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0),
+                       [.disconnect, .api(.stats), .callKit(.ended(.failed)), .emit(state: "ended")])
         XCTAssertEqual(m.state.phase, .lobby)
+        XCTAssertFalse(m.blocksRing, "a lobby is not a call (R8): a ring may come in")
         XCTAssertNil(m.state.status)
         XCTAssertEqual(m.state.callId, 5)
         XCTAssertEqual(m.state.remotes, [])
@@ -646,7 +649,7 @@ final class CallMachineTests: XCTestCase {
         _ = l.handle(.created(join(call(id: 5, kind: .group))), now: t0)
         _ = l.handle(.roomConnected, now: t0)
         _ = l.handle(.disconnected(byUser: false), now: t0)
-        XCTAssertEqual(l.handle(.hangUpTapped, now: t0), [.close(immediately: true), .emit(state: "ended")])
+        XCTAssertEqual(l.handle(.hangUpTapped, now: t0), [.close(immediately: true)], "JS already heard the end")
     }
 
     // MARK: - Hanging up
@@ -817,6 +820,15 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.joinCallId, 9)
         XCTAssertEqual(m.handle(.startTapped(ring: nil), now: t0), [.requestPermission(.microphone)])
         XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [.callKit(.startOutgoing), .api(.join)])
+    }
+
+    func testOnlyAnIdleLobbyLetsARingIn() {
+        var m = CallMachine.lobby(conversationId: 7, activeCallId: nil)
+        XCTAssertFalse(m.blocksRing)
+        _ = m.handle(.startTapped(ring: true), now: t0)
+        XCTAssertTrue(m.blocksRing, "Start pressed: on its way to a call")
+        XCTAssertTrue(CallMachine.outgoing(conversationId: 7, media: .audio, isGroup: false).blocksRing)
+        XCTAssertTrue(ringingCallee().blocksRing)
     }
 
     func testLobbyRetryWaitsForTheNewAudioSession() {

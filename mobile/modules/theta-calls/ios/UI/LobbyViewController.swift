@@ -81,9 +81,12 @@ final class LobbyViewController: UIViewController {
         cameraOff.addArrangedSubview(icon)
         cameraOff.addArrangedSubview(offLabel)
 
-        container.frame = view.bounds
-        container.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        // Placed by bounds and centre (`viewDidLayoutSubviews`): right under its entry transform too.
+        container.bounds = view.bounds
+        container.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
         view.addSubview(container)
+        container.alpha = 0
+        if !Spring.reduced { container.transform = CGAffineTransform(scaleX: 1.5, y: 1.5) }
 
         back.setImage(UIImage(systemName: "chevron.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
         back.tintColor = .white
@@ -205,21 +208,22 @@ final class LobbyViewController: UIViewController {
         render()
     }
 
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        guard !entered else { return }
-        container.alpha = 0
-        if !Spring.reduced { container.transform = CGAffineTransform(scaleX: 1.5, y: 1.5) }
-    }
-
-    /// In: scale 1.5 → 1 and alpha 0 → 1 over 0.2 s (Reduce Motion: the fade alone).
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        guard !entered else { return }
+    /// In: scale 1.5 → 1 and alpha 0 → 1 over 0.2 s (Reduce Motion: the fade alone), once it is in a
+    /// window: not tied to `viewDidAppear`, which a root swap in the call window may not deliver.
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        container.bounds = view.bounds
+        container.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+        guard !entered, view.window != nil else { return }
         entered = true
-        UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
-            self.container.alpha = 1
-            self.container.transform = .identity
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                UIView.animate(withDuration: 0.2, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+                    self.container.alpha = 1
+                    self.container.transform = .identity
+                }
+            }
         }
     }
 

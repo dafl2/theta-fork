@@ -111,13 +111,14 @@ final class GroupCallViewController: UIViewController, UIScrollViewDelegate {
         if !paging && page != 0 { pager.setContentOffset(.zero, animated: false); page = 0 }
         let speaker = c.activeSpeaker
         if paging, let s = speaker {
-            if speakerTile?.userId != s.userId {
-                speakerTile?.removeFromSuperview()
-                let t = GroupTile(userId: s.userId, compact: false, strings: strings)
+            // One tile, handed to whoever speaks now (its video view stays).
+            let t = speakerTile ?? GroupTile(userId: s.userId, compact: false, strings: strings)
+            if speakerTile == nil {
                 speakerPage.addSubview(t)
                 speakerTile = t
             }
-            speakerTile?.render(s, name: name(s.userId), avatar: avatar(s.userId))
+            t.userId = s.userId
+            t.render(s, name: name(s.userId), avatar: avatar(s.userId))
         } else {
             speakerTile?.removeFromSuperview()
             speakerTile = nil

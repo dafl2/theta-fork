@@ -214,7 +214,9 @@ final class ParticipantSheet: UIView {
             return
         }
         if open && isHidden { isHidden = false }
-        let a = UIViewPropertyAnimator(duration: 0.3, dampingRatio: 1) { self.apply() }
+        // Overdamped: no overshoot, settling within the 0.3 s.
+        let a = UIViewPropertyAnimator(duration: 0.3, timingParameters: UISpringTimingParameters(dampingRatio: 1.2, initialVelocity: .zero))
+        a.addAnimations { self.apply() }
         a.addCompletion { _ in finished() }
         animator = a
         a.startAnimation()

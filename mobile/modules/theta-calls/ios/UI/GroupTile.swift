@@ -27,7 +27,8 @@ enum AvatarCache {
 /// name, the picture fills the tile less a margin.
 @MainActor
 final class GroupTile: UIView {
-    let userId: Int
+    /// Whose tile it is: the grid keys tiles by it; the speaker page's one tile changes hands.
+    var userId: Int
     private let compact: Bool
     private let strings: CallStrings
     private let backdrop = UIImageView()

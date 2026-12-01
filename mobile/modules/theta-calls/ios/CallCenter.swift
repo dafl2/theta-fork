@@ -43,8 +43,11 @@ final class CallCenter {
     func handleVoipPush(_ payload: [AnyHashable: Any], completion: @escaping () -> Void) {
         let session = SessionStore.session()
         let uuid = UUID()
-        let decision = RingPayload.decide(payload, now: Date(), hasSession: session != nil, hasActiveCall: controller != nil)
+        let busy = controller?.blocksRing ?? false
+        let decision = RingPayload.decide(payload, now: Date(), hasSession: session != nil, hasActiveCall: busy)
         if case let .ring(p) = decision, let session {
+            // An idle group lobby is not a call (R8): it closes, and the ring goes ahead.
+            if let lobby = controller, !busy { lobby.hangUpTapped() }
             let avatar = CallController.avatarURL(p.isGroup ? p.group?.avatar : p.caller.avatar, session: session)
             let c = CallController(uuid: uuid, machine: .incoming(p), session: session, peer: Peer(name: p.callKitName, avatar: avatar))
             controller = c
@@ -135,6 +138,8 @@ final class CallCenter {
 
     func audioDidDeactivate() {
         AudioSession.deactivated()
+        // A group call that dropped back to its lobby: ambient again, now that CallKit let the session go.
+        if controller?.state.phase == .lobby { AudioSession.ambient() }
     }
 
     func callKitReset() {
@@ -214,7 +219,7 @@ final class CallCenter {
         guard controller === c else { return }
         controller = nil
         // No sheet stays up for a call that is gone.
-        if sheetOwner == c.uuid { closePermissionSheet() }
+        if sheetOwner == c.id { closePermissionSheet() }
         Ringback.release()
         if audioOwner == c.uuid { audioOwner = nil }
         JSBridge.shared.setCurrentCall(nil)

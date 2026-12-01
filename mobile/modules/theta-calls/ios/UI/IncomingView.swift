@@ -14,7 +14,10 @@ final class IncomingView: UIView {
     init(video: Bool, group: Bool = false, strings: CallStrings) {
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
-        if group { return buildGroup(strings) }
+        if group {
+            buildGroup(strings)
+            return
+        }
 
         let decline = Self.round(CallButton(symbol: "phone.down.fill", style: .danger), label: strings("decline"))
         decline.button.addTarget(self, action: #selector(declineTapped), for: .touchUpInside)
