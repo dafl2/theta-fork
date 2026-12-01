@@ -53,6 +53,16 @@ final class CallController {
     /// Their camera and ours, as LiveKit has them; drawn only through LiveKit's `VideoView`.
     private(set) var remoteVideo: VideoTrack?
     private(set) var localVideo: VideoTrack?
+    /// Our camera before it is published (spec §6.1's vanity view): started once the camera may be used,
+    /// published as it is when the machine says `.publishCamera(true)`, stopped on every other way out.
+    private var preview: LocalVideoTrack?
+    private var previewStarting = false
+    /// A `.publishCamera` went out: from then on the room owns the camera.
+    private var cameraHandedOver = false
+    /// The preview on its way to being published: still shown, so the picture does not blink.
+    private var handedPreview: LocalVideoTrack?
+    /// Ours as the screen shows it: the published camera, else the preview.
+    var shownLocalVideo: VideoTrack? { localVideo ?? preview ?? (state.cameraOn ? handedPreview : nil) }
 
     var state: CallState { machine.state }
     var haptics: Bool { session.haptics }
@@ -83,6 +93,7 @@ final class CallController {
     func handle(_ e: Event) {
         let fx = machine.handle(e, now: Date())
         for f in fx { perform(f) }
+        syncPreview()
         render()
     }
 
@@ -241,7 +252,48 @@ final class CallController {
         screen?.showPill(strings(speaker ? "speakerOn" : "speakerOff"))
     }
 
-    func flipTapped() { room?.flipCamera() }
+    /// The preview's camera before it is published, the room's after.
+    func flipTapped() {
+        if let p = preview, let camera = p.capturer as? CameraCapturer {
+            Task { @MainActor in
+                do { _ = try await camera.switchCameraPosition() } catch { NSLog("[ThetaCalls] flip: \(error)") }
+            }
+        } else {
+            room?.flipCamera()
+        }
+    }
+
+    /// The preview runs while the camera is on, may be used, and is not yet the room's.
+    private var previewWanted: Bool {
+        !closed && state.cameraOn && !cameraHandedOver
+            && ![.incoming, .ending, .ended].contains(state.phase)
+            && Permission.cameraPresent && Permission.status(.camera) == .authorized
+    }
+
+    private func syncPreview() {
+        if previewWanted {
+            guard preview == nil, !previewStarting else { return }
+            previewStarting = true
+            Task { @MainActor [weak self] in
+                let track = await LocalVideoTrack.createCameraTrack()
+                do { try await track.start() } catch { NSLog("[ThetaCalls] preview: \(error)") }
+                guard let self else { return CallController.stop(track) }
+                self.previewStarting = false
+                // Turned off, ended or published meanwhile: this capture is not needed.
+                guard self.previewWanted, self.preview == nil else { return CallController.stop(track) }
+                self.preview = track
+                self.screen?.videoChanged()
+            }
+        } else if let p = preview {
+            preview = nil
+            Self.stop(p)
+            screen?.videoChanged()
+        }
+    }
+
+    private static func stop(_ track: LocalVideoTrack) {
+        Task { try? await track.stop() }
+    }
 
     /// Only once CallKit has activated the session; before that `AudioSession.configure` set it.
     private func applyRoute() {
@@ -255,8 +307,7 @@ final class CallController {
     /// `startCall`/`joinCall` for its conversation, bring it back.
     func minimise() {
         guard !minimised, let s = screen else { return }
-        minimised = true
-        s.minimise()
+        minimised = s.minimise()
     }
 
     func unminimise() {
@@ -270,10 +321,17 @@ final class CallController {
         screen?.restore()
     }
 
+    /// The room published the handed preview, or gave up on it.
+    func cameraSettled() {
+        handedPreview = nil
+        screen?.videoChanged()
+    }
+
     /// From `LiveKitRoom`, on the main queue.
     func videoChanged(remote: VideoTrack?, local: VideoTrack?) {
         remoteVideo = remote
         localVideo = local
+        if local != nil { handedPreview = nil }
         screen?.videoChanged()
         remoteVideoOn = remote != nil
     }
@@ -293,9 +351,15 @@ final class CallController {
             sampler.stop()
             room?.leave()
             room = nil
+            handedPreview = nil
             videoChanged(remote: nil, local: nil)
         case let .publishMic(on): room?.setMicrophone(on)
-        case let .publishCamera(on): room?.setCamera(on)
+        case let .publishCamera(on):
+            // The preview is published as it is (one capture); off, `syncPreview` stops it.
+            cameraHandedOver = true
+            let handed = on ? preview : nil
+            if handed != nil { preview = nil; handedPreview = handed }
+            if let room { room.setCamera(on, preview: handed) } else if let handed { Self.stop(handed) }
         case let .tone(t): Tones.play(t)
         case let .callKit(r): report(r)
         case let .start(t, seconds):
@@ -317,7 +381,7 @@ final class CallController {
                 let (id, media) = (state.conversationId, state.media)
                 showSheet(d) { _ = try? CallCenter.shared.startCall(conversationId: id, media: media, isGroup: false) }
             } else if d == .camera {
-                // The call went ahead without video: "Prøv igen" turns the camera on.
+                // Only the group lobby stays up after a denied camera (camera off): "Prøv igen" turns it on.
                 showSheet(d) { [weak self] in self?.cameraButtonTapped() }
             } else {
                 showSheet(d) { [weak self] in
@@ -439,6 +503,8 @@ final class CallController {
         timers = [:]
         Tones.play(nil)
         sampler.stop()
+        if let p = preview { preview = nil; Self.stop(p) }
+        handedPreview = nil
         answerAction?.fail()
         answerAction = nil
         screen = nil

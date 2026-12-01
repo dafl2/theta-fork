@@ -170,10 +170,6 @@ struct CallMachine {
                 if device == .camera && fromLobby {
                     // The lobby stays, camera off, for a join with the mic alone.
                     state.phase = .lobby; state.status = nil; state.cameraOn = false
-                } else if device == .camera {
-                    // A 1:1 call goes ahead without video, the sheet over it (the web's rule).
-                    state.cameraOn = false
-                    dial()
                 } else {
                     state.status = nil
                     close(immediately: true)

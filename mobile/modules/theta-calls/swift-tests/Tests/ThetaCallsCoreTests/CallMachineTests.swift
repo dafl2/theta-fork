@@ -84,12 +84,10 @@ final class CallMachineTests: XCTestCase {
         XCTAssertTrue(v.state.cameraOn)
         _ = v.handle(.startTapped(ring: nil), now: t0)
         XCTAssertEqual(v.handle(.permissionResult(.microphone, granted: true), now: t0), [.requestPermission(.camera)])
-        // A denied camera: the sheet, and the call goes ahead without video.
+        // A denied camera: the sheet, and the call does not start (spec §6.1).
         XCTAssertEqual(v.handle(.permissionResult(.camera, granted: false), now: t0),
-                       [.permissionSheet(.camera), .callKit(.startOutgoing), .api(.create(ring: nil))])
-        XCTAssertEqual(v.state.phase, .connecting)
-        XCTAssertFalse(v.state.cameraOn)
-        XCTAssertEqual(v.state.media, .video)
+                       [.permissionSheet(.camera), .close(immediately: true)])
+        XCTAssertEqual(v.state.phase, .ended)
     }
 
     func testAMissingCameraGoesAheadWithoutVideo() {

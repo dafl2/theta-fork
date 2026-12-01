@@ -36,6 +36,8 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     private var lastHaptic: Date?
     private var seenMic: Bool?
     private var routeObserver: NSObjectProtocol?
+    /// Our camera shows (in the PiP, the vanity view or the minimised window).
+    private var localOn = false
     /// `beginGeneratingDeviceOrientationNotifications` is counted: one begin, one end.
     private var orientationOn = false
 
@@ -70,7 +72,21 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
-    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+    /// Light over the call; minimised, the app's own (the small window must not restyle the app's bar).
+    override var preferredStatusBarStyle: UIStatusBarStyle {
+        minimised ? (appStatusBarController?.preferredStatusBarStyle ?? .default) : .lightContent
+    }
+
+    override var prefersStatusBarHidden: Bool {
+        minimised ? (appStatusBarController?.prefersStatusBarHidden ?? false) : false
+    }
+
+    /// The view controller that decides the app's status bar, as UIKit would find it.
+    private var appStatusBarController: UIViewController? {
+        var vc = callWindow?.appRootViewController
+        while let child = vc?.childForStatusBarStyle { vc = child }
+        return vc
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -183,6 +199,11 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         super.viewDidLayoutSubviews()
         guard !transitioning else { return }
         if minimised {
+            // The window stays where the minimised area allows (a safe area or the screen changed).
+            if miniDrag == nil, let w = view.window {
+                let target = miniTarget()
+                if w.frame != target { w.frame = target }
+            }
             mini.frame = view.bounds
         } else {
             content.bounds = view.bounds
@@ -343,18 +364,30 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     private func renderVideo() {
         guard isViewLoaded, let c = controller else { return }
         remoteVideo.videoTrack = c.remoteVideo
-        if c.localVideo !== pip.video.track { pip.video.track = c.localVideo }
-        let localOn = c.state.cameraOn && c.localVideo != nil
+        let local = c.shownLocalVideo
+        if local !== pip.video.track { pip.video.track = local }
+        localOn = c.state.cameraOn && local != nil
         let connected = c.state.connectedAt != nil
+        // Before connect your camera fills the screen behind the call (spec §6.1); then it is the PiP.
+        let vanity = localOn && !connected
+        if !minimised {
+            if vanity, pip.video.superview !== content {
+                content.insertSubview(pip.video, aboveSubview: remoteVideo)
+                pip.video.frame = content.bounds
+                pip.video.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            } else if !vanity, pip.video.superview === content {
+                pip.takeBackVideo()
+            }
+        }
         let wasHidden = pip.isHidden
-        pip.isHidden = !localOn
+        pip.isHidden = !localOn || vanity
         pip.render(micOn: c.state.micOn, connected: connected)
         pipPan.isEnabled = connected
         pipTap.isEnabled = connected
         mini.setLocalOn(localOn)
-        if wasHidden && localOn { layoutPip(animated: false) }
-        if !localOn { dismissTooltip() }
-        if localOn && connected && !minimised && !FlipTooltip.shown { showTooltip() }
+        if wasHidden && !pip.isHidden { layoutPip(animated: false) }
+        if pip.isHidden { dismissTooltip() }
+        if !pip.isHidden && connected && !minimised && !FlipTooltip.shown { showTooltip() }
     }
 
     /// The PiP's area now: the margins, or between the header and the sheet while they show.
@@ -428,10 +461,14 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         pip.setExpanded(next, animated: true)
         let frame = CGRect(origin: origin, size: CGSize(size))
         guard !Spring.reduced else { pip.frame = frame; return }
-        Spring.animator(response: 0.3, damping: 1) {
+        // The shadow follows the layer's shape while the size springs; its path again at the end.
+        pip.resizing = true
+        let a = Spring.animator(response: 0.3, damping: 1) {
             self.pip.frame = frame
             self.pip.layoutIfNeeded()
-        }.startAnimation()
+        }
+        a.addCompletion { [weak self] _ in self?.pip.resizing = false }
+        a.startAnimation()
     }
 
     /// Once ever, with the camera on after connect: the flip button is in your video now.
@@ -446,7 +483,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         UIView.animate(withDuration: 0.2) { t.alpha = 1 }
         let item = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.dismissTooltip() } }
         tooltipItem = item
-        DispatchQueue.main.asyncAfter(deadline: .now() + CallConstants.autoHide, execute: item)
+        DispatchQueue.main.asyncAfter(deadline: .now() + FlipTooltip.hold, execute: item)
     }
 
     private func dismissTooltip() {
@@ -478,10 +515,11 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         return CGRect(origin: origin, size: size)
     }
 
-    /// Full screen to the floating window in 0.2 s, a snapshot of the call fading out over it; then the
-    /// window itself is that small, and the app's window is key again.
-    func minimise() {
-        guard isViewLoaded, !minimised, let w = view.window else { return }
+    /// Full screen to the floating window in 0.2 s, a snapshot of the call's chrome fading out under the
+    /// live videos; then the window itself is that small, and the app's window is key again. false: not
+    /// shown, so not minimised.
+    func minimise() -> Bool {
+        guard isViewLoaded, !minimised, let w = view.window else { return false }
         minimised = true
         transitioning = true
         dismissTooltip()
@@ -493,23 +531,24 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         mini.layer.cornerRadius = 0
         mini.image = avatar.image
         view.addSubview(mini)
-        let localOn = !pip.isHidden
         mini.hold(remote: remoteVideo, local: pip.video, localOn: localOn)
         if let snap {
             snap.frame = mini.bounds
             snap.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-            mini.addSubview(snap)
+            mini.insertSubview(snap, belowSubview: remoteVideo)
         }
         content.isHidden = true
         let target = miniTarget()
         let finish = { [weak self] in
             guard let self else { return }
             snap?.removeFromSuperview()
-            self.transitioning = false
+            // Restored meanwhile: the restore owns `transitioning` now.
             guard self.minimised else { return }
+            self.transitioning = false
             w.frame = target
             self.mini.frame = self.view.bounds
             self.callWindow?.releaseKey()
+            self.setNeedsStatusBarAppearanceUpdate()
         }
         let shrink = {
             self.mini.frame = target
@@ -521,6 +560,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
             if !Spring.reduced { shrink() }
             snap?.alpha = 0
         }, completion: { _ in finish() })
+        return true
     }
 
     /// The floating window grows back to the call in 0.2 s, its snapshot fading out; the controls show.
@@ -542,16 +582,18 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         remoteVideo.frame = content.bounds
         pip.takeBackVideo()
         mini.removeFromSuperview()
+        renderVideo()
         sheet.setSafeBottom(view.safeAreaInsets.bottom)
         setControls(visible: true)
         content.layoutIfNeeded()
         layoutPip(animated: false)
         content.transform = Self.transform(from: view.bounds, to: from)
+        // The small window's picture fades under the live videos as the call grows.
         if let snap {
-            snap.frame = from
-            view.addSubview(snap)
+            snap.frame = content.bounds
+            content.insertSubview(snap, belowSubview: remoteVideo)
         }
-        let grow = { self.content.transform = .identity; snap?.frame = self.view.bounds }
+        let grow = { self.content.transform = .identity }
         if Spring.reduced { grow() }
         UIView.animate(withDuration: 0.2, animations: {
             if !Spring.reduced { grow() }

@@ -14,6 +14,8 @@ final class LocalPipView: UIView {
     var onFlip: (() -> Void)?
 
     private(set) var expanded = false
+    /// The size is springing: no fixed shadow path meanwhile (it would not follow).
+    var resizing = false { didSet { setNeedsLayout() } }
     private let clip = UIView()
     /// 28 pt, black 70%, a hint that does nothing; 48 pt with a blur when expanded, and it flips.
     private let flipHint = UIView()
@@ -82,7 +84,7 @@ final class LocalPipView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         clip.frame = bounds
-        layer.shadowPath = UIBezierPath(roundedRect: bounds, cornerRadius: 10).cgPath
+        layer.shadowPath = resizing ? nil : UIBezierPath(roundedRect: bounds, cornerRadius: 10).cgPath
         if video.superview === clip { video.frame = clip.bounds }
         let inset: CGFloat = expanded ? 8 : 4
         flipHint.frame = CGRect(x: bounds.width - 28 - inset, y: inset, width: 28, height: 28)
@@ -200,6 +202,8 @@ extension UIEdgeInsets {
 @MainActor
 final class FlipTooltip: UIView {
     static let key = "theta.calls.flipTooltip"
+    /// How long it stays unless a tap or a drag ends it sooner.
+    static let hold: TimeInterval = 5
     static var shown: Bool {
         get { UserDefaults.standard.bool(forKey: key) }
         set { UserDefaults.standard.set(newValue, forKey: key) }

@@ -26,6 +26,9 @@ final class CallWindow {
         window = w
     }
 
+    /// The app's own root, which decides its status bar while the call is minimised.
+    var appRootViewController: UIViewController? { previousKey?.rootViewController }
+
     /// Minimised (F8): the window shrinks to the floating window's frame, so touches outside it reach the
     /// app, and the app's window is key again (its composer and keyboard).
     func releaseKey() {

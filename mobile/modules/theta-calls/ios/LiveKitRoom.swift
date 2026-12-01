@@ -51,10 +51,23 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
         }
     }
 
+    /// On for the first time with a `preview`: that running capture is published, not a second one.
     @MainActor
-    func setCamera(_ on: Bool) {
+    func setCamera(_ on: Bool, preview: LocalVideoTrack? = nil) {
         Task { @MainActor in
-            do { try await room.localParticipant.setCamera(enabled: on) } catch { NSLog("[ThetaCalls] camera: \(error)") }
+            do {
+                if on, let preview, room.localParticipant.firstCameraPublication == nil {
+                    _ = try await room.localParticipant.publish(videoTrack: preview)
+                } else {
+                    if let preview { try? await preview.stop() }
+                    try await room.localParticipant.setCamera(enabled: on)
+                }
+            } catch {
+                NSLog("[ThetaCalls] camera: \(error)")
+                // Not published: its camera must not stay on.
+                if let preview, room.localParticipant.firstCameraPublication?.track !== preview { try? await preview.stop() }
+            }
+            if preview != nil, !leaving { controller?.cameraSettled() }
             videoChanged()
         }
     }
