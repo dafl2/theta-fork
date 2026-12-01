@@ -955,3 +955,51 @@ describe("who may see the counts", () => {
     expect(card.voterCount).toBeNull();
   });
 });
+
+/**
+ * OSO-1668. The group feed's token is a per-group version counter, bumped by
+ * triggers on writes — and a poll crossing `close_at` writes nothing. The
+ * counter's row carries the group's deadlines (`poll_closes`) so the token
+ * moves the moment one passes; without it a polling feed would keep drawing
+ * an open ballot that the post page already reports as closed.
+ */
+describe("the group feed's token and a poll that closes by the clock", () => {
+  const feedState = async () => {
+    const res = await get(`/api/v1/groups/${publicG.slug}/posts`, member);
+    expect(res.statusCode).toBe(200);
+    return res.json().meta.state as string;
+  };
+
+  it("moves when the deadline passes, with nothing written", async () => {
+    const poll = await seedPoll({ postId: otherPostId, name: "Lukker straks", options: ["Ja", "Nej"] });
+    await admin`UPDATE polls SET close_at = now() + interval '1500 milliseconds' WHERE id = ${poll.id}`;
+
+    const before = await feedState();
+    // Unchanged while the poll is open: the conditional read still holds.
+    const again = await get(
+      `/api/v1/groups/${publicG.slug}/posts?ifChanged=${encodeURIComponent(before)}`,
+      member,
+    );
+    expect(again.json().meta.unchanged).toBe(true);
+
+    await new Promise((r) => setTimeout(r, 1700));
+    const [before1] = await admin<{ writes: string }[]>`
+      SELECT version::text AS writes FROM group_feed_versions WHERE group_id = ${publicG.id}`;
+    const after = await feedState();
+    expect(after).not.toBe(before);
+    // …and not because something was written in the meantime.
+    const [after1] = await admin<{ writes: string }[]>`
+      SELECT version::text AS writes FROM group_feed_versions WHERE group_id = ${publicG.id}`;
+    expect(after1!.writes).toBe(before1!.writes);
+  });
+
+  it("moves for another member's vote", async () => {
+    const poll = await seedPoll({ postId: otherPostId, name: "Stem her", options: ["Ja", "Nej"] });
+    const before = await feedState();
+    await admin`
+      INSERT INTO poll_votes (poll_id, poll_option_id, user_id)
+      SELECT ${poll.id}, o.id, ${author.id} FROM poll_options o
+       WHERE o.poll_id = ${poll.id} AND o.digest = ${poll.digests[0]!}`;
+    expect(await feedState()).not.toBe(before);
+  });
+});

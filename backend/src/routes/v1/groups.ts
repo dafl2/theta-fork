@@ -373,14 +373,19 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
       const viewer = viewerForGroup(access, request.viewer.id);
 
       const result = await request.data(async (ctx) => {
-        // The state token is computed from a FINGERPRINT QUERY, not from the
+        // The state token is computed from a VERSION COUNTER, not from the
         // payload: building the payload is the cost the conditional read
-        // exists to avoid (src/http/state.ts). Which means the elements it
-        // watches are enumerated by hand — see `groupFeedFingerprint`.
-        const marks = await contentRepo.groupFeedFingerprint(ctx, access.groupId);
+        // exists to avoid (src/http/state.ts). OSO-1668: the counter replaced
+        // `groupFeedFingerprint`, whose ~25 aggregates ran on every poll and
+        // saturated the database at launch-test load. Triggers bump it on
+        // every write to anything the cards render (migration 0166), so the
+        // elements are no longer enumerated here — but the viewer-specific
+        // inputs below still are, because no group write moves them.
+        const feed = await contentRepo.groupFeedVersion(ctx, access.groupId);
         const muteMark = await notificationsRepo.postMuteMark(ctx);
         const state = stateOfParts(
           "groupPosts",
+          "v2",
           access.groupId,
           sort,
           limit,
@@ -391,75 +396,12 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
           access.status ?? "",
           access.role ?? "",
           String(access.parentAdmin),
-          marks.postCount,
-          marks.maxId,
-          marks.maxBumped,
-          marks.maxEdited,
-          marks.maxPinned,
-          marks.pinnedCount,
-          marks.publicMark, // OSO-931
-          // OSO-582. A held post now STAYS on its author's and a moderator's
-          // page, dimmed and marked, instead of leaving it — so `postCount`
-          // and `maxId` no longer report the hide, and nothing else above
-          // moves. The count is the arm that sees the row come back, since
-          // clearing `hidden_at` lowers the max.
-          marks.hiddenCount,
-          marks.maxHidden,
-          // OSO-490 §4. A post of the viewer's own that was waiting on a
-          // transcode is already on their page and in `postCount`/`maxId`, so
-          // this is the only mark that moves when its video lands and the
-          // placeholder card becomes a real one.
-          marks.maxPublished,
-          // OSO-565: and the end of that wait that publishes nothing at all —
-          // a failed transcode moves no mark above it.
-          marks.mediaMark,
-          marks.replyTotal,
-          marks.reactionCount,
-          marks.maxReaction,
-          marks.bookmarkCount,
-          // OSO-1640: `notificationsMuted` on every card.
+          feed.version,
+          // A poll crossing `close_at` flips its card and writes nothing.
+          feed.pollsClosed,
+          // OSO-1640: `notificationsMuted` on every card — the viewer's own
+          // mutes, which are not group writes.
           muteMark,
-          /**
-           * S0-12, closed. A poll vote changes `PostCard.polls[].voteCount`
-           * and `myVotes` and moves NOTHING on `posts`, so without these two
-           * the group feed was a screen that looked alive and was frozen for
-           * every voter. `maxPollVote` is the swap arm: changing a
-           * single-choice ballot deletes one row and inserts one, so the
-           * count alone does not move.
-           */
-          marks.pollVoteCount,
-          marks.maxPollVote,
-          // …and the polls themselves: one appearing, or one being CLOSED,
-          // which flips `can.vote` on the card and moves no timestamp.
-          marks.pollMark,
-          /**
-           * THE COMMENT PREVIEWS, which every card renders and which none of
-           * the marks above can see.
-           *
-           * `feedItemPredicateSql` filters `parent_id IS NULL`, so every mark
-           * on `posts` above is blind to comments by construction, and
-           * `reply_count` only counts rows that are not deleted — so a
-           * moderator hiding an abusive comment moved NOTHING, and the polling
-           * client kept rendering it. That is §1.10's exact failure: a screen
-           * that looks alive and is frozen.
-           *
-           * `groupFeedFingerprint` has computed these five since the batch-2
-           * fix pass; they were never hashed here, and a fingerprint field
-           * nothing hashes is a mark that does not exist.
-           *
-           * The two max-timestamp marks are the SWAP arms — hide-then-unhide
-           * leaves the visible count flat, and a hide always writes a `now()`
-           * above any prior max.
-           */
-          marks.commentCount,
-          marks.maxCommentId,
-          marks.maxCommentEdited,
-          marks.maxCommentHidden,
-          // …and the same arm one level down (OSO-582).
-          marks.commentHiddenCount,
-          marks.maxCommentDeleted,
-          // OSO-1209: the answers to the events this group has cards for.
-          marks.rsvpMark,
         );
 
         /**

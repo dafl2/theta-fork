@@ -1,6 +1,6 @@
 {
-  "id": "6b8ad6a7-c172-47e4-b298-194c764f8545",
-  "prevId": "faec5ad6-537f-4be1-bb15-cf9ec1845a94",
+  "id": "ae9607c3-138b-4b8b-9601-61960d02c704",
+  "prevId": "6b8ad6a7-c172-47e4-b298-194c764f8545",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -5433,6 +5433,39 @@
           "onUpdate": "no action"
         }
       },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.group_feed_versions": {
+      "name": "group_feed_versions",
+      "schema": "",
+      "columns": {
+        "group_id": {
+          "name": "group_id",
+          "type": "bigint",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "version": {
+          "name": "version",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "poll_closes": {
+          "name": "poll_closes",
+          "type": "timestamp with time zone[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

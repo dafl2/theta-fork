@@ -1189,6 +1189,37 @@ export interface GroupFeedFingerprint {
   maxCommentDeleted: string;
 }
 
+/**
+ * THE GROUP FEED'S CONDITIONAL READ — OSO-1668 step 1. One primary-key read
+ * of `group_feed_versions`, in place of `groupFeedFingerprint`'s ~25
+ * aggregates under RLS.
+ *
+ * `version` is bumped at commit by triggers on every table the fingerprint
+ * read (migration 0166 lists them and why that makes it a superset).
+ * `pollsClosed` is the input no write moves: how many of the group's poll
+ * deadlines have passed, so the token moves when a ballot closes by the clock.
+ *
+ * No row reads as version 0: a group nobody has written to since the
+ * migration, or one whose content this viewer may not see (the row is
+ * RLS-guarded, and the route has refused such a viewer before this runs).
+ */
+export async function groupFeedVersion(
+  ctx: DataContext,
+  groupId: number,
+): Promise<{ version: string; pollsClosed: number }> {
+  const rows = await ctx.tx.execute<{ version: string | number; polls_closed: string | number }>(sql`
+    SELECT v.version,
+           (SELECT count(*) FROM unnest(v.poll_closes) c WHERE c <= now()) AS polls_closed
+      FROM group_feed_versions v
+     WHERE v.group_id = ${groupId}
+  `);
+  const row = rows[0];
+  return {
+    version: row ? String(row.version) : "0",
+    pollsClosed: row ? num(row.polls_closed) : 0,
+  };
+}
+
 export async function groupFeedFingerprint(
   ctx: DataContext,
   groupId: number,
