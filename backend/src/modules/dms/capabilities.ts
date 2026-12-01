@@ -90,6 +90,15 @@ export interface ConversationViewer {
    * nobody in it to report, or to leave behind.
    */
   isSelfConversation: boolean;
+  /** OSO-1655: the viewer has the `calls` experiment, granted AND opted in. */
+  callsEnabledForViewer: boolean;
+  /**
+   * OSO-1655: OTHER `accepted` seats whose person has `calls` on and a device
+   * that can ring (`app_callable_others`, drizzle/0165). Counted only for a
+   * viewer with `calls` on, in a DM where their own seat is accepted; 0
+   * everywhere else, which is where `can.call` is false anyway.
+   */
+  callableOthers: number;
 }
 
 /**
@@ -184,6 +193,20 @@ export function conversationCapabilities(
       (isGroupConversation(viewer.participantCount) || viewer.name !== null),
     // Reporting yourself is the 422 `report-targets` already answers.
     report: live && !viewer.isSelfConversation,
+    /**
+     * START A CALL (OSO-1655, spec §3.1): the experiment on the viewer's own
+     * side, an accepted seat (a request is answered before anyone rings), a
+     * DM rather than a group's own chat or a note to yourself, writing
+     * allowed, and somebody else accepted here who has the experiment and a
+     * device that can ring. A group DM needs only one such person.
+     */
+    call:
+      viewer.callsEnabledForViewer &&
+      viewer.seatState === "accepted" &&
+      !viewer.isGroupChat &&
+      !viewer.isSelfConversation &&
+      !viewer.suspendedInGroup &&
+      viewer.callableOthers >= 1,
   };
 }
 
@@ -203,4 +226,13 @@ export function canAddParticipants(viewer: ConversationViewer): boolean {
  */
 export function canRenameConversation(viewer: ConversationViewer): boolean {
   return conversationCapabilities(viewer).rename;
+}
+
+/**
+ * MAY THIS VIEWER START A CALL HERE? The predicate the call routes enforce
+ * (spec §3.1), published as `can.call`, for the reason `canAddParticipants`
+ * gives.
+ */
+export function canCall(viewer: ConversationViewer): boolean {
+  return conversationCapabilities(viewer).call;
 }

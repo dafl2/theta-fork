@@ -191,3 +191,31 @@ export const attachmentKind = pgEnum("attachment_kind", [
   "audio",
   "file",
 ]);
+
+/**
+ * CALLS (OSO-1655, experiment `calls`, drizzle/0165). What a call started
+ * with, whether it is one-to-one, whether it rings or only notifies, where it
+ * is, how a one-to-one call ended, and where each person in it is.
+ */
+export const callMedia = pgEnum("call_media", ["audio", "video"]);
+export const callKind = pgEnum("call_kind", ["direct", "group"]);
+export const callRingMode = pgEnum("call_ring_mode", ["ring", "notify"]);
+export const callState = pgEnum("call_state", ["ringing", "active", "ended"]);
+export const callEndReason = pgEnum("call_end_reason", [
+  "completed",
+  "missed",
+  "declined",
+  "busy",
+  "cancelled",
+  "failed",
+  "unanswered",
+]);
+export const callParticipantState = pgEnum("call_participant_state", [
+  "invited",
+  "ringing",
+  "declined",
+  "busy",
+  "joined",
+  "left",
+  "missed",
+]);

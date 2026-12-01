@@ -52,7 +52,10 @@ export function LastMessagePreview({ last, isGroup }: { last: LastMessage; isGro
   // or name in front of it — the name is in the sentence.
   if (last.actionCode) {
     const name = last.author ? personName(last.author, locale) : t.deletedPerson;
-    return last.actionCode === "user_left" ? tb.systemLeft(name) : tb.systemRejoined(name);
+    if (last.actionCode === "user_left") return tb.systemLeft(name);
+    if (last.actionCode === "user_rejoined") return tb.systemRejoined(name);
+    // A code this tab does not draw yet (OSO-1655's `call_missed`): the thread's generic line.
+    return tb.systemUpdated(name);
   }
   const kind = last.attachmentKind;
   const text = kind ? (

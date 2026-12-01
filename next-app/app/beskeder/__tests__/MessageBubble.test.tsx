@@ -98,6 +98,7 @@ function makeMessage(overrides: Partial<Message> = {}): Message {
     actionText: null,
     sharedBy: null,
     importedAuthorName: null,
+    call: null,
     author: makeUser(7, "Niels"),
     bodyHtml: "<p>Hej</p>",
     bodyMarkdown: null,

@@ -1,6 +1,7 @@
 import { config } from "../../config.ts";
 import { reportError } from "../../sentry.ts";
 import { runCompleteHeldJob } from "./held-sweep.ts";
+import { runCallSweep } from "./call-sweep.ts";
 import { runVerificationAnnouncementJob } from "./verification-announcement.ts";
 import { syncLinearStates } from "../feedback/linear-sync.ts";
 import { currentLinearClient } from "../feedback/linear.ts";
@@ -2462,6 +2463,8 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   // OSO-1577: a backstop that normally finds nobody, so its cadence is how
   // long an interrupted verification leaves a person outside their group.
   { queue: QUEUES.completeHeld, cron: "*/10 * * * *" },
+  // OSO-1655: pg-boss's finest resolution; a ring lasts 60 s (spec §5.1).
+  { queue: QUEUES.callSweep, cron: "* * * * *" },
 ];
 
 /** The handler for each queue, by name. Exported so a test can drive them. */
@@ -2541,4 +2544,5 @@ export const HANDLERS: Record<
   [QUEUES.groupRank]: () => runGroupRankJob(),
   [QUEUES.verificationAnnouncement]: (data) => runVerificationAnnouncementJob(data),
   [QUEUES.completeHeld]: () => runCompleteHeldJob(),
+  [QUEUES.callSweep]: () => runCallSweep(),
 };

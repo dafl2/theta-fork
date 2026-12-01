@@ -21,6 +21,7 @@ import {
   dmReportStatus,
   messageKind,
 } from "./enums.ts";
+import { calls } from "./calls.ts";
 import { groups } from "./groups.ts";
 import { posts } from "./posts.ts";
 import { uploads } from "./uploads.ts";
@@ -295,6 +296,13 @@ export const messages = pgTable(
      */
     sharedById: fk().references((): AnyPgColumn => users.id, { onDelete: "set null" }),
 
+    /**
+     * THE CALL A CALL ITEM SHOWS (OSO-1655, experiment `calls`, drizzle/0165).
+     * A `kind = 'system'` row with no sealed text: the item renders from the
+     * call (media, end reason, caller, times).
+     */
+    callId: fk().references((): AnyPgColumn => calls.id, { onDelete: "set null" }),
+
     ...timestamps,
   },
   (t) => [
@@ -310,6 +318,12 @@ export const messages = pgTable(
       "messages_post_card_shape",
       sql`${t.postId} IS NULL OR (${t.kind} = 'system' AND ${t.actionCode} IS NULL AND ${t.authorId} IS NULL)`,
     ),
+    check("messages_call_is_system", sql`${t.callId} IS NULL OR ${t.kind} = 'system'`),
+    // One item per call, found again when the call ends (a group call's is
+    // written when it starts and updated in place).
+    uniqueIndex("messages_call_id_key")
+      .on(t.callId)
+      .where(sql`${t.callId} IS NOT NULL`),
     index("messages_shared_by_id_idx")
       .on(t.sharedById)
       .where(sql`${t.sharedById} IS NOT NULL`),

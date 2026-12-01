@@ -148,6 +148,7 @@ function GroupFeatures() {
 const USER_FEATURE_TEXT = {
   news: { label: "newsFeature", intro: "newsFeatureIntro" },
   channels: { label: "channelsFeature", intro: "channelsFeatureIntro" },
+  calls: { label: "callsFeature", intro: "callsFeatureIntro" },
 } as const satisfies Record<UserFeature, { label: keyof (typeof m)["da"]; intro: keyof (typeof m)["da"] }>;
 
 /**

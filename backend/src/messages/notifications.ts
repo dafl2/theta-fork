@@ -142,6 +142,16 @@ export default defineMessages({
     dmLeft: (actor: string, group: boolean) => `${actor} forlod jeres ${group ? "gruppesamtale" : "samtale"}`,
     dmRejoined: (actor: string, group: boolean) =>
       `${actor} kom tilbage til jeres ${group ? "gruppesamtale" : "samtale"}`,
+    /** A group call in notify mode (OSO-1655): the push that opens the thread. */
+    callStarted: (actor: string) => `${actor} startede et opkald`,
+    /** A ring on the web: the title and body an older service worker shows as is. */
+    callRinging: (actor: string) => `${actor} ringer`,
+    callAudio: "Taleopkald",
+    callVideo: "Videoopkald",
+    /** A missed 1:1 call (OSO-1655, spec §8.2): the push body, under the caller's name. */
+    callMissed: (video: boolean): string => (video ? "📹 Mistet videoopkald" : "📞 Mistet taleopkald"),
+    /** The same, as a sentence that names the caller (the mail's subject). */
+    callMissedFrom: (actor: string, video: boolean) => `Mistet ${video ? "videoopkald" : "taleopkald"} fra ${actor}`,
     /**
      * The DM PUSH (OSO-950), not the bell or the mail: the title is the
      * conversation, so these lines carry no sender — the phone shows the face
@@ -279,6 +289,12 @@ export default defineMessages({
     dmReaction: (actor, emoji) => `${actor} reacted ${emoji} to your message`,
     dmLeft: (actor, group) => `${actor} left your ${group ? "group chat" : "conversation"}`,
     dmRejoined: (actor, group) => `${actor} re-entered your ${group ? "group chat" : "conversation"}`,
+    callStarted: (actor) => `${actor} started a call`,
+    callRinging: (actor) => `${actor} is calling`,
+    callAudio: "Voice call",
+    callVideo: "Video call",
+    callMissed: (video) => (video ? "📹 Missed video call" : "📞 Missed voice call"),
+    callMissedFrom: (actor, video) => `Missed ${video ? "video" : "voice"} call from ${actor}`,
     dmPushOnlyYou: "Only you",
     dmPushUnknown: "Unknown",
     dmPushNoText: "Sent a message",
@@ -440,6 +456,16 @@ export default defineMessages({
     dmLeft: (actor, group) => `${actor} ${group ? "eqimattat oqaloqatigiinneranniit" : "oqaloqatigiinnersinniit"} anivoq`,
     // Unreviewed Greenlandic (2026-10-21).
     dmRejoined: (actor, group) => `${actor} ${group ? "eqimattat oqaloqatigiinneranut" : "oqaloqatigiinnersinnut"} uteqqippoq`,
+    // Unreviewed Greenlandic (2026-11-30, OSO-1655): *sianerpoq* (ringer op),
+    // *sianerneq* (opkald). On klPending until the translator has read them.
+    callStarted: (actor) => `${actor} sianernermik aallartitsivoq`,
+    callRinging: (actor) => `${actor} sianerpoq`,
+    callAudio: "Sianerneq",
+    callVideo: "Videokkut sianerneq",
+    // Unreviewed Greenlandic (2026-11-30, OSO-1655): *akineqanngitsoq* (ikke
+    // besvaret). On klPending until the translator has read them.
+    callMissed: (video) => (video ? "📹 Videokkut sianerneq akineqanngitsoq" : "📞 Sianerneq akineqanngitsoq"),
+    callMissedFrom: (actor, video) => `${actor} ${video ? "videokkut " : ""}sianerpoq, akineqanngilaq`,
     // nutserut.gl kal2dan: "Han vil gerne skrive til dig", "Han sender en
     // besked", "Han reagerer til din besked". The first two are the app's.
     dmPushOnlyYou: "Illit kisivit",
@@ -513,7 +539,9 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "appNotification", "dmLeft", "dmPushReaction", "dmPushReactionBy", "dmReaction", "dmRejoined",
+    "appNotification", "callAudio", "callMissed", "callMissedFrom", "callRinging", "callStarted", "callVideo",
+    "dmLeft", "dmPushReaction",
+    "dmPushReactionBy", "dmReaction", "dmRejoined",
     "eventAttendanceApproved", "eventAttendanceDeclined", "eventAttendanceDeclinedExcerpt",
     "eventAttendanceRequested", "eventCancelledFrom", "eventEditorAdded", "eventSeriesCreated",
     "groupReportResolved", "inviteeJoinedGrouped", "joinedViaSubGroup", "joinedViaSubGroupGrouped",

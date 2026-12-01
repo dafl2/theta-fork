@@ -185,6 +185,14 @@ export const installAuth = async (app: FastifyInstance): Promise<void> => {
      */
     if (request.url === "/hooks/bunny-stream") return;
     /**
+     * LiveKit's room events (src/routes/webhooks/livekit.ts, OSO-1655), exempt
+     * for the Bunny webhook's reason: LiveKit posts server to server and cannot
+     * set the header, and every event carries a JWT signed with the LiveKit API
+     * secret over the digest of the raw body, which a cross-site form cannot
+     * forge. The route verifies it before reading the event.
+     */
+    if (request.url === "/hooks/livekit") return;
+    /**
      * oidc-provider's own endpoints (src/routes/oidc.ts) are exempt too, and
      * for the same kind of reason: each carries a credential a cross-site
      * form cannot forge. `/oidc/token`, `/token/revocation` and a POSTed

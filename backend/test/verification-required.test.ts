@@ -340,6 +340,7 @@ describe("the write gate", () => {
     // Signed by a provider, not sent by a person.
     "POST /hooks/bunny-stream": "webhook",
     "POST /hooks/verification/:slug": "webhook",
+    "POST /hooks/livekit": "webhook",
     // The person's own consent to an app (their account, like revoking it);
     // what the app may then write as them is refused above.
     "POST /oidc/interaction/:uid/confirm": "OIDC consent",

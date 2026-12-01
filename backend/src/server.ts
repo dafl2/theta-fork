@@ -20,6 +20,7 @@ import { compatUploadRoutes } from "./routes/compat-uploads.ts";
 import { oidcRoutes } from "./routes/oidc.ts";
 import { verificationHookRoutes } from "./routes/hooks-verification.ts";
 import { bunnyWebhookRoutes } from "./routes/webhooks/bunny.ts";
+import { livekitWebhookRoutes } from "./routes/webhooks/livekit.ts";
 import { apiV1Routes } from "./routes/v1/index.ts";
 
 /**
@@ -279,6 +280,13 @@ export async function buildServer(opts: { logStream?: NodeJS.WritableStream } = 
    * like the two above.
    */
   await app.register(bunnyWebhookRoutes);
+
+  /**
+   * LiveKit's room events (OSO-1655, experiment `calls`): what drives a
+   * call's state. Its own scope for the raw-body parser, like the Bunny
+   * webhook, authenticated by LiveKit's signed JWT.
+   */
+  await app.register(livekitWebhookRoutes);
 
   /**
    * Theta as an OIDC provider for connected apps (contracts §3), under

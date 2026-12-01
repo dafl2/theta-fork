@@ -1041,6 +1041,14 @@ describe("the sentence and the link", () => {
     expect(push({ membership: "rejoined", is_group: false }).data.url).toBe("/beskeder/9");
   });
 
+  it("says a missed call is a missed call, not a written message (OSO-1655)", () => {
+    const push = (data: Record<string, unknown>) =>
+      buildPushPayload(notification(NOTIFICATION_TYPES.directMessage, { display_name: "Ada", conversation_id: 9, excerpt: "", ...data }));
+    expect(push({ missed_call: "audio", is_group: false }).title).toBe("Mistet taleopkald fra Ada");
+    expect(push({ missed_call: "video", is_group: false }).title).toBe("Mistet videoopkald fra Ada");
+    expect(push({ missed_call: "audio", is_group: false }).data.url).toBe("/beskeder/9");
+  });
+
   it("tells a device only when the bell will not list the push (OSO-1298)", () => {
     const n = (inBell?: boolean) => notification(NOTIFICATION_TYPES.reply, { display_name: "Bo" }, inBell === undefined ? {} : { inBell });
     expect(buildPushPayload(n(false)).data.in_bell).toBe(false);

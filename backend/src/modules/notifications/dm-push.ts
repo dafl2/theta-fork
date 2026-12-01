@@ -167,8 +167,9 @@ export function forIphone(payload: PushPayload): PushPayload {
 }
 
 /**
- * SOMEONE LEFT THE CONVERSATION OR CAME BACK (2026-10-21): the sentence its
- * notification says, "Thea forlod jeres samtale" — `null` for any other DM
+ * SOMEONE LEFT THE CONVERSATION OR CAME BACK (2026-10-21), OR STARTED A CALL
+ * OR MISSED ONE'S CALL (OSO-1655): the sentence its notification says, "Thea
+ * forlod jeres samtale", "📞 Mistet taleopkald" — `null` for any other DM
  * notification. Push and email say it in place of a message's words, which
  * such a notification does not have.
  */
@@ -178,6 +179,10 @@ export function membershipLine(data: NotificationData, name: string): string | n
   const group = d.is_group === true;
   if (d.membership === "left") return m.dmLeft(name, group);
   if (d.membership === "rejoined") return m.dmRejoined(name, group);
+  // A group call in notify mode (OSO-1655, `call-ring.ts#notifyCallStarted`).
+  if (typeof d.call_started === "string") return m.callStarted(name);
+  // A missed 1:1 call (`notifyMissedCall`): the caller is the title, so no name.
+  if (typeof d.missed_call === "string") return m.callMissed(d.missed_call === "video");
   return null;
 }
 

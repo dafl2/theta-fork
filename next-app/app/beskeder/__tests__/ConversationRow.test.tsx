@@ -206,6 +206,11 @@ describe("ConversationRow preview sender (OSO-1059)", () => {
     expect(screen.getByText("Mette Frederiksen kom tilbage til samtalen")).toBeDefined();
   });
 
+  it("a code this tab does not draw yet is the thread's generic line, not a return", () => {
+    render(<ConversationRow conversation={conversation({ lastMessage: last({ excerpt: "", actionCode: "call_missed" }) })} />);
+    expect(screen.getByText("Mette Frederiksen opdaterede samtalen")).toBeDefined();
+  });
+
   it("a group names the sender by first name", () => {
     render(<ConversationRow conversation={conversation({ isGroup: true, lastMessage: last({}) })} />);
     expect(screen.getByText("Mette: Hej alle")).toBeDefined();

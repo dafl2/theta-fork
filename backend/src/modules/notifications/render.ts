@@ -555,6 +555,10 @@ export function renderNotification(input: RenderInput): RenderedNotification {
           ? m.dmLeft(actorName, d["is_group"] === true)
           : d["membership"] === "rejoined"
             ? m.dmRejoined(actorName, d["is_group"] === true)
+        : typeof d["call_started"] === "string"
+          ? m.callStarted(actorName)
+        : typeof d["missed_call"] === "string"
+          ? m.callMissedFrom(actorName, d["missed_call"] === "video")
         : d["added"] === true
           ? m.dmAdded(actorName)
           : d["is_group"] === true

@@ -775,6 +775,38 @@ const schema = z.object({
   BUNNY_CDN_HOST: z.string().default(""),
   BUNNY_TOKEN_KEY: z.string().default(""),
 
+  // Calls (OSO-1655).
+  /**
+   * LiveKit, for audio/video calls in DMs. All four, or `config().livekit` is
+   * null and the call routes answer 422 `integrationNotConfigured`.
+   *
+   *   THETA_LIVEKIT_URL         the wss URL clients connect to
+   *   THETA_LIVEKIT_API_URL     the in-cluster http URL the backend calls
+   *   THETA_LIVEKIT_API_KEY     API key (signs tokens, verifies webhooks)
+   *   THETA_LIVEKIT_API_SECRET  its secret
+   */
+  THETA_LIVEKIT_URL: z.string().optional(),
+  THETA_LIVEKIT_API_URL: z.string().optional(),
+  THETA_LIVEKIT_API_KEY: z.string().optional(),
+  THETA_LIVEKIT_API_SECRET: z.string().optional(),
+  /**
+   * The APNs VoIP push credentials (token auth). All of key id, team id, the
+   * PEM key and the topic, or `config().apnsVoip` is null. The URL is only
+   * overridden by tests, which point it at a local stub.
+   */
+  THETA_APNS_KEY_ID: z.string().optional(),
+  THETA_APNS_TEAM_ID: z.string().optional(),
+  THETA_APNS_KEY: z.string().optional(),
+  THETA_APNS_TOPIC: z.string().optional(),
+  THETA_APNS_URL: z.string().default("https://api.push.apple.com"),
+  /**
+   * The apps that may register a VoIP token, comma-separated (the store
+   * build's and the dev build's bundle ids). A token's bundle id is its APNs
+   * topic prefix, so a free one would let a client pick the topic. Unset: no
+   * bundle id is stored and every token rings on `THETA_APNS_TOPIC`.
+   */
+  THETA_APNS_BUNDLE_IDS: z.string().optional(),
+
   // Address search (OSO-1342).
   /**
    * The address search provider's settings, read by `GET /places/search`.
@@ -904,6 +936,18 @@ export type Config = z.infer<typeof schema> & {
     requireTls: boolean;
     user: string | null;
     password: string | null;
+  } | null;
+  /** The four LiveKit settings, or null unless all are set. */
+  livekit: { publicUrl: string; apiUrl: string; apiKey: string; apiSecret: string } | null;
+  /** The APNs VoIP push credentials, or null unless all are set. */
+  apnsVoip: {
+    keyId: string;
+    teamId: string;
+    key: string;
+    topic: string;
+    url: string;
+    /** `THETA_APNS_BUNDLE_IDS`, or null when unset (no bundle id is stored). */
+    bundleIds: string[] | null;
   } | null;
   /** The three MitID settings, or null when the feature is not configured. */
   mitid: { domain: string; clientId: string; cprHmacSecret: string } | null;
@@ -1098,6 +1142,18 @@ export function config(): Config {
     const v = value?.trim();
     return v ? v : null;
   };
+  const livekitUrl = trimmed(env.THETA_LIVEKIT_URL);
+  const livekitApiUrl = trimmed(env.THETA_LIVEKIT_API_URL);
+  const livekitKey = trimmed(env.THETA_LIVEKIT_API_KEY);
+  const livekitSecret = trimmed(env.THETA_LIVEKIT_API_SECRET);
+  const apnsKeyId = trimmed(env.THETA_APNS_KEY_ID);
+  const apnsTeamId = trimmed(env.THETA_APNS_TEAM_ID);
+  const apnsKey = trimmed(env.THETA_APNS_KEY);
+  const apnsTopic = trimmed(env.THETA_APNS_TOPIC);
+  const apnsBundleIds = (env.THETA_APNS_BUNDLE_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => id !== "");
   const iduraDomain = trimmed(env.IDURA_DOMAIN);
   const iduraClientId = trimmed(env.IDURA_CLIENT_ID);
   const iduraCprHmacSecret = trimmed(env.IDURA_CPR_HMAC_SECRET);
@@ -1217,6 +1273,21 @@ export function config(): Config {
           }
         : null,
     smtp,
+    livekit:
+      livekitUrl && livekitApiUrl && livekitKey && livekitSecret
+        ? { publicUrl: livekitUrl, apiUrl: livekitApiUrl, apiKey: livekitKey, apiSecret: livekitSecret }
+        : null,
+    apnsVoip:
+      apnsKeyId && apnsTeamId && apnsKey && apnsTopic
+        ? {
+            keyId: apnsKeyId,
+            teamId: apnsTeamId,
+            key: apnsKey,
+            topic: apnsTopic,
+            url: trimmed(env.THETA_APNS_URL) ?? "https://api.push.apple.com",
+            bundleIds: apnsBundleIds.length > 0 ? apnsBundleIds : null,
+          }
+        : null,
     mitid:
       iduraDomain && iduraClientId && iduraCprHmacSecret
         ? {
