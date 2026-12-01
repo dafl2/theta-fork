@@ -52,11 +52,11 @@ number in the code.
 - `mobile/src/push.ts` — `pushCapabilities()` adds `callCapabilities()` — remove that spread
 - `mobile/scripts/check-calls.cjs`, `mobile/scripts/check-calls-swift.cjs` — the checks — delete
 - `mobile/scripts/gen-call-tones.cjs` — writes `ios/Resources/Sounds`, the ringback from `next-app/public/sounds/ringback.flac` (needs ffmpeg; `--check` does not) — delete
-- `mobile/src/i18n/messages/callsNative.ts` — the native strings (R4) — delete with `CallStrings.json`
+- `mobile/src/i18n/messages/callsNative.ts`, `mobile/scripts/gen-call-strings.cjs` — the native strings (R4) and the script that writes `CallStrings.json` from them — delete with `CallStrings.json`
 - `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call
 - `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `sessionGuard` (registerPush's logout guard, for the VoIP registration); `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke; a session the keychain refuses at launch (a VoIP push on a locked phone) stays `loading` and is read again when the app comes to the front — remove those lines and the imports (keep the locked-launch read: it is right without calls too)
 - `mobile/src/auth/storedSession.ts` — `readStoredSession`: none, unreadable or found — keep (see above), or inline it back
-- `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step — remove
+- `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step; `next-app/public/sounds/ringback.flac` and `next-app/experiments/calls/ringbackFile.ts` in both `paths:` lists — remove them
 - `mobile/src/dm/ThreadScreen.tsx` — `callRows`/`callButtons` (asked once per render); with `callButtons`, `HeaderCallButtons` before the ⋯ in `headerRight` (in a row; without, the header as before), `case "call"` rendering `CallItem`, `calls: callRows` into `buildRows` — remove those lines (the call items fall back to the system line)
 - `mobile/src/dm/api.ts` — spreads `callsCalls` (`callDetail`, `GET /calls/:id`) into `createApi` — remove the import and the spread
 - `mobile/src/dm/format.ts` — the `call` row kind, `buildRows`'s `calls` option, `systemLine`'s `call_missed` case and `opts` — remove them

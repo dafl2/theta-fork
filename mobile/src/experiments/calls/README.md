@@ -5,8 +5,11 @@ who switched it on. The API: `backend/src/experiments/calls/`; the web half: `ne
 The native side is the local Expo module `mobile/modules/theta-calls/` (CallKit, PushKit, LiveKit); its README
 lists the JS surface and the rulings (R1–R15 of the iOS plan, referred to by number).
 
-- **Gate:** `callsAvailable(me)` in `available.ts`: the module exists, its `callCapabilities()` includes
-  `"calls"`, and `me.enabledExperiments` includes `"calls"`. Otherwise every screen is exactly as before.
+- **Gate:** two, in `available.ts`. `callsOn(me)`: `me.enabledExperiments` includes `"calls"`; the call
+  items' text and the inbox's call line follow it, so they read the same on a build without the module.
+  `callsAvailable(me)`: that, the module exists and its `callCapabilities()` includes `"calls"`; every button
+  that starts or joins a call (the header's, the items' "Ring tilbage"/"Deltag") follows it. The Opkald switch
+  shows when `calls` is granted and the module exists. With `calls` off every screen is exactly as before.
 - Every RN string is in `src/i18n/messages/calls.ts`, every native one in `callsNative.ts` (R4).
 
 ## What is in here
@@ -20,13 +23,9 @@ lists the JS surface and the rulings (R1–R15 of the iOS plan, referred to by n
 | `callItemText.ts`, `CallItem.tsx` | the web's table of a call's thread line (pure; `callPreview` is the inbox's) and the line with its "Ring tilbage"/"Deltag" button; the text shows without the module, the buttons only with it |
 | `CallsSwitch.tsx`, `useCallActions.ts` | the Opkald switch under Eksperimentelt; the start/join taps with their refusal notices |
 | `api.ts` | `callsCalls`, spread into `createApi`: `callDetail` (`GET /calls/:id`), whose `joined` seats name a live group call's item |
-| `voip.ts` | the saved VoIP row (`theta.voip-subscription`) and `forgetVoipSubscription` for sign-out |
+| `voip.ts` | the saved VoIP row (`theta.voip-subscription`), `registerVoip` (once per launch and session, behind `sessionGuard`) and `forgetVoipSubscription` for sign-out |
 
 ## Touch points
 
-- `mobile/app.json` — the `theta-calls` plugin after theta-notify's; the microphone and camera strings of `expo-image-picker` and `expo-audio` now mention calls — remove the plugin line and restore the strings
-- `mobile/src/push.ts` — `pushCapabilities()` adds `ThetaCalls?.callCapabilities()` — remove the import and that spread
-- `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step and its name in the header — remove both
-- `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call
-- `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke; a session the keychain refuses at launch (a VoIP push on a locked phone) stays `loading` and is read again when the app comes to the front — remove those lines and the imports (keep the locked-launch read: it is right without calls too)
-- `mobile/src/auth/storedSession.ts` — `readStoredSession`: none, unreadable or found — keep (see above), or inline it back
+Every file outside `mobile/modules/theta-calls/` and this folder that calls changes, with what removing calls
+means for it, is listed once: `## Touch points` in `mobile/modules/theta-calls/README.md`.
