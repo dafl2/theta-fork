@@ -113,6 +113,12 @@ type AuthApi = {
   refreshMe: () => Promise<void>;
   /** Register this device for push if it is not yet (after the phone's permission was granted). */
   registerPush: () => void;
+  /**
+   * The guard `registerPush` keeps (OSO-839), for a registration made elsewhere
+   * (calls' VoIP row): taken when it starts, it answers false once a logout has
+   * begun or the session was signed out since.
+   */
+  sessionGuard: () => () => boolean;
 };
 
 const TOKEN_KEY = "theta.session";
@@ -436,6 +442,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     registerPush();
   }, [state.status === "signedIn" ? state.token : null, registerPush]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const sessionGuard = useCallback(() => {
+    const session = pushSession.current;
+    return () => !loggingOut.current && pushSession.current === session;
+  }, []);
+
   // A password, a code and a link end the same way: an AuthenticatedSession whose
   // bearer token goes to SecureStore.
   const signIn = useCallback(async (path: string, body: unknown): Promise<LoginError | null> => {
@@ -556,8 +567,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOutLocally]);
 
   const api = useMemo(
-    () => ({ state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, retry: check, refreshMe, registerPush }),
-    [state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, check, refreshMe, registerPush],
+    () => ({ state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, retry: check, refreshMe, registerPush, sessionGuard }),
+    [state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, check, refreshMe, registerPush, sessionGuard],
   );
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
 }

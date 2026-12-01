@@ -106,6 +106,69 @@ test("callRefusal reads the native rejection's code", () => {
   assert.strictEqual(callRefusal(null), null);
 });
 
+// The VoIP row (R7): a stub keychain and server, one fresh copy of voip.ts per test (its per-launch memory).
+function voipRig({ answer = () => ({ status: 201, body: { data: { id: "row1" } } }), saved = null } = {}) {
+  const store = new Map(saved ? [["theta.voip-subscription", JSON.stringify(saved)]] : []);
+  const calls = [];
+  const gates = [];
+  const voip = load("src/experiments/calls/voip.ts", {
+    "expo-secure-store": {
+      getItemAsync: async (k) => store.get(k) ?? null,
+      setItemAsync: async (k, v) => void store.set(k, v),
+      deleteItemAsync: async (k) => void store.delete(k),
+    },
+    "../../auth/http": {
+      apiFetch: async (path, init) => {
+        calls.push(`${init.method} ${path}`);
+        if (init.method === "POST") await new Promise((r) => gates.push(r));
+        return init.method === "POST" ? answer() : { status: 204, body: null };
+      },
+    },
+    "./bridge": { voipBody },
+  });
+  const open = async () => {
+    // Lets the POST answer, once it is asked.
+    while (gates.length === 0) await new Promise((r) => setImmediate(r));
+    gates.shift()();
+  };
+  return { voip, store, calls, open };
+}
+const tokenEvent = { token: "pk-1", env: "production" };
+const opts = (live = () => true) => ({ token: "sess", userId: 7, bundleId: "dk.theta.app", live });
+
+test("registerVoip: a logout while the POST is on its way stores nothing and takes the row back", async () => {
+  let alive = true;
+  // The logout starts while the server is answering.
+  const { voip, store, calls, open } = voipRig({ answer: () => ((alive = false), { status: 201, body: { data: { id: "row1" } } }) });
+  await Promise.all([voip.registerVoip(tokenEvent, opts(() => alive)), open()]);
+  assert.strictEqual(store.has("theta.voip-subscription"), false);
+  assert.deepStrictEqual(calls, ["POST /me/push-subscriptions", "DELETE /me/push-subscriptions/row1"]);
+});
+test("registerVoip: nothing is asked once the session is going", async () => {
+  const { voip, calls } = voipRig();
+  await voip.registerVoip(tokenEvent, opts(() => false));
+  assert.deepStrictEqual(calls, []);
+});
+test("registerVoip: a POST that did not register is tried again", async () => {
+  let n = 0;
+  const { voip, store, calls, open } = voipRig({ answer: () => (n++ === 0 ? { status: 0, body: null } : { status: 201, body: { data: { id: "row1" } } }) });
+  await Promise.all([voip.registerVoip(tokenEvent, opts()), open()]);
+  assert.strictEqual(store.has("theta.voip-subscription"), false);
+  await Promise.all([voip.registerVoip(tokenEvent, opts()), open()]);
+  assert.deepStrictEqual(JSON.parse(store.get("theta.voip-subscription")), { id: "row1", token: "pk-1", userId: 7 });
+  assert.strictEqual(calls.length, 2);
+});
+test("registerVoip: once per launch even when saved, so a row the server pruned comes back; once only", async () => {
+  const { voip, calls, open } = voipRig({ saved: { id: "row1", token: "pk-1", userId: 7 } });
+  await Promise.all([voip.registerVoip(tokenEvent, opts()), open()]);
+  assert.deepStrictEqual(calls, ["POST /me/push-subscriptions"]);
+  await voip.registerVoip(tokenEvent, opts());
+  assert.strictEqual(calls.length, 1, "registered on this launch already");
+  // A new session (signed in again) registers again.
+  await Promise.all([voip.registerVoip(tokenEvent, { ...opts(), token: "sess2" }), open()]);
+  assert.strictEqual(calls.length, 2);
+});
+
 const secureStore = (getItemAsync) => ({ "expo-secure-store": { getItemAsync } });
 test("a session the keychain refuses to read (locked) is unreadable, not signed out", async () => {
   const { readStoredSession } = load("src/auth/storedSession.ts", secureStore(() => Promise.reject(new Error("locked"))));

@@ -1,15 +1,14 @@
 import * as Application from "expo-application";
-import * as SecureStore from "expo-secure-store";
 import { useEffect, useSyncExternalStore } from "react";
+import { AppState } from "react-native";
 
 import ThetaCalls, { type CallStateEvent, type VoipTokenEvent } from "../../../modules/theta-calls";
 import { useAuthMaybe, type Me } from "../../auth/AuthProvider";
-import { apiFetch } from "../../auth/http";
 import { useLocale } from "../../i18n";
 import { hapticsOn } from "../../ui/haptics";
 import { callsOn } from "./available";
-import { sessionFor, voipBody } from "./bridge";
-import { deleteRow, savedVoip, VOIP_KEY } from "./voip";
+import { sessionFor } from "./bridge";
+import { registerVoip } from "./voip";
 
 // Calls whose thread was opened for a CallKit answer: once each, also when JS
 // starts after the call did (a locked cold launch).
@@ -62,37 +61,28 @@ export function useCallsBridge({ me, openPath }: { me: Me | null; openPath: (pat
   const on = callsOn(me);
   const token = state.status === "signedIn" ? state.token : null;
   const userId = me?.id ?? null;
+  const sessionGuard = auth?.sessionGuard;
   useEffect(() => {
-    if (!ThetaCalls || !on || !token || userId === null) return;
+    if (!ThetaCalls || !on || !token || userId === null || !sessionGuard) return;
+    // Live while this run lasts and the session is not going (the guard registerPush has, OSO-839).
     let alive = true;
-    const asked = new Set<string>();
-    const register = async (e: VoipTokenEvent) => {
-      // At most once per token per user, on this run and across launches.
-      if (asked.has(e.token)) return;
-      asked.add(e.token);
-      const saved = await savedVoip();
-      if (saved?.token === e.token && saved.userId === userId) return;
-      const res = await apiFetch("/me/push-subscriptions", {
-        method: "POST",
-        token,
-        body: voipBody(e, Application.applicationId),
-        headers: { "Idempotency-Key": `voip-${e.token.slice(-24)}-${Date.now()}` },
-      });
-      const id = (res.body as { data?: { id?: string } } | null)?.data?.id;
-      if (id === undefined) return;
-      // Signed out or switched account meanwhile: taken back with the session that made it.
-      if (!alive) return void deleteRow(String(id), token);
-      if (saved && saved.userId === userId && saved.id !== String(id)) void deleteRow(saved.id, token);
-      await SecureStore.setItemAsync(VOIP_KEY, JSON.stringify({ id: String(id), token: e.token, userId })).catch(() => {});
+    const session = sessionGuard();
+    const live = () => alive && session();
+    const ask = (e: VoipTokenEvent | null) => {
+      if (e) void registerVoip(e, { token, userId, bundleId: Application.applicationId, live });
     };
-    const first = ThetaCalls.currentVoipToken();
-    if (first) void register(first);
-    const sub = ThetaCalls.addListener("voipToken", (e) => void register(e));
+    ask(ThetaCalls.currentVoipToken());
+    const sub = ThetaCalls.addListener("voipToken", ask);
+    // A registration that did not get through (offline, a 5xx) is asked again when the app comes back.
+    const app = AppState.addEventListener("change", (s) => {
+      if (s === "active") ask(ThetaCalls?.currentVoipToken() ?? null);
+    });
     return () => {
       alive = false;
       sub.remove();
+      app.remove();
     };
-  }, [on, token, userId]);
+  }, [on, token, userId, sessionGuard]);
 
   // A call answered on the lock screen or in CallKit's banner: its thread under
   // the call. The event while JS runs; `currentCall()` when JS started after it.
