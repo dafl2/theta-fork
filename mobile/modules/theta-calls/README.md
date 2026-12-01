@@ -51,3 +51,9 @@ number in the code.
 - `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke; a session the keychain refuses at launch (a VoIP push on a locked phone) stays `loading` and is read again when the app comes to the front — remove those lines and the imports (keep the locked-launch read: it is right without calls too)
 - `mobile/src/auth/storedSession.ts` — `readStoredSession`: none, unreadable or found — keep (see above), or inline it back
 - `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step — remove
+- `mobile/src/dm/ThreadScreen.tsx` — `HeaderCallButtons` before the ⋯ in `headerRight` (in a row), `case "call"` rendering `CallItem`, `calls: callsOn(me)` into `buildRows` — remove those lines (the call items fall back to the system line)
+- `mobile/src/dm/format.ts` — the `call` row kind, `buildRows`'s `calls` option, `systemLine`'s `call_missed` case and `opts` — remove them
+- `mobile/src/dm/ConversationListScreen.tsx` — the inbox row passes `{ calls, mine }` to `systemLine` ("📞 Mistet opkald") — remove the third argument
+- `mobile/src/experiments/news/NewsSettings.tsx` — `ExperimentsSection` also shows `CallsSwitch` when `calls` is granted and the module exists — remove the `calls` lines
+- `mobile/src/shell/Shell.tsx` — `openPath`/`openWeb`/`openOutside` call `minimiseCall()` (a full-screen call shrinks when the app navigates, §6.7); the bridge gets `openUnderCall` — remove them
+- `mobile/src/i18n/messages/calls.ts` — the RN strings (the web's keys) — delete with the components

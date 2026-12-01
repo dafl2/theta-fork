@@ -157,6 +157,9 @@ final class CallCenter {
         c.start()
     }
 
+    /// JS navigated while the call is full screen: it shrinks to its window.
+    func minimiseForNavigation() { controller?.minimiseForNavigation() }
+
     /// `joinCall`: for now only the way back to the live call ("Tilbage"); joining a group call is Task 8.
     func joinCall(callId: Int, conversationId: Int) throws {
         guard let c = controller else { throw CallRefusal.unsupported }

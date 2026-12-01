@@ -34,6 +34,15 @@ export function useCurrentCall(): CallStateEvent | null {
 }
 
 /**
+ * The app navigated (a link, a notification tap) while the call is full screen: it shrinks to its
+ * floating window (spec §6.7). Nothing without a call; a build from before `minimise` ignores it.
+ */
+export function minimiseCall(): void {
+  if (current === null || typeof ThetaCalls?.minimise !== "function") return;
+  ThetaCalls.minimise().catch(() => {});
+}
+
+/**
  * The JS half of calls (OSO-1657), mounted once by the shell: the session copy
  * (R1), the VoIP token's registration while `calls` is on (R7), the call that
  * CallKit opened, and the current call.

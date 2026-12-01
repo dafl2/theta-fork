@@ -37,6 +37,11 @@ public class ThetaCallsModule: Module {
       try await ThetaCallsModule.onMain { try CallCenter.shared.joinCall(callId: callId, conversationId: conversationId) }
     }
 
+    // The app navigated while the call is full screen: the call shrinks to its window (spec §6.7).
+    AsyncFunction("minimise") { () async in
+      await MainActor.run { CallCenter.shared.minimiseForNavigation() }
+    }
+
     Function("callCapabilities") { () -> [String] in ["calls"] }
 
     Function("currentCall") { () -> [String: Any]? in JSBridge.shared.currentCall }

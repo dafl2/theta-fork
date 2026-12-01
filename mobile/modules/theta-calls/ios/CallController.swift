@@ -39,7 +39,7 @@ final class CallController {
     /// The in-app answer is asking for permissions or waiting on CallKit.
     private var answering = false
     private(set) var closed = false
-    private let window = CallWindow()
+    private let window = CallWindow(lightStatusBar: true)
     private var screen: CallViewController?
     /// The back chevron shrank the call to its floating window (F8).
     private(set) var minimised = false
@@ -276,7 +276,12 @@ final class CallController {
             previewStarting = true
             Task { @MainActor [weak self] in
                 let track = await LocalVideoTrack.createCameraTrack()
-                do { try await track.start() } catch { NSLog("[ThetaCalls] preview: \(error)") }
+                // A capture that will not start shows a black vanity view: stop it and show none.
+                do { try await track.start() } catch {
+                    NSLog("[ThetaCalls] preview: \(error)")
+                    self?.previewStarting = false
+                    return CallController.stop(track)
+                }
                 guard let self else { return CallController.stop(track) }
                 self.previewStarting = false
                 // Turned off, ended or published meanwhile: this capture is not needed.
@@ -308,6 +313,12 @@ final class CallController {
     func minimise() {
         guard !minimised, let s = screen else { return }
         minimised = s.minimise()
+    }
+
+    /// The app navigated (a notification tap, a link, `openPath`): a full-screen call shrinks (§6.7).
+    func minimiseForNavigation() {
+        guard !minimised, window.isShown else { return }
+        minimise()
     }
 
     func unminimise() {

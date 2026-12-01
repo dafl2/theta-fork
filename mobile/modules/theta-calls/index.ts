@@ -26,6 +26,8 @@ type ThetaCallsModule = {
   // for any other while a call is live (`callRefusal` in src/experiments/calls/bridge.ts).
   startCall(opts: { conversationId: number; media: CallMedia; isGroup: boolean }): Promise<void>; // group → lobby (Task 8)
   joinCall(opts: { callId: number; conversationId: number }): Promise<void>; // "Tilbage"; group joins in Task 8
+  /** The app navigated while the call is full screen: it shrinks to its floating window (spec §6.7). No-op otherwise. */
+  minimise(): Promise<void>;
   callCapabilities(): string[]; // ["calls"]
   currentCall(): CallStateEvent | null; // what is live now (JS reloads, OTA)
   currentVoipToken(): VoipTokenEvent | null; // a token that came before any listener

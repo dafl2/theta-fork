@@ -187,6 +187,114 @@ test("call tones are up to date", () => {
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
 });
 
+// ---- Task 7: the RN touch points (call items, the header, the inbox line, buildRows) ----
+const { default: callsMessages } = load("src/i18n/messages/calls.ts", { "../core": { defineMessages: (m) => m } });
+const T = callsMessages.da;
+const { callItemText, callPreview } = load("src/experiments/calls/callItemText.ts", {});
+const direct = (o) => ({ id: 1, kind: "direct", media: "audio", state: "ended", endReason: "completed", createdBy: 7, participantCount: 0, joined: false, ...o });
+const group = (o) => direct({ kind: "group", media: "video", state: "active", endReason: null, ...o });
+const line = (call, viewer = 7, names = [], starter = "Anna") => callItemText(call, viewer, T, names, starter);
+const L = (text, emphasis, action) => ({ text, emphasis, action });
+
+test("callItemText: completed, mine and theirs", () => {
+  assert.deepStrictEqual(line(direct({})), L("Udgående taleopkald", false, "callAgain"));
+  assert.deepStrictEqual(line(direct({ createdBy: 8, media: "video" })), L("Indgående videoopkald", false, "callBack"));
+});
+test("callItemText: declined, mine is unanswered, theirs is you declined", () => {
+  assert.deepStrictEqual(line(direct({ endReason: "declined" })), L("Ubesvaret taleopkald", true, "callAgain"));
+  assert.deepStrictEqual(line(direct({ endReason: "declined", createdBy: 8 })), L("Du afviste et taleopkald", false, "callBack"));
+});
+test("callItemText: cancelled, mine is outgoing, theirs is missed", () => {
+  assert.deepStrictEqual(line(direct({ endReason: "cancelled" })), L("Udgående taleopkald", false, "callAgain"));
+  assert.deepStrictEqual(line(direct({ endReason: "cancelled", createdBy: 8 })), L("Mistet taleopkald", true, "callBack"));
+});
+test("callItemText: missed, busy, unanswered and failed read alike", () => {
+  for (const endReason of ["missed", "busy", "unanswered", "failed"]) {
+    assert.deepStrictEqual(line(direct({ endReason })), L("Ubesvaret taleopkald", true, "callAgain"), endReason);
+    assert.deepStrictEqual(line(direct({ endReason, createdBy: 8, media: "video" })), L("Mistet videoopkald", true, "callBack"), endReason);
+  }
+});
+test("callItemText: an ended group call has no button", () => {
+  assert.deepStrictEqual(line(group({ state: "ended", endReason: "completed" })), L("Gruppeopkaldet er slut", false, null));
+});
+test("callItemText: a live group call lists who is in it, join or return", () => {
+  assert.deepStrictEqual(line(group({ participantCount: 2 }), 7, ["Anna", "Bo"]), L("Anna og Bo er i opkaldet", false, "join"));
+  assert.deepStrictEqual(line(group({ participantCount: 3, joined: true }), 7, ["A", "B", "C"]), L("A, B og C er i opkaldet", false, "return"));
+});
+test("callItemText: a group call with no names yet shows the starter's line, never an empty list", () => {
+  assert.deepStrictEqual(line(group({ participantCount: 2 })), L("Du startede et opkald", false, "join"));
+  assert.deepStrictEqual(line(group({ participantCount: 2, createdBy: 8 }), 7, [], "Anna"), L("Anna startede et opkald", false, "join"));
+  assert.deepStrictEqual(line(group({ participantCount: 0, createdBy: 7 })), L("Anna startede et opkald", false, "join"));
+});
+
+test("callPreview: the callee's missed call and the caller's own unanswered one", () => {
+  assert.strictEqual(callPreview(false, T), "📞 Mistet opkald");
+  assert.strictEqual(callPreview(true, T), "📞 Ubesvaret opkald");
+});
+
+const conv = (o = {}) => ({ id: 5, isGroup: false, state: "accepted", activeCall: null, can: { call: true }, ...o });
+const on = (enabled) => load("src/experiments/calls/headerState.ts", { "./available": { callsAvailable: () => enabled } }).headerState;
+const live = (callId, conversationId) => ({ callId, conversationId, state: "active" });
+const gcall = (o) => ({ id: 9, kind: "group", media: "video", participantCount: 2, startedBy: 8, joined: false, ...o });
+
+test("headerState: none without calls", () => {
+  assert.deepStrictEqual(on(false)(conv(), null, null), { kind: "none", disabled: null });
+});
+test("headerState: oneToOne voice then video", () => {
+  assert.deepStrictEqual(on(true)(conv(), null, null), { kind: "oneToOne", disabled: null });
+  assert.strictEqual(on(true)(conv({ isGroup: true }), null, null).kind, "group");
+});
+test("headerState: a group with an activeCall is joinPill", () => {
+  assert.deepStrictEqual(on(true)(conv({ isGroup: true, activeCall: gcall({}) }), null, null), { kind: "joinPill", disabled: null });
+});
+test("headerState: joined, or this phone's own call, is returnPill", () => {
+  assert.strictEqual(on(true)(conv({ isGroup: true, activeCall: gcall({ joined: true }) }), live(9, 5), null).kind, "returnPill");
+  assert.strictEqual(on(true)(conv({ isGroup: true, activeCall: gcall({}) }), live(9, 5), null).kind, "returnPill");
+});
+test("headerState: in a call elsewhere disables with alreadyInCall; this thread's own call does not", () => {
+  assert.strictEqual(on(true)(conv(), live(1, 6), null).disabled, "alreadyInCall");
+  assert.strictEqual(on(true)(conv({ isGroup: true }), live(1, 6), null).disabled, "alreadyInCall");
+  assert.strictEqual(on(true)(conv(), live(1, 5), null).disabled, null);
+});
+test("headerState: a conversation not accepted is notAccepted", () => {
+  assert.strictEqual(on(true)(conv({ state: "pending", can: { call: false } }), null, null).disabled, "notAccepted");
+});
+test("headerState: !can.call otherwise is cannotCall", () => {
+  assert.strictEqual(on(true)(conv({ can: { call: false } }), null, null).disabled, "cannotCall");
+});
+
+// Real messages for calls, anything else answers "x".
+const stubTranslate = { translate: (m, l) => (m && m.da ? m[l] : new Proxy({}, { get: () => () => "x" })) };
+const format = load("src/dm/format.ts", {
+  "../i18n/core": stubTranslate,
+  "../i18n/messages/common": { __esModule: true, default: {} },
+  "../i18n/messages/dm": { __esModule: true, default: {} },
+  "../i18n/messages/time": { __esModule: true, default: {} },
+  "../i18n/messages/calls": { __esModule: true, default: callsMessages },
+  "../experiments/calls/callItemText": { callPreview },
+});
+const msg = (id, o = {}) => ({ id, kind: "regular", createdAt: "2026-12-01T10:00:00Z", isMine: false, author: { id: 8 }, importedAuthorName: null, call: null, post: null, ...o });
+const callMsg = msg(2, { kind: "system", actionCode: "call_missed", call: direct({ endReason: "missed", createdBy: 8 }) });
+const rowKinds = (calls) => format.buildRows([msg(1), callMsg], { isGroup: false, lastReadId: null, locale: "da", calls }).map((r) => r.kind);
+test("buildRows keeps the system row when calls is false", () => {
+  assert.deepStrictEqual(rowKinds(false), ["time", "message", "system"]);
+  assert.deepStrictEqual(rowKinds(undefined), ["time", "message", "system"]);
+});
+test("buildRows makes a call row when calls is true", () => {
+  assert.deepStrictEqual(rowKinds(true), ["time", "message", "call"]);
+});
+test("buildRows: a system message without a call stays a system row with calls on", () => {
+  const left = msg(3, { kind: "system", actionCode: "user_left" });
+  assert.strictEqual(format.buildRows([left], { isGroup: false, lastReadId: null, locale: "da", calls: true })[1].kind, "system");
+});
+test("systemLine: call_missed reads the preview with calls, the generic line without", () => {
+  const m = { actionCode: "call_missed", actionText: null, author: { name: "Anna" } };
+  assert.strictEqual(format.systemLine(m, "da", { calls: true, mine: false }), "📞 Mistet opkald");
+  assert.strictEqual(format.systemLine(m, "da", { calls: true, mine: true }), "📞 Ubesvaret opkald");
+  assert.strictEqual(format.systemLine(m, "da", { calls: false, mine: false }), "x");
+  assert.strictEqual(format.systemLine(m, "da"), "x");
+});
+
 Promise.all(pending).then(
   () => console.log(`${n} checks passed`),
   (e) => {

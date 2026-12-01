@@ -123,6 +123,7 @@ final class LocalPipView: UIView {
         guard video.superview !== clip else { return }
         clip.insertSubview(video, at: 0)
         video.transform = .identity
+        video.autoresizingMask = []
         video.layer.cornerRadius = 0
         setNeedsLayout()
     }

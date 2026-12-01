@@ -9,7 +9,28 @@ final class CallWindow {
     /// Over the app: the call at +2, the permission sheet at +3.
     private let level: CGFloat
 
-    init(level: CGFloat = 2) { self.level = level }
+    /// The call window turns the app's status bar light while it is full screen (the app's
+    /// `UIViewControllerBasedStatusBarAppearance` is false, so a view controller's own style is ignored).
+    private let lightStatusBar: Bool
+    private var savedStatusBarStyle: UIStatusBarStyle?
+
+    init(level: CGFloat = 2, lightStatusBar: Bool = false) {
+        self.level = level
+        self.lightStatusBar = lightStatusBar
+    }
+
+    @available(iOS, deprecated: 9.0, message: "The app opts out of view-controller-based status bars, so this is the API that works")
+    private func setStatusBar(light: Bool) {
+        guard lightStatusBar else { return }
+        let app = UIApplication.shared
+        if light {
+            if savedStatusBarStyle == nil { savedStatusBarStyle = app.statusBarStyle }
+            app.setStatusBarStyle(.lightContent, animated: true)
+        } else if let saved = savedStatusBarStyle {
+            savedStatusBarStyle = nil
+            app.setStatusBarStyle(saved, animated: true)
+        }
+    }
 
     var isShown: Bool { window != nil }
 
@@ -24,6 +45,7 @@ final class CallWindow {
         w.rootViewController = root
         w.makeKeyAndVisible()
         window = w
+        setStatusBar(light: true)
     }
 
     /// The app's own root, which decides its status bar while the call is minimised.
@@ -33,6 +55,7 @@ final class CallWindow {
     /// app, and the app's window is key again (its composer and keyboard).
     func releaseKey() {
         previousKey?.makeKey()
+        setStatusBar(light: false)
     }
 
     /// Back to the full call: key again, and the app's keyboard goes down.
@@ -40,6 +63,7 @@ final class CallWindow {
         guard let w = window else { return }
         previousKey?.endEditing(true)
         w.makeKey()
+        setStatusBar(light: true)
     }
 
     func hide() {
@@ -48,5 +72,6 @@ final class CallWindow {
         w.rootViewController = nil
         window = nil
         previousKey?.makeKey()
+        setStatusBar(light: false)
     }
 }

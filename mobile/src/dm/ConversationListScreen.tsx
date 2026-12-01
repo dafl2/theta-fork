@@ -18,6 +18,7 @@ import { ContextMenu, measureTarget, type ContextAction, type ContextTarget } fr
 import { useDebounced, useOnReturn } from "../group/ui";
 import { SearchField } from "../ui/SearchField";
 import { useShell } from "../shell/Shell";
+import { callsOn } from "../experiments/calls/available";
 import { HeaderIconButton } from "../ui/HeaderButtons";
 import { HeaderSpace, HidingHeader, PullRefresh, type Scroll } from "../ui/HidingHeader";
 import { PAGE_HEADER_H, PageHeader } from "../ui/PageHeader";
@@ -218,13 +219,15 @@ function ConversationRow({ conversation: c, now, onPress }: { conversation: Conv
   const api = useApi();
   const patch = usePatchConversation();
   const refreshMe = useAuthMaybe()?.refreshMe;
+  const { me } = useShell();
   const swipe = useRef<SwipeableMethods>(null);
   const row = useRef<View>(null);
   const [menu, setMenu] = useState<ContextTarget | null>(null);
   const unread = c.unreadCount > 0 || c.hasUnseenActivity;
   const last = c.lastMessage;
   // Someone left or came back: the thread's own sentence, nobody's name in front (the web's LastMessagePreview).
-  const line = last?.actionCode ? systemLine({ actionCode: last.actionCode, actionText: null, author: last.author }, locale) : null;
+  // A missed call reads "📞 Mistet opkald" with the calls experiment on (the caller's own: "Ubesvaret").
+  const line = last?.actionCode ? systemLine({ actionCode: last.actionCode, actionText: null, author: last.author }, locale, { calls: callsOn(me), mine: last.isMine }) : null;
   const who = last && !line ? (last.isMine ? tm.previewMine : c.isGroup && last.author ? `${firstName(last.author, locale)}: ` : "") : "";
   // An attachment: its icon, and the caption or the kind's name (OSO-708).
   // A kind this build does not know (a newer server) reads as a file.

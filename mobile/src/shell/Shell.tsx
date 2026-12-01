@@ -20,7 +20,7 @@ import "../verification/quietAlerts";
 import { VerificationSheet } from "../verification/VerificationSheet";
 import type { TabWebViewHandle } from "../TabWebView";
 import { useIncomingShares } from "../share/incoming";
-import { useCallsBridge } from "../experiments/calls/useCallsBridge";
+import { minimiseCall, useCallsBridge } from "../experiments/calls/useCallsBridge";
 import {
   beskederStackRoute,
   heldLink,
@@ -250,15 +250,18 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
     (path: string) => {
       // A page whose only business is a write (OSO-1577): a read-only account gets the sheet, not the form.
       if (WRITES_ONLY.test(path) && gateBlocks()) return;
+      minimiseCall();
       open(path, undefined, false);
     },
     [open],
   );
-  const openWeb = useCallback((path: string) => open(path, undefined, true), [open]);
-  const openOutside = useCallback((path: string) => open(path, undefined, false, true), [open]);
+  const openWeb = useCallback((path: string) => (minimiseCall(), open(path, undefined, true)), [open]);
+  const openOutside = useCallback((path: string) => (minimiseCall(), open(path, undefined, false, true)), [open]);
+  // The thread of a call answered outside the app opens UNDER the full-screen call: no minimise.
+  const openUnderCall = useCallback((path: string) => open(path, undefined, false), [open]);
   const mitid = useMitidFlow(me, openWeb);
   // Calls (OSO-1657): the native session copy, the VoIP token, a call CallKit opened.
-  useCallsBridge({ me, openPath });
+  useCallsBridge({ me, openPath: openUnderCall });
   const startMitid = mitid.start;
 
   // No welcome screen for a newcomer any more (2026-11-30): the feed welcomes
