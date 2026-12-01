@@ -9,8 +9,9 @@ import LiveKit
 /// One LiveKit room for one call, turned into machine `Event`s. LiveKit calls its delegate on any thread;
 /// every event hops to the main queue, in order, and none arrives once we leave.
 final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
-    /// Read by `StatsSampler`.
-    let room = Room()
+    /// Read by `StatsSampler`. Adaptive stream: a remote video plays only while a `VideoView` shows it
+    /// (the SFU pauses one nobody sees); dynacast: our layers nobody receives are not sent.
+    let room = Room(roomOptions: RoomOptions(adaptiveStream: true, dynacast: true))
     /// Main queue only.
     private weak var controller: CallController?
     private var leaving = false
@@ -34,6 +35,7 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
                     if let id = Self.userId(p) { controller?.handle(.remoteJoined(userId: id)) }
                 }
                 controller?.handle(.roomConnected)
+                videoChanged()
             } catch {
                 NSLog("[ThetaCalls] connect: \(error)")
                 guard !leaving else { return }
@@ -53,6 +55,7 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
     func setCamera(_ on: Bool) {
         Task { @MainActor in
             do { try await room.localParticipant.setCamera(enabled: on) } catch { NSLog("[ThetaCalls] camera: \(error)") }
+            videoChanged()
         }
     }
 
@@ -87,6 +90,19 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
         }
     }
 
+    /// The videos to show, read again on the main queue after anything that may change them: the other
+    /// person's camera while it is subscribed and on, and ours while it is published and on.
+    private func videoChanged() {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, !self.leaving else { return }
+                let remote = self.room.remoteParticipants.values.lazy.compactMap(\.firstCameraVideoTrack).first
+                let local = self.room.localParticipant.firstCameraPublication.flatMap { $0.isMuted ? nil : $0.track as? VideoTrack }
+                self.controller?.videoChanged(remote: remote, local: local)
+            }
+        }
+    }
+
     // MARK: - RoomDelegate (any thread)
 
     func room(_ room: Room, participantDidConnect participant: RemoteParticipant) {
@@ -95,6 +111,32 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
 
     func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) {
         forward { Self.userId(participant).map { .remoteLeft(userId: $0) } }
+        videoChanged()
+    }
+
+    func room(_ room: Room, participant: RemoteParticipant, didSubscribeTrack publication: RemoteTrackPublication) {
+        videoChanged()
+    }
+
+    func room(_ room: Room, participant: RemoteParticipant, didUnsubscribeTrack publication: RemoteTrackPublication) {
+        videoChanged()
+    }
+
+    func room(_ room: Room, participant: RemoteParticipant, didUnpublishTrack publication: RemoteTrackPublication) {
+        videoChanged()
+    }
+
+    func room(_ room: Room, participant: LocalParticipant, didPublishTrack publication: LocalTrackPublication) {
+        videoChanged()
+    }
+
+    func room(_ room: Room, participant: LocalParticipant, didUnpublishTrack publication: LocalTrackPublication) {
+        videoChanged()
+    }
+
+    /// A camera turned off mutes its track rather than unpublishing it.
+    func room(_ room: Room, participant: Participant, trackPublication: TrackPublication, didUpdateIsMuted isMuted: Bool) {
+        videoChanged()
     }
 
     func roomIsReconnecting(_ room: Room) {
@@ -103,6 +145,7 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
 
     func roomDidReconnect(_ room: Room) {
         forward { .reconnected }
+        videoChanged()
     }
 
     func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {

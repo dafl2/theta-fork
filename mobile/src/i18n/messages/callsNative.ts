@@ -78,6 +78,7 @@ const da = {
   speakerOff: "Højttaler fra",
   audioRoute: "Lyd",
   flipMoved: "Vend kamera er flyttet hertil. Tryk på din video for at prøve",
+  returnToCall: "Tilbage til opkald",
   join: "Deltag",
   back: "Tilbage",
 };
@@ -142,6 +143,7 @@ const en: typeof da = {
   speakerOff: "Speaker off",
   audioRoute: "Audio",
   flipMoved: "Flip camera has moved here. Tap your video to try it",
+  returnToCall: "Back to call",
   join: "Join",
   back: "Back",
 };

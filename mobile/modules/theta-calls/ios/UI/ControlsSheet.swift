@@ -122,6 +122,11 @@ final class ControlsSheet: UIView {
         }
     }
 
+    /// The phone turned: the circles turn so their icons stay upright (the row stays put).
+    func rotateIcons(_ t: CGAffineTransform) {
+        for b in [flip, video, mic, hangUp, audio.button] { b.transform = t }
+    }
+
     @objc private func audioTapped() { onAudio?() }
     @objc private func flipTapped() { onFlip?() }
     @objc private func videoTapped() { onVideo?() }

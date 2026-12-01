@@ -26,6 +26,19 @@ final class CallWindow {
         window = w
     }
 
+    /// Minimised (F8): the window shrinks to the floating window's frame, so touches outside it reach the
+    /// app, and the app's window is key again (its composer and keyboard).
+    func releaseKey() {
+        previousKey?.makeKey()
+    }
+
+    /// Back to the full call: key again, and the app's keyboard goes down.
+    func takeKey() {
+        guard let w = window else { return }
+        previousKey?.endEditing(true)
+        w.makeKey()
+    }
+
     func hide() {
         guard let w = window else { return }
         w.isHidden = true

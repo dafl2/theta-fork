@@ -2,6 +2,11 @@ import AVFoundation
 import AudioToolbox
 import CallKit
 import UIKit
+#if canImport(LiveKitClient)
+import LiveKitClient
+#else
+import LiveKit
+#endif
 
 /// Who the call is with, as the screen and CallKit show them.
 struct Peer: Equatable {
@@ -36,15 +41,18 @@ final class CallController {
     private(set) var closed = false
     private let window = CallWindow()
     private var screen: CallViewController?
-    /// The back chevron hid the call; Task 6 draws the small window.
-    private var minimised = false
+    /// The back chevron shrank the call to its floating window (F8).
+    private(set) var minimised = false
     private var noMicNoticed = false
     /// The speaker is on: from the start for video (`.videoChat`), else when tapped or the camera went off.
     private(set) var speaker: Bool
-    /// The other person's video is showing (Task 6 sets it): the controls may auto-hide.
-    var remoteVideoOn = false {
+    /// The other person's video is showing: the controls may auto-hide.
+    private(set) var remoteVideoOn = false {
         didSet { if remoteVideoOn != oldValue { screen?.remoteVideoChanged(remoteVideoOn); render() } }
     }
+    /// Their camera and ours, as LiveKit has them; drawn only through LiveKit's `VideoView`.
+    private(set) var remoteVideo: VideoTrack?
+    private(set) var localVideo: VideoTrack?
 
     var state: CallState { machine.state }
     var haptics: Bool { session.haptics }
@@ -190,9 +198,13 @@ final class CallController {
         }
     }
 
+    /// A denied camera answers without video, with the camera sheet over the call; no camera, without video.
     private func cameraForAnswer(_ wanted: Bool, _ done: @escaping (Bool) -> Void) {
         guard wanted, Permission.cameraPresent else { return done(false) }
-        Permission.ask(.camera) { done($0) }
+        Permission.ask(.camera) { [weak self] granted in
+            done(granted)
+            if !granted { self?.showSheet(.camera) { [weak self] in self?.cameraButtonTapped() } }
+        }
     }
 
     /// No microphone: the notice. Turning it on asks again; denied: the sheet, and it stays off.
@@ -205,9 +217,10 @@ final class CallController {
         }
     }
 
-    /// Turning the camera on asks for it; denied: the sheet, and it stays off.
+    /// Turning the camera on asks for it; denied: the sheet, and it stays off. No camera: it stays off.
     func cameraButtonTapped() {
         guard !state.cameraOn else { return toggleCamera() }
+        guard Permission.cameraPresent else { return }
         Permission.ask(.camera) { [weak self] granted in
             guard let self else { return }
             if granted { self.toggleCamera() } else { self.showSheet(.camera) { [weak self] in self?.cameraButtonTapped() } }
@@ -238,17 +251,31 @@ final class CallController {
         render()
     }
 
-    /// The back chevron. Task 6 shrinks the window instead; until then the call goes on out of sight,
-    /// and `startCall`/`joinCall` for its conversation bring it back.
+    /// The back chevron: the call shrinks to its floating window over the app (F8). A tap on it, or
+    /// `startCall`/`joinCall` for its conversation, bring it back.
     func minimise() {
+        guard !minimised, let s = screen else { return }
         minimised = true
-        window.hide()
+        s.minimise()
     }
 
     func unminimise() {
+        guard minimised else {
+            render()
+            screen?.showControls()
+            return
+        }
         minimised = false
         render()
-        screen?.showControls()
+        screen?.restore()
+    }
+
+    /// From `LiveKitRoom`, on the main queue.
+    func videoChanged(remote: VideoTrack?, local: VideoTrack?) {
+        remoteVideo = remote
+        localVideo = local
+        screen?.videoChanged()
+        remoteVideoOn = remote != nil
     }
 
     // MARK: - Effects
@@ -266,6 +293,7 @@ final class CallController {
             sampler.stop()
             room?.leave()
             room = nil
+            videoChanged(remote: nil, local: nil)
         case let .publishMic(on): room?.setMicrophone(on)
         case let .publishCamera(on): room?.setCamera(on)
         case let .tone(t): Tones.play(t)
@@ -281,12 +309,16 @@ final class CallController {
             timers.removeValue(forKey: t)?.cancel()
         case let .requestPermission(d):
             if d == .microphone && !Permission.microphonePresent { return later(.microphoneMissing) }
+            if d == .camera && !Permission.cameraPresent { return later(.cameraMissing) }
             Permission.ask(d) { [weak self] granted in self?.handle(.permissionResult(d, granted: granted)) }
         case let .permissionSheet(d):
             if state.phase == .ended {
                 // The call could not start: "Prøv igen" starts it again.
                 let (id, media) = (state.conversationId, state.media)
                 showSheet(d) { _ = try? CallCenter.shared.startCall(conversationId: id, media: media, isGroup: false) }
+            } else if d == .camera {
+                // The call went ahead without video: "Prøv igen" turns the camera on.
+                showSheet(d) { [weak self] in self?.cameraButtonTapped() }
             } else {
                 showSheet(d) { [weak self] in
                     Permission.ask(d) { granted in self?.handle(.permissionResult(d, granted: granted)) }
@@ -384,7 +416,7 @@ final class CallController {
         guard !closed else { return }
         let shows = ![.ended, .lobby, .preflight].contains(state.phase)
         if shows && !minimised && UIApplication.shared.applicationState == .active {
-            let s = screen ?? CallViewController(controller: self)
+            let s = screen ?? CallViewController(controller: self, window: window)
             screen = s
             if !window.isShown { window.show(s) }
         }

@@ -35,7 +35,10 @@ number in the code.
 - `ios/BackgroundTask.swift` — keeps the app running for the decline, cancel, stats and leave sent as CallKit ends a call
 - `ios/UI/` — the call window and the 1:1 screen: `CallViewController` (header, status, ring or controls),
   `IncomingView`, `ControlsSheet` (with the audio-route button), `CallButton`, `TogglePill`, `MarqueeLabel`,
-  `PermissionSheet` (its own window over everything, F13), `Spring` (the plan's spring(R, D))
+  `PermissionSheet` (its own window over everything, F13), `Spring` (the plan's spring(R, D)), `RemoteVideoView`
+  (LiveKit's `VideoView`, so adaptive stream sees it), `LocalPipView` (your camera, drag/fling/expand, the flip
+  tooltip), `MinimisedWindow` (F8: the call window shrinks to it and holds the same video views);
+  `ios/Core/Geometry.swift` places them
 
 ## Touch points
 

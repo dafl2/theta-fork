@@ -1,18 +1,25 @@
 import AVFoundation
 import UIKit
 
-/// The 1:1 call (iOS ref §2.4, §3), back to front: the blurred avatar on black, `videoLayer` (Task 6's
-/// remote video), the top gradient with the back chevron, the name and the status, then either the
-/// incoming buttons (ringing) or the controls sheet. Portrait only.
+/// The 1:1 call (iOS ref §2.4, §3), back to front: the blurred avatar on black, the other person's
+/// video, the top gradient with the back chevron, the name and the status, your own video (the PiP),
+/// then either the incoming buttons (ringing) or the controls sheet. Portrait only; the icons turn with
+/// the phone. All of it is in `content`, which keeps the screen's size: minimised (F8), the window
+/// shrinks to the `MinimisedWindow`, which holds the same two video views meanwhile.
 @MainActor
 final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     private weak var controller: CallController?
+    private weak var callWindow: CallWindow?
     private let strings: CallStrings
 
+    private let content = UIView()
     private let avatar = UIImageView()
     private let blur = UIVisualEffectView(effect: UIBlurEffect(style: .dark))
-    /// Task 6 puts the remote video here.
-    let videoLayer = UIView()
+    private let remoteVideo = RemoteVideoView()
+    private let pip: LocalPipView
+    private let mini: MinimisedWindow
+    private var tooltip: FlipTooltip?
+    private var tooltipItem: DispatchWorkItem?
     private let top = GradientView()
     private let back = UIButton(type: .system)
     private let name = MarqueeLabel()
@@ -29,11 +36,34 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     private var lastHaptic: Date?
     private var seenMic: Bool?
     private var routeObserver: NSObjectProtocol?
+    /// `beginGeneratingDeviceOrientationNotifications` is counted: one begin, one end.
+    private var orientationOn = false
 
-    init(controller: CallController) {
+    // The PiP's place: its top-left in `content`, nil for the start (top-right), and the area it was in.
+    private var pipOrigin: CGPoint?
+    private var pipArea: CGRect = .zero
+    private var pipDragOffset: CGPoint?
+    private let pipPan = UIPanGestureRecognizer()
+    private let pipTap = UITapGestureRecognizer()
+
+    // Minimised: the window's top-left on the screen (nil: bottom-right), the drag, the keyboard.
+    private var minimised = false
+    /// A minimise or a restore is animating: the layout leaves `content` and `mini` alone.
+    private var transitioning = false
+    private var miniOrigin: CGPoint?
+    private var miniDrag: (origin: CGPoint, finger: CGPoint)?
+    private var miniTracker = DragTracker()
+    private var keyboard: CGFloat = 0
+    /// The safe area of the full screen, kept while the window is small.
+    private var screenSafe: UIEdgeInsets = .zero
+
+    init(controller: CallController, window: CallWindow) {
         self.controller = controller
+        callWindow = window
         strings = controller.strings
         sheet = ControlsSheet(strings: controller.strings)
+        pip = LocalPipView(strings: controller.strings)
+        mini = MinimisedWindow(strings: controller.strings)
         super.init(nibName: nil, bundle: nil)
     }
 
@@ -44,11 +74,15 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
+        view.backgroundColor = .clear
+        content.backgroundColor = .black
+        content.frame = view.bounds
+        view.addSubview(content)
+        let view = content
         avatar.contentMode = .scaleAspectFill
         avatar.clipsToBounds = true
         avatar.isAccessibilityElement = false
-        for v in [avatar, blur, videoLayer] {
+        for v in [avatar, blur] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
             NSLayoutConstraint.activate([
@@ -58,6 +92,9 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
                 v.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             ])
         }
+        remoteVideo.frame = view.bounds
+        remoteVideo.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        view.addSubview(remoteVideo)
 
         // The header: black 60% to clear, the chevron 40×40, the name, the status 3 pt under it.
         top.translatesAutoresizingMaskIntoConstraints = false
@@ -96,6 +133,15 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
             top.bottomAnchor.constraint(equalTo: status.bottomAnchor, constant: 32),
         ])
 
+        // The PiP: placed by frame (`layoutPip`), over the header's fade, under the sheet.
+        pip.isHidden = true
+        view.addSubview(pip)
+        pip.onFlip = { [weak self] in self?.controller?.flipTapped() }
+        pipPan.addTarget(self, action: #selector(pipPanned(_:)))
+        pipTap.addTarget(self, action: #selector(pipTapped))
+        pip.addGestureRecognizer(pipPan)
+        pip.addGestureRecognizer(pipTap)
+
         // The sheet: at most 512 wide, on the bottom edge.
         view.addSubview(sheet)
         let full = sheet.widthAnchor.constraint(equalTo: view.widthAnchor)
@@ -122,12 +168,37 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         let tap = UITapGestureRecognizer(target: self, action: #selector(callTapped))
         tap.delegate = self
         view.addGestureRecognizer(tap)
+
+        // The minimised window: a tap brings the call back, a drag moves the window.
+        mini.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(miniTapped)))
+        mini.addGestureRecognizer(UIPanGestureRecognizer(target: self, action: #selector(miniPanned(_:))))
+
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(keyboardWillChange(_:)), name: UIResponder.keyboardWillChangeFrameNotification, object: nil)
+        center.addObserver(self, selector: #selector(orientationChanged), name: UIDevice.orientationDidChangeNotification, object: nil)
         render()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        guard !transitioning else { return }
+        if minimised {
+            mini.frame = view.bounds
+        } else {
+            content.bounds = view.bounds
+            content.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+            content.layoutIfNeeded()
+            layoutPip(animated: false)
+        }
     }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         ticker?.invalidate()
+        if !orientationOn {
+            orientationOn = true
+            UIDevice.current.beginGeneratingDeviceOrientationNotifications()
+        }
         // The timer refreshes every 1/20 s.
         ticker = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.renderStatus() }
@@ -148,10 +219,16 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         ticker = nil
         if let o = routeObserver { NotificationCenter.default.removeObserver(o) }
         routeObserver = nil
+        if orientationOn {
+            orientationOn = false
+            UIDevice.current.endGeneratingDeviceOrientationNotifications()
+        }
     }
 
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
+        guard !minimised else { return }
+        screenSafe = view.safeAreaInsets
         sheet.setSafeBottom(view.safeAreaInsets.bottom)
     }
 
@@ -170,11 +247,11 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
             let v = IncomingView(video: s.isGroup || s.media == .video, strings: strings)
             v.onAnswer = { [weak self] video in self?.controller?.answerInApp(withVideo: video) }
             v.onDecline = { [weak self] in self?.controller?.hangUpTapped() }
-            view.insertSubview(v, belowSubview: pill)
+            content.insertSubview(v, belowSubview: pill)
             NSLayoutConstraint.activate([
-                v.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-                v.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-                v.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+                v.leadingAnchor.constraint(equalTo: content.leadingAnchor),
+                v.trailingAnchor.constraint(equalTo: content.trailingAnchor),
+                v.bottomAnchor.constraint(equalTo: content.bottomAnchor),
             ])
             incoming = v
         } else if !ringing, let v = incoming {
@@ -189,7 +266,8 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
             controls: CallLayout.controls(audioVisible: audio, cameraOn: s.cameraOn, connected: s.connectedAt != nil),
             micOn: s.micOn, micAvailable: s.micAvailable, cameraOn: s.cameraOn, externalRoute: external,
             speakerOn: c.speaker, output: AudioSession.output),
-            width: view.bounds.width, compact: traitCollection.horizontalSizeClass == .compact)
+            width: content.bounds.width, compact: traitCollection.horizontalSizeClass == .compact)
+        renderVideo()
 
         // The pill names a mic that changed; without a microphone the notice says it.
         if let seen = seenMic, seen != s.micOn, s.micAvailable {
@@ -235,6 +313,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
             guard let loaded = try? await URLSession.shared.data(from: url), let image = UIImage(data: loaded.0) else { return }
             guard let self, self.avatarURL == url else { return }
             self.avatar.image = image
+            self.mini.image = image
         }
     }
 
@@ -254,6 +333,305 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     func showControls() {
         setControls(visible: true)
         scheduleAutoHide()
+    }
+
+    // MARK: - Video
+
+    /// LiveKit's tracks changed (`CallController.videoChanged`).
+    func videoChanged() { renderVideo() }
+
+    private func renderVideo() {
+        guard isViewLoaded, let c = controller else { return }
+        remoteVideo.videoTrack = c.remoteVideo
+        if c.localVideo !== pip.video.track { pip.video.track = c.localVideo }
+        let localOn = c.state.cameraOn && c.localVideo != nil
+        let connected = c.state.connectedAt != nil
+        let wasHidden = pip.isHidden
+        pip.isHidden = !localOn
+        pip.render(micOn: c.state.micOn, connected: connected)
+        pipPan.isEnabled = connected
+        pipTap.isEnabled = connected
+        mini.setLocalOn(localOn)
+        if wasHidden && localOn { layoutPip(animated: false) }
+        if !localOn { dismissTooltip() }
+        if localOn && connected && !minimised && !FlipTooltip.shown { showTooltip() }
+    }
+
+    /// The PiP's area now: the margins, or between the header and the sheet while they show.
+    private func currentPipArea() -> CGRect {
+        let area = Geometry.pipBounds(
+            screen: content.bounds.geometry, safe: content.safeAreaInsets.geometry, controlsVisible: controlsVisible,
+            headerHeight: Double(top.frame.maxY), sheetHeight: Double(content.bounds.height - sheet.frame.minY))
+        return CGRect(x: area.x, y: area.y, width: area.width, height: area.height)
+    }
+
+    /// Where the PiP rests: top-right at first; then on the edge it touches as the area changes (0.25 s).
+    private func layoutPip(animated: Bool) {
+        guard content.bounds.width > 0, pipDragOffset == nil else { return }
+        let area = currentPipArea()
+        let size = CGSize(pip.size)
+        let origin: CGPoint
+        if let o = pipOrigin, !pipArea.isEmpty {
+            origin = CGPoint(Geometry.follow(origin: o.geometry, size: pip.size, from: pipArea.geometry, to: area.geometry))
+        } else {
+            origin = CGPoint(x: area.maxX - size.width, y: area.minY)
+        }
+        pipArea = area
+        pipOrigin = origin
+        let frame = CGRect(origin: origin, size: size)
+        guard pip.frame != frame else { return }
+        if animated && !pip.isHidden {
+            FloatMotion.relayout { self.pip.frame = frame; self.pip.layoutIfNeeded() }
+        } else {
+            pip.frame = frame
+        }
+        if let t = tooltip { t.place(beside: frame, in: content.bounds.inset(by: content.safeAreaInsets)) }
+    }
+
+    /// 1:1 with the finger, only once connected; released, it flings onto a side edge.
+    @objc private func pipPanned(_ g: UIPanGestureRecognizer) {
+        let p = g.location(in: content)
+        switch g.state {
+        case .began:
+            dismissTooltip()
+            pipDragOffset = CGPoint(x: p.x - pip.frame.minX, y: p.y - pip.frame.minY)
+            poke()
+        case .changed:
+            guard let o = pipDragOffset else { return }
+            pip.frame.origin = CGPoint(x: p.x - o.x, y: p.y - o.y)
+        default:
+            // Ended, or cancelled by the system: onto an edge all the same, thrown only by a real release.
+            guard pipDragOffset != nil else { return }
+            pipDragOffset = nil
+            let v = g.state == .ended ? g.velocity(in: content) : .zero
+            let area = currentPipArea()
+            let from = pip.frame.origin
+            let to = CGPoint(Geometry.projectToEdge(
+                origin: from.geometry, velocity: .init(dx: Double(v.x), dy: Double(v.y)), size: pip.size, bounds: area.geometry))
+            pipArea = area
+            pipOrigin = to
+            FloatMotion.fling(from: from, to: to, velocity: CGVector(dx: v.x, dy: v.y)) { self.pip.frame.origin = to }
+        }
+    }
+
+    /// Expands to 170×300 (the flip button grows to 48) or back, anchored at the nearest corner:
+    /// spring(R 0.3, D 1). The radius stays 10 as the frame (not a scale) changes.
+    @objc private func pipTapped() {
+        dismissTooltip()
+        poke()
+        let next = !pip.expanded
+        let size = next ? Geometry.pipExpanded : Geometry.pip
+        let area = currentPipArea()
+        let origin = CGPoint(Geometry.nearestCorner(pip.center.geometry, in: area.geometry, size: size))
+        pipArea = area
+        pipOrigin = origin
+        pip.setExpanded(next, animated: true)
+        let frame = CGRect(origin: origin, size: CGSize(size))
+        guard !Spring.reduced else { pip.frame = frame; return }
+        Spring.animator(response: 0.3, damping: 1) {
+            self.pip.frame = frame
+            self.pip.layoutIfNeeded()
+        }.startAnimation()
+    }
+
+    /// Once ever, with the camera on after connect: the flip button is in your video now.
+    private func showTooltip() {
+        guard tooltip == nil else { return }
+        FlipTooltip.shown = true
+        let t = FlipTooltip(text: strings("flipMoved"))
+        content.insertSubview(t, aboveSubview: pip)
+        tooltip = t
+        t.place(beside: pip.frame, in: content.bounds.inset(by: content.safeAreaInsets))
+        t.alpha = 0
+        UIView.animate(withDuration: 0.2) { t.alpha = 1 }
+        let item = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.dismissTooltip() } }
+        tooltipItem = item
+        DispatchQueue.main.asyncAfter(deadline: .now() + CallConstants.autoHide, execute: item)
+    }
+
+    private func dismissTooltip() {
+        tooltipItem?.cancel()
+        tooltipItem = nil
+        guard let t = tooltip else { return }
+        tooltip = nil
+        UIView.animate(withDuration: 0.2, animations: { t.alpha = 0 }, completion: { _ in t.removeFromSuperview() })
+    }
+
+    // MARK: - Minimise and return (F8, iOS ref §3.11)
+
+    private var screenBounds: CGRect {
+        view.window?.windowScene?.coordinateSpace.bounds ?? UIScreen.main.bounds
+    }
+
+    private func minimisedArea() -> CGRect {
+        let r = Geometry.minimisedBounds(screen: screenBounds.geometry, safe: screenSafe.geometry, keyboard: Double(keyboard))
+        return CGRect(x: r.x, y: r.y, width: r.width, height: r.height)
+    }
+
+    /// Where the window goes: where it was (on its side edge, inside the area as it is now), else bottom-right.
+    private func miniTarget() -> CGRect {
+        let area = minimisedArea()
+        let size = CGSize(Geometry.minimised)
+        let start = miniOrigin ?? CGPoint(x: area.maxX - size.width, y: area.maxY - size.height)
+        let origin = CGPoint(Geometry.projectToEdge(origin: start.geometry, velocity: .init(dx: 0, dy: 0), size: Geometry.minimised, bounds: area.geometry))
+        miniOrigin = origin
+        return CGRect(origin: origin, size: size)
+    }
+
+    /// Full screen to the floating window in 0.2 s, a snapshot of the call fading out over it; then the
+    /// window itself is that small, and the app's window is key again.
+    func minimise() {
+        guard isViewLoaded, !minimised, let w = view.window else { return }
+        minimised = true
+        transitioning = true
+        dismissTooltip()
+        hideItem?.cancel()
+        hideItem = nil
+        screenSafe = view.safeAreaInsets
+        let snap = content.snapshotView(afterScreenUpdates: false)
+        mini.frame = view.bounds
+        mini.layer.cornerRadius = 0
+        mini.image = avatar.image
+        view.addSubview(mini)
+        let localOn = !pip.isHidden
+        mini.hold(remote: remoteVideo, local: pip.video, localOn: localOn)
+        if let snap {
+            snap.frame = mini.bounds
+            snap.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            mini.addSubview(snap)
+        }
+        content.isHidden = true
+        let target = miniTarget()
+        let finish = { [weak self] in
+            guard let self else { return }
+            snap?.removeFromSuperview()
+            self.transitioning = false
+            guard self.minimised else { return }
+            w.frame = target
+            self.mini.frame = self.view.bounds
+            self.callWindow?.releaseKey()
+        }
+        let shrink = {
+            self.mini.frame = target
+            self.mini.layer.cornerRadius = 8
+            self.mini.layoutIfNeeded()
+        }
+        if Spring.reduced { shrink() }
+        UIView.animate(withDuration: 0.2, animations: {
+            if !Spring.reduced { shrink() }
+            snap?.alpha = 0
+        }, completion: { _ in finish() })
+    }
+
+    /// The floating window grows back to the call in 0.2 s, its snapshot fading out; the controls show.
+    func restore() {
+        guard isViewLoaded, minimised, let w = view.window else { return }
+        minimised = false
+        transitioning = true
+        let from = w.frame
+        let snap = mini.snapshotView(afterScreenUpdates: false)
+        let full = screenBounds
+        w.frame = full
+        callWindow?.takeKey()
+        view.frame = CGRect(origin: .zero, size: full.size)
+        content.transform = .identity
+        content.bounds = view.bounds
+        content.center = CGPoint(x: view.bounds.midX, y: view.bounds.midY)
+        content.isHidden = false
+        content.insertSubview(remoteVideo, aboveSubview: blur)
+        remoteVideo.frame = content.bounds
+        pip.takeBackVideo()
+        mini.removeFromSuperview()
+        sheet.setSafeBottom(view.safeAreaInsets.bottom)
+        setControls(visible: true)
+        content.layoutIfNeeded()
+        layoutPip(animated: false)
+        content.transform = Self.transform(from: view.bounds, to: from)
+        if let snap {
+            snap.frame = from
+            view.addSubview(snap)
+        }
+        let grow = { self.content.transform = .identity; snap?.frame = self.view.bounds }
+        if Spring.reduced { grow() }
+        UIView.animate(withDuration: 0.2, animations: {
+            if !Spring.reduced { grow() }
+            snap?.alpha = 0
+        }, completion: { [weak self] _ in
+            snap?.removeFromSuperview()
+            guard let self else { return }
+            self.transitioning = false
+            self.content.transform = .identity
+            self.setNeedsStatusBarAppearanceUpdate()
+            self.view.setNeedsLayout()
+            self.showControls()
+        })
+    }
+
+    /// Maps the rect `a` onto `b` (about the centre).
+    private static func transform(from a: CGRect, to b: CGRect) -> CGAffineTransform {
+        guard a.width > 0, a.height > 0 else { return .identity }
+        return CGAffineTransform(translationX: b.midX - a.midX, y: b.midY - a.midY).scaledBy(x: b.width / a.width, y: b.height / a.height)
+    }
+
+    @objc private func miniTapped() {
+        guard minimised, !transitioning else { return }
+        controller?.unminimise()
+    }
+
+    /// The window follows the finger (in screen points: the window moves under it), then flings onto a
+    /// side edge of the minimised area.
+    @objc private func miniPanned(_ g: UIPanGestureRecognizer) {
+        guard minimised, !transitioning, let w = view.window else { return }
+        let local = g.location(in: nil)
+        let finger = CGPoint(x: local.x + w.frame.minX, y: local.y + w.frame.minY)
+        switch g.state {
+        case .began:
+            miniDrag = (w.frame.origin, finger)
+            miniTracker.reset()
+            miniTracker.add(finger)
+        case .changed:
+            guard let d = miniDrag else { return }
+            miniTracker.add(finger)
+            w.frame.origin = CGPoint(x: d.origin.x + finger.x - d.finger.x, y: d.origin.y + finger.y - d.finger.y)
+        default:
+            guard miniDrag != nil else { return }
+            miniDrag = nil
+            let v = g.state == .ended ? miniTracker.velocity : .zero
+            let from = w.frame.origin
+            let to = CGPoint(Geometry.projectToEdge(origin: from.geometry, velocity: v.geometry, size: Geometry.minimised, bounds: minimisedArea().geometry))
+            miniOrigin = to
+            FloatMotion.fling(from: from, to: to, velocity: v) { w.frame.origin = to }
+        }
+    }
+
+    /// The keyboard came, went or changed: the window stays clear of it and of the composer on it,
+    /// moving with the keyboard's own duration and curve.
+    @objc private func keyboardWillChange(_ n: Notification) {
+        guard let end = (n.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue)?.cgRectValue else { return }
+        let screen = screenBounds
+        let docked = end.width >= screen.width - 1 && end.maxY >= screen.maxY - 1
+        keyboard = docked ? max(0, screen.maxY - end.minY) : 0
+        guard minimised, !transitioning, miniDrag == nil, let w = view.window else { return }
+        let to = miniTarget().origin
+        guard to != w.frame.origin else { return }
+        let duration = (n.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double) ?? 0
+        let curve = (n.userInfo?[UIResponder.keyboardAnimationCurveUserInfoKey] as? UInt).map { UIView.AnimationOptions(rawValue: $0 << 16) } ?? []
+        FloatMotion.relayout(duration: duration > 0 ? duration : 0.25, curve: duration > 0 ? curve : []) { w.frame.origin = to }
+    }
+
+    /// The UI stays portrait; the icons turn upright with the phone in 0.3 s.
+    @objc private func orientationChanged() {
+        let angle: CGFloat
+        switch UIDevice.current.orientation {
+        case .portrait: angle = 0
+        case .landscapeLeft: angle = .pi / 2
+        case .landscapeRight: angle = -.pi / 2
+        default: return
+        }
+        let t = CGAffineTransform(rotationAngle: angle)
+        let turn = { self.sheet.rotateIcons(t); self.pip.rotateIcons(t) }
+        if Spring.reduced { return turn() }
+        UIView.animate(withDuration: 0.3, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState], animations: turn)
     }
 
     /// The other person's video came on: the controls show, with a success haptic at most every 5 s.
@@ -294,16 +672,19 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     private func setControls(visible: Bool) {
         guard visible != controlsVisible else { return }
         controlsVisible = visible
-        if visible { hideItem?.cancel(); hideItem = nil }
+        if visible { hideItem?.cancel(); hideItem = nil } else { dismissTooltip() }
         UIView.animate(withDuration: 0.15, delay: 0, options: [.curveEaseInOut, .allowUserInteraction]) {
             self.top.alpha = visible ? 1 : 0
             self.sheet.alpha = visible ? 1 : 0
         }
         top.isUserInteractionEnabled = visible
         sheet.isUserInteractionEnabled = visible
+        // The PiP's area grows and shrinks with them.
+        layoutPip(animated: true)
     }
 
     @objc private func callTapped() {
+        dismissTooltip()
         if controlsVisible {
             if autoHides { setControls(visible: false) }
         } else {
@@ -315,7 +696,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         var v = touch.view
         while let x = v {
-            if x is UIControl || x === sheet || x === incoming { return false }
+            if x is UIControl || x === sheet || x === incoming || x === pip { return false }
             v = x.superview
         }
         return true
