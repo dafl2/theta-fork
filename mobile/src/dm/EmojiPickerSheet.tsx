@@ -258,7 +258,7 @@ export function EmojiPickerSheet({
                       accessibilityState={selected ? { selected: on } : undefined}
                     >
                       {c.url ? (
-                        <Image source={{ uri: mediaUrl(c.url)! }} style={{ width: cell * 0.62, height: cell * 0.62 }} contentFit="contain" />
+                        <Image accessibilityIgnoresInvertColors source={{ uri: mediaUrl(c.url)! }} style={{ width: cell * 0.62, height: cell * 0.62 }} contentFit="contain" />
                       ) : noto ? (
                         <Emoji emoji={c.char!} url={null} size={cell * 0.62} />
                       ) : (

@@ -16,6 +16,7 @@ import { GifCell, isGif } from "../ui/Gif";
 import type { Theme } from "../ui/theme";
 import { DurationBadge, InlineVideo, videoSource } from "../dm/VideoAttachment";
 import { CHROME_SCALE, GUTTER } from "../ui/layout";
+import { KeepColours } from "../ui/KeepColours";
 import { Text } from "../ui/Text";
 import { useYouTubeVideo } from "./hooks";
 import { Lightbox, shareRemoteFile } from "./Lightbox";
@@ -136,19 +137,21 @@ export function ImageGrid({ images, t, onOpen, whole = false, bubble = false, ta
       <Pressable
         key={a.id}
         onPress={tap ? tap(() => onOpen(i)) : () => onOpen(i)}
-        style={[styles.cell, { backgroundColor: video ? "#1f2937" : t.surface }, style]}
+        style={[styles.cell, { backgroundColor: t.surface }, style]}
         accessibilityRole={video ? "button" : "imagebutton"}
         accessibilityLabel={video ? withAltText(tm.playVideoN(i + 1, n), a.altText) : withAltText(tm.showImage(i + 1, n), a.altText)}
       >
         {/* Cropped from the top (OSO-1675): a screenshot of text shows where it starts, a portrait keeps its head. */}
-        {uri && <Image source={{ uri: mediaUrl(uri)! }} style={StyleSheet.absoluteFill} contentFit={whole && n === 1 ? "contain" : "cover"} contentPosition="top" transition={120} />}
-        {video && !more && <PlayBadge />}
-        {video && !more && <DurationBadge seconds={a.durationSeconds} raised={bubble} />}
-        {more > 0 && (
-          <View style={styles.more}>
-            <Text style={styles.moreText}>+{more}</Text>
-          </View>
-        )}
+        <KeepColours style={[StyleSheet.absoluteFill, video && styles.videoCard]}>
+          {uri && <Image source={{ uri: mediaUrl(uri)! }} style={StyleSheet.absoluteFill} contentFit={whole && n === 1 ? "contain" : "cover"} contentPosition="top" transition={120} />}
+          {video && !more && <PlayBadge />}
+          {video && !more && <DurationBadge seconds={a.durationSeconds} raised={bubble} />}
+          {more > 0 && (
+            <View style={styles.more}>
+              <Text style={styles.moreText}>+{more}</Text>
+            </View>
+          )}
+        </KeepColours>
       </Pressable>
     );
   };
@@ -194,7 +197,8 @@ export function PostVideo({ a, active, tap }: { a: Attachment; active: boolean; 
     const failed = a.status === "failed";
     return (
       <Described words={a.altText} always>
-      <View style={[styles.video, styles.center, { aspectRatio: 16 / 9 }]} accessibilityLabel={failed ? tc.videoFailed : tc.processingVideo}>
+      {/* The black video box, with its white words, is kept as it is under Smart Invert. */}
+      <View style={[styles.video, styles.center, { aspectRatio: 16 / 9 }]} accessibilityLabel={failed ? tc.videoFailed : tc.processingVideo} accessibilityIgnoresInvertColors collapsable={false}>
         {failed ? <Ionicons name="alert-circle-outline" size={28} color="#fff" /> : <ActivityIndicator color="#fff" />}
         <Text style={styles.videoNote}>{failed ? tc.videoFailed : tc.processingVideoDots}</Text>
       </View>
@@ -205,10 +209,13 @@ export function PostVideo({ a, active, tap }: { a: Attachment; active: boolean; 
   const player = started ? (
     <InlineVideo source={source} poster={a.posterUrl} style={box} active={active} />
   ) : (
-    <Pressable onPress={tap ? tap(() => setStarted(true)) : () => setStarted(true)} style={box} accessibilityRole="button" accessibilityLabel={tc.playVideo}>
-      {a.posterUrl && <Image source={{ uri: mediaUrl(a.posterUrl)! }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />}
-      <PlayBadge />
-      <DurationBadge seconds={a.durationSeconds} />
+    // The black box itself is kept under Smart Invert, as the playing video's is (`InlineVideo`).
+    <Pressable onPress={tap ? tap(() => setStarted(true)) : () => setStarted(true)} style={box} accessibilityRole="button" accessibilityLabel={tc.playVideo} accessibilityIgnoresInvertColors collapsable={false}>
+      <KeepColours>
+        {a.posterUrl && <Image source={{ uri: mediaUrl(a.posterUrl)! }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />}
+        <PlayBadge />
+        <DurationBadge seconds={a.durationSeconds} />
+      </KeepColours>
     </Pressable>
   );
   return (
@@ -253,8 +260,9 @@ export function YouTube({ videoId, active, autoplay = false }: { videoId: string
   if (playing) {
     const html = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}iframe{border:0;width:100%;height:100%}</style><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
     return (
-      <View style={[styles.video, { aspectRatio: 16 / 9 }]}>
+      <View style={[styles.video, { aspectRatio: 16 / 9 }]} accessibilityIgnoresInvertColors collapsable={false}>
         <WebView
+          accessibilityIgnoresInvertColors
           source={{ html, baseUrl: THETA_URL }}
           style={styles.webview}
           allowsInlineMediaPlayback
@@ -271,33 +279,37 @@ export function YouTube({ videoId, active, autoplay = false }: { videoId: string
       style={[styles.video, { aspectRatio: 16 / 9 }]}
       accessibilityRole="button"
       accessibilityLabel={video ? `${tm.playYouTube}: ${video.title}` : tm.playYouTube}
+      accessibilityIgnoresInvertColors
+      collapsable={false}
     >
-      <Image source={{ uri: `${THETA_URL}/api/v1/link-previews/youtube-thumbnail/${id}` }} style={StyleSheet.absoluteFill} contentFit="cover" />
-      {/* YouTube's mark, then title and channel, along the top as the web's
-          (OSO-899) — white on its linear-gradient(#0008 calc(100% - 5rem),
-          #0000) whatever the theme, since it sits on a picture. */}
-      <View style={styles.ytTop} pointerEvents="none">
-        <View style={styles.ytMeta}>
-          {/* The web's mark, white triangle and all — Ionicons' logo-youtube cuts the triangle out. */}
-          <Svg viewBox="0 0 28 20" width={28} height={20}>
-            <Rect width={28} height={20} rx={5} fill="#f00" />
-            <Path d="M11 5.5v9l8-4.5z" fill="#fff" />
-          </Svg>
-          <View style={styles.flex}>
-            <Text style={styles.ytTitle} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
-              {video ? video.title : tm.youTube}
-            </Text>
-            {!!video?.channel && (
-              <Text style={styles.ytChannel} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
-                {video.channel}
+      <KeepColours>
+        <Image source={{ uri: `${THETA_URL}/api/v1/link-previews/youtube-thumbnail/${id}` }} style={StyleSheet.absoluteFill} contentFit="cover" />
+        {/* YouTube's mark, then title and channel, along the top as the web's
+            (OSO-899) — white on its linear-gradient(#0008 calc(100% - 5rem),
+            #0000) whatever the theme, since it sits on a picture. */}
+        <View style={styles.ytTop} pointerEvents="none">
+          <View style={styles.ytMeta}>
+            {/* The web's mark, white triangle and all — Ionicons' logo-youtube cuts the triangle out. */}
+            <Svg viewBox="0 0 28 20" width={28} height={20}>
+              <Rect width={28} height={20} rx={5} fill="#f00" />
+              <Path d="M11 5.5v9l8-4.5z" fill="#fff" />
+            </Svg>
+            <View style={styles.flex}>
+              <Text style={styles.ytTitle} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
+                {video ? video.title : tm.youTube}
               </Text>
-            )}
+              {!!video?.channel && (
+                <Text style={styles.ytChannel} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
+                  {video.channel}
+                </Text>
+              )}
+            </View>
           </View>
+          <LinearGradient colors={["#0008", "#0000"]} style={styles.ytFade} />
         </View>
-        <LinearGradient colors={["#0008", "#0000"]} style={styles.ytFade} />
-      </View>
-      {/* YouTube's own player button: a rounded rectangle, not our circle. */}
-      <PlayBadge style={styles.ytPlay} />
+        {/* YouTube's own player button: a rounded rectangle, not our circle. */}
+        <PlayBadge style={styles.ytPlay} />
+      </KeepColours>
     </Pressable>
   );
 }
@@ -371,7 +383,7 @@ function YouTubeRow({ videoId, playing, position, total, onPress, focusRef, t }:
       accessibilityState={{ selected: playing }}
       accessibilityLabel={tm.youTubeRow(video?.title ?? null, position, total)}
     >
-      <View style={styles.ytThumb}>
+      <KeepColours style={styles.ytThumb}>
         <Image source={{ uri: `${THETA_URL}/api/v1/link-previews/youtube-thumbnail/${encodeURIComponent(videoId)}` }} style={StyleSheet.absoluteFill} contentFit="cover" />
         {/* The one in the player: a play mark over its poster, not colour alone. */}
         {playing && (
@@ -379,7 +391,7 @@ function YouTubeRow({ videoId, playing, position, total, onPress, focusRef, t }:
             <Ionicons name="play" size={18} color="#fff" />
           </View>
         )}
-      </View>
+      </KeepColours>
       <View style={styles.flex}>
         <Text style={[styles.ytRowTitle, { color: t.text }]} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
           {video ? video.title : tm.youTube}
@@ -460,6 +472,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 2 },
   col: { flexDirection: "column", gap: 2 },
   cell: { overflow: "hidden" },
+  videoCard: { backgroundColor: "#1f2937" },
   more: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, backgroundColor: "rgba(0,0,0,0.5)", alignItems: "center", justifyContent: "center" },
   moreText: { color: "#fff", fontSize: 26, fontWeight: "700" },
   video: { width: "100%", maxHeight: 520, backgroundColor: "#000", overflow: "hidden" },

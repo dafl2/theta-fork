@@ -19,6 +19,7 @@ import { useGroupRules } from "../post/hooks";
 import type { Attachment, Group, GroupRule } from "../post/types";
 import { useRefresh } from "../group/ui";
 import { Segmented } from "../ui/Segmented";
+import { KeepColours } from "../ui/KeepColours";
 import { useShell } from "../shell/Shell";
 import { useConfirm } from "../ui/confirm";
 import { ButtonRow, ChoiceRow, ListScreen, NavRow, Section, SectionHeading, SwitchRow } from "../ui/List";
@@ -179,12 +180,14 @@ function FlagMedia({ attachments }: { attachments: Attachment[] }) {
               <Pressable
                 key={a.id}
                 onPress={() => setOpen(i)}
-                style={[styles.thumb, { backgroundColor: video ? "#1f2937" : t.surface, borderColor: t.border }]}
+                style={[styles.thumb, { backgroundColor: t.surface, borderColor: t.border }]}
                 accessibilityRole={video ? "button" : "imagebutton"}
                 accessibilityLabel={video ? tp.playVideoN(i + 1, media.length) : tp.showImage(i + 1, media.length)}
               >
-                {uri && <Image source={{ uri: mediaUrl(uri)! }} style={StyleSheet.absoluteFill} contentFit="cover" />}
-                {video && <PlayBadge style={styles.thumbPlay} />}
+                <KeepColours style={[StyleSheet.absoluteFill, video && styles.videoCard]}>
+                  {uri && <Image source={{ uri: mediaUrl(uri)! }} style={StyleSheet.absoluteFill} contentFit="cover" />}
+                  {video && <PlayBadge style={styles.thumbPlay} />}
+                </KeepColours>
               </Pressable>
             );
           })}
@@ -339,5 +342,6 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumbs: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   thumb: { width: 64, height: 64, borderRadius: 8, overflow: "hidden", borderWidth: StyleSheet.hairlineWidth },
+  videoCard: { backgroundColor: "#1f2937" },
   thumbPlay: { width: 36, height: 36, borderRadius: 18, marginTop: -18 },
 });

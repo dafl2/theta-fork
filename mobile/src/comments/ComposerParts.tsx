@@ -91,7 +91,11 @@ export function ComposerLinkPreview({ url, t, onDismiss }: { url: string; t: The
   const image = live(mediaUrl(d.image));
   return (
     <View style={[styles.preview, { borderColor: t.border }]}>
-      {image && <Image source={{ uri: image }} style={[styles.previewImage, { backgroundColor: t.surface }]} contentFit="cover" onError={() => fail(image)} />}
+      {image && (
+        <View style={[styles.previewImage, { backgroundColor: t.surface }]}>
+          <Image accessibilityIgnoresInvertColors source={{ uri: image }} style={StyleSheet.absoluteFill} contentFit="cover" onError={() => fail(image)} />
+        </View>
+      )}
       {d.user && <Avatar user={d.user} size={44} />}
       <View style={{ flex: 1 }}>
         <Text style={{ color: t.text, fontWeight: "600" }} numberOfLines={1}>
@@ -194,7 +198,7 @@ const styles = StyleSheet.create({
   mention: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 12, minHeight: 44 },
   everyone: { width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center" },
   preview: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, padding: 6, marginBottom: 8 },
-  previewImage: { width: 44, height: 44, borderRadius: 8 },
+  previewImage: { width: 44, height: 44, borderRadius: 8, overflow: "hidden" },
   emojis: { gap: 12, paddingHorizontal: 6, paddingBottom: 8 },
   emoji: { flexDirection: "row", alignItems: "center", gap: 4 },
   icon: { width: 38, height: 38, alignItems: "center", justifyContent: "center" },

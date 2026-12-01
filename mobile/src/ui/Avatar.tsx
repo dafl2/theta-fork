@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 
 import { isGroupAvatarUrl, isLetterAvatarUrl } from "../../../next-app/lib/avatar";
 import { GroupTile } from "../groups/GroupTile";
+import { SMART_INVERT } from "./KeepColours";
 import { mediaUrl } from "./mediaUrl";
 import { useTheme } from "./theme";
 import { titleUsers } from "../dm/format";
@@ -36,10 +37,12 @@ export function AvatarImage({ url, size }: { url: string | null | undefined; siz
   const composite = isGroupAvatarUrl(uri);
   const round = { width: size, height: size, borderRadius: size / 2, backgroundColor: t.surface2 };
   if (!uri || failed === uri) return <View style={round} />;
-  return (
+  const frame = composite ? { width: size, height: size } : round;
+  const picture = (
     <Image
+      accessibilityIgnoresInvertColors
       source={{ uri }}
-      style={composite ? { width: size, height: size } : round}
+      style={SMART_INVERT ? StyleSheet.absoluteFill : frame}
       contentFit="cover"
       // In memory once seen: a list or card drawn again shows it at once, no fade.
       cachePolicy="memory-disk"
@@ -50,6 +53,8 @@ export function AvatarImage({ url, size }: { url: string | null | undefined; siz
       onError={() => setFailed(uri)}
     />
   );
+  // On iPhone the empty circle behind is the theme's, outside the picture Smart Invert keeps (ui/KeepColours).
+  return SMART_INVERT ? <View style={composite ? frame : [frame, styles.clip]}>{picture}</View> : picture;
 }
 
 const pick = (a: AvatarUrls | undefined, size: number) => (size > 48 ? a?.medium : a?.small);
@@ -97,5 +102,6 @@ export function GroupAvatar({ users, size }: { users: UserSummary[]; size: numbe
 }
 
 const styles = StyleSheet.create({
+  clip: { overflow: "hidden" },
   ring: { position: "absolute", borderWidth: 2 },
 });

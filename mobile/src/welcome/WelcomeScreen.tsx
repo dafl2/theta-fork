@@ -168,7 +168,7 @@ function GroupRow({ group: g }: { group: RecommendedGroup }) {
         style={styles.rowMain}
       >
         {cover ? (
-          <Image source={{ uri: cover }} style={styles.cover} contentFit="cover" accessible={false} />
+          <Image accessibilityIgnoresInvertColors source={{ uri: cover }} style={styles.cover} contentFit="cover" accessible={false} />
         ) : (
           <GroupCoverFallback id={g.id} name={g.name} letters={false} style={styles.cover} />
         )}

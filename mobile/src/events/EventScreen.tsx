@@ -22,6 +22,7 @@ import { useActionSheet } from "../ui/ActionSheet";
 import { HidingHeader } from "../ui/HidingHeader";
 import { PAGE_HEADER_H, PageHeader } from "../ui/PageHeader";
 import { CoverBack } from "../ui/HeaderBack";
+import { KeepColours } from "../ui/KeepColours";
 import { useConfirm } from "../ui/confirm";
 import { CropModal, pickForCrop, type CropSource } from "../ui/CropModal";
 import { IconButton } from "../ui/IconButton";
@@ -259,7 +260,8 @@ export function EventScreen({ id }: { id: number }) {
       {(scroll) => (
       <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.ground }} contentContainerStyle={[styles.page, { paddingBottom: dockSpace + 12 }]} refreshControl={refreshControl} ref={scroll.ref} onScroll={scroll.onScroll} scrollEventThrottle={scroll.scrollEventThrottle}>
         <View style={[styles.box, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
-        <View>
+        {/* The cover, the ‹ and "Skift cover" on it keep their colours together under Smart Invert. */}
+        <KeepColours style={null}>
           <EventCover uri={e.coverUrl} height={220} />
           {/* Over the cover, or the gradient that stands in for one: the same
               spot always. First, so a screen reader reaches it first. */}
@@ -267,7 +269,7 @@ export function EventScreen({ id }: { id: number }) {
           {e.can.edit && (
             <CoverButton label={tm.changeCover} onPress={() => void pickForCrop().then(setCrop, () => sayFailed(tm.imageUnreadable))} busy={busy === "cover"} />
           )}
-        </View>
+        </KeepColours>
         <View style={styles.pad}>
           <View style={styles.titleRow}>
             <View style={{ flex: 1, gap: 6 }}>

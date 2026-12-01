@@ -38,6 +38,7 @@ import { awaitCreatedGroup } from "../groups/createdGroupHandoff";
 import { StackTabContext } from "../shell/WebScreen";
 import { CropModal, pickForCrop, type CropSource } from "../ui/CropModal";
 import { Ionicons } from "../ui/icons";
+import { KeepColours } from "../ui/KeepColours";
 import { PinMapStill } from "../geo/PinMapStill";
 import { usePinPicker } from "../geo/PinPickerScreen";
 import { ButtonRow, CheckRow, ChoiceRow, FieldRow, Section, SwitchRow, ValueRow } from "../ui/List";
@@ -417,13 +418,15 @@ export function EventForm({ editEvent, section, draft, defaultGroupId }: { editE
           accessibilityState={{ busy: uploading }}
           style={({ pressed }) => [styles.cover, pressed && { opacity: 0.7 }]}
         >
-          <Image source={{ uri: cover.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-          {uploading && (
-            <View style={styles.coverBusy}>
-              <ActivityIndicator color="#fff" />
-              <Text style={{ color: "#fff", fontSize: 14, fontWeight: "500" }}>{tm.uploading}</Text>
-            </View>
-          )}
+          <KeepColours>
+            <Image source={{ uri: cover.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+            {uploading && (
+              <View style={styles.coverBusy}>
+                <ActivityIndicator color="#fff" />
+                <Text style={{ color: "#fff", fontSize: 14, fontWeight: "500" }}>{tm.uploading}</Text>
+              </View>
+            )}
+          </KeepColours>
         </Pressable>
       ) : (
         <Pressable
