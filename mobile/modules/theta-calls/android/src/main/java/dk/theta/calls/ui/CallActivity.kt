@@ -1,8 +1,9 @@
 package dk.theta.calls.ui
 
 import android.Manifest
-import android.app.KeyguardManager
+import android.app.PictureInPictureParams
 import android.content.Intent
+import android.content.res.Configuration
 import android.content.pm.PackageManager
 import android.graphics.Color as AndroidColor
 import android.media.AudioManager
@@ -10,6 +11,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Rational
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
@@ -31,6 +33,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
 import dk.theta.calls.CallActionReceiver
 import dk.theta.calls.CallCenter
 import dk.theta.calls.CallController
@@ -42,13 +45,16 @@ import dk.theta.calls.core.Device
 import dk.theta.calls.core.Event
 import dk.theta.calls.core.Phase
 import dk.theta.calls.core.PhoneState
+import dk.theta.calls.core.PipAspect
 
 /**
  * The call screen: its own task, over the lock screen (manifest, A8), always dark, edge to edge. The ring
  * (IncomingScreen), the 1:1 call (OneToOneScreen) and, over either, the permission sheet (F13), which outlives
- * a call that could not start. An answer (the notification's Besvar, the full-screen screen's or the in-app one)
- * starts CallService before anything else (A2). An intent for a call that is no longer here (it ended
- * meanwhile, or the process was started again) closes it; a ring whose process died gets Task 5's recovery.
+ * a call that could not start. A live call shrinks to the system picture-in-picture (A10, PipScreen) on back,
+ * Home and auto-enter; our camera goes off when the screen stops outside it (Signal §3.12). An answer (the
+ * notification's Besvar, the full-screen screen's or the in-app one) starts CallService before anything else
+ * (A2). An intent for a call that is no longer here (it ended meanwhile, or the process was started again)
+ * closes it; a ring whose process died gets Task 5's recovery.
  */
 class CallActivity : ComponentActivity() {
     private var controller: CallController? = null
@@ -58,6 +64,10 @@ class CallActivity : ComponentActivity() {
     /** A ring this process does not hold (it died after the ring; spike §2): its id, until Besvar rebuilds it. */
     private var lostCallId: Long? = null
     private var recovering by mutableStateOf(false)
+    /** In the system picture-in-picture window: PipScreen draws. */
+    private var inPip by mutableStateOf(false)
+    /** The PiP window's shape as last set (A10): 9:16, then the video's on 31+. */
+    private var pipAspect = PipAspect.initial(portrait = true)
 
     private class PendingAnswer(val video: Boolean, val path: String, val askedCamera: Boolean)
 
@@ -87,7 +97,7 @@ class CallActivity : ComponentActivity() {
     }
 
     private val actions = object : CallActions {
-        override fun back() = minimise()
+        override fun back() = this@CallActivity.back()
 
         override fun answer(withVideo: Boolean, path: String) = answerTapped(withVideo, path)
 
@@ -102,9 +112,6 @@ class CallActivity : ComponentActivity() {
                 w.show(WindowInsetsCompat.Type.systemBars())
             }
         }
-
-        override val locked: Boolean
-            get() = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -115,7 +122,7 @@ class CallActivity : ComponentActivity() {
         // The volume keys set the call's volume (appendix §6.6).
         volumeControlStream = AudioManager.STREAM_VOICE_CALL
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() = minimise()
+            override fun handleOnBackPressed() = back()
         })
         CallCenter.attach(this)
         show(intent)
@@ -125,6 +132,38 @@ class CallActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         show(intent)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        controller?.screenVisible(true)
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val c = controller
+        // Signal §3.12: stopped outside the PiP window and multi-window, our camera goes off (not on entering PiP).
+        if (c != null && !isInPictureInPictureMode && !isInMultiWindowMode) c.cameraOffForStop()
+        c?.screenVisible(false)
+    }
+
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        // Home: into the PiP window. From 31 auto-enter does it, with the system's own animation.
+        if (Build.VERSION.SDK_INT < 31) enterPip()
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        inPip = isInPictureInPictureMode
+        val c = controller ?: return
+        if (isInPictureInPictureMode) {
+            // No pill in the window, and none waiting for the screen's return (appendix §3.12).
+            c.pill?.let(c::clearPill)
+        } else if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            // The window was closed (dragged away): no one sees our camera any more.
+            c.cameraOffForStop()
+        }
     }
 
     override fun onResume() {
@@ -142,11 +181,63 @@ class CallActivity : ComponentActivity() {
     }
 
     /**
-     * Back and the back arrow: the ring rings on and the call goes on behind (its notification leads back).
-     * Task 7 makes a live call's system picture-in-picture.
+     * Back and the back arrow: a live call into the PiP window (A10); a ring rings on and anything else goes on
+     * behind (its notification leads back).
      */
-    private fun minimise() {
-        moveTaskToBack(true)
+    private fun back() {
+        if (!enterPip()) moveTaskToBack(true)
+    }
+
+    /** JS `minimise()` (the app navigated): a call on its way or live, with this screen in front, shrinks (A10). */
+    fun minimiseForNavigation() {
+        enterPip()
+    }
+
+    private val pipSupported: Boolean
+        get() = Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
+
+    /** A10: a call on its way or live, never a ring or a group lobby. */
+    private val canEnterPip: Boolean
+        get() {
+            val c = controller?.takeIf { !it.closed } ?: return false
+            return pipSupported && c.state.phase.minimisesOnNavigation && !c.machine.showsLobby
+        }
+
+    private fun pipParams(): PictureInPictureParams? {
+        if (Build.VERSION.SDK_INT < 26) return null
+        val b = PictureInPictureParams.Builder().setAspectRatio(Rational(pipAspect.first, pipAspect.second))
+        if (Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(canEnterPip)
+        return b.build()
+    }
+
+    /** true when the window is (now) in PiP. */
+    private fun enterPip(): Boolean {
+        if (isInPictureInPictureMode) return true
+        if (!canEnterPip || Build.VERSION.SDK_INT < 26) return false
+        return try {
+            enterPictureInPictureMode(pipParams()!!)
+        } catch (e: IllegalStateException) {
+            false
+        }
+    }
+
+    /**
+     * The PiP parameters follow the call (A10): auto-enter only while it may shrink, and on 31+ the shape of the
+     * other person's video (else ours), clamped, changed only by more than 10 %.
+     */
+    @Composable
+    private fun PipParams(c: CallController) {
+        val allowed = c.state.phase.minimisesOnNavigation && !c.machine.showsLobby
+        val frame = if (Build.VERSION.SDK_INT >= 31) c.remoteFrame ?: c.localFrame else null
+        LaunchedEffect(allowed, frame) {
+            if (!pipSupported) return@LaunchedEffect
+            frame?.let { (w, h) -> PipAspect.of(w, h) }?.takeIf { PipAspect.changed(pipAspect, it) }?.let { pipAspect = it }
+            try {
+                setPictureInPictureParams(pipParams()!!)
+            } catch (e: IllegalStateException) {
+                // A ratio the system will not take: the last one stays.
+            }
+        }
     }
 
     private fun show(i: Intent) {
@@ -162,6 +253,7 @@ class CallActivity : ComponentActivity() {
         }
         controller = c
         if (c != null) {
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) c.screenVisible(true)
             setCall(c)
         } else {
             // Spike §2, killed app: the ring outlived its process. Besvar asks the server (CallCenter.recoverAnswer).
@@ -170,7 +262,7 @@ class CallActivity : ComponentActivity() {
             val strings = CallResources.strings(this, SessionStore.session(this)?.locale ?: "da")
             setContent {
                 Root {
-                    LostRingScreen(strings, video, recovering, back = ::minimise, decline = {
+                    LostRingScreen(strings, video, recovering, back = ::back, decline = {
                         CallCenter.decline(applicationContext, id, CallActionReceiver.CAP_MS) { }
                         finishAndRemoveTask()
                     }, answer = { v -> answerTapped(v, "fsi") })
@@ -188,7 +280,8 @@ class CallActivity : ComponentActivity() {
         setContent {
             Root {
                 WindowFlags(c)
-                CallScreen(c, actions)
+                PipParams(c)
+                if (inPip) PipScreen(c) else CallScreen(c, actions)
             }
         }
     }
@@ -290,6 +383,7 @@ class CallActivity : ComponentActivity() {
             if (rebuilt == null) return@recoverAnswer finishAndRemoveTask()
             lostCallId = null
             controller = rebuilt
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) rebuilt.screenVisible(true)
             setCall(rebuilt)
             if (cameraDenied) rebuilt.cameraDeniedOnAnswer()
         }

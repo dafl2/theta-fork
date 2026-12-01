@@ -98,8 +98,10 @@ object CallNotifications {
         )
 
     /** The call screen for whatever call is live (the ongoing notification, the notice, an outgoing call). */
+    /** The live call's screen to the front, also out of the PiP window (A10). */
     fun showCallIntent(ctx: Context): Intent =
-        Intent(ctx, CallActivity::class.java).setAction(CallActivity.ACTION_SHOW_CALL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        Intent(ctx, CallActivity::class.java).setAction(CallActivity.ACTION_SHOW_CALL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
 
     private fun showCallPI(ctx: Context): PendingIntent =
         PendingIntent.getActivity(ctx, SHOW_CALL_REQUEST, showCallIntent(ctx), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

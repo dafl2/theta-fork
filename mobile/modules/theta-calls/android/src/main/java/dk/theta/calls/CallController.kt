@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.app.KeyguardManager
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
@@ -46,6 +47,12 @@ import dk.theta.calls.core.event
 import dk.theta.calls.core.polled
 import dk.theta.calls.core.ringTimeoutMs
 import dk.theta.calls.ui.CallActivity
+import io.livekit.android.LiveKit
+import io.livekit.android.room.Room
+import io.livekit.android.room.track.CameraPosition
+import io.livekit.android.room.track.LocalVideoTrack
+import io.livekit.android.room.track.VideoTrack
+import livekit.org.webrtc.EglBase
 import java.util.UUID
 
 /**
@@ -85,6 +92,15 @@ class CallController(
     private val locks = Locks(ctx)
     private val sampler = StatsSampler()
 
+    // The camera before it is published: a Room made early only to capture with, which Connect then joins.
+    private var previewRoom: Room? = null
+    /** LiveKit's default camera track, ours until the first PublishCamera hands it to the room. */
+    private var ownCamera: LocalVideoTrack? = null
+    private var previewing = false
+    private var cameraHandedOver = false
+    /** The call screen is started (in front, or in the system PiP): a camera may run. */
+    private var screenShown = false
+
     // The spike's debug line (debug builds)
     private var answerInfo: DebugLine.Answer? = null
     private var fgs: String? = null
@@ -116,9 +132,22 @@ class CallController(
     /** Who rings (a group ring names the caller: "%@ ringer til gruppen"). */
     var callerName: String? = null
         private set
-    /** Some remote camera is on (auto-hide, the locks). */
-    var remoteVideoOn: Boolean by mutableStateOf(false)
+    /** The other person's camera, null while it is off (the picture, auto-hide, the locks). */
+    var remoteVideo: VideoTrack? by mutableStateOf(null)
         private set
+    val remoteVideoOn: Boolean get() = remoteVideo != null
+    /** Our camera as the screen shows it: the preview before it is published, the room's after (same track). */
+    var localVideo: LocalVideoTrack? by mutableStateOf(null)
+        private set
+    /** Our camera faces us: its picture is mirrored. */
+    var localFront: Boolean by mutableStateOf(true)
+        private set
+    /** The GL context of the room that made the tracks, which the renderers share. */
+    var egl: EglBase.Context? by mutableStateOf(null)
+        private set
+    /** The frame sizes the renderers last drew (rotated): the system PiP's shape follows them (A10). */
+    var remoteFrame: Pair<Int, Int>? by mutableStateOf(null)
+    var localFrame: Pair<Int, Int>? by mutableStateOf(null)
     /** The outputs and the one in use, once the room's audio handler has started (A9). */
     var audio: AudioOutputs by mutableStateOf(AudioOutputs(emptyList(), null))
         private set
@@ -147,6 +176,7 @@ class CallController(
         state = machine.state
         updateOngoing()
         updateLocks()
+        syncPreview()
     }
 
     /** Fed on the next main-loop turn: an effect's answer never re-enters the machine mid-effect. */
@@ -262,8 +292,99 @@ class CallController(
         if (state.cameraOn) return handle(Event.CameraTapped)
         if (!granted) return CallCenter.showPermissionSheet(cameraSheet())
         handle(Event.CameraTapped)
+        // The service adds the camera now, while the screen that was tapped is visible (spike §4); refused, the
+        // call goes on and the camera works as long as the screen is in front.
+        val t = serviceToken
+        if (serviceUp && t != null && !CallService.upgradeCamera(ctx, t, state.micAvailable)) {
+            Log.i(TAG, "camera service type refused")
+        }
         // A9: the camera on while on the earpiece moves the call to the speaker.
         room?.let { CallAudio.cameraOn(it.room, audio) }
+    }
+
+    /** Signal §3.12: the call screen stopped (not into the system PiP, not beside another app): our camera goes off. */
+    fun cameraOffForStop() {
+        if (state.cameraOn && state.phase != Phase.INCOMING) handle(Event.CameraTapped)
+    }
+
+    /** The flip button in the self-PiP: the other camera, preview or published alike. */
+    fun flipCamera() {
+        val t = localVideo ?: return
+        val next = if (localFront) CameraPosition.BACK else CameraPosition.FRONT
+        try {
+            t.switchCamera(position = next)
+            localFront = next == CameraPosition.FRONT
+        } catch (e: Exception) {
+            Log.w(TAG, "flip: ${e.javaClass.simpleName}")
+        }
+    }
+
+    /** The call screen started or stopped: the preview follows it. */
+    fun screenVisible(on: Boolean) {
+        screenShown = on
+        syncPreview()
+    }
+
+    // The preview (appendix §2.7, §3.10)
+
+    /**
+     * Our camera before the room has it: with the camera on, the screen in front, and the permission granted;
+     * behind a ring only when the phone is unlocked (the vanity view).
+     */
+    private val previewWanted: Boolean
+        get() {
+            val s = state
+            if (closed || cameraHandedOver || !screenShown || !s.cameraOn || s.phase == Phase.ENDING || s.phase == Phase.ENDED) return false
+            if (s.phase == Phase.INCOMING && ctx.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != false) return false
+            return ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) && CallService.granted(ctx, Manifest.permission.CAMERA)
+        }
+
+    private fun syncPreview() {
+        if (cameraHandedOver || previewWanted == previewing) return
+        if (!previewing) {
+            val r = room?.room ?: previewRoom ?: LiveKit.create(ctx.applicationContext).also { adopt(it); previewRoom = it }
+            try {
+                // LiveKit's default camera track: setCameraEnabled(true) publishes this one, not a second capture.
+                val t = ownCamera ?: r.localParticipant.getOrCreateDefaultVideoTrack().also { ownCamera = it }
+                t.start()
+                t.startCapture()
+                previewing = true
+                localVideo = t
+                localFront = t.options.position != CameraPosition.BACK
+            } catch (e: Exception) {
+                Log.w(TAG, "preview: ${e.javaClass.simpleName}")
+            }
+        } else {
+            previewing = false
+            localVideo = null
+            try {
+                ownCamera?.stopCapture()
+            } catch (e: Exception) {
+                Log.w(TAG, "preview stop: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** The room that made the preview goes: a track it never published is ours to stop (its cleanup would not). */
+    private fun releaseCamera() {
+        val t = ownCamera
+        ownCamera = null
+        previewing = false
+        cameraHandedOver = false
+        localVideo = null
+        localFrame = null
+        if (t == null) return
+        try {
+            t.stopCapture()
+            t.stop()
+            t.dispose()
+        } catch (e: Exception) {
+            Log.w(TAG, "camera release: ${e.javaClass.simpleName}")
+        }
+    }
+
+    private fun adopt(r: Room) {
+        egl = r.lkObjects.eglBase.eglBaseContext
     }
 
     /** Answered with video and the camera denied (A16): the call goes on without it, and the sheet says why. */
@@ -489,8 +610,20 @@ class CallController(
             // Never logged: the token.
             is Effect.Connect -> {
                 room?.leave()
+                // The preview's room when there is one: its camera track goes on into the call.
+                val lk = previewRoom ?: LiveKit.create(ctx.applicationContext)
+                previewRoom = null
+                adopt(lk)
                 // A9: the default route follows the camera as it is now, not the call's kind.
-                val r = LiveKitRoom(ctx, video = machine.state.cameraOn, sink = { e -> handle(e) }, remoteVideo = ::remoteVideoChanged) { a ->
+                val r = LiveKitRoom(
+                    lk, video = machine.state.cameraOn, sink = { e -> handle(e) }, remoteVideo = ::remoteVideoChanged,
+                    localVideo = { t ->
+                        if (!closed && room?.room === lk) {
+                            localVideo = t
+                            if (t != null) localFront = t.options.position != CameraPosition.BACK
+                        }
+                    },
+                ) { a ->
                     if (closed) return@LiveKitRoom
                     audio = a
                     updateLocks()
@@ -501,10 +634,11 @@ class CallController(
             }
             Effect.Disconnect -> {
                 sampler.stop()
+                releaseCamera()
                 room?.leave()
                 room = null
                 published = false
-                remoteVideoOn = false
+                remoteVideoChanged(null)
             }
             is Effect.PublishMic -> {
                 published = true
@@ -512,6 +646,10 @@ class CallController(
             }
             is Effect.PublishCamera -> {
                 published = true
+                // From now on the room's: LiveKit stops and starts the capture with the camera button.
+                cameraHandedOver = true
+                ownCamera = null
+                previewing = false
                 room?.setCamera(f.on)
             }
             is Effect.PlayTone -> Tones.play(ctx, f.tone)
@@ -562,9 +700,10 @@ class CallController(
         CallCenter.showPermissionSheet(request)
     }
 
-    private fun remoteVideoChanged(on: Boolean) {
-        if (closed) return
-        remoteVideoOn = on
+    private fun remoteVideoChanged(track: VideoTrack?) {
+        if (closed && track != null) return
+        remoteVideo = track
+        if (track == null) remoteFrame = null
         updateLocks()
     }
 
@@ -636,8 +775,12 @@ class CallController(
         main.removeCallbacks(debugTick)
         sampler.stop()
         Tones.play(ctx, null)
+        releaseCamera()
+        previewRoom?.release()
+        previewRoom = null
         room?.leave()
         room = null
+        remoteVideo = null
         stopRinging()
         endService()
         CallCenter.finishScreen()

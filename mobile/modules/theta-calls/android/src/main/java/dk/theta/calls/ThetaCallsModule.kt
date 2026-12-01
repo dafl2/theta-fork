@@ -54,8 +54,8 @@ class ThetaCallsModule : Module() {
             refusals { CallCenter.joinCall(context(), id(opts["conversationId"])) }
         }.runOnQueue(Queues.MAIN)
 
-        // System PiP is Task 7: nothing until then.
-        AsyncFunction("minimise") { -> Unit }
+        // The app navigated: a call on its way or live, with its screen in front, shrinks to the system PiP (A10).
+        AsyncFunction("minimise") { -> CallCenter.minimise() }.runOnQueue(Queues.MAIN)
 
         // A15: ["calls"] from API 26. Sent with the push registration, so the server rings this build from now on.
         Function("callCapabilities") { Capabilities.forSdk(Build.VERSION.SDK_INT) }

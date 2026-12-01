@@ -60,6 +60,11 @@ they are referred to by number in the code. `callCapabilities` answers `["calls"
   removes only the ring notification, never the ongoing call's. Afvis is `CallActionReceiver` (`goAsync`, 9 s cap, A22).
 - The session copy is `SessionStore` (A4): AES/GCM under the AndroidKeyStore key `dk.theta.calls.session`, in
   `SharedPreferences("theta_calls")`; `setSession` also (re)makes the channels in the account's language (A12).
+- Video and minimise (A10, A14): `ui/RemoteVideo.kt` draws tracks with LiveKit's `TextureViewRenderer`; before the room
+  has the camera, `CallController` previews LiveKit's default camera track from a `Room` made early, which Connect then joins
+  (one capture). The self-PiP is `ui/LocalPip.kt` on `core/PipGeometry.kt`; back, Home and auto-enter (31+) put a live call
+  into the system picture-in-picture (`ui/PipScreen.kt`, shape from `core/PipAspect.kt`), and JS `minimise()` does when the
+  call screen is in front. The camera joins the service's types only from the visible screen (`CallService.upgradeCamera`).
 - `app.plugin.js` adds `CALL_PERMISSIONS` as `uses-permission` and throws on `FORBIDDEN` (`MANAGE_OWN_CALLS`,
   `FOREGROUND_SERVICE_PHONE_CALL`, `FOREGROUND_SERVICE_DATA_SYNC`) or when `android.blockedPermissions` blocks one of ours.
 - `android/src/main/java/dk/theta/calls/core/` is pure Kotlin (no `android.`, `androidx.`, `io.livekit`, `kotlinx.coroutines`;

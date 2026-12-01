@@ -135,12 +135,14 @@ class CallService : Service() {
         }
 
         /**
-         * Adds the camera (Task 7, only while the call screen is visible: a later startForeground recomputes
-         * while-in-use). False when refused; the mic stays as it was.
+         * Adds the camera, only from the visible call screen (a later startForeground recomputes while-in-use,
+         * spike §4). Never without CAMERA granted: on 34+ that throws. False when refused or not ours; the
+         * service keeps the types it had.
          */
-        fun upgradeCamera(token: String): Boolean {
+        fun upgradeCamera(ctx: Context, token: String, mic: Boolean): Boolean {
             val s = instance?.takeIf { it.running == token } ?: return false
-            return s.foreground(MIC or CAMERA) == null
+            if (!granted(ctx, Manifest.permission.CAMERA)) return false
+            return s.foreground(types(ctx, video = true, mic = mic)) == null
         }
 
         /** The foreground types now, as names (the debug line). */

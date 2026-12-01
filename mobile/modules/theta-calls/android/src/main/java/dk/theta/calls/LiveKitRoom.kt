@@ -1,17 +1,17 @@
 package dk.theta.calls
 
-import android.content.Context
 import android.util.Log
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.Event
 import dk.theta.calls.core.str
-import io.livekit.android.LiveKit
 import io.livekit.android.events.DisconnectReason
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.RemoteParticipant
+import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -20,20 +20,21 @@ import org.json.JSONObject
 
 /**
  * One LiveKit room for one call, turned into machine `Event`s on the main thread. Nothing reaches the
- * machine once we leave. Never logs the token or a name. The screen hears two more things: whether the other
- * person's camera is on ([remoteVideo], for auto-hide and the locks) and the audio outputs ([audio], A9).
+ * machine once we leave. Never logs the token or a name. The screen hears three more things: the other
+ * person's camera ([remoteVideo], null while off: the picture, auto-hide and the locks), our own published camera
+ * ([localVideo]) and the audio outputs ([audio], A9). [room] may be the one the preview was made from.
  */
 class LiveKitRoom(
-    ctx: Context,
+    val room: Room,
     private val video: Boolean,
     private val sink: (Event) -> Unit,
-    private val remoteVideo: (Boolean) -> Unit,
+    private val remoteVideo: (VideoTrack?) -> Unit,
+    private val localVideo: (LocalVideoTrack?) -> Unit,
     audio: (AudioOutputs) -> Unit,
 ) {
-    val room: Room = LiveKit.create(ctx.applicationContext)
     private val scope = MainScope()
     private var leaving = false
-    private var videoOn = false
+    private var shownRemote: VideoTrack? = null
     private val stopListening = CallAudio.listen(room) { if (!leaving) audio(it) }
 
     /** Remotes already in the room join first, then `RoomConnected`; a failure is a lost connection. */
@@ -56,14 +57,15 @@ class LiveKitRoom(
         }
     }
 
-    /** Some remote camera is subscribed and not muted: told on a change only. */
+    /** The first remote camera that is subscribed and not muted: told on a change only. */
     private fun checkVideo() {
-        val on = room.remoteParticipants.values.any { p ->
-            p.trackPublications.values.any { it.kind == Track.Kind.VIDEO && it.source == Track.Source.CAMERA && it.track != null && !it.muted }
+        val track = room.remoteParticipants.values.firstNotNullOfOrNull { p ->
+            p.trackPublications.values.firstOrNull { it.kind == Track.Kind.VIDEO && it.source == Track.Source.CAMERA && it.track != null && !it.muted }
+                ?.track as? VideoTrack
         }
-        if (on == videoOn) return
-        videoOn = on
-        remoteVideo(on)
+        if (track === shownRemote) return
+        shownRemote = track
+        remoteVideo(track)
     }
 
     fun setMicrophone(on: Boolean) {
@@ -98,6 +100,8 @@ class LiveKitRoom(
         scope.launch {
             try {
                 room.localParticipant.setCameraEnabled(on)
+                // The same track as the preview's when one ran (LiveKit's default camera track): the picture does not blink.
+                if (!leaving) localVideo(room.localParticipant.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

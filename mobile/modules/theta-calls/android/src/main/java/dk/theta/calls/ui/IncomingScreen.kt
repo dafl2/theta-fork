@@ -41,7 +41,7 @@ class IncomingModel(
 
 /**
  * The ring in front (spec §6.2 Android, appendix §2.7): the caller's picture blurred 25 dp under black 40 %
- * (20 % with video; over the local camera when [vanity] draws it, unlocked only, Task 7); the app mark and
+ * (20 % with video; over the local camera when [vanity] draws it, unlocked only); the app mark and
  * "Theta-opkald"; an 80 dp avatar, the name, the status; Afvis and Besvar 78 dp, and for video "Besvar uden
  * video" on its own row. Tap only, no animation.
  */

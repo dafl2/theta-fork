@@ -16,7 +16,7 @@ import kotlinx.coroutines.delay
 
 /** What the screens ask of the Activity. */
 interface CallActions {
-    /** Back, or the back arrow: the ring and the call go on behind (Task 7 turns a live call's into PiP). */
+    /** Back, or the back arrow: a live call shrinks to the system PiP (A10); a ring goes on behind. */
     fun back()
 
     fun answer(withVideo: Boolean, path: String)
@@ -26,9 +26,6 @@ interface CallActions {
 
     /** The system bars hide over full-bleed video (AutoHide.immersive). */
     fun immersive(on: Boolean)
-
-    /** The keyguard is up: no camera preview behind the ring. */
-    val locked: Boolean
 }
 
 /** The mode switch (appendix §3.1): the ring while it rings here, else the 1:1 screen. */
@@ -38,12 +35,20 @@ fun CallScreen(c: CallController, actions: CallActions) {
     if (s.phase == Phase.INCOMING) {
         val video = s.media == Media.VIDEO || s.isGroup
         val status = c.callerName?.takeIf { s.isGroup }?.let { c.strings("groupCalling", it) } ?: statusText(c)
+        // The vanity view: our camera behind a video ring, never over the lock screen (the controller decides).
+        val local = c.localVideo?.takeIf { s.cameraOn }
+        val egl = c.egl
         IncomingScreen(
             IncomingModel(c.peerName, c.avatar, video, status),
             c.strings,
             onBack = actions::back,
             onDecline = { c.handle(Event.DeclineTapped) },
             onAnswer = { v -> actions.answer(v, if (c.openedInApp) "inapp" else "fsi") },
+            vanity = if (local != null && egl != null) {
+                { LocalPreview(local, egl, c.localFront) { w, h -> c.localFrame = w to h } }
+            } else {
+                null
+            },
         )
     } else {
         OneToOneScreen(c, actions)

@@ -4,7 +4,9 @@ package dk.theta.calls.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +36,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontFamily
@@ -54,14 +57,16 @@ import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallLayout
 import dk.theta.calls.core.Event
 import dk.theta.calls.core.Phase
+import dk.theta.calls.core.PipGeometry.PipState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The 1:1 call from dialling (or answering) to its end. Before it connects: the picture blurred, a 96 dp
- * avatar, the name and the status (appendix §3.10; with the camera on, Task 7's mirrored preview). Connected:
- * the picture blurred 15 dp with a 112 dp avatar (appendix §3.9) under the top bar. The controls sheet hides
- * after `AUTO_HIDE` only while `AutoHide.runs`; a tap on the call toggles it (spec §6.4 Android).
+ * The 1:1 call from dialling (or answering) to its end. Before it connects: the picture blurred, or our camera
+ * mirrored full screen, under a 96 dp avatar, the name and the status (appendix §3.10). Connected: the other
+ * person's video, or their picture blurred 15 dp with a 112 dp avatar (appendix §3.9), under the top bar, and
+ * our own camera in the moveable self-PiP while there is video either way (spec §6.5). The controls sheet
+ * hides after `AUTO_HIDE` only while `AutoHide.runs`; a tap on the call toggles it (spec §6.4 Android).
  */
 @Composable
 fun OneToOneScreen(c: CallController, actions: CallActions) {
@@ -82,6 +87,14 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
     }
     val scope = rememberCoroutineScope()
     var poke by remember { mutableIntStateOf(0) }
+    var pipState by remember { mutableStateOf(PipState.SMALL) }
+    // Ours over theirs: once someone is here and there is video to show, either way (an audio call has none).
+    val showPip = connected && !over && s.remotes.isNotEmpty() && (s.cameraOn || c.remoteVideoOn)
+    val focused = showPip && pipState == PipState.FOCUSED
+    val blur by animateDpAsState(if (focused) 20.dp else 0.dp, label = "focusBlur")
+    val egl = c.egl
+    val local = c.localVideo?.takeIf { s.cameraOn && egl != null }
+    val onLocalFrame = { w: Int, h: Int -> c.localFrame = w to h }
 
     // Auto-hide: AUTO_HIDE after the controls settle, restarted by a poke.
     LaunchedEffect(runs, sheet.currentValue, poke) {
@@ -152,15 +165,32 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
                     }
                 },
         ) {
-            BlurredAvatar(c.avatar, if (connected) 15.dp else 25.dp, dim = 0.4f)
+            Box(Modifier.fillMaxSize().blur(blur)) {
+                when {
+                    // No one to show yet: our camera full screen (appendix §3.10, §3.11).
+                    local != null && (!connected || s.remotes.isEmpty()) -> LocalPreview(local, egl!!, c.localFront, onLocalFrame)
+                    connected -> RemoteVideo(c.remoteVideo, egl, onFrameSize = { w, h -> c.remoteFrame = w to h }) {
+                        BlurredAvatar(c.avatar, 15.dp, dim = 0.4f)
+                        Column(
+                            Modifier.fillMaxSize().padding(bottom = bottom).statusBarsPadding(),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                        ) {
+                            Avatar(c.avatar, c.peerName, 112.dp)
+                            if (!c.remoteVideoOn) Debug(c)
+                        }
+                    }
+                    else -> BlurredAvatar(c.avatar, 25.dp, dim = 0.4f)
+                }
+            }
+            // FOCUSED: the glass over the blurred call (appendix §3.11).
+            AnimatedVisibility(focused, enter = fadeIn(), exit = fadeOut()) {
+                Box(Modifier.fillMaxSize().background(Color(0xB3252525)).background(Color(0x109C9C9C)))
+            }
             if (connected) {
-                Column(
-                    Modifier.fillMaxSize().padding(bottom = bottom).statusBarsPadding(),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Avatar(c.avatar, c.peerName, 112.dp)
-                    Debug(c)
+                // The spike's line stays readable over the video too.
+                if (c.remoteVideoOn) {
+                    Column(Modifier.align(Alignment.Center).padding(bottom = bottom), horizontalAlignment = Alignment.CenterHorizontally) { Debug(c) }
                 }
                 // The end status holds with it, also over video whose bar had auto-hidden.
                 AnimatedVisibility(!hidden || over, enter = fadeIn(), exit = fadeOut()) {
@@ -184,6 +214,14 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
                 c.pill, c::clearPill,
                 Modifier.fillMaxWidth().statusBarsPadding().padding(top = 72.dp),
             )
+            if (showPip) {
+                LocalPip(
+                    video = c.localVideo, egl = egl, mirror = c.localFront, cameraOn = s.cameraOn, micOn = s.micOn,
+                    pipState = pipState, onPipState = { pipState = it },
+                    sheetTop = { runCatching { sheet.requireOffset() }.getOrNull() },
+                    strings = strings, onTap = { poke++ }, onFlip = c::flipCamera, onFrameSize = onLocalFrame,
+                )
+            }
         }
     }
     if (picker) {

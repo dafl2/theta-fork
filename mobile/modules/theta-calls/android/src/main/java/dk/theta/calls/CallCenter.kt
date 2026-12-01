@@ -186,7 +186,7 @@ object CallCenter {
         c.handle(Event.StartTapped(null))
     }
 
-    /** "Tilbage" to the live call; the group lobby ("Deltag") comes in Task 9. */
+    /** "Tilbage" to the live call (out of the PiP window too); the group lobby ("Deltag") comes in Task 9. */
     fun joinCall(ctx: Context, conversationId: Long) {
         if (bringBack(ctx, conversationId)) return
         throw CallRefusal("notYet")
@@ -316,6 +316,11 @@ object CallCenter {
 
     fun detach(a: Activity) {
         if (screen?.get() === a) screen = null
+    }
+
+    /** JS `minimise()`: only a resumed call screen shrinks (A10); otherwise there is nothing in front to shrink. */
+    fun minimise() {
+        resumedScreen()?.minimiseForNavigation()
     }
 
     /** The call screen, if it is resumed (it asks for permissions). */
