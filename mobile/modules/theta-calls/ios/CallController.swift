@@ -677,6 +677,8 @@ final class CallController {
             answerAction?.fail()
             answerAction = nil
         case let .ended(reason):
+            // A late activation of this call's audio session must not reach the next dial (the lobby's Start).
+            if CallCenter.shared.audioOwner == uuid { CallCenter.shared.audioOwner = nil }
             if let a = endAction {
                 endAction = nil
                 callKit.forget(uuid)

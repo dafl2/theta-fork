@@ -861,6 +861,24 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.handle(.audioActivated, now: t0), [.publishMic(true), .publishCamera(true), .tone(.ringback)])
     }
 
+    /// CallKit activates the failed dial's audio session late, after the lobby is back: it is not the next one's.
+    func testALateActivationOfAFailedDialIsIgnoredInTheLobby() {
+        var m = CallMachine.outgoing(conversationId: 7, media: .video, isGroup: true)
+        _ = m.handle(.startTapped(ring: true), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+        _ = m.handle(.apiFailed(.create(ring: true), Problem(code: "callFull", callId: nil)), now: t0)
+        XCTAssertEqual(m.state.phase, .lobby)
+        XCTAssertEqual(m.handle(.audioActivated, now: t0), [])
+        XCTAssertFalse(m.state.audioActive)
+        _ = m.handle(.startTapped(ring: true), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+        _ = m.handle(.created(join(call(kind: .group))), now: t0)
+        XCTAssertEqual(m.handle(.roomConnected, now: t0), ringingEffects, "no mic before the new dial's audio session")
+        XCTAssertEqual(m.handle(.timerFired(.ringbackDelay), now: t0), [], "no ringback either")
+    }
+
     func testLobbyJoinsCallInProgress() {
         var m = CallMachine.outgoing(conversationId: 7, media: .video, isGroup: true)
         _ = m.handle(.startTapped(ring: true), now: t0)

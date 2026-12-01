@@ -264,6 +264,8 @@ struct CallMachine {
             hangUp()
 
         case .audioActivated:
+            // Only for the call CallKit has now: a late activation of an ended dial (the lobby is back) is not this one's.
+            guard reportedToCallKit else { return }
             state.audioActive = true
             publishWhenReady(now: now)
             if let t = pendingTone {
