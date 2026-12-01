@@ -376,6 +376,8 @@ struct CallMachine {
         case let .lobbyCall(id):
             guard state.phase == .lobby else { return }
             joinCallId = id
+            // The lost call is over: no "connection lost" line, and a new call is not taken for it.
+            if id != state.callId { state.callId = nil }
         }
     }
 

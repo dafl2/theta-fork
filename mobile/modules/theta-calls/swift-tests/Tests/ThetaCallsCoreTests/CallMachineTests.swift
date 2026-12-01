@@ -810,6 +810,29 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.joinCallId, 5)
     }
 
+    /// The lost call ended meanwhile: no "connection lost" line, and a new call made and hung up on its
+    /// way out is cancelled when it arrives.
+    func testTheLostCallEndingClearsItInTheLobby() {
+        var m = CallMachine.lobby(conversationId: 7, activeCallId: 5)
+        _ = m.handle(.startTapped(ring: nil), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+        _ = m.handle(.created(join(call(id: 5, kind: .group))), now: t0)
+        _ = m.handle(.roomConnected, now: t0)
+        _ = m.handle(.disconnected(byUser: false), now: t0)
+        XCTAssertEqual(m.state.phase, .lobby)
+        XCTAssertEqual(m.state.callId, 5, "connection lost")
+        _ = m.handle(.lobbyCall(nil), now: t0)
+        XCTAssertNil(m.state.callId)
+        XCTAssertNil(m.joinCallId)
+
+        _ = m.handle(.startTapped(ring: true), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.camera, granted: true), now: t0), [.callKit(.startOutgoing), .api(.create(ring: true))])
+        _ = m.handle(.hangUpTapped, now: t0)
+        XCTAssertEqual(m.handle(.created(join(call(id: 6, kind: .group))), now: t0), [.api(.cancel)])
+    }
+
     func testOutgoingGroupIsTheLobbyAndAGroupRingIsNot() {
         XCTAssertTrue(CallMachine.outgoing(conversationId: 7, media: .video, isGroup: true).showsLobby)
         XCTAssertFalse(CallMachine.outgoing(conversationId: 7, media: .video, isGroup: false).showsLobby)
