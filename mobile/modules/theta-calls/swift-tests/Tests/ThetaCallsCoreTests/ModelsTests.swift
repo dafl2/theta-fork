@@ -24,6 +24,19 @@ final class ModelsTests: XCTestCase {
         XCTAssertNotNil(e.data.call.endedAt)
     }
 
+    /// A server that learned a new end reason: the call still decodes, its reason unknown (nil), never a failed poll.
+    func testAnUnknownEndReasonDecodesAsNil() throws {
+        let json = String(decoding: try fixture("call-join-null.json"), as: UTF8.self)
+            .replacingOccurrences(of: "\"endReason\":\"cancelled\"", with: "\"endReason\":\"somethingNew\"")
+        let e = try Wire.decoder.decode(Envelope<CallJoin>.self, from: Data(json.utf8))
+        XCTAssertNil(e.data.call.endReason)
+        XCTAssertEqual(e.data.call.state, .ended)
+        guard case let .ok(call, _) = CallApi.decode(200, Data(json.utf8)) as CallApi.Outcome<CallJoin> else {
+            return XCTFail("not ok")
+        }
+        XCTAssertNil(call.call.endReason)
+    }
+
     func testDecodesCallJoinWithConnection() throws {
         let e = try Wire.decoder.decode(Envelope<CallJoin>.self, from: fixture("call-join.json"))
         XCTAssertEqual(e.data.connection?.url, "wss://livekit.example.test")

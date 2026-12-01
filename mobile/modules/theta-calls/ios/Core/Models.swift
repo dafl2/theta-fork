@@ -62,6 +62,29 @@ struct Call: Codable, Equatable {
     let autoMuteAt: Int
 }
 
+extension Call {
+    /// As synthesized, except that an end reason this build does not know is nil: a server with a new
+    /// reason must not turn every poll into a failed one.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(Int.self, forKey: .id)
+        conversationId = try c.decode(Int.self, forKey: .conversationId)
+        kind = try c.decode(Kind.self, forKey: .kind)
+        media = try c.decode(Media.self, forKey: .media)
+        ringMode = try c.decode(RingMode.self, forKey: .ringMode)
+        state = try c.decode(State.self, forKey: .state)
+        endReason = (try? c.decodeIfPresent(String.self, forKey: .endReason)).flatMap { $0.flatMap(EndReason.init(rawValue:)) }
+        createdBy = try c.decodeIfPresent(Int.self, forKey: .createdBy)
+        createdAt = try c.decode(Date.self, forKey: .createdAt)
+        answeredAt = try c.decodeIfPresent(Date.self, forKey: .answeredAt)
+        endedAt = try c.decodeIfPresent(Date.self, forKey: .endedAt)
+        expiresAt = try c.decode(Date.self, forKey: .expiresAt)
+        participants = try c.decode([Participant].self, forKey: .participants)
+        you = try c.decode(Viewer.self, forKey: .you)
+        autoMuteAt = try c.decode(Int.self, forKey: .autoMuteAt)
+    }
+}
+
 struct Connection: Codable, Equatable {
     let url: String
     let token: String
