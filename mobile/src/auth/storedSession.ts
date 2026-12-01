@@ -16,3 +16,22 @@ export async function readStoredSession(key: string): Promise<StoredSession> {
     return { status: "unreadable" };
   }
 }
+
+/** How many times a launch waits for the app to come to the front before it gives up on the keychain. */
+export const LOCKED_RETRIES = 3;
+
+/**
+ * What a launch does with what it read: `continue` with the token, show the
+ * login (`signedOut`), or `wait` in `loading` for the next `active`. Waiting is
+ * only for iOS in the background (the locked launch a VoIP push makes), at most
+ * `LOCKED_RETRIES` times: a read that fails in the foreground, on Android
+ * (an invalidated Keystore key) or past the cap would otherwise load forever.
+ */
+export function afterRead(
+  stored: StoredSession,
+  at: { os: string; appState: string | null | undefined; retries: number },
+): "continue" | "signedOut" | "wait" {
+  if (stored.status === "found") return "continue";
+  if (stored.status === "none") return "signedOut";
+  return at.os === "ios" && at.appState !== "active" && at.retries < LOCKED_RETRIES ? "wait" : "signedOut";
+}

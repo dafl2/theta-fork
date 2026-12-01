@@ -111,6 +111,22 @@ test("no stored session is none; a stored one is found", async () => {
   assert.deepStrictEqual(await found.readStoredSession("k"), { status: "found", token: "tok" });
 });
 
+const { afterRead, LOCKED_RETRIES } = load("src/auth/storedSession.ts", secureStore(() => Promise.resolve(null)));
+const unreadable = { status: "unreadable" };
+test("a read error in the foreground signs out", () => {
+  assert.strictEqual(afterRead(unreadable, { os: "ios", appState: "active", retries: 0 }), "signedOut");
+  assert.strictEqual(afterRead(unreadable, { os: "android", appState: "background", retries: 0 }), "signedOut");
+});
+test("a read error in an iOS background launch waits, then a good read goes on signed in", () => {
+  assert.strictEqual(afterRead(unreadable, { os: "ios", appState: "background", retries: 0 }), "wait");
+  assert.strictEqual(afterRead({ status: "found", token: "tok" }, { os: "ios", appState: "active", retries: 1 }), "continue");
+  assert.strictEqual(afterRead({ status: "none" }, { os: "ios", appState: "background", retries: 0 }), "signedOut");
+});
+test("past the cap a background read error signs out", () => {
+  assert.strictEqual(afterRead(unreadable, { os: "ios", appState: "background", retries: LOCKED_RETRIES - 1 }), "wait");
+  assert.strictEqual(afterRead(unreadable, { os: "ios", appState: "background", retries: LOCKED_RETRIES }), "signedOut");
+});
+
 const plugin = require(path.resolve("modules/theta-calls/app.plugin.js"));
 test("addBackgroundModes adds voip and audio once and keeps remote-notification", () => {
   const once = plugin.addBackgroundModes({ UIBackgroundModes: ["remote-notification"], Other: 1 });

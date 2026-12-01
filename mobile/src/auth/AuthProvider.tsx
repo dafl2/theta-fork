@@ -9,7 +9,7 @@ import { forgetVoipSubscription } from "../experiments/calls/voip";
 import { forgetDmNotifications, getPushToken, pushCapabilities, pushProblem } from "../push";
 import { takeOldLoginLinks } from "../shell/routes";
 import { apiFetch, errorCode } from "./http";
-import { readStoredSession } from "./storedSession";
+import { afterRead, readStoredSession } from "./storedSession";
 import { noSavedLoginsSheet } from "./savedLogins";
 import { forgetDockCounts, freshCounts, waitForFreshCounts } from "../shell/dockCounts";
 
@@ -231,7 +231,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetDmNotifications();
   }, [state.status]);
 
-  // The stored session could not be read (a locked phone, OSO-1657).
+  // The stored session could not be read on a locked phone (OSO-1657): how many
+  // launches waited for the front, and whether one waits now.
+  const lockedRetries = useRef(0);
   const unreadable = useRef(false);
 
   // A stored token is only a session if the server still agrees. No answer at
@@ -244,13 +246,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const check = useCallback(async () => {
     setState({ status: "loading" });
     const stored = await readStoredSession(TOKEN_KEY);
-    // A locked phone (a VoIP push launched the app, OSO-1657): not signed out. It
-    // stays loading and reads again when the app comes to the front.
-    if (stored.status === "unreadable") {
+    // A locked phone (a VoIP push launched the app in the background, OSO-1657):
+    // not signed out. It stays loading and reads again when the app comes to the
+    // front; any other refused read is a sign-out, as before.
+    const next = afterRead(stored, { os: Platform.OS, appState: AppState.currentState, retries: lockedRetries.current });
+    if (next === "wait") {
+      lockedRetries.current++;
       unreadable.current = true;
       return;
     }
-    if (stored.status === "none") return setState({ status: "signedOut" });
+    if (stored.status !== "found") return setState({ status: "signedOut" });
+    lockedRetries.current = 0;
     const token = stored.token;
     const kept = readStored<Me>(ME);
     if (kept) {
