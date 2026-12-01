@@ -152,26 +152,29 @@ class CallController(
         stopRinging()
     }
 
+    /** The machine's own state: an effect runs before the screen's copy (`state`) catches up. */
     private fun startService(video: Boolean) {
         val t = UUID.randomUUID().toString()
         serviceToken = t
-        CallService.start(ctx, t, video)
+        CallService.start(ctx, t, video, mic = machine.state.micAvailable)
     }
 
     /**
      * CallService is up for this call ([micAllowed]), or was refused (A2): the call goes on, the mic waits,
      * and the notice says so until the call screen starts the service again.
      */
-    fun serviceStarted(micAllowed: Boolean, result: String) {
+    fun serviceStarted(micAllowed: Boolean, result: String, foreground: Boolean = true) {
         if (closed) return
         fgs = result
-        serviceUp = micAllowed
+        // No service at all (no mic, no camera): no notification of its own to update.
+        serviceUp = micAllowed && foreground
         ongoingKey = null
         if (micAllowed) {
             noticeTag?.let { CallNotifications.cancelNotice(ctx, it) }
             noticeTag = null
             micGate.unblock(state.micOn, published)?.let(::perform)
-        } else if (!micGate.blocked) {
+        } else if (!micGate.blocked && state.micAvailable) {
+            // (A phone with no mic is listen-only by the machine's choice: nothing to hold back, no notice.)
             micGate.blocked = true
             // Published already (spike T8): the track goes quiet until the service is back.
             if (published && state.micOn) room?.setMicrophone(false)
@@ -180,7 +183,7 @@ class CallController(
             CallNotifications.postCantHearYou(ctx, tag, peerName, strings, if (DebugLine.enabled) "fgs=$result" else null)
         }
         if (!state.audioActive) handle(Event.AudioActivated) else updateOngoing()
-        if (micAllowed && state.media == Media.AUDIO && !state.isGroup) holdProximity()
+        if (micAllowed && foreground && state.media == Media.AUDIO && !state.isGroup) holdProximity()
         refreshDebug()
     }
 
@@ -188,14 +191,14 @@ class CallController(
     fun retryService() {
         if (closed || !micGate.blocked || serviceUp) return
         val t = serviceToken ?: return
-        CallService.start(ctx, t, video = false)
+        CallService.start(ctx, t, video = false, mic = state.micAvailable)
     }
 
     /** Spike T8 (debug builds): CallService goes now and starts again in 5 s, from the background if Home was pressed. */
     fun debugRestartService() {
         val t = serviceToken ?: return
         serviceUp = false
-        CallService.debugRestart(ctx, t, video = false)
+        CallService.debugRestart(ctx, t, video = false, mic = state.micAvailable)
         refreshDebug()
     }
 
@@ -433,7 +436,7 @@ class CallController(
             // Synchronously: the call screen is in front (the permission check ran there).
             OsReport.StartOutgoing -> {
                 if (answerInfo == null) answerInfo = DebugLine.Answer("out", DebugLine.locked(ctx))
-                startService(state.cameraOn && CallService.granted(ctx, Manifest.permission.CAMERA))
+                startService(machine.state.cameraOn && CallService.granted(ctx, Manifest.permission.CAMERA))
             }
             OsReport.OutgoingConnecting, OsReport.AnswerFailed -> Unit
             OsReport.OutgoingConnected, OsReport.AnswerFulfilled -> stopRinging()

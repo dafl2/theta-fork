@@ -47,12 +47,13 @@ class CallService : Service() {
         lastStartId = startId
         val token = intent?.getStringExtra(EXTRA_TOKEN)
         val video = intent?.getBooleanExtra(EXTRA_VIDEO, false) == true
+        val mic = intent?.getBooleanExtra(EXTRA_MIC, true) != false
         val c = CallCenter.controller?.takeIf { token != null && it.serviceToken == token && !it.closed }
-        val wanted = MIC or (if (video && granted(this, Manifest.permission.CAMERA)) CAMERA else 0)
+        val wanted = types(this, video, mic)
         // At once, also for a call that is over: startForegroundService requires it.
         var fgs = "ok"
         var types = foreground(wanted)?.let { fgs = it; 0 } ?: wanted
-        if (types == 0 && wanted != MIC) {
+        if (types == 0 && mic && wanted != MIC) {
             // The camera refused (WIU recomputed, or no permission): once more with the mic alone.
             types = foreground(MIC)?.let { fgs = it; 0 } ?: MIC
         }
@@ -93,6 +94,7 @@ class CallService : Service() {
         private const val TAG = "ThetaCalls"
         private const val EXTRA_TOKEN = "token"
         private const val EXTRA_VIDEO = "video"
+        private const val EXTRA_MIC = "mic"
         private const val MIC = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         private const val CAMERA = ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA
         private val main = Handler(Looper.getMainLooper())
@@ -104,6 +106,10 @@ class CallService : Service() {
         fun granted(ctx: Context, permission: String) =
             ContextCompat.checkSelfPermission(ctx, permission) == PackageManager.PERMISSION_GRANTED
 
+        /** The service's types: the mic unless the phone has none (the machine's `micAvailable`), the camera for video with CAMERA granted. */
+        private fun types(ctx: Context, video: Boolean, mic: Boolean): Int =
+            (if (mic) MIC else 0) or (if (video && granted(ctx, Manifest.permission.CAMERA)) CAMERA else 0)
+
         /** "ExceptionName: the message's first 60 characters" (spike §5). */
         fun describe(e: Throwable): String = "${e.javaClass.simpleName}: ${(e.message ?: "").take(60)}"
 
@@ -111,8 +117,13 @@ class CallService : Service() {
          * Synchronously in the answer or start handler (A2). A refusal here (the background start rule) reaches
          * the controller as a service that did not start, on the next main-loop turn.
          */
-        fun start(ctx: Context, token: String, video: Boolean) {
-            val i = Intent(ctx, CallService::class.java).putExtra(EXTRA_TOKEN, token).putExtra(EXTRA_VIDEO, video)
+        fun start(ctx: Context, token: String, video: Boolean, mic: Boolean = true) {
+            if (types(ctx, video, mic) == 0) {
+                // No microphone (listen-only, as the machine decided) and no camera: nothing to capture, no service.
+                main.post { CallCenter.serviceStarted(token, micAllowed = true, fgs = "none", foreground = false) }
+                return
+            }
+            val i = Intent(ctx, CallService::class.java).putExtra(EXTRA_TOKEN, token).putExtra(EXTRA_VIDEO, video).putExtra(EXTRA_MIC, mic)
             try {
                 ContextCompat.startForegroundService(ctx, i)
             } catch (e: Exception) {
@@ -153,10 +164,10 @@ class CallService : Service() {
         }
 
         /** Spike T8 (debug builds): the service goes now and is started again in 5 s, from wherever the app is then. */
-        fun debugRestart(ctx: Context, token: String, video: Boolean) {
+        fun debugRestart(ctx: Context, token: String, video: Boolean, mic: Boolean) {
             val s = instance?.takeIf { it.running == token } ?: return
             s.stopNow()
-            main.postDelayed({ start(ctx.applicationContext, token, video) }, 5_000)
+            main.postDelayed({ start(ctx.applicationContext, token, video, mic) }, 5_000)
         }
     }
 }

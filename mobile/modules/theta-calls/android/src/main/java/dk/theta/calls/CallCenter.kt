@@ -185,8 +185,8 @@ object CallCenter {
     // CallService
 
     /** The service came up ([micAllowed]) or was refused, for the call [token] names; any other call's is ignored (RF3). */
-    fun serviceStarted(token: String, micAllowed: Boolean, fgs: String) {
-        controller?.takeIf { it.serviceToken == token && !it.closed }?.serviceStarted(micAllowed, fgs)
+    fun serviceStarted(token: String, micAllowed: Boolean, fgs: String, foreground: Boolean = true) {
+        controller?.takeIf { it.serviceToken == token && !it.closed }?.serviceStarted(micAllowed, fgs, foreground)
     }
 
     // Final requests (A22): decline and cancel outlive the screen and the controller.
