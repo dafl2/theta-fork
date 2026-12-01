@@ -36,17 +36,28 @@ import type { ViewerId } from "./visibility.ts";
 export async function withViewer<T>(
   viewerId: ViewerId,
   fn: (tx: Parameters<Parameters<typeof db.transaction>[0]>[0]) => Promise<T>,
+  /**
+   * `database`: the pool to open the transaction on (the read replica's, for
+   * `withReplicaData`). `verify`: before committing, prove the transaction is
+   * still healthy — a body that caught and swallowed a refused write has left
+   * it aborted, and Postgres would answer the COMMIT with a silent ROLLBACK.
+   * The probe turns that into the 25P02 the caller falls back on.
+   */
+  opts: { database?: typeof db; verify?: boolean } = {},
 ): Promise<T> {
+  const database = opts.database ?? db;
   // `withAfterCommit`: what a caller hands `afterCommit(tx, …)` runs once
   // this commits — see after-commit.ts.
   return withAfterCommit<Parameters<typeof fn>[0], T>(
-    (body) => db.transaction(body),
+    (body) => database.transaction(body),
     async (tx) => {
       // `true` = local to this transaction. Rolled back at COMMIT.
       await tx.execute(
         sql`select set_config('app.user_id', ${viewerId == null ? "" : String(viewerId)}, true)`,
       );
-      return fn(tx);
+      const result = await fn(tx);
+      if (opts.verify) await tx.execute(sql`select 1`);
+      return result;
     },
   );
 }
