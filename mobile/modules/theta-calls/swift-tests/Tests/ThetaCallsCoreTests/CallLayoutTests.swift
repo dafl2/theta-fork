@@ -31,3 +31,12 @@ final class CallLayoutTests: XCTestCase {
         XCTAssertEqual(CallLayout.incomingBottomMargin(screenHeight: 1366), 41)
     }
 }
+
+final class NavigationMinimiseTests: XCTestCase {
+    /// A navigation (openPath, a notification tap) shrinks only a call on its way or live; never the ring's
+    /// answer buttons, the lobby, nor a call that is ending.
+    func testOnlyLiveOrOutgoingPhasesMinimiseOnNavigation() {
+        for p: Phase in [.connecting, .ringing, .active, .reconnecting] { XCTAssertTrue(p.minimisesOnNavigation, "\(p)") }
+        for p: Phase in [.incoming, .accepting, .lobby, .preflight, .ending, .ended] { XCTAssertFalse(p.minimisesOnNavigation, "\(p)") }
+    }
+}

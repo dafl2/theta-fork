@@ -19,6 +19,7 @@ lists the JS surface and the rulings (R1–R15 of the iOS plan, referred to by n
 | `headerState.ts`, `HeaderCallButtons.tsx` | what a thread's header shows (pure) and the buttons: voice + video in a 1:1, one video button or a green "Deltag"/"Tilbage" pill in a group |
 | `callItemText.ts`, `CallItem.tsx` | the web's table of a call's thread line (pure; `callPreview` is the inbox's) and the line with its "Ring tilbage"/"Deltag" button; the text shows without the module, the buttons only with it |
 | `CallsSwitch.tsx`, `useCallActions.ts` | the Opkald switch under Eksperimentelt; the start/join taps with their refusal notices |
+| `api.ts` | `callsCalls`, spread into `createApi`: `callDetail` (`GET /calls/:id`), whose `joined` seats name a live group call's item |
 | `voip.ts` | the saved VoIP row (`theta.voip-subscription`) and `forgetVoipSubscription` for sign-out |
 
 ## Touch points

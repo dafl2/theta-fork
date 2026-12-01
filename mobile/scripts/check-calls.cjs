@@ -190,7 +190,7 @@ test("call tones are up to date", () => {
 // ---- Task 7: the RN touch points (call items, the header, the inbox line, buildRows) ----
 const { default: callsMessages } = load("src/i18n/messages/calls.ts", { "../core": { defineMessages: (m) => m } });
 const T = callsMessages.da;
-const { callItemText, callPreview } = load("src/experiments/calls/callItemText.ts", {});
+const { callItemText, callPreview, joinedNames } = load("src/experiments/calls/callItemText.ts", {});
 const direct = (o) => ({ id: 1, kind: "direct", media: "audio", state: "ended", endReason: "completed", createdBy: 7, participantCount: 0, joined: false, ...o });
 const group = (o) => direct({ kind: "group", media: "video", state: "active", endReason: null, ...o });
 const line = (call, viewer = 7, names = [], starter = "Anna") => callItemText(call, viewer, T, names, starter);
@@ -227,6 +227,20 @@ test("callItemText: a group call with no names yet shows the starter's line, nev
   assert.deepStrictEqual(line(group({ participantCount: 0, createdBy: 7 })), L("Anna startede et opkald", false, "join"));
 });
 
+test("joinedNames: only who joined (GET /calls/:id), the starter first, an unknown person as Ukendt", () => {
+  const people = { 8: "Anna", 9: "Bo", 10: "Cai" };
+  const nameOf = (id) => people[id] ?? "";
+  const parts = [
+    { userId: 9, state: "joined" },
+    { userId: 10, state: "ringing" },
+    { userId: 8, state: "joined" },
+    { userId: 11, state: "joined" },
+    { userId: 12, state: "left" },
+  ];
+  assert.deepStrictEqual(joinedNames(parts, 8, nameOf, "Ukendt"), ["Anna", "Bo", "Ukendt"]);
+  assert.deepStrictEqual(joinedNames(undefined, 8, nameOf, "Ukendt"), []);
+  assert.deepStrictEqual(joinedNames([{ userId: "9", state: "joined" }], null, nameOf, "Ukendt"), ["Bo"]);
+});
 test("callPreview: the callee's missed call and the caller's own unanswered one", () => {
   assert.strictEqual(callPreview(false, T), "📞 Mistet opkald");
   assert.strictEqual(callPreview(true, T), "📞 Ubesvaret opkald");

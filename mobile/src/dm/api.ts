@@ -3,6 +3,7 @@ import type { IllegalContentCategory } from "../i18n/messages/illegalReport";
 import { documentCalls } from "../documents/api";
 import { eventCalls } from "../events/api";
 import { newsCalls } from "../experiments/news/api";
+import { callsCalls } from "../experiments/calls/api";
 import { adminSettingsCalls } from "../admin/settings/api";
 import { groupCalls } from "../group/api";
 import { groupListCalls } from "../groups/api";
@@ -101,6 +102,7 @@ export function createApi(transport: Transport) {
     ...adminCalls(call),
     ...searchCalls(call),
     ...newsCalls(call),
+    ...callsCalls(call),
 
     /**
      * Whether this file takes the Bunny path: the server hosts video there,

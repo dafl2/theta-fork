@@ -19,7 +19,8 @@ final class CallWindow {
         self.lightStatusBar = lightStatusBar
     }
 
-    @available(iOS, deprecated: 9.0, message: "The app opts out of view-controller-based status bars, so this is the API that works")
+    /// `UIApplication.setStatusBarStyle` (deprecated, and the API that works while the app opts out of
+    /// view-controller-based status bars).
     private func setStatusBar(light: Bool) {
         guard lightStatusBar else { return }
         let app = UIApplication.shared

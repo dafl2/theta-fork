@@ -1,16 +1,17 @@
+import { useQuery } from "@tanstack/react-query";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { firstName, shortTime } from "../../dm/format";
+import { useApi } from "../../dm/hooks";
 import type { Conversation, Message } from "../../dm/types";
 import { useLocale, useT } from "../../i18n";
+import common from "../../i18n/messages/common";
 import m from "../../i18n/messages/calls";
-import { useShell } from "../../shell/Shell";
 import { useConfirm } from "../../ui/confirm";
 import { Ionicons } from "../../ui/icons";
 import { Text } from "../../ui/Text";
 import { useTheme } from "../../ui/theme";
-import { callsAvailable } from "./available";
-import { callItemText } from "./callItemText";
+import { callItemText, joinedNames } from "./callItemText";
 import { useCallActions } from "./useCallActions";
 import { useCurrentCall } from "./useCallsBridge";
 
@@ -18,13 +19,15 @@ import { useCurrentCall } from "./useCallsBridge";
  * A call's line in the thread (spec §8.1): `[icon] text · HH:mm`, centred, red when the call was not
  * picked up, with its button under it (grey "Ring tilbage"/"Ring igen", green "Deltag"/"Tilbage til
  * opkald"). The 1:1 line itself is tappable too: it asks "Ring op?" and calls with the same media.
- * Without the native module (an old binary after an OTA) it is the line alone.
+ * Without the native module (an old binary after an OTA) it is the line alone: `buttons` is the
+ * thread's `callsAvailable(me)`, asked once per thread render.
  */
-export function CallItem({ message, conversation }: { message: Message; conversation: Conversation }) {
+export function CallItem({ message, conversation, buttons }: { message: Message; conversation: Conversation; buttons: boolean }) {
   const t = useTheme();
   const tm = useT(m);
+  const tc = useT(common);
   const locale = useLocale();
-  const { me } = useShell();
+  const api = useApi();
   const { confirm } = useConfirm();
   const current = useCurrentCall();
   const actions = useCallActions(conversation);
@@ -37,15 +40,19 @@ export function CallItem({ message, conversation }: { message: Message; conversa
     return u ? firstName(u, locale) : "";
   };
   const starterId = call.createdBy === null ? null : Number(call.createdBy);
-  // No extra fetch: of a live group call, the starter first, then the others, as many as have joined.
-  const names =
-    call.kind === "group" && call.state !== "ended" && call.participantCount >= 2
-      ? [...people].sort((a, b) => Number(Number(b.user.id) === starterId) - Number(Number(a.user.id) === starterId)).slice(0, call.participantCount).map((p) => nameOf(Number(p.user.id)))
-      : [];
-  const line = callItemText(call, viewerId, tm, names, nameOf(starterId));
+  // Who has joined a live group call of two or more, read from the call itself (never guessed from the
+  // thread's members); until it is read, the starter's line. A new count reads it again.
+  const live = call.kind === "group" && call.state !== "ended" && call.participantCount >= 2;
+  const detail = useQuery({
+    queryKey: ["calls", "detail", call.id, call.participantCount],
+    queryFn: async () => (await api.callDetail(call.id as number)).data,
+    enabled: live,
+    staleTime: 10_000,
+  });
+  const names = live ? joinedNames(detail.data?.participants, starterId, nameOf, tc.unknown) : [];
+  const line = callItemText(call, viewerId, tm, names, nameOf(starterId) || tc.unknown);
 
   const calling = line.action === "callBack" || line.action === "callAgain";
-  const buttons = callsAvailable(me);
   // A live call blocks a new one (the header says so); a thread that cannot be called has no button.
   const showButton = buttons && line.action !== null && (calling ? conversation.can.call && current === null : true);
   const label = line.action === "callBack" ? tm.callBack : line.action === "callAgain" ? tm.callAgain : line.action === "join" ? tm.join : tm.returnToCall;

@@ -8,6 +8,12 @@ enum Role { case caller, callee }
 
 enum Phase: Equatable { case lobby, preflight, connecting, ringing, incoming, accepting, active, reconnecting, ending, ended }
 
+extension Phase {
+    /// The app navigated (openPath, a notification tap): only a call on its way or live shrinks to its
+    /// window. Never the ring (its answer buttons), the lobby, nor a call that is ending (spec §6.7).
+    var minimisesOnNavigation: Bool { [.connecting, .ringing, .active, .reconnecting].contains(self) }
+}
+
 /// The status line; nil shows the timer.
 enum StatusKey: String {
     case connecting, ringing, busy, noAnswer, ended, failed, reconnecting,

@@ -317,7 +317,7 @@ final class CallController {
 
     /// The app navigated (a notification tap, a link, `openPath`): a full-screen call shrinks (§6.7).
     func minimiseForNavigation() {
-        guard !minimised, window.isShown else { return }
+        guard !minimised, window.isShown, state.phase.minimisesOnNavigation else { return }
         minimise()
     }
 

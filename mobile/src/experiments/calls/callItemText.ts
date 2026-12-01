@@ -54,3 +54,19 @@ export function callItemText(call: MessageCall, viewerId: number, t: CallsT, nam
 export function callPreview(mine: boolean, t: CallsT): string {
   return mine ? t.unansweredPreview : t.missedPreview;
 }
+
+/**
+ * Who is in a live group call, by name: the `joined` seats of `GET /calls/:id`, the starter first, a
+ * person the thread does not know as `unknown`. Empty until the call is read: the item then shows the
+ * starter's line, never a guessed list.
+ */
+export function joinedNames(
+  participants: { userId: number | string; state: string }[] | undefined,
+  starterId: number | null,
+  nameOf: (userId: number) => string,
+  unknown: string,
+): string[] {
+  const ids = (participants ?? []).filter((p) => p.state === "joined").map((p) => Number(p.userId));
+  const sorted = [...ids].sort((a, b) => Number(b === starterId) - Number(a === starterId));
+  return sorted.map((id) => nameOf(id) || unknown);
+}

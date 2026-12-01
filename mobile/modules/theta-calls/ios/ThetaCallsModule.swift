@@ -38,8 +38,8 @@ public class ThetaCallsModule: Module {
     }
 
     // The app navigated while the call is full screen: the call shrinks to its window (spec §6.7).
-    AsyncFunction("minimise") { () async in
-      await MainActor.run { CallCenter.shared.minimiseForNavigation() }
+    AsyncFunction("minimise") { () async throws in
+      try await ThetaCallsModule.onMain { CallCenter.shared.minimiseForNavigation() }
     }
 
     Function("callCapabilities") { () -> [String] in ["calls"] }
