@@ -1,0 +1,98 @@
+/**
+ * Compiles the calls module's Android Kotlin (modules/theta-calls/android)
+ * against its real dependencies (Compose BOM + compiler plugin, LiveKit,
+ * expo-modules-core) in Docker: a local gate, not run in Actions. Compile
+ * only, no device, no APK. Passes gradle's exit code through. From mobile/:
+ *
+ *   node scripts/check-calls-android.cjs
+ *
+ * How: rsyncs mobile/ (node_modules hardlinked) into a disposable copy at
+ * ~/.cache/theta-android-gate/work, runs `expo prebuild --platform android`
+ * there and `gradlew :theta-calls:compileDebugKotlin` in the
+ * reactnativecommunity/react-native-android image. The SDK (platform 36 +
+ * build-tools, minSdk 24 / compileSdk 36 as the app) lives in
+ * ~/.cache/theta-android-sdk, gradle's home in ~/.cache/theta-calls-gradle-android.
+ * Runs as this user and writes nothing into the repo (an earlier gate left a
+ * root-owned build dir that stopped Metro). First run downloads ~1 GB.
+ */
+const { spawnSync } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
+
+const IMAGE = "reactnativecommunity/react-native-android:latest";
+const mobile = path.resolve(__dirname, "..");
+const cache = path.join(os.homedir(), ".cache");
+const work = path.join(cache, "theta-android-gate", "work");
+const sdk = path.join(cache, "theta-android-sdk");
+const gradleHome = path.join(cache, "theta-calls-gradle-android");
+for (const d of [work, sdk, gradleHome]) fs.mkdirSync(d, { recursive: true });
+const ids = typeof process.getuid === "function" ? [process.getuid(), process.getgid()] : null;
+const user = ids ? ["--user", `${ids[0]}:${ids[1]}`] : [];
+
+function run(cmd, args, opts = {}) {
+  const r = spawnSync(cmd, args, { stdio: "inherit", ...opts });
+  if (r.error) {
+    console.error(`could not run ${cmd}: ${r.error.message}`);
+    process.exit(1);
+  }
+  if (r.status !== 0) process.exit(r.status ?? 1);
+}
+const docker = (extra, cmd, capture) =>
+  spawnSync(
+    "docker",
+    [
+      "run", "--rm", ...user,
+      "-e", "HOME=/tmp", "-e", "GRADLE_USER_HOME=/gh", "-e", "ANDROID_HOME=/sdk", "-e", "ANDROID_SDK_ROOT=/sdk",
+      "-v", `${sdk}:/sdk`, "-v", `${gradleHome}:/gh`, "-v", `${work}:/work`, "-w", "/work/android",
+      ...extra, IMAGE, ...cmd,
+    ],
+    capture ? { encoding: "utf8", maxBuffer: 1 << 28 } : { stdio: "inherit" },
+  );
+
+// 1. SDK: platform 36 + build-tools 36 on top of the image's licences/cmdline-tools (once).
+if (!fs.existsSync(path.join(sdk, "platforms", "android-36")) || !fs.existsSync(path.join(sdk, "build-tools", "36.0.0"))) {
+  console.log("installing Android SDK platform 36 + build-tools into", sdk);
+  const r = docker([], [
+    "bash", "-c",
+    "cp -rn /opt/android/licenses /opt/android/cmdline-tools /opt/android/platform-tools /sdk/ && " +
+      "yes | /sdk/cmdline-tools/latest/bin/sdkmanager --sdk_root=/sdk 'platforms;android-36' 'build-tools;36.0.0' >/dev/null",
+  ]);
+  if (r.error) { console.error(`could not run docker: ${r.error.message}`); process.exit(1); }
+  if (r.status !== 0) process.exit(r.status ?? 1);
+}
+
+// 2. Disposable copy of mobile/ (node_modules hardlinked: gradle writes its build dirs into the copy only).
+run("rsync", ["-a", "--delete", "--exclude", "/node_modules", "--exclude", "/android", "--exclude", "/ios", `${mobile}/`, `${work}/`]);
+if (!fs.existsSync(path.join(work, "node_modules", ".modules.yaml"))) {
+  fs.rmSync(path.join(work, "node_modules"), { recursive: true, force: true });
+  run("cp", ["-al", path.join(mobile, "node_modules"), path.join(work, "node_modules")]);
+}
+
+// 3. Prebuild the native project in the copy (clean, so config-plugin changes always apply).
+run("npx", ["expo", "prebuild", "--platform", "android", "--no-install", "--clean"], {
+  cwd: work,
+  env: { ...process.env, APP_VARIANT: "development", CI: "1" },
+  stdio: ["ignore", "ignore", "inherit"],
+});
+
+// 4. Compile the module's Kotlin.
+const r = docker([], [
+  "./gradlew", ":theta-calls:compileDebugKotlin", "--no-daemon", "--console=plain", "--warning-mode=none",
+  "-PreactNativeArchitectures=arm64-v8a",
+], true);
+if (r.error) {
+  console.error(`could not run docker: ${r.error.message}`);
+  process.exit(1);
+}
+const out = `${r.stdout}${r.stderr}`;
+if (r.status === 0) {
+  console.log(out.split("\n").slice(-12).join("\n"));
+  console.log("theta-calls Android Kotlin compiles");
+} else {
+  const lines = out.split("\n");
+  const errs = lines.filter((l) => /^e: |error:|FAILED|What went wrong|Could not|Unresolved|Duplicate class/.test(l));
+  console.error(lines.slice(-60).join("\n"));
+  if (errs.length) console.error(`\n--- errors ---\n${errs.slice(0, 40).join("\n")}`);
+}
+process.exit(r.status ?? 1);

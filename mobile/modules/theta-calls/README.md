@@ -59,6 +59,9 @@ Compose for the call Activity, LiveKit 2.31.0 pinned, portrait, and so on); they
 - The Kotlin gate: `node scripts/check-calls-kotlin.cjs` from `mobile/` (Docker, a local gate, not in Actions). It compiles
   `core/` in place from `kotlin-tests/` and runs its tests on the JVM, as your user, with the module mounted read-only and
   Gradle's cache in `~/.cache/theta-calls-gradle`: nothing is written into the repo.
+- The Android compile gate: `node scripts/check-calls-android.cjs` from `mobile/` (Docker, local only, not in Actions). It prebuilds
+  a disposable copy of `mobile/` under `~/.cache/theta-android-gate` and runs `:theta-calls:compileDebugKotlin` against the real
+  Compose BOM, compiler plugin and LiveKit, so Kotlin errors and dependency clashes show up here; it does not build the APK or run anything.
 - What prebuild resolves (Expo SDK 57, from `react-native/gradle/libs.versions.toml`): Kotlin 2.1.20 (`kotlin-tests` uses the
   same), minSdk 24, targetSdk 36, compileSdk 36. The app's `android/build.gradle` already has jitpack.
 
