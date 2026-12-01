@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AudioPlayer } from "./AudioPlayer";
 import { LinkPreview } from "./LinkPreview";
 import { BodyLinkPreview } from "./BodyLinkPreview";
@@ -297,24 +297,9 @@ export function RichContent({
   // is the href as the markup spells it, so `&amp;` is undone first.
   const previewLink = bareLink && !dismissed ? stripTrackers(unescapeHtml(bareLink)) : null;
 
-  /**
-   * THE LINK IN THE TEXT, WHEN THE CARD UNDER IT IS THE SAME LINK (OSO-1675).
-   *
-   * A bare address that ends the body is hidden while its card is drawn, or
-   * still on its way: the common case then never shows the address and takes
-   * it away again. A link that resolves to no card puts it back, so a reader
-   * never loses a link. Same query as `BodyLinkPreview`'s, so one request.
-   * Not in a DM, whose bubble is the words and the card a piece under them;
-   * the app's DM bubble keeps its address too.
-   */
-  const { data: resolved, isError: previewFailed } = useResolvedLinkPreview(previewLink);
-  const cardDrawn =
-    !previewFailed &&
-    (resolved === undefined || (resolved.kind === "preview" && isDrawableLinkPreview(resolved.preview)));
-  const bodyHtml = useMemo(
-    () => tidyBodyLinks(cookedBody, density !== "message" && cardDrawn ? previewLink : null),
-    [cookedBody, previewLink, cardDrawn, density],
-  );
+  // Every shared link short and without its trackers (OSO-1675). Hiding the
+  // one that ends the body is `CardAwareBody`'s, further down.
+  const bodyHtml = useMemo(() => tidyBodyLinks(cookedBody, null), [cookedBody]);
 
   // The server strips uploads out of `body_html` and sends them as `image_urls`
   // instead, so on that surface `strippedImages` comes back empty and the prop
@@ -401,6 +386,9 @@ export function RichContent({
 
   const showBody = part === undefined || part === "body";
   const showMedia = part === undefined || part === "media";
+  // Only where this same render draws the card under the body: a group's
+  // description (`part="body"`) has none, and a DM keeps its address.
+  const hideForCard = part === undefined && density !== "message" ? previewLink : null;
   // A chat message (OSO-1612): a post or event link is its live card. A bubble
   // draws that as `part="card"`, a block under its joined shape, which keeps
   // every other link's card; a row has no shape and draws both in place.
@@ -409,17 +397,21 @@ export function RichContent({
   return (
     <>
       {showBody && hasBody && (
-        <PostHtml
-          html={bodyHtml}
-          className={cn(
-            className,
-            "theta-emoji-scale",
-            emojiOnly && "theta-emoji-only",
-            folded && d.clamp,
+        <CardAwareBody cooked={cookedBody} html={bodyHtml} url={hideForCard}>
+          {(html) => (
+            <PostHtml
+              html={html}
+              className={cn(
+                className,
+                "theta-emoji-scale",
+                emojiOnly && "theta-emoji-only",
+                folded && d.clamp,
+              )}
+              categoryId={categoryId}
+              bodyRef={bodyRef}
+            />
           )}
-          categoryId={categoryId}
-          bodyRef={bodyRef}
-        />
+        </CardAwareBody>
       )}
 
       {showBody && canToggle && (
@@ -633,6 +625,46 @@ const JOINED_CARD =
  * page's `VideoTile`) falls back to the dark cell, not a broken-image glyph.
  */
 type GridItem = string | { poster: string | null } | { gif: string };
+
+/**
+ * THE LINK IN THE TEXT, WHEN THE CARD UNDER IT IS THE SAME LINK (OSO-1675).
+ *
+ * A bare address that ends the body is hidden while its card is drawn, or
+ * still on its way: the common case then never shows the address and takes
+ * it away again. A link that resolves to no card, or a request that cannot go
+ * out (offline), puts it back, so a reader never loses a link.
+ *
+ * A component of its own, and only for a body with such a card, so the query
+ * (`BodyLinkPreview`'s own, so one request) runs nowhere else: a body with no
+ * link asks for nothing, and needs no query client.
+ */
+function CardAwareBody({
+  cooked,
+  html,
+  url,
+  children,
+}: {
+  /** The body before `tidyBodyLinks`, which this runs again with the link to hide. */
+  cooked: string;
+  /** The body as drawn when nothing is hidden. */
+  html: string;
+  url: string | null;
+  children: (html: string) => ReactNode;
+}) {
+  if (!url) return <>{children(html)}</>;
+  return <HidingBody cooked={cooked} url={url}>{children}</HidingBody>;
+}
+
+function HidingBody({ cooked, url, children }: { cooked: string; url: string; children: (html: string) => ReactNode }) {
+  const { data, isError, fetchStatus } = useResolvedLinkPreview(url);
+  const drawn =
+    !isError &&
+    fetchStatus !== "paused" &&
+    (data === undefined || (data.kind === "preview" && isDrawableLinkPreview(data.preview)));
+  const html = useMemo(() => tidyBodyLinks(cooked, drawn ? url : null), [cooked, drawn, url]);
+  // A body that was only the link leaves no empty box above the card.
+  return html.trim() ? <>{children(html)}</> : null;
+}
 
 function isGifItem(item: GridItem): item is { gif: string } {
   return typeof item !== "string" && "gif" in item;

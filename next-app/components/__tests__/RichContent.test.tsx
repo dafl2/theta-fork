@@ -380,6 +380,20 @@ describe("RichContent", () => {
       expect(screen.getByText(/^Bart link/).closest("a")).toHaveClass("sm:block");
     });
 
+    it("keeps the link where this render draws no card: a group's description, a DM", () => {
+      const { container, unmount } = render(<RichContent className={PROSE} html={html} part="body" />);
+      expect(within(body(container)!).getByRole("link")).toHaveTextContent(/^paulfwalsh\.substack\.com$/);
+      unmount();
+      const dm = render(<RichContent className={PROSE} html={html} density="message" />);
+      expect(within(body(dm.container)!).getByRole("link")).toHaveTextContent(/^paulfwalsh\.substack\.com$/);
+    });
+
+    it("leaves no empty box when the body was only the link", () => {
+      const { container } = render(<RichContent className={PROSE} html={`<p><a href="${url}">${url}</a></p>`} />);
+      expect(body(container)).toBeNull();
+      expect(screen.getByText(/^Bart link/)).toBeInTheDocument();
+    });
+
     it("keeps a comment's card as it was", () => {
       render(<RichContent className={PROSE} html={html} images={img(2)} density="comment" />);
       expect(screen.getByText(/^Bart link/).closest("a")).toHaveClass("sm:block");

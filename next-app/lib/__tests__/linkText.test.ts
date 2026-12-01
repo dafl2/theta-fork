@@ -37,6 +37,7 @@ describe("shortLinkText", () => {
     expect(shortLinkText("https://www.dr.dk/nyheder/?utm_source=x#a")).toBe("dr.dk/nyheder");
     expect(shortLinkText("https://paulfwalsh.substack.com?utm_source=navbar")).toBe("paulfwalsh.substack.com");
     expect(shortLinkText("https://dr.dk/%C3%A6bler")).toBe("dr.dk/æbler");
+    expect(shortLinkText("https://æbler.dk/frugt")).toBe("æbler.dk/frugt");
   });
 
   it("cuts a long one to 40 characters with an ellipsis", () => {
@@ -72,7 +73,19 @@ describe("tidyBodyLinks", () => {
   it("hides a bare link that ends the body when its card is drawn", () => {
     expect(tidyBodyLinks(`<p>Her om Muse: ${anchor}</p>`, "https://paulfwalsh.substack.com")).toBe("<p>Her om Muse:</p>");
     expect(tidyBodyLinks(`<p>Se her</p><p>${anchor}</p>`, "https://paulfwalsh.substack.com")).toBe("<p>Se her</p>");
-    expect(tidyBodyLinks(`<p>a<br>${anchor}<br></p>`, "https://paulfwalsh.substack.com")).toBe("<p>a<br></p>");
+    expect(tidyBodyLinks(`<p>a<br>${anchor}<br></p>`, "https://paulfwalsh.substack.com")).toBe("<p>a</p>");
+  });
+
+  it("hides it only at the end of a plain paragraph, not in a list or a quote", () => {
+    const hide = "https://paulfwalsh.substack.com";
+    expect(tidyBodyLinks(`<ul><li>a</li><li>${anchor}</li></ul>`, hide)).toContain("paulfwalsh.substack.com</a>");
+    expect(tidyBodyLinks(`<blockquote><p>${anchor}</p></blockquote>`, hide)).toContain("paulfwalsh.substack.com</a>");
+  });
+
+  it("does not read a $ in the url as a replacement pattern", () => {
+    const html = `<p><a href="https://x.com/$&#39;?utm_source=1" title="a/onmouseover=alert(1)//">x</a></p>`;
+    expect(tidyBodyLinks(html, null)).toBe(`<p><a href="https://x.com/$&#39;" title="a/onmouseover=alert(1)//">x</a></p>`);
+    expect(tidyBodyLinks('<p><a href="https://x.com/$$?utm_source=1">x</a></p>', null)).toBe('<p><a href="https://x.com/$$">x</a></p>');
   });
 
   it("keeps it, short and without trackers, mid-sentence or with no card", () => {

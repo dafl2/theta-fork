@@ -77,14 +77,11 @@ const SHORT_MAX = 40;
  * The link itself still goes to the whole address.
  */
 export function shortLinkText(url: string): string {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return url;
-  }
-  if (u.protocol !== "http:" && u.protocol !== "https:") return url;
-  const text = decoded(u.hostname.replace(/^www\./i, "") + u.pathname.replace(/\/+$/, ""));
+  // From the string, not through `URL`, whose hostname is punycode: æbler.dk
+  // would read xn--bler-uoa.dk.
+  const m = url.match(/^https?:\/\/([^/?#\s]+)([^?#\s]*)/i);
+  if (!m) return url;
+  const text = decoded(m[1]!.replace(/^www\./i, "") + m[2]!.replace(/\/+$/, ""));
   return text.length > SHORT_MAX ? `${text.slice(0, SHORT_MAX - 1)}…` : text;
 }
 
@@ -111,14 +108,21 @@ const ENTITIES: Record<string, string> = { "&amp;": "&", "&lt;": "<", "&gt;": ">
 /** An attribute value as the text it stands for: `&amp;` in the markup is one `&` in the url. */
 export const unescapeHtml = (s: string) => s.replace(/&(?:amp|lt|gt|quot|#39);/g, (e) => ENTITIES[e] ?? e);
 const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 /** An absolute link the author shared: not the renderer's own mention or hashtag anchors. */
 const ANCHOR = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
 const HREF = /\bhref=(["'])(https?:\/\/[^"']+)\1/i;
 const OWN_ANCHOR = /\bclass=["'][^"']*\b(?:mention|hashtag)\b/i;
-/** What may follow the last link for it to count as the last thing in the body. */
-const NOTHING_AFTER = /^(?:\s|&nbsp;|<br\s*\/?>|<\/[a-z0-9]+>)*$/i;
+/**
+ * What may follow the last link for it to count as the last thing in the
+ * body: the end of a plain paragraph. Not a list item's or a quote's, which
+ * would leave an empty bullet or quote bar (and the app's
+ * `withoutTrailingLink` only looks at a top-level paragraph too).
+ */
+const NOTHING_AFTER = /^(?:\s|&nbsp;|<br\s*\/?>)*<\/p>\s*$/i;
+/** The paragraph the link sat in, left empty. */
+const EMPTY_LAST_P = /<p\b[^>]*>(?:\s|&nbsp;|<br\s*\/?>)*<\/p>\s*$/i;
 
 /** The anchor's href and text, when it is a bare shared link; else null. */
 function bareAnchor(attrs: string, inner: string): string | null {
@@ -146,7 +150,7 @@ export function tidyBodyLinks(html: string, hide: string | null): string {
       const url = bareAnchor(last[1]!, last[2]!);
       if (url && sameLinkTarget(stripTrackers(url), stripTrackers(hide)) && NOTHING_AFTER.test(out.slice(end))) {
         const before = out.slice(0, last.index).replace(/(?:\s|&nbsp;|<br\s*\/?>)+$/i, "");
-        out = (before + out.slice(end)).replace(/<p>\s*<\/p>/gi, "");
+        out = `${before}</p>`.replace(EMPTY_LAST_P, "");
       }
     }
   }
@@ -156,7 +160,8 @@ export function tidyBodyLinks(html: string, hide: string | null): string {
     if (!m) return whole;
     const href = unescapeHtml(m[2]!);
     const clean = stripTrackers(href);
-    const cleanAttrs = clean === href ? attrs : attrs.replace(m[0], `href=${m[1]}${escapeHtml(clean)}${m[1]}`);
+    // A function replacer, so a `$'` or `$&` in the url is not a replacement pattern.
+    const cleanAttrs = clean === href ? attrs : attrs.replace(m[0], () => `href=${m[1]}${escapeHtml(clean)}${m[1]}`);
     const text = bareAnchor(attrs, inner) ? escapeHtml(shortLinkText(href)) : inner;
     return `<a${cleanAttrs}>${text}</a>`;
   });

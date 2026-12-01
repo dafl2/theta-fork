@@ -373,7 +373,6 @@ export function previewLink(links: string[], dismissed: string | null | undefine
   return first && !sameLinkTarget(first, dismissed) ? stripTrackers(first) : null;
 }
 
-
 const styles = StyleSheet.create({
   body: { gap: 10 },
   inlineCode: { fontFamily: MONO, fontSize: 14, fontStyle: "normal", fontWeight: "normal" },

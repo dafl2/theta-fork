@@ -81,7 +81,7 @@ import { threadRows, useOwnComments } from "../comments/visibility";
 import { AppCard } from "./AppCard";
 import { EventFeedCard } from "./EventFeedCard";
 import { AuthorAvatar, AuthorLine, authorLabel, HiddenChip } from "./Author";
-import { BlockBody, blockImages, bodyLinks, plainText, previewLink, youtubeId } from "./blocks";
+import { BlockBody, blockImages, bodyLinks, plainText, previewLink, withoutTrailingLink, youtubeId } from "./blocks";
 import { CommentRow } from "./CommentRow";
 import { Fold } from "./Fold";
 import { dropPostEverywhere, LIKE, markSeen, newestStamp, patchPostEverywhere, useReaction, useSelfId } from "./hooks";
@@ -315,6 +315,8 @@ function PostCardBody(props: PostCardProps) {
   const youtubeIds = [...new Set(links.map(youtubeId).filter((id): id is string => !!id))];
   const preview = previewLink(links, post.dismissedLinkPreviewUrl);
   const hideLink = useCardShown(preview) ? preview : null;
+  // A body that was only the link draws nothing above its card (the web's `HidingBody`).
+  const onlyTheLink = !!hideLink && Array.isArray(post.bodyBlocks) && withoutTrailingLink(post.bodyBlocks, hideLink).length === 0;
   const foldable = feed && text.length > FOLD_CHARS;
   const replyCount = post.replyCount;
   const hasReactions = summary.counts.some((c) => c.count > 0);
@@ -654,7 +656,7 @@ function PostCardBody(props: PostCardProps) {
           </Text>
         )}
 
-        {hasBody && (
+        {hasBody && !onlyTheLink && (
           <Fold long={foldable} lines={FOLD_LINES} expanded={expanded} onToggle={() => setExpanded(!expanded)} fadeTo={variant === "detail" ? t.bg : t.card} t={t}>
             {feed ? (
               <Pressable onPress={tap(() => onOpenPost(post))} onLongPress={copyBody} delayLongPress={400}>

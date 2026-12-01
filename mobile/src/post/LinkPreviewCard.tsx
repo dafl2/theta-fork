@@ -76,9 +76,10 @@ export function describe(p: LinkPreview, locale: Locale): { eyebrow: string; tit
  * `cardDrawn` in `RichContent`; the same query as the card's, so one request.
  */
 export function useCardShown(url: string | null): boolean {
-  const { data, isError } = useLinkPreview(url);
+  const { data, isError, fetchStatus } = useLinkPreview(url);
   const locale = useLocale();
-  return !!url && !isError && (data === undefined || (data !== null && !!describe(data, locale)));
+  // Offline the query waits rather than fails; the address stays until a card can come.
+  return !!url && !isError && fetchStatus !== "paused" && (data === undefined || (data !== null && !!describe(data, locale)));
 }
 
 /** The card for a body's first link (`GET /link-previews`); nothing while loading or when there is none. */
