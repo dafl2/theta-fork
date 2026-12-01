@@ -18,8 +18,9 @@
 --   app_viewer_content_group_ids()  ⇔  app_can_see_group_content(g)
 --     · the viewer's content-visible effective memberships, plus
 --     · every live public group that is top-level, open, or whose parent the
---       viewer is in (0136's sub-group rule, through the same
---       `app_user_in_group`).
+--       viewer is in (0136's sub-group rule: `app_user_in_group` spelled as
+--       one membership subquery, not a SECURITY DEFINER call per sub-group,
+--       which cost ~10 µs each — review round 2).
 --
 -- EVENTS: A FAST PATH IN FRONT OF THE OLD FUNCTION, not a restatement.
 -- `app_viewer_member_event_ids()` is the events shared in a group the viewer
@@ -54,6 +55,11 @@
 -- the old one did; the previous build reads the same rows.
 -- ===========================================================================
 
+-- Altering a policy on `posts` / `reactions` takes a lock on the table. Give
+-- up after 5s rather than queue every read and write behind a long
+-- transaction; the Job fails and can be re-run (as 0073).
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint
+
 CREATE OR REPLACE FUNCTION app_viewer_content_group_ids()
   RETURNS SETOF bigint
   LANGUAGE plpgsql STABLE PARALLEL SAFE SECURITY DEFINER
@@ -70,7 +76,9 @@ BEGIN
    WHERE g.deleted_at IS NULL
      AND g.privacy_level = 'public_group'
      AND (g.parent_id IS NULL OR g.audience = 'open'
-          OR app_user_in_group(g.parent_id, nullif(current_setting('app.user_id', true), '')::bigint));
+          OR g.parent_id IN (SELECT em.group_id FROM effective_memberships em
+                              WHERE em.user_id = nullif(current_setting('app.user_id', true), '')::bigint
+                                AND em.is_content_visible));
 END
 $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION app_viewer_content_group_ids() FROM PUBLIC;--> statement-breakpoint

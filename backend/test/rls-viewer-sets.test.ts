@@ -284,4 +284,15 @@ describe("the posts_all viewer sets match the per-row functions they restate", (
     expect(readable).toContain(`${INVITEE}:9167213`); // event post, invitee
     expect(readable).not.toContain(`${OUTSIDER}:9167210`); // private event post
   });
+
+  // reactions_all admits a reaction whenever `posts`' SELECT policies admit its
+  // post, so a new permissive SELECT policy on `posts` would silently widen
+  // reaction reads too. Adding one means revisiting 0168.
+  it("posts has exactly the permissive SELECT policies reactions_all was written against", async () => {
+    const rows = await admin<{ polname: string }[]>`
+      SELECT polname FROM pg_policy
+       WHERE polrelid = 'posts'::regclass AND polpermissive AND polcmd IN ('r', '*')
+       ORDER BY polname`;
+    expect(rows.map((r) => r.polname)).toEqual(["posts_all", "posts_public_select"]);
+  });
 });

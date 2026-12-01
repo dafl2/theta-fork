@@ -61,6 +61,11 @@
 -- build sees no difference.
 -- ===========================================================================
 
+-- Altering a policy on `posts` / `reactions` takes a lock on the table. Give
+-- up after 5s rather than queue every read and write behind a long
+-- transaction; the Job fails and can be re-run (as 0073).
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint
+
 ALTER POLICY reactions_all ON reactions USING (
   EXISTS (
     SELECT 1 FROM posts p
