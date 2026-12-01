@@ -6,7 +6,7 @@ Spec: `theta-internal/plans/superpowers/specs/2026-11-27-calls-ringing-design.md
 
 ## Touch points
 
-- `backend/drizzle/0165_calls.sql` — the tables, `app_callable_others` behind `can.call`, and `app_call_seats` (who a call seats)
+- `backend/drizzle/0166_calls.sql` — the tables, `app_callable_others` behind `can.call`, and `app_call_seats` (who a call seats)
 - `backend/src/data/calls.ts` — the calls repository, incl. `activeCallsFor`, `callableOthersFor`, `callSeats`, `callsOnForJob` and the sweep's `staleRingingCallsForJob` / `staleActiveCallsForJob` / `answeredGroupCallsStillRingingForJob`
 - `backend/src/data/user-features.ts` — `"calls"` in `USER_FEATURES`; `isFeatureOn`
 - `backend/src/db/feature-flags.ts` — `featureOnSql`, the "is the experiment on" SQL predicate
