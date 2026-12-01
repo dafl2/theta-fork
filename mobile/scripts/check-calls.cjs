@@ -301,6 +301,13 @@ test("every native string the Kotlin asks for is in CallStrings.json", () => {
   for (const file of kt("modules/theta-calls/android/src/main/java")) {
     for (const m of fs.readFileSync(file, "utf8").matchAll(/strings\("(\w+)"/g)) used.add(m[1]);
   }
+  // The status line asks by `StatusKey.key` (endingCall is Android's, D3).
+  const machine = "modules/theta-calls/android/src/main/java/dk/theta/calls/core/CallMachine.kt";
+  if (fs.existsSync(machine)) {
+    const body = /enum class StatusKey\(val key: String\) \{([^}]*)\}/.exec(fs.readFileSync(machine, "utf8"));
+    assert.ok(body, "CallMachine.kt has no StatusKey");
+    for (const m of body[1].matchAll(/\("(\w+)"\)/g)) used.add(m[1]);
+  }
   for (const locale of ["da", "en", "kl"]) {
     const missing = [...used].filter((k) => !(k in json[locale]));
     assert.deepStrictEqual(missing, [], `${locale} lacks ${missing.join(", ")}`);
@@ -310,7 +317,10 @@ test("every native string the Kotlin asks for is in CallStrings.json", () => {
 // The Swift Core tests Android keeps. Never ported: ApsEnvironmentTests (iOS only), RingDecisionTests (Android's own
 // rules), AudioPolicyTests (AudioRoute), GeometryTests (PipGeometry), CallLayoutTests (the Android CallLayout).
 // A Swift test not ported goes in SKIP with its reason. The list grows with the tasks.
-const PORTED = ["ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests"];
+const PORTED = [
+  "ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests",
+  "CallMachineTests", "EffectApiTests", "FormatTests",
+];
 const SKIP = {};
 test("ported Swift Core tests all have a Kotlin twin", () => {
   const swiftDir = "modules/theta-calls/swift-tests/Tests/ThetaCallsCoreTests";
