@@ -148,23 +148,26 @@ final class CallMachineTests: XCTestCase {
         for (signal, status, reason) in cases {
             var m = ringingCaller()
             XCTAssertEqual(m.handle(.signal(signal), now: t0), [
-                .cancel(.ring), .cancel(.poll), .tone(nil), .disconnect,
-                .callKit(.ended(reason)), .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
+                .cancel(.ring), .cancel(.poll), .tone(nil), .disconnect, .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
             ], signal)
             XCTAssertEqual(m.state.phase, .ending, signal)
             XCTAssertEqual(m.state.status, status, signal)
-            XCTAssertEqual(m.handle(.timerFired(.hold), now: t0), [.close(immediately: false), .emit(state: "ended")], signal)
+            // CallKit hears of the end only after the hold, so the end tone is not silenced.
+            XCTAssertEqual(m.handle(.timerFired(.hold), now: t0),
+                           [.callKit(.ended(reason)), .close(immediately: false), .emit(state: "ended")], signal)
             XCTAssertEqual(m.state.phase, .ended, signal)
+            XCTAssertTrue(m.timers.isEmpty, signal)
         }
 
         var b = ringingCaller()
         XCTAssertEqual(b.handle(.signal("busy"), now: t0), [
-            .cancel(.ring), .cancel(.poll), .tone(nil), .disconnect,
-            .callKit(.ended(.remoteEnded)), .tone(.busy), .start(.busyReset, seconds: 4.0), .start(.hold, seconds: 1.5),
+            .cancel(.ring), .cancel(.poll), .tone(nil), .disconnect, .tone(.busy), .start(.busyReset, seconds: 4.0),
         ])
         XCTAssertEqual(b.state.status, .busy)
-        XCTAssertEqual(b.handle(.timerFired(.hold), now: t0), [.close(immediately: false), .emit(state: "ended")])
-        XCTAssertEqual(b.handle(.timerFired(.busyReset), now: t0), [.tone(nil)])
+        XCTAssertEqual(b.handle(.timerFired(.hold), now: t0), [], "busy has one 4 s hold")
+        XCTAssertEqual(b.handle(.timerFired(.busyReset), now: t0),
+                       [.tone(nil), .callKit(.ended(.remoteEnded)), .close(immediately: false), .emit(state: "ended")])
+        XCTAssertTrue(b.timers.isEmpty)
 
         var x = ringingCaller()
         XCTAssertEqual(x.handle(.signal("nonsense"), now: t0), [])
@@ -176,9 +179,16 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.handle(.appActive(false), now: t0), [])
         XCTAssertEqual(m.handle(.signal("declined"), now: t0), [
             .cancel(.ring), .cancel(.poll), .tone(nil), .disconnect,
-            .callKit(.ended(.remoteEnded)), .vibrate, .tone(.end), .close(immediately: true), .emit(state: "ended"),
+            .vibrate, .callKit(.ended(.remoteEnded)), .close(immediately: true), .emit(state: "ended"),
         ])
         XCTAssertEqual(m.state.phase, .ended)
+
+        var busy = ringingCaller()
+        _ = busy.handle(.appActive(false), now: t0)
+        XCTAssertEqual(busy.handle(.signal("busy"), now: t0), [
+            .cancel(.ring), .cancel(.poll), .tone(nil), .disconnect,
+            .callKit(.ended(.remoteEnded)), .close(immediately: true), .emit(state: "ended"),
+        ])
 
         var back = ringingCaller()
         _ = back.handle(.appActive(false), now: t0)
@@ -194,8 +204,10 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.handle(.apiFailed(.get, nil), now: t0), [.start(.poll, seconds: 2.0)], "an unchanged or failed poll polls again")
         _ = m.handle(.timerFired(.poll), now: t0)
         XCTAssertEqual(m.handle(.polled(call(state: .ended, endReason: .declined)), now: t0), [
-            .cancel(.ring), .tone(nil), .disconnect, .callKit(.ended(.remoteEnded)), .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
+            .cancel(.ring), .tone(nil), .disconnect, .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
         ])
+        XCTAssertEqual(m.handle(.timerFired(.hold), now: t0),
+                       [.callKit(.ended(.remoteEnded)), .close(immediately: false), .emit(state: "ended")])
 
         let cases: [(Call.EndReason?, StatusKey, CallKitEnd)] = [
             (.busy, .busy, .remoteEnded), (.unanswered, .noAnswer, .unanswered), (.missed, .noAnswer, .unanswered),
@@ -204,20 +216,23 @@ final class CallMachineTests: XCTestCase {
         for (reason, status, end) in cases {
             var c = ringingCaller()
             _ = c.handle(.timerFired(.poll), now: t0)
-            let fx = c.handle(.polled(call(state: .ended, endReason: reason)), now: t0)
+            _ = c.handle(.polled(call(state: .ended, endReason: reason)), now: t0)
             XCTAssertEqual(c.state.status, status, "\(String(describing: reason))")
-            XCTAssertTrue(fx.contains(.callKit(.ended(end))), "\(String(describing: reason)) \(fx)")
             XCTAssertEqual(c.state.phase, .ending)
+            let fx = c.handle(.timerFired(reason == .busy ? .busyReset : .hold), now: t0)
+            XCTAssertTrue(fx.contains(.callKit(.ended(end))), "\(String(describing: reason)) \(fx)")
+            XCTAssertEqual(c.state.phase, .ended)
         }
     }
 
     func testRingTimeoutCancelsAsNoAnswer() {
         var m = ringingCaller()
         XCTAssertEqual(m.handle(.timerFired(.ring), now: t0), [
-            .api(.cancel), .cancel(.poll), .tone(nil), .disconnect,
-            .callKit(.ended(.unanswered)), .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
+            .api(.cancel), .cancel(.poll), .tone(nil), .disconnect, .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
         ])
         XCTAssertEqual(m.state.status, .noAnswer)
+        XCTAssertEqual(m.handle(.timerFired(.hold), now: t0),
+                       [.callKit(.ended(.unanswered)), .close(immediately: false), .emit(state: "ended")])
     }
 
     func testBusyDecidedInsideCreate() {
@@ -226,20 +241,27 @@ final class CallMachineTests: XCTestCase {
         _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
         _ = m.handle(.audioActivated, now: t0)
         let busy = CallJoin(call: call(state: .ended, endReason: .busy), connection: nil)
-        XCTAssertEqual(m.handle(.created(busy), now: t0), [
-            .callKit(.ended(.remoteEnded)), .tone(.busy), .start(.busyReset, seconds: 4.0), .start(.hold, seconds: 1.5),
-        ])
+        XCTAssertEqual(m.handle(.created(busy), now: t0), [.tone(.busy), .start(.busyReset, seconds: 4.0)])
         XCTAssertEqual(m.state.status, .busy)
-        XCTAssertEqual(m.handle(.timerFired(.hold), now: t0), [.close(immediately: false)], "nothing was emitted, so no ended")
+        XCTAssertEqual(m.handle(.timerFired(.busyReset), now: t0),
+                       [.tone(nil), .callKit(.ended(.remoteEnded)), .close(immediately: false)], "nothing was emitted, so no ended")
 
-        // Before the audio session: the busy tone waits for it.
+        // Before the audio session: CallKit has not heard of the end, so the session still comes, and the tone with it.
         var q = CallMachine.outgoing(conversationId: 7, media: .audio, isGroup: false)
         _ = q.handle(.startTapped(ring: nil), now: t0)
         _ = q.handle(.permissionResult(.microphone, granted: true), now: t0)
-        XCTAssertEqual(q.handle(.created(busy), now: t0), [
-            .callKit(.ended(.remoteEnded)), .start(.busyReset, seconds: 4.0), .start(.hold, seconds: 1.5),
-        ])
+        XCTAssertEqual(q.handle(.created(busy), now: t0), [.start(.busyReset, seconds: 4.0)])
         XCTAssertEqual(q.handle(.audioActivated, now: t0), [.tone(.busy)])
+        XCTAssertEqual(q.handle(.timerFired(.busyReset), now: t0),
+                       [.tone(nil), .callKit(.ended(.remoteEnded)), .close(immediately: false)])
+
+        // No audio session within the 4 s: it ends anyway.
+        var n = CallMachine.outgoing(conversationId: 7, media: .audio, isGroup: false)
+        _ = n.handle(.startTapped(ring: nil), now: t0)
+        _ = n.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = n.handle(.created(busy), now: t0)
+        XCTAssertEqual(n.handle(.timerFired(.busyReset), now: t0), [.callKit(.ended(.remoteEnded)), .close(immediately: false)])
+        XCTAssertEqual(n.handle(.audioActivated, now: t0), [])
     }
 
     func testCreateFailureFails() {
@@ -247,8 +269,9 @@ final class CallMachineTests: XCTestCase {
         _ = m.handle(.startTapped(ring: nil), now: t0)
         _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
         XCTAssertEqual(m.handle(.apiFailed(.create(ring: nil), Problem(code: "alreadyInCall", callId: nil)), now: t0),
-                       [.callKit(.ended(.failed)), .start(.hold, seconds: 1.5)])
+                       [.start(.hold, seconds: 1.5)])
         XCTAssertEqual(m.state.status, .failed)
+        XCTAssertEqual(m.handle(.timerFired(.hold), now: t0), [.callKit(.ended(.failed)), .close(immediately: false)])
     }
 
     // MARK: - An incoming call (callee)
@@ -346,6 +369,26 @@ final class CallMachineTests: XCTestCase {
                        [.cancel(.poll), .callKit(.ended(.unanswered)), .close(immediately: true), .emit(state: "ended")])
     }
 
+    func testMissedEndsUnanswered() {
+        var m = ringingCallee()
+        _ = m.handle(.timerFired(.poll), now: t0)
+        XCTAssertEqual(m.handle(.polled(call(you: Viewer(state: "missed", answeredHere: false))), now: t0),
+                       [.cancel(.ring), .callKit(.ended(.unanswered)), .close(immediately: true), .emit(state: "ended")])
+    }
+
+    func testHangUpWhileAcceptingFailsTheAnswer() {
+        var m = ringingCallee()
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        XCTAssertEqual(m.handle(.hangUpTapped, now: t0), [
+            .callKit(.answerFailed), .api(.decline), .cancel(.answerAction),
+            .callKit(.ended(.remoteEnded)), .close(immediately: true), .emit(state: "ended"),
+        ])
+        XCTAssertEqual(m.state.phase, .ended)
+        XCTAssertTrue(m.timers.isEmpty)
+        XCTAssertEqual(m.handle(.answered(join()), now: t0), [], "a late answer is ignored")
+        XCTAssertEqual(m.handle(.timerFired(.answerAction), now: t0), [])
+    }
+
     func testDeclineTapped() {
         var m = ringingCallee()
         XCTAssertEqual(m.handle(.declineTapped, now: t0), [
@@ -430,9 +473,11 @@ final class CallMachineTests: XCTestCase {
 
     func testOneToOneDisconnectFails() {
         var m = activeCaller()
-        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0), [.callKit(.ended(.failed)), .start(.hold, seconds: 1.5)])
+        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0), [.start(.hold, seconds: 1.5)])
         XCTAssertEqual(m.state.status, .failed)
         XCTAssertEqual(m.state.phase, .ending)
+        XCTAssertEqual(m.handle(.timerFired(.hold), now: t0),
+                       [.callKit(.ended(.failed)), .close(immediately: false), .emit(state: "ended")])
 
         var own = activeCaller()
         XCTAssertEqual(own.handle(.disconnected(byUser: true), now: t0), [])
@@ -441,7 +486,7 @@ final class CallMachineTests: XCTestCase {
     func testRemoteLeavesOneToOne() {
         var m = activeCaller()
         XCTAssertEqual(m.handle(.remoteLeft(userId: 12), now: t0), [
-            .disconnect, .api(.stats), .callKit(.ended(.remoteEnded)), .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
+            .disconnect, .api(.stats), .vibrate, .tone(.end), .start(.hold, seconds: 1.5),
         ])
         XCTAssertEqual(m.state.status, .ended)
     }
@@ -451,10 +496,11 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.state.callId, 5)
         XCTAssertEqual(m.handle(.startTapped(ring: nil), now: t0), [.requestPermission(.microphone)])
         XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [.callKit(.startOutgoing), .api(.join)])
-        _ = m.handle(.created(join(call(id: 5, kind: .group, joined: 3))), now: t0)
+        _ = m.handle(.created(join(call(id: 5, kind: .group, joined: 8))), now: t0)
+        XCTAssertFalse(m.state.micOn, "auto-muted at eight")
         _ = m.handle(.audioActivated, now: t0)
         XCTAssertEqual(m.handle(.roomConnected, now: t0),
-                       [.publishMic(true), .publishCamera(false), .callKit(.outgoingConnected), .emit(state: "active")])
+                       [.publishMic(false), .publishCamera(false), .callKit(.outgoingConnected), .emit(state: "active")])
         _ = m.handle(.remoteJoined(userId: 101), now: t0)
         XCTAssertNil(m.state.connectedAt, "a group call shows no timer")
         XCTAssertEqual(m.handle(.remoteLeft(userId: 101), now: t0), [], "one person leaving a group is not an end")
@@ -466,8 +512,14 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.state.callId, 5)
         XCTAssertEqual(m.state.remotes, [])
 
+        XCTAssertFalse(m.state.audioActive, "CallKit ended the call: its audio session is gone")
         _ = m.handle(.startTapped(ring: nil), now: t0)
         XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [.callKit(.startOutgoing), .api(.join)])
+        _ = m.handle(.created(join(call(id: 5, kind: .group, joined: 3))), now: t0)
+        XCTAssertTrue(m.state.micOn, "fewer than eight now: auto-mute lifts")
+        XCTAssertEqual(m.handle(.roomConnected, now: t0), [.callKit(.outgoingConnected), .emit(state: "active")],
+                       "no mic before the new call's audio session (Review Focus 4)")
+        XCTAssertEqual(m.handle(.audioActivated, now: t0), [.publishMic(true), .publishCamera(false)])
 
         // Closing the lobby after a lost connection: CallKit already heard the end.
         var l = CallMachine.joining(callId: 5, conversationId: 7)
@@ -506,6 +558,21 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.state.phase, .ended)
     }
 
+    func testGroupHangUpWhileCreatingCancelsARingingCall() {
+        func creating() -> CallMachine {
+            var m = CallMachine.outgoing(conversationId: 7, media: .video, isGroup: true)
+            _ = m.handle(.startTapped(ring: true), now: t0)
+            _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+            _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+            XCTAssertEqual(m.handle(.hangUpTapped, now: t0), [.callKit(.ended(.remoteEnded)), .close(immediately: true)])
+            return m
+        }
+        var r = creating()
+        XCTAssertEqual(r.handle(.created(join(call(kind: .group))), now: t0), [.api(.cancel)])
+        var n = creating()
+        XCTAssertEqual(n.handle(.created(join(call(kind: .group, ringMode: .notify))), now: t0), [])
+    }
+
     // MARK: - The group lobby
 
     func testGroupLobbyCreatesWithRing() {
@@ -531,6 +598,23 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(c.handle(.apiFailed(.create(ring: false), Problem(code: "callFull", callId: nil)), now: t0), [.callKit(.ended(.failed))])
         XCTAssertEqual(c.state.phase, .lobby)
         XCTAssertNil(c.state.callId)
+    }
+
+    func testLobbyRetryWaitsForTheNewAudioSession() {
+        var m = CallMachine.outgoing(conversationId: 7, media: .video, isGroup: true)
+        _ = m.handle(.startTapped(ring: true), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+        _ = m.handle(.audioActivated, now: t0)
+        _ = m.handle(.apiFailed(.create(ring: true), Problem(code: "callFull", callId: nil)), now: t0)
+        XCTAssertFalse(m.state.audioActive)
+        _ = m.handle(.startTapped(ring: true), now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = m.handle(.permissionResult(.camera, granted: true), now: t0)
+        _ = m.handle(.created(join(call(kind: .group))), now: t0)
+        XCTAssertEqual(m.handle(.roomConnected, now: t0), ringingEffects)
+        XCTAssertEqual(m.handle(.timerFired(.ringbackDelay), now: t0), [])
+        XCTAssertEqual(m.handle(.audioActivated, now: t0), [.publishMic(true), .publishCamera(true), .tone(.ringback)])
     }
 
     func testLobbyJoinsCallInProgress() {

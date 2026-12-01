@@ -86,7 +86,11 @@ struct CallMachine {
     private var wasActive = false
     private var background = false
     private var beforeReconnect: Phase = .active
-    private var timers = Set<CallTimer>()
+    /// The timers running (read by tests).
+    private(set) var timers = Set<CallTimer>()
+    /// How CallKit hears of a held end, told when the hold is over: telling it sooner deactivates
+    /// the audio session and silences the end or busy tone.
+    private var heldEnd: CallKitEnd = .remoteEnded
     private var playing: Tone?
     /// A tone asked for before CallKit activated the audio session (Review Focus 4).
     private var pendingTone: Tone?
@@ -166,10 +170,12 @@ struct CallMachine {
 
         case let .created(join):
             if over {
-                // Hung up while the call was being made: a 1:1 caller cancels it now.
+                // Hung up while the call was being made: a caller who made a ringing call cancels it now.
                 let unsent = state.callId == nil
                 state.callId = join.call.id
-                if unsent && oneToOneCaller { fx.append(.api(.cancel)) }
+                if unsent && state.role == .caller && joinCallId == nil && (!state.isGroup || join.call.ringMode == .ring) {
+                    fx.append(.api(.cancel))
+                }
                 return
             }
             guard state.phase == .connecting, !fromPush else { return }
@@ -247,6 +253,7 @@ struct CallMachine {
             if state.phase == .incoming {
                 if call.you.state == "joined" && !call.you.answeredHere { return finishNow(.answeredElsewhere, .answeredElsewhere) }
                 if call.you.state == "declined" { return finishNow(.declinedElsewhere, .declinedElsewhere) }
+                if call.you.state == "missed" { return finishNow(.ended, .unanswered) }
                 if call.state == .ended { return finishNow(.ended, .remoteEnded) }
                 start(.poll, CallConstants.calleePoll)
             } else if isRinging {
@@ -273,7 +280,7 @@ struct CallMachine {
 
         case let .disconnected(byUser):
             // Our own leaving is not news.
-            guard !byUser, room, live || state.phase == .accepting else { return }
+            guard !byUser, room, live else { return }
             room = false
             roomConnected = false
             if state.isGroup {
@@ -313,11 +320,17 @@ struct CallMachine {
                 finishHeld(.noAnswer, sound: true)
             }
         case .hold:
-            if state.phase == .ending { close(immediately: false) }
+            guard state.phase == .ending else { return }
+            endCallKit(heldEnd)
+            close(immediately: false)
         case .poll:
             if state.phase == .incoming || isRinging { fx.append(.api(.get)) }
         case .busyReset:
-            if playing == .busy || pendingTone == .busy { stopTone() }
+            // Busy holds its own 4 s, ending even when the audio session never came.
+            guard state.phase == .ending else { return }
+            stopTone()
+            endCallKit(heldEnd)
+            close(immediately: false)
         case .answerAction:
             guard state.phase == .accepting else { return }
             report(.answerFailed)
@@ -377,8 +390,8 @@ struct CallMachine {
             // The server ended it before anyone joined: busy (its signal went to an empty room) or a failed room.
             return finishHeld(Self.endStatus(join.call.endReason), sound: true)
         }
-        if !state.micTouched && join.call.participants.filter({ $0.state == "joined" }).count >= join.call.autoMuteAt {
-            state.micOn = false
+        if !state.micTouched {
+            state.micOn = join.call.participants.filter({ $0.state == "joined" }).count < join.call.autoMuteAt
         }
         room = true
         fx.append(.connect(url: c.url, token: c.token))
@@ -423,6 +436,12 @@ struct CallMachine {
     /// A local end: no hold. A 1:1 caller nobody answered cancels; everyone else leaves.
     private mutating func hangUp() {
         if state.phase == .incoming { return decline() }
+        if state.phase == .accepting {
+            // The answer is in flight: fail CallKit's answer action and decline on the server.
+            report(.answerFailed)
+            fx.append(.api(.decline))
+            return finishNow(.ended, .remoteEnded)
+        }
         guard !over else { return }
         awaiting = nil
         if oneToOneCaller && !wasActive && state.callId != nil { fx.append(.api(.cancel)) }
@@ -440,20 +459,23 @@ struct CallMachine {
         }
     }
 
-    /// A remote end, busy, no answer or a failure: the status holds `endHold`, or closes at once in the background.
+    /// A remote end, busy, no answer or a failure: the status and its tone hold (`endHold`, busy `busyReset`)
+    /// before CallKit hears of the end. In the background it closes at once, without a tone.
     private mutating func finishHeld(_ status: StatusKey, sound: Bool) {
         teardown()
         state.status = status
-        endCallKit(status == .noAnswer ? .unanswered : status == .failed ? .failed : .remoteEnded)
+        heldEnd = status == .noAnswer ? .unanswered : status == .failed ? .failed : .remoteEnded
+        if sound && status != .busy { fx.append(.vibrate) }
+        if background {
+            endCallKit(heldEnd)
+            return close(immediately: true)
+        }
+        state.phase = .ending
         if status == .busy {
             play(.busy)
             start(.busyReset, CallConstants.busyReset)
-        } else if sound {
-            fx.append(.vibrate)
-            play(.end)
-        }
-        if background { close(immediately: true) } else {
-            state.phase = .ending
+        } else {
+            if sound { play(.end) }
             start(.hold, CallConstants.endHold)
         }
     }
@@ -467,6 +489,7 @@ struct CallMachine {
     }
 
     private mutating func close(immediately: Bool) {
+        cancelTimers()
         state.phase = .ended
         pendingTone = nil
         fx.append(.close(immediately: immediately))
@@ -481,6 +504,7 @@ struct CallMachine {
         state.status = nil
         state.connectedAt = nil
         state.remotes = []
+        state.audioActive = false; playing = nil; pendingTone = nil
         room = false; roomConnected = false; published = false; ringsOut = false; wasActive = false
     }
 
@@ -500,6 +524,10 @@ struct CallMachine {
     private mutating func endCallKit(_ reason: CallKitEnd) {
         guard reportedToCallKit else { return }
         reportedToCallKit = false
+        // CallKit deactivates the audio session: a next call waits for its own `.audioActivated`.
+        state.audioActive = false
+        playing = nil
+        pendingTone = nil
         report(.ended(reason))
     }
 
