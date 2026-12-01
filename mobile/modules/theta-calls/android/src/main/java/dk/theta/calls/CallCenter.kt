@@ -7,6 +7,9 @@ import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.Lifecycle
@@ -32,6 +35,13 @@ import dk.theta.calls.core.callStateMap
 import dk.theta.calls.ui.CallActivity
 import java.lang.ref.WeakReference
 import java.util.UUID
+
+/**
+ * F13: the permission sheet the call screen shows. [owner] is the call it is about (it goes with that call);
+ * null for a call that could not start or was declined for it, whose sheet outlives it. [retry] is
+ * "Prøv igen", absent when there is nothing to try again.
+ */
+class PermissionRequest(val device: Device, val strings: CallStrings, val owner: CallController?, val retry: (() -> Unit)?)
 
 /** Why `startCall`/`joinCall` said no; JS reads the `code` (`callRefusal` in src/experiments/calls/bridge.ts). */
 class CallRefusal(val code: String) : Exception(code)
@@ -104,6 +114,7 @@ object CallCenter {
         }
         val p = (d as RingDecision.Ring).p
         // R8: an idle lobby, or a call's end or busy hold, is not a call: it closes for the ring.
+        sheet = null
         controller?.let { idle ->
             idle.handle(Event.HangUpTapped)
             idle.discard()
@@ -141,11 +152,11 @@ object CallCenter {
         afterFinalRequests(capMs, done)
     }
 
-    /** A16 for a ring this process does not hold: a mic denied on Besvar declines it, and says why. */
+    /** A16 for a ring this process does not hold: a mic denied on Besvar declines it, and the sheet says why. */
     fun micDeniedWithoutCall(ctx: Context, callId: Long) {
         decline(ctx.applicationContext, callId, CallActionReceiver.CAP_MS) { }
         val strings = CallResources.strings(ctx, SessionStore.session(ctx)?.locale ?: "da")
-        CallController.permissionToast(ctx.applicationContext, strings, Device.MICROPHONE)
+        showPermissionSheet(PermissionRequest(Device.MICROPHONE, strings, owner = null, retry = null))
     }
 
     /** Læg på on the ongoing call's notification, which names its call by the service token. */
@@ -166,6 +177,7 @@ object CallCenter {
         // Task 9: the group lobby.
         if (isGroup) throw CallRefusal("notYet")
         val session = SessionStore.session(ctx) ?: throw CallRefusal("signedOut")
+        sheet = null
         CallNotifications.ensureChannels(ctx, CallResources.strings(ctx, session.locale))
         val c = CallController(ctx.applicationContext, CallMachine.outgoing(conversationId, media, false), session, "")
         controller = c
@@ -309,9 +321,29 @@ object CallCenter {
     fun resumedScreen(): CallActivity? =
         (screen?.get() as? CallActivity)?.takeIf { it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
 
+    /** The call is over: its screen goes, unless it shows a permission sheet that outlives the call. */
     fun finishScreen() {
+        if (sheet != null) return
         screen?.get()?.finishAndRemoveTask()
         screen = null
+    }
+
+    // The permission sheet (F13)
+
+    /** What the call screen shows over itself; Compose reads it. */
+    var sheet: PermissionRequest? by mutableStateOf(null)
+        private set
+
+    fun showPermissionSheet(r: PermissionRequest) {
+        sheet = r
+    }
+
+    /** Luk, or "Prøv igen" (which runs after the sheet went). No live call left: the screen goes with it. */
+    fun sheetClosed(retry: Boolean) {
+        val r = sheet ?: return
+        sheet = null
+        if (retry) r.retry?.invoke()
+        if (controller?.closed != false) finishScreen()
     }
 
     // The controller
@@ -320,6 +352,11 @@ object CallCenter {
         if (controller !== c) return
         controller = null
         setCurrentCall(null)
+        // No sheet stays up for a call that is gone, unless it outlives it (owner null); the screen kept for it goes.
+        if (sheet?.owner === c) {
+            sheet = null
+            finishScreen()
+        }
     }
 
     // JS: what it reads (`currentCall`) and hears. Module functions run on the JS thread: locked.

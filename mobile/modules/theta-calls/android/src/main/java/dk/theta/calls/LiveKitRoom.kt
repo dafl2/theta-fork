@@ -12,6 +12,7 @@ import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
 import io.livekit.android.room.participant.RemoteParticipant
+import io.livekit.android.room.track.Track
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
@@ -20,12 +21,21 @@ import org.json.JSONObject
 
 /**
  * One LiveKit room for one call, turned into machine `Event`s on the main thread. Nothing reaches the
- * machine once we leave. Never logs the token or a name.
+ * machine once we leave. Never logs the token or a name. The screen hears two more things: whether the other
+ * person's camera is on ([remoteVideo], for auto-hide and the locks) and the audio outputs ([audio], A9).
  */
-class LiveKitRoom(ctx: Context, private val media: Media, private val sink: (Event) -> Unit) {
+class LiveKitRoom(
+    ctx: Context,
+    private val media: Media,
+    private val sink: (Event) -> Unit,
+    private val remoteVideo: (Boolean) -> Unit,
+    audio: (AudioOutputs) -> Unit,
+) {
     val room: Room = LiveKit.create(ctx.applicationContext)
     private val scope = MainScope()
     private var leaving = false
+    private var videoOn = false
+    private val stopListening = CallAudio.listen(room) { if (!leaving) audio(it) }
 
     /** Remotes already in the room join first, then `RoomConnected`; a failure is a lost connection. */
     fun connect(url: String, token: String) {
@@ -45,6 +55,16 @@ class LiveKitRoom(ctx: Context, private val media: Media, private val sink: (Eve
                 if (!leaving) sink(Event.Disconnected(byUser = false))
             }
         }
+    }
+
+    /** Some remote camera is subscribed and not muted: told on a change only. */
+    private fun checkVideo() {
+        val on = room.remoteParticipants.values.any { p ->
+            p.trackPublications.values.any { it.kind == Track.Kind.VIDEO && it.source == Track.Source.CAMERA && it.track != null && !it.muted }
+        }
+        if (on == videoOn) return
+        videoOn = on
+        remoteVideo(on)
     }
 
     fun setMicrophone(on: Boolean) {
@@ -78,6 +98,7 @@ class LiveKitRoom(ctx: Context, private val media: Media, private val sink: (Eve
     fun leave() {
         if (leaving) return
         leaving = true
+        stopListening()
         try {
             room.disconnect()
             room.release()
@@ -89,6 +110,11 @@ class LiveKitRoom(ctx: Context, private val media: Media, private val sink: (Eve
 
     private fun onEvent(e: RoomEvent) {
         if (leaving) return
+        when (e) {
+            is RoomEvent.TrackSubscribed, is RoomEvent.TrackUnsubscribed, is RoomEvent.TrackMuted, is RoomEvent.TrackUnmuted,
+            is RoomEvent.TrackUnpublished, is RoomEvent.ParticipantDisconnected, is RoomEvent.Reconnected -> checkVideo()
+            else -> Unit
+        }
         when (e) {
             is RoomEvent.ParticipantConnected -> userId(e.participant)?.let { sink(Event.RemoteJoined(it)) }
             // Only someone leaving a connected room: a full reconnect drops every remote and brings them back (iOS A1).

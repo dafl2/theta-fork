@@ -55,6 +55,14 @@ object HttpClient {
     }
 
     @Volatile private var agent: String? = null
+    @Volatile private var version: String? = null
+
+    /** The app's `versionName` (the stats' `appVersion`); null when unknown. */
+    fun appVersion(ctx: Context): String? = version ?: try {
+        ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName?.also { version = it }
+    } catch (_: Exception) {
+        null
+    }
 
     /** `Theta-app/<version> (android <release>)`, as the JS side names itself in "Mine aktive logins". */
     fun userAgent(ctx: Context): String = agent ?: run {

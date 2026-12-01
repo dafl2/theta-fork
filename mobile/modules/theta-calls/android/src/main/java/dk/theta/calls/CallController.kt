@@ -15,19 +15,18 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
-import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import dk.theta.calls.core.ApiCall
+import dk.theta.calls.core.AudioRoute
 import dk.theta.calls.core.Call
 import dk.theta.calls.core.CallApi
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallJoin
 import dk.theta.calls.core.CallMachine
 import dk.theta.calls.core.CallState
-import dk.theta.calls.core.CallStrings
 import dk.theta.calls.core.CallTimer
 import dk.theta.calls.core.Device
 import dk.theta.calls.core.Directory
@@ -39,7 +38,9 @@ import dk.theta.calls.core.MicGate
 import dk.theta.calls.core.OsReport
 import dk.theta.calls.core.Outcome
 import dk.theta.calls.core.Phase
+import dk.theta.calls.core.PhoneState
 import dk.theta.calls.core.RingPayload
+import dk.theta.calls.core.Role
 import dk.theta.calls.core.endpoint
 import dk.theta.calls.core.event
 import dk.theta.calls.core.polled
@@ -81,7 +82,8 @@ class CallController(
     private var noticeTag: String? = null
     /** A `RequestPermission` waiting for the call screen to be resumed. */
     private var pendingPermission: Device? = null
-    private var proximity: PowerManager.WakeLock? = null
+    private val locks = Locks(ctx)
+    private val sampler = StatsSampler()
 
     // The spike's debug line (debug builds)
     private var answerInfo: DebugLine.Answer? = null
@@ -111,6 +113,21 @@ class CallController(
         private set
     var avatar: Bitmap? by mutableStateOf(null)
         private set
+    /** Who rings (a group ring names the caller: "%@ ringer til gruppen"). */
+    var callerName: String? = null
+        private set
+    /** Some remote camera is on (auto-hide, the locks). */
+    var remoteVideoOn: Boolean by mutableStateOf(false)
+        private set
+    /** The outputs and the one in use, once the room's audio handler has started (A9). */
+    var audio: AudioOutputs by mutableStateOf(AudioOutputs(emptyList(), null))
+        private set
+    /** The toggle pill: a new one replaces the shown one (the screen clears it after `TOGGLE_PILL`). */
+    var pill: Pill? by mutableStateOf(null)
+        private set
+    /** The lock the call holds now, null when none; the screen keeps itself on for `IN_VIDEO`. */
+    var lock: PhoneState.Lock? by mutableStateOf(null)
+        private set
 
     // The ring, while it rings
     private var ringing: RingPayload? = null
@@ -129,6 +146,7 @@ class CallController(
         for (f in fx) perform(f)
         state = machine.state
         updateOngoing()
+        updateLocks()
     }
 
     /** Fed on the next main-loop turn: an effect's answer never re-enters the machine mid-effect. */
@@ -196,7 +214,6 @@ class CallController(
             CallNotifications.postCantHearYou(ctx, tag, peerName, strings, if (DebugLine.enabled) "fgs=$result" else null)
         }
         if (!state.audioActive) handle(Event.AudioActivated) else updateOngoing()
-        if (micAllowed && foreground && state.media == Media.AUDIO && !state.isGroup) holdProximity()
         refreshDebug()
     }
 
@@ -223,10 +240,63 @@ class CallController(
     /** The answer of a `RequestPermission` the screen asked the system for. */
     fun permissionResult(d: Device, granted: Boolean) = handle(Event.PermissionResult(d, granted))
 
-    /** A16: a mic denied on answer declines; the sheet says why (minimal until the call screen's sheet). */
+    /** A16: a mic denied on answer declines; the sheet says why, and outlives the call (nothing to try again). */
     fun micDeniedOnAnswer() {
         handle(Event.DeclineTapped)
-        permissionSheet(Device.MICROPHONE)
+        CallCenter.showPermissionSheet(PermissionRequest(Device.MICROPHONE, strings, owner = null, retry = null))
+    }
+
+    // The controls
+
+    fun micTapped() {
+        if (!state.micAvailable) return
+        handle(Event.MicTapped)
+        showPill(strings(if (state.micOn) "micOn" else "micOff"))
+    }
+
+    /**
+     * The video button. Off is always allowed; on needs the camera permission, which the screen asked for
+     * ([granted]): a denial shows the sheet, whose "Prøv igen" asks again through [askAgain].
+     */
+    fun cameraTapped(granted: Boolean, askAgain: () -> Unit) {
+        if (state.cameraOn) return handle(Event.CameraTapped)
+        if (!granted) return CallCenter.showPermissionSheet(PermissionRequest(Device.CAMERA, strings, owner = this, retry = askAgain))
+        handle(Event.CameraTapped)
+        // A9: the camera on while on the earpiece moves the call to the speaker.
+        room?.let { CallAudio.cameraOn(it.room, audio) }
+    }
+
+    /** Answered with video and the camera denied (A16): the call goes on without it, and the sheet says why. */
+    fun cameraDeniedOnAnswer(askAgain: () -> Unit) {
+        CallCenter.showPermissionSheet(PermissionRequest(Device.CAMERA, strings, owner = this, retry = askAgain))
+    }
+
+    /** A tap on the audio button without the picker: the next output, and the pill says where the sound went. */
+    fun cycleOutput() {
+        val current = audio.current ?: return
+        val next = AudioRoute.next(current, audio.outputs)
+        if (next == current) return
+        selectOutput(audio.devices.firstOrNull { it.output == next } ?: return)
+        showPill(strings(if (next == AudioRoute.Output.SPEAKER) "speakerOn" else "speakerOff"))
+    }
+
+    /** The person's own pick ("Lydudgang" or the cycle): sticky (A9). */
+    fun selectOutput(d: OutputDevice) {
+        val r = room ?: return
+        CallAudio.select(r.room, d)
+        // Shown at once; the handler's own report follows.
+        audio = audio.copy(current = d.output)
+        updateLocks()
+    }
+
+    private var pills = 0
+
+    private fun showPill(text: String) {
+        pill = Pill(text, ++pills)
+    }
+
+    fun clearPill(p: Pill) {
+        if (pill == p) pill = null
     }
 
     /** The conversation's name and picture for an outgoing call (R15). */
@@ -270,20 +340,27 @@ class CallController(
         updateOngoing()
     }
 
-    private fun holdProximity() {
-        if (proximity != null) return
-        val pm = ctx.getSystemService(PowerManager::class.java) ?: return
-        if (!pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return
-        proximity = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "theta:call").apply {
-            setReferenceCounted(false)
-            acquire()
-        }
+    /**
+     * Appendix §10: while the call is ours (its audio active, not ringing here, not over) it holds the lock
+     * `PhoneState` picks from the video and the output in use (before the room reports one, the default).
+     */
+    private fun updateLocks() {
+        val s = state
+        val live = !closed && s.audioActive && (
+            s.phase == Phase.CONNECTING || s.phase == Phase.RINGING || s.phase == Phase.ACCEPTING ||
+                s.phase == Phase.ACTIVE || s.phase == Phase.RECONNECTING
+            )
+        val video = s.cameraOn || remoteVideoOn
+        val output = audio.current ?: AudioRoute.default(s.media == Media.VIDEO, DEFAULT_OUTPUTS)
+        val l = if (live) PhoneState.of(video, output) else null
+        locks.apply(l)
+        lock = l
     }
 
     private fun releaseLocks() {
         releaseWakeLock()
-        proximity?.let { if (it.isHeld) it.release() }
-        proximity = null
+        locks.apply(null)
+        lock = null
     }
 
     // The ring
@@ -301,6 +378,7 @@ class CallController(
      */
     fun ring(p: RingPayload, picture: Bitmap?) {
         avatar = picture
+        callerName = p.caller.name
         val timeout = maxOf(1L, ringTimeoutMs(p.expiresAt, System.currentTimeMillis()))
         if (!CallNotifications.postRing(ctx, p, picture, timeout, strings)) return discard()
         ringing = p
@@ -404,12 +482,21 @@ class CallController(
             // Never logged: the token.
             is Effect.Connect -> {
                 room?.leave()
-                room = LiveKitRoom(ctx, state.media) { e -> handle(e) }.also { it.connect(f.url, f.token) }
+                val r = LiveKitRoom(ctx, state.media, sink = { e -> handle(e) }, remoteVideo = ::remoteVideoChanged) { a ->
+                    if (closed) return@LiveKitRoom
+                    audio = a
+                    updateLocks()
+                }
+                room = r
+                sampler.start(r.room)
+                r.connect(f.url, f.token)
             }
             Effect.Disconnect -> {
+                sampler.stop()
                 room?.leave()
                 room = null
                 published = false
+                remoteVideoOn = false
             }
             is Effect.PublishMic -> {
                 published = true
@@ -438,8 +525,40 @@ class CallController(
         CallCenter.resumedScreen()?.askPendingPermission()
     }
 
-    /** Minimal until the call screen's permission sheet (Task 6): what is missing and where to give it. */
-    private fun permissionSheet(d: Device) = permissionToast(ctx, strings, d)
+    /**
+     * F13, as iOS: a call that could not start (it is over) gets a sheet that outlives it, whose "Prøv igen"
+     * starts it again; in a call, "Prøv igen" asks for the permission again.
+     */
+    private fun permissionSheet(d: Device) {
+        val s = machine.state
+        val request = if (s.phase == Phase.ENDED) {
+            val (id, media) = s.conversationId to s.media
+            val retry: (() -> Unit)? = if (s.role == Role.CALLER && !s.isGroup) {
+                {
+                    try {
+                        CallCenter.startOutgoing(ctx, id, media, isGroup = false)
+                    } catch (e: CallRefusal) {
+                        Log.i(TAG, "retry refused: ${e.code}")
+                    }
+                }
+            } else {
+                null
+            }
+            PermissionRequest(d, strings, owner = null, retry = retry)
+        } else if (d == Device.CAMERA) {
+            // The group lobby (Task 9), camera off: "Prøv igen" is the video button again.
+            PermissionRequest(d, strings, owner = this, retry = { CallCenter.resumedScreen()?.toggleCamera() })
+        } else {
+            PermissionRequest(d, strings, owner = this, retry = { requestPermission(d) })
+        }
+        CallCenter.showPermissionSheet(request)
+    }
+
+    private fun remoteVideoChanged(on: Boolean) {
+        if (closed) return
+        remoteVideoOn = on
+        updateLocks()
+    }
 
     private fun os(r: OsReport) {
         when (r) {
@@ -468,6 +587,7 @@ class CallController(
 
     /** Sends an `Api` effect; create, join, answer and poll feed their answer back. Decline and cancel outlive us (A22). */
     private fun send(call: ApiCall) {
+        if (call == ApiCall.Stats) return sendStats()
         val ep = machine.endpoint(call, deviceId, pollState, UUID.randomUUID().toString()) ?: return
         val request = api.request(ep)
         when (call) {
@@ -478,8 +598,16 @@ class CallController(
                 handle(polled(o))
             }
             ApiCall.Decline, ApiCall.Cancel -> CallCenter.finalRequest(request)
-            ApiCall.Stats -> Unit // Task 6: the sampler's summary.
+            // Built above: `endpoint` has none for Stats.
+            ApiCall.Stats -> Unit
         }
+    }
+
+    /** The sampler's summary, best-effort, outliving the screen like a decline (A22). */
+    private fun sendStats() {
+        val id = machine.state.callId ?: return
+        val summary = sampler.summary.stats(HttpClient.appVersion(ctx))
+        CallCenter.finalRequest(api.request(Endpoint.Stats(id, summary)))
     }
 
     @Suppress("DEPRECATION")
@@ -498,6 +626,7 @@ class CallController(
         timers.values.forEach(main::removeCallbacks)
         timers.clear()
         main.removeCallbacks(debugTick)
+        sampler.stop()
         Tones.play(ctx, null)
         room?.leave()
         room = null
@@ -512,10 +641,9 @@ class CallController(
 
     companion object {
         private const val TAG = "ThetaCalls"
-
-        fun permissionToast(ctx: Context, strings: CallStrings, d: Device) {
-            val title = strings(if (d == Device.MICROPHONE) "micDeniedTitle" else "cameraDeniedTitle")
-            Toast.makeText(ctx, title + "\n" + strings("deniedBodyAndroid"), Toast.LENGTH_LONG).show()
-        }
+        private val DEFAULT_OUTPUTS = setOf(AudioRoute.Output.EARPIECE, AudioRoute.Output.SPEAKER)
     }
 }
+
+/** One toggle pill; [seq] tells two equal texts apart, so a second tap shows (and holds) it again. */
+data class Pill(val text: String, val seq: Int)

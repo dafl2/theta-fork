@@ -1,81 +1,79 @@
 package dk.theta.calls.ui
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
+import android.media.AudioManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import dk.theta.calls.CallActionReceiver
 import dk.theta.calls.CallCenter
 import dk.theta.calls.CallController
 import dk.theta.calls.CallNotifications
 import dk.theta.calls.CallResources
-import dk.theta.calls.DebugLine
 import dk.theta.calls.SessionStore
 import dk.theta.calls.core.CallStrings
 import dk.theta.calls.core.Device
 import dk.theta.calls.core.Event
-import dk.theta.calls.core.Media
 import dk.theta.calls.core.Phase
-import dk.theta.calls.core.callDuration
-import kotlinx.coroutines.delay
+import dk.theta.calls.core.PhoneState
 
 /**
- * The call screen: its own task, over the lock screen (manifest, A8). Build A's minimal one (Task 6 replaces
- * it): the ring with Afvis and Besvar, then the name, the status or the timer, mute and Læg på; in debug
- * builds the spike's debug line and T8's restart. An answer (the notification's Besvar, the full-screen
- * screen's or the in-app one) starts CallService before anything else (A2). An intent for a call that is no
- * longer here (it ended meanwhile, or the process was started again) closes it.
+ * The call screen: its own task, over the lock screen (manifest, A8), always dark, edge to edge. The ring
+ * (IncomingScreen), the 1:1 call (OneToOneScreen) and, over either, the permission sheet (F13), which outlives
+ * a call that could not start. An answer (the notification's Besvar, the full-screen screen's or the in-app one)
+ * starts CallService before anything else (A2). An intent for a call that is no longer here (it ended
+ * meanwhile, or the process was started again) closes it; a ring whose process died gets Task 5's recovery.
  */
 class CallActivity : ComponentActivity() {
     private var controller: CallController? = null
-    /** The answer waiting for the mic prompt: with video, and its spike path. */
-    private var pendingAnswer: Pair<Boolean, String>? = null
+    /** The answer waiting for the permission prompt: with video, its spike path, and whether the camera was asked. */
+    private var pendingAnswer: PendingAnswer? = null
     private var asking: Device? = null
     /** A ring this process does not hold (it died after the ring; spike §2): its id, until Besvar rebuilds it. */
     private var lostCallId: Long? = null
     private var recovering by mutableStateOf(false)
 
+    private class PendingAnswer(val video: Boolean, val path: String, val askedCamera: Boolean)
+
     private val answerPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        val (video, path) = pendingAnswer ?: return@registerForActivityResult
+        val a = pendingAnswer ?: return@registerForActivityResult
         pendingAnswer = null
         if (r[Manifest.permission.RECORD_AUDIO] != true && !granted(Manifest.permission.RECORD_AUDIO)) {
+            // A16: no mic, no answer; the sheet says why (and keeps this screen until it is closed).
             val c = controller
             if (c != null) return@registerForActivityResult c.micDeniedOnAnswer()
-            lostCallId?.let { CallCenter.micDeniedWithoutCall(this, it) }
-            return@registerForActivityResult finishAndRemoveTask()
+            lostCallId?.let { CallCenter.micDeniedWithoutCall(this, it) } ?: finishAndRemoveTask()
+            return@registerForActivityResult
         }
-        proceed(video, path)
+        proceed(a.video, a.path)
+        // Answered without the camera it was asked for: the call goes on without video, the sheet says why.
+        if (a.askedCamera && !granted(Manifest.permission.CAMERA)) controller?.cameraDeniedOnAnswer(::toggleCamera)
     }
 
     private val effectPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
@@ -84,8 +82,41 @@ class CallActivity : ComponentActivity() {
         controller?.permissionResult(d, granted(permission(d)))
     }
 
+    private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        controller?.cameraTapped(ok, ::toggleCamera)
+    }
+
+    private val actions = object : CallActions {
+        override fun back() = minimise()
+
+        override fun answer(withVideo: Boolean, path: String) = answerTapped(withVideo, path)
+
+        override fun toggleCamera() = this@CallActivity.toggleCamera()
+
+        override fun immersive(on: Boolean) {
+            val w = WindowCompat.getInsetsController(window, window.decorView)
+            if (on) {
+                w.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                w.hide(WindowInsetsCompat.Type.systemBars())
+            } else {
+                w.show(WindowInsetsCompat.Type.systemBars())
+            }
+        }
+
+        override val locked: Boolean
+            get() = getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge(SystemBarStyle.dark(AndroidColor.TRANSPARENT), SystemBarStyle.dark(AndroidColor.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        // Light icons on black, whatever the app's theme says.
+        WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        // The volume keys set the call's volume (appendix §6.6).
+        volumeControlStream = AudioManager.STREAM_VOICE_CALL
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = minimise()
+        })
         CallCenter.attach(this)
         show(intent)
     }
@@ -108,6 +139,14 @@ class CallActivity : ComponentActivity() {
         super.onDestroy()
     }
 
+    /**
+     * Back and the back arrow: the ring rings on and the call goes on behind (its notification leads back).
+     * Task 7 makes a live call's system picture-in-picture.
+     */
+    private fun minimise() {
+        moveTaskToBack(true)
+    }
+
     private fun show(i: Intent) {
         val id = i.getLongExtra(EXTRA_CALL_ID, -1L)
         val c = CallCenter.controller?.takeIf { !it.closed && (id == -1L || it.state.callId == id) }
@@ -118,17 +157,19 @@ class CallActivity : ComponentActivity() {
         }
         controller = c
         if (c != null) {
-            setContent { CallScreen(c, ::answerTapped) }
+            setCall(c)
         } else {
             // Spike §2, killed app: the ring outlived its process. Besvar asks the server (CallCenter.recoverAnswer).
             lostCallId = id
             val video = i.getBooleanExtra(EXTRA_VIDEO, false)
             val strings = CallResources.strings(this, SessionStore.session(this)?.locale ?: "da")
             setContent {
-                LostRingScreen(strings, video, recovering, decline = {
-                    CallCenter.decline(applicationContext, id, CallActionReceiver.CAP_MS) { }
-                    finishAndRemoveTask()
-                }, answer = { answerTapped(video, "fsi") })
+                Root {
+                    LostRingScreen(strings, video, recovering, back = ::minimise, decline = {
+                        CallCenter.decline(applicationContext, id, CallActionReceiver.CAP_MS) { }
+                        finishAndRemoveTask()
+                    }, answer = { v -> answerTapped(v, "fsi") })
+                }
             }
         }
         if (i.action == ACTION_ANSWER) {
@@ -136,6 +177,58 @@ class CallActivity : ComponentActivity() {
             i.setAction(ACTION_SHOW_INCOMING)
             answerTapped(i.getBooleanExtra(EXTRA_VIDEO, false), "notif-action")
         }
+    }
+
+    private fun setCall(c: CallController) {
+        setContent {
+            Root {
+                WindowFlags(c)
+                CallScreen(c, actions)
+            }
+        }
+    }
+
+    /** The theme, black behind everything, and the permission sheet over it all. */
+    @Composable
+    private fun Root(content: @Composable () -> Unit) {
+        CallTheme {
+            Box(Modifier.fillMaxSize().background(Color.Black)) {
+                content()
+                CallCenter.sheet?.let { r ->
+                    PermissionSheet(r, openSettings = ::openSettings, close = { retry -> CallCenter.sheetClosed(retry) })
+                }
+            }
+        }
+    }
+
+    /** Appendix §3.14: video keeps the screen on; once connected, a cheek on the glass presses nothing. */
+    @Composable
+    private fun WindowFlags(c: CallController) {
+        val keepOn = c.lock == PhoneState.Lock.IN_VIDEO
+        LaunchedEffect(keepOn) {
+            if (keepOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+        val connected = c.state.connectedAt != null
+        LaunchedEffect(connected) {
+            @Suppress("DEPRECATION")
+            if (connected) window.addFlags(WindowManager.LayoutParams.FLAG_IGNORE_CHEEK_PRESSES)
+        }
+    }
+
+    /** "Åbn Indstillinger": the app's own settings page, where Tilladelser is. */
+    private fun openSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+        } catch (_: Exception) {
+        }
+    }
+
+    /** The video button, and the camera sheet's "Prøv igen": turning on asks for the camera first. */
+    fun toggleCamera() {
+        val c = controller ?: return
+        if (c.state.cameraOn) return c.cameraTapped(true, ::toggleCamera)
+        if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return
+        if (granted(Manifest.permission.CAMERA)) c.cameraTapped(true, ::toggleCamera) else cameraPermission.launch(Manifest.permission.CAMERA)
     }
 
     private fun answerTapped(withVideo: Boolean, path: String) {
@@ -159,8 +252,10 @@ class CallActivity : ComponentActivity() {
                 add(Manifest.permission.CAMERA)
             }
         }
-        if (!granted(Manifest.permission.RECORD_AUDIO)) {
-            pendingAnswer = withVideo to path
+        // Asked when the mic is missing, or the camera for a video answer; Bluetooth only rides along with them (A9).
+        val askCamera = Manifest.permission.CAMERA in missing
+        if (!granted(Manifest.permission.RECORD_AUDIO) || askCamera) {
+            pendingAnswer = PendingAnswer(withVideo, path, askCamera)
             answerPermissions.launch(missing.toTypedArray())
             return
         }
@@ -182,7 +277,7 @@ class CallActivity : ComponentActivity() {
             if (rebuilt == null) return@recoverAnswer finishAndRemoveTask()
             lostCallId = null
             controller = rebuilt
-            setContent { CallScreen(rebuilt, ::answerTapped) }
+            setCall(rebuilt)
         }
     }
 
@@ -215,81 +310,22 @@ class CallActivity : ComponentActivity() {
     }
 }
 
+/** A ring whose process died (spike §2): no name until the server is asked; Afvis and Besvar as any ring. */
 @Composable
-private fun CallScreen(c: CallController, answer: (withVideo: Boolean, path: String) -> Unit) {
-    val s = c.state
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(s.connectedAt) {
-        while (s.connectedAt != null) {
-            now = System.currentTimeMillis()
-            delay(1_000)
-        }
-    }
-    val connectedAt = s.connectedAt
-    val status = s.status?.let { c.strings(it.key) }
-        ?: if (connectedAt != null) callDuration(((now - connectedAt) / 1000).toInt()) else ""
-    Box(Modifier.fillMaxSize().background(Color.Black).padding(24.dp)) {
-        Column(
-            Modifier.fillMaxWidth().padding(top = 96.dp).align(Alignment.TopCenter),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(c.peerName, color = Color.White, fontSize = 28.sp)
-            Spacer(Modifier.height(8.dp))
-            Text(status, color = Color.White.copy(alpha = 0.7f), fontSize = 17.sp)
-            if (DebugLine.enabled) {
-                Spacer(Modifier.height(24.dp))
-                Text(c.debugLines ?: "", color = Color(0xFF8BC34A), fontSize = 12.sp, fontFamily = FontFamily.Monospace)
-                if (s.phase == Phase.ACTIVE) {
-                    Spacer(Modifier.height(8.dp))
-                    Button(onClick = { c.debugRestartService() }) { Text("Restart mic FGS in 5 s") }
-                }
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(bottom = 48.dp).align(Alignment.BottomCenter),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-        ) {
-            if (s.phase == Phase.INCOMING) {
-                Button(
-                    onClick = { c.handle(Event.DeclineTapped) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
-                ) { Text(c.strings("decline")) }
-                Button(
-                    onClick = { answer(s.media == Media.VIDEO || s.isGroup, if (c.openedInApp) "inapp" else "fsi") },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF43A047)),
-                ) { Text(c.strings("answer")) }
-            } else if (s.phase != Phase.ENDING && s.phase != Phase.ENDED) {
-                Button(onClick = { c.handle(Event.MicTapped) }) { Text(c.strings(if (s.micOn) "micOn" else "micOff")) }
-                Button(
-                    onClick = { c.handle(Event.HangUpTapped) },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
-                ) { Text(c.strings("hangUp")) }
-            }
-        }
-    }
-}
-
-/** A ring whose process died (spike §2): no name until the server is asked, Afvis and Besvar as any ring. */
-@Composable
-private fun LostRingScreen(strings: CallStrings, video: Boolean, recovering: Boolean, decline: () -> Unit, answer: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Color.Black).padding(24.dp)) {
-        Column(
-            Modifier.fillMaxWidth().padding(top = 96.dp).align(Alignment.TopCenter),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(strings(if (video) "appCallVideo" else "appCallAudio"), color = Color.White, fontSize = 28.sp)
-            Spacer(Modifier.height(8.dp))
-            val status = if (recovering) "connecting" else if (video) "videoCallIncoming" else "voiceCallIncoming"
-            Text(strings(status), color = Color.White.copy(alpha = 0.7f), fontSize = 17.sp)
-        }
-        if (!recovering) {
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 48.dp).align(Alignment.BottomCenter),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-            ) {
-                Button(onClick = decline, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))) { Text(strings("decline")) }
-                Button(onClick = answer, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF43A047))) { Text(strings("answer")) }
-            }
-        }
-    }
+private fun LostRingScreen(
+    strings: CallStrings,
+    video: Boolean,
+    recovering: Boolean,
+    back: () -> Unit,
+    decline: () -> Unit,
+    answer: (withVideo: Boolean) -> Unit,
+) {
+    val status = if (recovering) strings("connecting") else if (video) strings("videoCallIncoming") else strings("voiceCallIncoming")
+    IncomingScreen(
+        IncomingModel(name = "", avatar = null, video = video, status = status, buttons = !recovering),
+        strings,
+        onBack = back,
+        onDecline = decline,
+        onAnswer = answer,
+    )
 }
