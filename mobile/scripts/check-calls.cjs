@@ -324,9 +324,16 @@ test("every native string the Kotlin asks for is in CallStrings.json", () => {
 const PORTED = [
   "ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests",
   "CallMachineTests", "EffectApiTests", "FormatTests", "AutoHideTests", "StatsSummaryTests",
+  "GridLayoutTests", "BannerQueueTests",
 ];
 const SKIP = {
   GeometryTests: "Android's PiP math is PipGeometry; the shared types are trivial",
+  GridLayoutTests: {
+    avatarSizeThresholds: "Android's tile avatar is one size, GridLayout.AVATAR_SIZE (112 dp, spec §7.3)",
+    crossFadePivotsAtTwentyPercent: "iOS's pivot; Android's cross-fade is linear in the drag (SheetMotionTest, appendix §3.2)",
+    releaseSnaps: "Android's sheet snaps by M3's thresholds, 56 dp and 125 dp/s (appendix §3.2)",
+    heightIsHalfTheScreenUpToTwoThirds: "Android's list is at least 66 % of the screen (appendix §3.2)",
+  },
 };
 test("ported Swift Core tests all have a Kotlin twin", () => {
   const swiftDir = "modules/theta-calls/swift-tests/Tests/ThetaCallsCoreTests";
