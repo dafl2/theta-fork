@@ -406,6 +406,10 @@ class CallMachine private constructor(state: CallState) {
                 // Answered while reconnecting: the join came in under RECONNECTING.
                 if (beforeReconnect == Phase.RINGING && state.remotes.isNotEmpty()) return becomeActive(now)
                 state = state.copy(phase = beforeReconnect, status = if (beforeReconnect == Phase.RINGING) StatusKey.RINGING else null)
+                // D4 (A19): someone joined a group call while it was reconnecting: its timer starts now.
+                if (state.phase == Phase.ACTIVE && state.isGroup && state.remotes.isNotEmpty() && state.connectedAt == null) {
+                    state = state.copy(connectedAt = now)
+                }
             }
 
             is Event.Disconnected -> {

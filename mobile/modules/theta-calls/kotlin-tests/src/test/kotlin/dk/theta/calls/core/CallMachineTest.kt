@@ -1235,6 +1235,28 @@ class CallMachineTest {
         assertNull(l.state.connectedAt)
     }
 
+    /** D4 (A19): someone joined while the connection was back to RECONNECTING: the timer starts as it comes back. */
+    @Test
+    fun groupTimerStartsWhenAJoinCameDuringReconnecting() {
+        val m = ringingGroup()
+        m.handle(TimerFired(RING), T0 + 60_000)
+        assertEquals(Phase.ACTIVE, m.state.phase)
+        assertNull(m.state.connectedAt, "alone")
+        m.handle(Reconnecting, T0 + 61_000)
+        m.handle(RemoteJoined(12), T0 + 62_000)
+        assertNull(m.state.connectedAt, "not while reconnecting")
+        m.handle(Reconnected, T0 + 63_000)
+        assertEquals(Phase.ACTIVE, m.state.phase)
+        assertEquals(T0 + 63_000, m.state.connectedAt)
+
+        // Still alone after the reconnect: no timer.
+        val a = ringingGroup()
+        a.handle(TimerFired(RING), T0 + 60_000)
+        a.handle(Reconnecting, T0 + 61_000)
+        a.handle(Reconnected, T0 + 63_000)
+        assertNull(a.state.connectedAt)
+    }
+
     private fun cancelPushed(): CallMachine {
         val m = ringingCallee()
         assertEquals(listOf(Api(ApiCall.Get)), m.handle(RingCancelled, T0))
