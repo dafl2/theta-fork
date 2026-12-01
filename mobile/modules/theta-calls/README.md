@@ -1,7 +1,6 @@
 # theta-calls — local Expo module — OSO-1657
 
-CallKit, PushKit and LiveKit for Theta calls. iOS only for now (`platforms: ["apple"]`); Android joins in OSO-1658
-with the same JS surface. The experiment, its gate and its screens: `mobile/src/experiments/calls/`.
+CallKit, PushKit and LiveKit for Theta calls. iOS above; Android (OSO-1658, `platforms: ["apple", "android"]`) has the same JS surface, see `## Android`. The experiment, its gate and its screens: `mobile/src/experiments/calls/`.
 
 ## JS surface (`index.ts`)
 
@@ -46,11 +45,28 @@ number in the code.
   `ios/Core/GridLayout.swift` (tiles, shapes, the lobby's status, bell and button, `SheetMotion`) and
   `ios/Core/BannerQueue.swift` hold their rules. The lobby's running call is the machine's (`joinCallId`)
 
+## Android
+
+OSO-1658, in progress: the scaffold only so far (`android/`: Gradle, manifest components, `Theme.ThetaCall`, a module that
+answers `callCapabilities` with `[]`, `core/CallConstants.kt` and `core/Capabilities.kt`). The design is rulings A1-A24 of
+`2026-12-02-calls-android` (non-Telecom, a `microphone` foreground service, the `calls` channel's own insistent ring,
+Compose for the call Activity, LiveKit 2.31.0 pinned, portrait, and so on); they are referred to by number in the code.
+
+- `app.plugin.js` adds `CALL_PERMISSIONS` as `uses-permission` and throws on `FORBIDDEN` (`MANAGE_OWN_CALLS`,
+  `FOREGROUND_SERVICE_PHONE_CALL`, `FOREGROUND_SERVICE_DATA_SYNC`) or when `android.blockedPermissions` blocks one of ours.
+- `android/src/main/java/dk/theta/calls/core/` is pure Kotlin (no `android.`, `androidx.`, `io.livekit`, `kotlinx.coroutines`;
+  `check-calls.cjs` checks it). Each file says which Swift file it was ported from, at which commit.
+- The Kotlin gate: `node scripts/check-calls-kotlin.cjs` from `mobile/` (Docker, a local gate, not in Actions). It compiles
+  `core/` in place from `kotlin-tests/` and runs its tests on the JVM, as your user, with the module mounted read-only and
+  Gradle's cache in `~/.cache/theta-calls-gradle`: nothing is written into the repo.
+- What prebuild resolves (Expo SDK 57, from `react-native/gradle/libs.versions.toml`): Kotlin 2.1.20 (`kotlin-tests` uses the
+  same), minSdk 24, targetSdk 36, compileSdk 36. The app's `android/build.gradle` already has jitpack.
+
 ## Touch points
 
 - `mobile/app.json` — the plugin after theta-notify's; mic and camera strings of `expo-image-picker` and `expo-audio` — remove the plugin, restore the strings
 - `mobile/src/push.ts` — `pushCapabilities()` adds `callCapabilities()` — remove that spread
-- `mobile/scripts/check-calls.cjs`, `mobile/scripts/check-calls-swift.cjs` — the checks — delete
+- `mobile/scripts/check-calls.cjs`, `mobile/scripts/check-calls-swift.cjs`, `mobile/scripts/check-calls-kotlin.cjs` — the checks — delete
 - `mobile/scripts/gen-call-tones.cjs` — writes `ios/Resources/Sounds`, the ringback from `next-app/public/sounds/ringback.flac` (needs ffmpeg; `--check` does not) — delete
 - `mobile/src/i18n/messages/callsNative.ts`, `mobile/scripts/gen-call-strings.cjs` — the native strings (R4) and the script that writes `CallStrings.json` from them — delete with `CallStrings.json`
 - `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call

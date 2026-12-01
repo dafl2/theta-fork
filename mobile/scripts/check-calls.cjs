@@ -216,6 +216,38 @@ test("addPodSources is idempotent and puts the CDN first", () => {
   assert.ok(once.endsWith(src));
 });
 
+const permNames = (m) => (m.manifest["uses-permission"] || []).map((p) => p.$["android:name"]);
+const permManifest = (...names) => ({ manifest: { "uses-permission": names.map((n) => ({ $: { "android:name": n } })) } });
+test("addCallPermissions adds the call permissions once and keeps the app's", () => {
+  const once = plugin.addCallPermissions(permManifest("android.permission.INTERNET"));
+  const names = permNames(once);
+  assert.ok(names.includes("android.permission.INTERNET"));
+  for (const p of plugin.CALL_PERMISSIONS) assert.strictEqual(names.filter((x) => x === p).length, 1, p);
+  assert.strictEqual(plugin.CALL_PERMISSIONS.length, 11);
+  assert.deepStrictEqual(permNames(plugin.addCallPermissions(once)), names);
+  assert.ok(permNames(plugin.addCallPermissions({ manifest: {} })).includes("android.permission.CAMERA"));
+});
+test("addCallPermissions refuses MANAGE_OWN_CALLS, FOREGROUND_SERVICE_PHONE_CALL and FOREGROUND_SERVICE_DATA_SYNC", () => {
+  assert.deepStrictEqual(plugin.FORBIDDEN, [
+    "android.permission.MANAGE_OWN_CALLS",
+    "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+  ]);
+  for (const f of plugin.FORBIDDEN) assert.throws(() => plugin.addCallPermissions(permManifest(f)), /theta-calls/);
+});
+test("addCallPermissions refuses a call permission the app blocks", () => {
+  assert.throws(() => plugin.addCallPermissions(permManifest(), ["android.permission.CAMERA"]), /blocked/);
+  assert.doesNotThrow(() => plugin.addCallPermissions(permManifest(), ["android.permission.READ_CONTACTS"]));
+});
+test("Kotlin Core imports nothing Android", () => {
+  const dir = path.resolve("modules/theta-calls/android/src/main/java/dk/theta/calls/core");
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".kt"));
+  assert.ok(files.length > 0, "core/ has Kotlin files");
+  for (const f of files) {
+    const bad = fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter((l) => /^\s*import\s+(android\.|androidx\.|io\.livekit|kotlinx\.coroutines)/.test(l));
+    assert.deepStrictEqual(bad, [], `${f} imports Android`);
+  }
+});
 test("strings JSON is up to date", () => {
   const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-strings.cjs", "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
