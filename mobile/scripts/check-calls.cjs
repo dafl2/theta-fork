@@ -241,16 +241,28 @@ test("addCallPermissions refuses a call permission the app blocks", () => {
 });
 test("Kotlin Core imports nothing Android", () => {
   const dir = path.resolve("modules/theta-calls/android/src/main/java/dk/theta/calls/core");
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith(".kt"));
+  const kt = (d) =>
+    fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? kt(path.join(d, e.name)) : e.name.endsWith(".kt") ? [path.join(d, e.name)] : [],
+    );
+  const files = kt(dir);
   assert.ok(files.length > 0, "core/ has Kotlin files");
   for (const f of files) {
-    const bad = fs.readFileSync(path.join(dir, f), "utf8").split("\n").filter((l) => /^\s*import\s+(android\.|androidx\.|io\.livekit|kotlinx\.coroutines)/.test(l));
-    assert.deepStrictEqual(bad, [], `${f} imports Android`);
+    // Imports and fully-qualified uses alike.
+    const bad = fs
+      .readFileSync(f, "utf8")
+      .split("\n")
+      .filter((l) => /^\s*import\s+(io\.livekit|kotlinx\.coroutines)/.test(l) || /(^|[^\w.])androidx?\./.test(l));
+    assert.deepStrictEqual(bad, [], `${path.relative(dir, f)} uses Android`);
   }
 });
 test("strings JSON is up to date", () => {
+  // Both copies (ios/Resources and android/src/main/assets) are checked by the generator.
   const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-strings.cjs", "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  const a = fs.readFileSync("modules/theta-calls/ios/Resources/CallStrings.json", "utf8");
+  const b = fs.readFileSync("modules/theta-calls/android/src/main/assets/CallStrings.json", "utf8");
+  assert.strictEqual(a, b, "the two CallStrings.json differ");
 });
 
 test("every native string the Swift asks for is in CallStrings.json", () => {
@@ -274,6 +286,46 @@ test("every native string the Swift asks for is in CallStrings.json", () => {
   for (const locale of ["da", "en", "kl"]) {
     const missing = [...used].filter((k) => !(k in json[locale]));
     assert.deepStrictEqual(missing, [], `${locale} lacks ${missing.join(", ")}`);
+  }
+});
+
+test("every native string the Kotlin asks for is in CallStrings.json", () => {
+  const json = JSON.parse(fs.readFileSync("modules/theta-calls/android/src/main/assets/CallStrings.json", "utf8"));
+  const kt = (dir) =>
+    fs.existsSync(dir)
+      ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+          e.isDirectory() ? kt(path.join(dir, e.name)) : e.name.endsWith(".kt") ? [path.join(dir, e.name)] : [],
+        )
+      : [];
+  const used = new Set();
+  for (const file of kt("modules/theta-calls/android/src/main/java")) {
+    for (const m of fs.readFileSync(file, "utf8").matchAll(/strings\("(\w+)"/g)) used.add(m[1]);
+  }
+  for (const locale of ["da", "en", "kl"]) {
+    const missing = [...used].filter((k) => !(k in json[locale]));
+    assert.deepStrictEqual(missing, [], `${locale} lacks ${missing.join(", ")}`);
+  }
+});
+
+// The Swift Core tests Android keeps. Never ported: ApsEnvironmentTests (iOS only), RingDecisionTests (Android's own
+// rules), AudioPolicyTests (AudioRoute), GeometryTests (PipGeometry), CallLayoutTests (the Android CallLayout).
+// A Swift test not ported goes in SKIP with its reason. The list grows with the tasks.
+const PORTED = ["ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests"];
+const SKIP = {};
+test("ported Swift Core tests all have a Kotlin twin", () => {
+  const swiftDir = "modules/theta-calls/swift-tests/Tests/ThetaCallsCoreTests";
+  const ktDir = "modules/theta-calls/kotlin-tests/src/test/kotlin/dk/theta/calls/core";
+  for (const name of PORTED) {
+    const swift = fs.readFileSync(path.join(swiftDir, `${name}.swift`), "utf8");
+    const twin = path.join(ktDir, `${name.replace(/Tests$/, "Test")}.kt`);
+    assert.ok(fs.existsSync(twin), `${name} has no Kotlin twin ${path.basename(twin)}`);
+    const kotlin = fs.readFileSync(twin, "utf8");
+    const skipped = SKIP[name] || {};
+    for (const m of swift.matchAll(/func test(\w+)/g)) {
+      const fn = m[1][0].toLowerCase() + m[1].slice(1);
+      if (fn in skipped) continue;
+      assert.ok(new RegExp(`fun ${fn}\\(`).test(kotlin), `${name}: no fun ${fn}( in the Kotlin twin`);
+    }
   }
 });
 

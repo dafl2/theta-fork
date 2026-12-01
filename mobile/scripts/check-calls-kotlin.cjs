@@ -32,4 +32,5 @@ const r = spawnSync(
   ],
   { stdio: "inherit" },
 );
+if (r.error) console.error(`could not run docker: ${r.error.message}`);
 process.exit(r.status ?? 1);

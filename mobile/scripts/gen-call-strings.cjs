@@ -1,8 +1,9 @@
 /**
- * Writes modules/theta-calls/ios/Resources/CallStrings.json from
+ * Writes modules/theta-calls/ios/Resources/CallStrings.json and the identical
+ * modules/theta-calls/android/src/main/assets/CallStrings.json from
  * src/i18n/messages/callsNative.ts (R4): { da, en, kl }, keys sorted, with
  * klPending applied as `defineMessages` does. `--check` exits 1 when the
- * committed file differs. From mobile/:
+ * committed file (either) differs. From mobile/:
  *
  *   node scripts/gen-call-strings.cjs [--check]
  */
@@ -39,13 +40,17 @@ const messages = load("src/i18n/messages/callsNative.ts", { "../core": core }).d
 
 const sorted = (o) => Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]]));
 const json = JSON.stringify({ da: sorted(messages.da), en: sorted(messages.en), kl: sorted(messages.kl) }, null, 2) + "\n";
-const file = path.resolve("modules/theta-calls/ios/Resources/CallStrings.json");
+const files = ["modules/theta-calls/ios/Resources/CallStrings.json", "modules/theta-calls/android/src/main/assets/CallStrings.json"].map((f) => path.resolve(f));
 
 if (process.argv.includes("--check")) {
-  if (!fs.existsSync(file) || fs.readFileSync(file, "utf8") !== json) {
-    console.error("CallStrings.json is out of date: run node scripts/gen-call-strings.cjs");
+  const stale = files.filter((f) => !fs.existsSync(f) || fs.readFileSync(f, "utf8") !== json);
+  if (stale.length) {
+    console.error(`CallStrings.json is out of date (${stale.map((f) => path.relative(".", f)).join(", ")}): run node scripts/gen-call-strings.cjs`);
     process.exit(1);
   }
 } else {
-  fs.writeFileSync(file, json);
+  for (const f of files) {
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, json);
+  }
 }
