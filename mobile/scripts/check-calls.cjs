@@ -86,7 +86,11 @@ test("sessionFor is null without the calls experiment", () => {
   assert.strictEqual(sessionFor(signedIn, null, "da", true), null);
 });
 test("sessionFor carries API_BASE, the account locale and haptics", () => {
-  assert.deepStrictEqual(sessionFor(signedIn, me(["calls"]), "en", false), { token: "tok", apiBase: API, locale: "en", haptics: false });
+  assert.deepStrictEqual(sessionFor(signedIn, me(["calls"]), "en", false), { token: "tok", apiBase: API, locale: "en", haptics: false, avatar: null });
+});
+test("sessionFor carries the person's own large avatar (Android's camera-off self-PiP)", () => {
+  const withAvatar = { ...me(["calls"]), avatar: { small: "/s.jpg", medium: "/m.jpg", large: "/l.jpg" } };
+  assert.strictEqual(sessionFor(signedIn, withAvatar, "da", true).avatar, "/l.jpg");
 });
 test("voipBody omits bundleId when unknown", () => {
   const body = voipBody({ token: "ab12", env: "production" }, null);

@@ -11,7 +11,8 @@ import { callsOn } from "./available";
  */
 export function sessionFor(state: AuthState, me: Me | null, locale: Locale, haptics: boolean): CallsSession | null {
   if (state.status !== "signedIn" || !callsOn(me)) return null;
-  return { token: state.token, apiBase: API_BASE, locale, haptics };
+  // The own picture: Android's self-PiP shows it blurred while the camera is off.
+  return { token: state.token, apiBase: API_BASE, locale, haptics, avatar: me?.avatar?.large ?? null };
 }
 
 /** `POST /me/push-subscriptions` for this phone's PushKit token; the server makes the topic `<bundleId>.voip`. */

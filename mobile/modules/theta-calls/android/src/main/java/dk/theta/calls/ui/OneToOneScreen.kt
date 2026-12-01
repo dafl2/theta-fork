@@ -87,10 +87,9 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
     }
     val scope = rememberCoroutineScope()
     var poke by remember { mutableIntStateOf(0) }
-    var pipState by remember { mutableStateOf(PipState.SMALL) }
-    // Ours over theirs: once someone is here and there is video to show, either way (an audio call has none).
-    val showPip = connected && !over && s.remotes.isNotEmpty() && (s.cameraOn || c.remoteVideoOn)
-    val focused = showPip && pipState == PipState.FOCUSED
+    // Ours over theirs once someone is here, camera on or off (appendix §3.11: the camera-off tile).
+    val showPip = connected && !over && s.remotes.isNotEmpty()
+    val focused = showPip && c.selfPip == PipState.FOCUSED
     val blur by animateDpAsState(if (focused) 20.dp else 0.dp, label = "focusBlur")
     val egl = c.egl
     val local = c.localVideo?.takeIf { s.cameraOn && egl != null }
@@ -216,8 +215,8 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
             )
             if (showPip) {
                 LocalPip(
-                    video = c.localVideo, egl = egl, mirror = c.localFront, cameraOn = s.cameraOn, micOn = s.micOn,
-                    pipState = pipState, onPipState = { pipState = it },
+                    video = c.localVideo, egl = egl, mirror = c.localFront, cameraOn = s.cameraOn, micOn = s.micOn, avatar = c.selfAvatar,
+                    pipState = c.selfPip, onPipState = { c.selfPip = it }, corner = c.selfPipCorner, onCorner = { c.selfPipCorner = it },
                     sheetTop = { runCatching { sheet.requireOffset() }.getOrNull() },
                     strings = strings, onTap = { poke++ }, onFlip = c::flipCamera, onFrameSize = onLocalFrame,
                 )

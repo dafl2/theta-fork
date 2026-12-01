@@ -21,9 +21,10 @@ import org.json.JSONObject
  * install's `deviceId` for the call routes. Safe from any thread.
  */
 object SessionStore {
-    data class Session(val token: String, val apiBase: String, val locale: String, val haptics: Boolean) {
+    /** [avatar]: the person's own picture path, for the camera-off self-PiP. */
+    data class Session(val token: String, val apiBase: String, val locale: String, val haptics: Boolean, val avatar: String? = null) {
         internal fun toJson(): String = JSONObject()
-            .put("token", token).put("apiBase", apiBase).put("locale", locale).put("haptics", haptics).toString()
+            .put("token", token).put("apiBase", apiBase).put("locale", locale).put("haptics", haptics).put("avatar", avatar).toString()
 
         companion object {
             /** What JS passes; null without a token or an apiBase. */
@@ -32,12 +33,15 @@ object SessionStore {
                 val token = m["token"] as? String ?: return null
                 val base = m["apiBase"] as? String ?: return null
                 if (token.isEmpty() || base.isEmpty()) return null
-                return Session(token, base, m["locale"] as? String ?: "da", m["haptics"] as? Boolean ?: true)
+                return Session(token, base, m["locale"] as? String ?: "da", m["haptics"] as? Boolean ?: true, (m["avatar"] as? String)?.takeIf { it.isNotEmpty() })
             }
 
             internal fun parse(json: String): Session? = try {
                 val o = JSONObject(json)
-                Session(o.getString("token"), o.getString("apiBase"), o.optString("locale", "da"), o.optBoolean("haptics", true))
+                Session(
+                    o.getString("token"), o.getString("apiBase"), o.optString("locale", "da"), o.optBoolean("haptics", true),
+                    o.optString("avatar").takeIf { it.isNotEmpty() },
+                )
             } catch (_: Exception) {
                 null
             }

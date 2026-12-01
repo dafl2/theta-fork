@@ -40,6 +40,8 @@ import dk.theta.calls.core.OsReport
 import dk.theta.calls.core.Outcome
 import dk.theta.calls.core.Phase
 import dk.theta.calls.core.PhoneState
+import dk.theta.calls.core.PipGeometry
+import dk.theta.calls.core.PipGeometry.PipState
 import dk.theta.calls.core.RingPayload
 import dk.theta.calls.core.Role
 import dk.theta.calls.core.endpoint
@@ -148,6 +150,12 @@ class CallController(
     /** The frame sizes the renderers last drew (rotated): the system PiP's shape follows them (A10). */
     var remoteFrame: Pair<Int, Int>? by mutableStateOf(null)
     var localFrame: Pair<Int, Int>? by mutableStateOf(null)
+    /** The self-PiP's size and corner, kept here so they outlive a trip through the system PiP window. */
+    var selfPip: PipState by mutableStateOf(PipState.SMALL)
+    var selfPipCorner: PipGeometry.Corner by mutableStateOf(PipGeometry.DEFAULT_CORNER)
+    /** Your own picture (the session's), blurred behind the camera-off self-PiP. */
+    var selfAvatar: Bitmap? by mutableStateOf(null)
+        private set
     /** The outputs and the one in use, once the room's audio handler has started (A9). */
     var audio: AudioOutputs by mutableStateOf(AudioOutputs(emptyList(), null))
         private set
@@ -167,6 +175,8 @@ class CallController(
         // A push wakes the app in the background: a remote end there closes at once, without a hold.
         handle(Event.AppActive(CallCenter.appResumed))
         if (DebugLine.enabled) main.postDelayed(debugTick, 2_000)
+        // Not urgent (only the camera-off tile shows it): a slow network gets 10 s.
+        session.avatar?.let { p -> AvatarLoader.load(Directory.avatarUrl(p, session.apiBase), 10_000L) { b -> if (!closed) selfAvatar = b } }
     }
 
     fun handle(e: Event) {
@@ -289,22 +299,30 @@ class CallController(
      * ([granted]): a denial shows the sheet, whose "Prøv igen" is the video button again.
      */
     fun cameraTapped(granted: Boolean) {
-        if (state.cameraOn) return handle(Event.CameraTapped)
+        if (state.cameraOn) {
+            handle(Event.CameraTapped)
+            return serviceCamera(false)
+        }
         if (!granted) return CallCenter.showPermissionSheet(cameraSheet())
         handle(Event.CameraTapped)
         // The service adds the camera now, while the screen that was tapped is visible (spike §4); refused, the
         // call goes on and the camera works as long as the screen is in front.
-        val t = serviceToken
-        if (serviceUp && t != null && !CallService.upgradeCamera(ctx, t, state.micAvailable)) {
-            Log.i(TAG, "camera service type refused")
-        }
+        serviceCamera(true)
         // A9: the camera on while on the earpiece moves the call to the speaker.
         room?.let { CallAudio.cameraOn(it.room, audio) }
     }
 
     /** Signal §3.12: the call screen stopped (not into the system PiP, not beside another app): our camera goes off. */
     fun cameraOffForStop() {
-        if (state.cameraOn && state.phase != Phase.INCOMING) handle(Event.CameraTapped)
+        if (!state.cameraOn || state.phase == Phase.INCOMING) return
+        handle(Event.CameraTapped)
+        serviceCamera(false)
+    }
+
+    /** The service's `camera` type follows the camera (A2, Play's FGS-type policy): on only from the visible screen. */
+    private fun serviceCamera(on: Boolean) {
+        val t = serviceToken ?: return
+        if (serviceUp && !CallService.setCamera(ctx, t, on, state.micAvailable)) Log.i(TAG, "camera service type unchanged (on=$on)")
     }
 
     /** The flip button in the self-PiP: the other camera, preview or published alike. */
@@ -552,6 +570,8 @@ class CallController(
     private fun listenForPowerButton(picture: Bitmap?) {
         val r = object : BroadcastReceiver() {
             override fun onReceive(c: Context, i: Intent) {
+                // Unlocked while the ring screen is in front: the vanity preview may start now.
+                if (i.action == Intent.ACTION_USER_PRESENT) return syncPreview()
                 val p = ringing ?: return
                 releaseWakeLock()
                 val left = ringTimeoutMs(p.expiresAt, System.currentTimeMillis())
@@ -559,7 +579,7 @@ class CallController(
             }
         }
         try {
-            ContextCompat.registerReceiver(ctx, r, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
+            ContextCompat.registerReceiver(ctx, r, IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_USER_PRESENT) }, ContextCompat.RECEIVER_NOT_EXPORTED)
             powerButton = r
         } catch (e: Exception) {
             Log.w(TAG, "no power-button silencing", e)

@@ -142,32 +142,42 @@ class CallActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         val c = controller
-        // Signal §3.12: stopped outside the PiP window and multi-window, our camera goes off (not on entering PiP).
-        if (c != null && !isInPictureInPictureMode && !isInMultiWindowMode) c.cameraOffForStop()
+        // A10, Signal §3.12: stopped (Home, the lock, the PiP window locked or closed; entering PiP only pauses),
+        // our camera goes off, except beside another app in multi-window.
+        if (c != null && !isInMultiWindowMode) c.cameraOffForStop()
         c?.screenVisible(false)
     }
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        // Our own permission prompt or Settings leave a hint too (26-30): that is not Home.
+        if (openingOwn) {
+            openingOwn = false
+            return
+        }
         // Home: into the PiP window. From 31 auto-enter does it, with the system's own animation.
         if (Build.VERSION.SDK_INT < 31) enterPip()
+    }
+
+    /** Set while this screen opens its own permission prompt or Settings (onUserLeaveHint is not Home then). */
+    private var openingOwn = false
+
+    private fun own(open: () -> Unit) {
+        openingOwn = true
+        open()
     }
 
     override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
         super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
         inPip = isInPictureInPictureMode
+        // No pill in the window, and none waiting for the screen's return (appendix §3.12).
         val c = controller ?: return
-        if (isInPictureInPictureMode) {
-            // No pill in the window, and none waiting for the screen's return (appendix §3.12).
-            c.pill?.let(c::clearPill)
-        } else if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            // The window was closed (dragged away): no one sees our camera any more.
-            c.cameraOffForStop()
-        }
+        if (isInPictureInPictureMode) c.pill?.let(c::clearPill)
     }
 
     override fun onResume() {
         super.onResume()
+        openingOwn = false
         askPendingPermission()
         // A2: the service was refused; in front, it may start now.
         controller?.retryService()
@@ -196,12 +206,14 @@ class CallActivity : ComponentActivity() {
     private val pipSupported: Boolean
         get() = Build.VERSION.SDK_INT >= 26 && packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
-    /** A10: a call on its way or live, never a ring or a group lobby. */
+    /** A10: a call on its way or live, never a ring, a group lobby, or with the permission sheet open. */
     private val canEnterPip: Boolean
         get() {
             val c = controller?.takeIf { !it.closed } ?: return false
-            return pipSupported && c.state.phase.minimisesOnNavigation && !c.machine.showsLobby
+            return pipSupported && mayShrink(c)
         }
+
+    private fun mayShrink(c: CallController) = c.state.phase.minimisesOnNavigation && !c.machine.showsLobby && CallCenter.sheet == null
 
     private fun pipParams(): PictureInPictureParams? {
         if (Build.VERSION.SDK_INT < 26) return null
@@ -227,7 +239,7 @@ class CallActivity : ComponentActivity() {
      */
     @Composable
     private fun PipParams(c: CallController) {
-        val allowed = c.state.phase.minimisesOnNavigation && !c.machine.showsLobby
+        val allowed = mayShrink(c)
         val frame = if (Build.VERSION.SDK_INT >= 31) c.remoteFrame ?: c.localFrame else null
         LaunchedEffect(allowed, frame) {
             if (!pipSupported) return@LaunchedEffect
@@ -292,7 +304,8 @@ class CallActivity : ComponentActivity() {
         CallTheme {
             Box(Modifier.fillMaxSize().background(Color.Black)) {
                 content()
-                CallCenter.sheet?.let { r ->
+                // Never in the PiP window (it cannot be entered with one open; one coming up meanwhile waits).
+                CallCenter.sheet?.takeIf { !inPip }?.let { r ->
                     PermissionSheet(r, openSettings = ::openSettings, close = { retry -> CallCenter.sheetClosed(retry) })
                 }
             }
@@ -320,7 +333,7 @@ class CallActivity : ComponentActivity() {
     /** "Åbn Indstillinger": the app's own settings page, where Tilladelser is. */
     private fun openSettings() {
         try {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+            own { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
         } catch (_: Exception) {
         }
     }
@@ -330,7 +343,7 @@ class CallActivity : ComponentActivity() {
         val c = controller ?: return
         if (c.state.cameraOn) return c.cameraTapped(true)
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return
-        if (granted(Manifest.permission.CAMERA)) c.cameraTapped(true) else cameraPermission.launch(Manifest.permission.CAMERA)
+        if (granted(Manifest.permission.CAMERA)) c.cameraTapped(true) else own { cameraPermission.launch(Manifest.permission.CAMERA) }
     }
 
     private fun answerTapped(withVideo: Boolean, path: String) {
@@ -358,7 +371,7 @@ class CallActivity : ComponentActivity() {
         val askCamera = Manifest.permission.CAMERA in missing
         if (!granted(Manifest.permission.RECORD_AUDIO) || askCamera) {
             pendingAnswer = PendingAnswer(withVideo, path, askCamera)
-            answerPermissions.launch(missing.toTypedArray())
+            own { answerPermissions.launch(missing.toTypedArray()) }
             return
         }
         proceed(withVideo, path)
@@ -399,7 +412,7 @@ class CallActivity : ComponentActivity() {
         } else {
             arrayOf(permission(d))
         }
-        effectPermissions.launch(list)
+        own { effectPermissions.launch(list) }
     }
 
     /** Finishing or destroyed: a late callback draws and finishes nothing. */

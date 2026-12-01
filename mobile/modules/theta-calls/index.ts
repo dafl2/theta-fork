@@ -10,7 +10,14 @@ import { requireOptionalNativeModule } from "expo";
  * never this module directly.
  */
 export type CallMedia = "audio" | "video";
-export type CallsSession = { token: string; apiBase: string; locale: "da" | "en" | "kl"; haptics: boolean };
+export type CallsSession = {
+  token: string;
+  apiBase: string;
+  locale: "da" | "en" | "kl";
+  haptics: boolean;
+  /** Your own picture's path (Android's camera-off self-PiP); iOS ignores it. */
+  avatar: string | null;
+};
 /** `answeredOutside`: answered on the lock screen or in CallKit's banner; its thread opens under the call. */
 export type CallStateEvent = {
   callId: number;

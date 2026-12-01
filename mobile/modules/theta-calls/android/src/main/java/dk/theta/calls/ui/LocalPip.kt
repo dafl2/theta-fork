@@ -1,5 +1,6 @@
 package dk.theta.calls.ui
 
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -75,7 +76,7 @@ private class Motion {
  * 24 in from the safe area and above the controls sheet, following the sheet frame by frame. A drag moves it 1:1;
  * a release projects its momentum (0.99) and springs to the nearest corner. A tap toggles SMALL and EXPANDED;
  * the maximise button toggles EXPANDED and FOCUSED (centred; the screen behind blurs, OneToOneScreen). With the
- * camera off it shows a grey tile with the video-slash icon. [sheetTop] is the sheet's top in px, null unknown.
+ * camera off it shows your own picture blurred under a grey tile with the video-slash icon. [sheetTop] is the sheet's top in px, null unknown.
  */
 @Composable
 fun LocalPip(
@@ -84,8 +85,11 @@ fun LocalPip(
     mirror: Boolean,
     cameraOn: Boolean,
     micOn: Boolean,
+    avatar: Bitmap?,
     pipState: PipState,
     onPipState: (PipState) -> Unit,
+    corner: PipGeometry.Corner,
+    onCorner: (PipGeometry.Corner) -> Unit,
     sheetTop: () -> Float?,
     strings: CallStrings,
     onTap: () -> Unit,
@@ -108,7 +112,6 @@ fun LocalPip(
         // Whether the sheet's sides leave room is asked with the corner size (FOCUSED is sized from the bounds).
         val bounds = PipGeometry.bounds(screen, insets, top, PipGeometry.size(if (pipState == PipState.FOCUSED) PipState.EXPANDED else pipState, compact))
         val size = PipGeometry.size(pipState, compact, Geometry.Size(bounds.width, bounds.height))
-        var corner by remember { mutableStateOf(PipGeometry.DEFAULT_CORNER) }
         val origin = if (pipState == PipState.FOCUSED) PipGeometry.centred(bounds, size) else PipGeometry.cornerOrigin(corner, bounds, size)
         val target = Offset(origin.x.toFloat(), origin.y.toFloat())
 
@@ -175,7 +178,7 @@ fun LocalPip(
                             Geometry.Point(offset.value.x.toDouble(), offset.value.y.toDouble()),
                             Geometry.Point(v.x.toDouble(), v.y.toDouble()),
                         )
-                        corner = PipGeometry.nearestCorner(projected, b, s)
+                        onCorner(PipGeometry.nearestCorner(projected, b, s))
                         motion.release = v
                         settle++
                     }
@@ -210,6 +213,7 @@ fun LocalPip(
             if (cameraOn && video != null && egl != null) {
                 VideoView(video, egl, Modifier.fillMaxSize(), mirror = mirror, onFrameSize = onFrameSize)
             } else {
+                BlurredAvatar(avatar, 15.dp, dim = 0f)
                 Box(Modifier.fillMaxSize().background(Color(0x995E5E5E), RoundedCornerShape(24.dp)), contentAlignment = Alignment.Center) {
                     Icon(painterResource(R.drawable.ic_call_video_off), contentDescription = strings("cameraOff"), tint = Color.White, modifier = Modifier.size(24.dp))
                 }
