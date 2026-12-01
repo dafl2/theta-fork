@@ -63,11 +63,30 @@ if (!fs.existsSync(path.join(sdk, "platforms", "android-36")) || !fs.existsSync(
   if (r.status !== 0) process.exit(r.status ?? 1);
 }
 
+// Hashes of the files gradle/prebuild edit in place, in the SOURCE tree: they must not change (a hardlinked
+// copy once rewrote masked-view's AndroidManifest.xml through to the shared store and broke the fingerprint).
+const crypto = require("crypto");
+const guarded = () => {
+  const r = spawnSync("find", [path.join(mobile, "node_modules"), "-path", "*/android/*", "(", "-name", "AndroidManifest.xml", "-o", "-name", "*.gradle", "-o", "-name", "gradle.properties", ")", "-type", "f"], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const h = {};
+  for (const f of r.stdout.split("\n").filter(Boolean).sort()) h[f] = crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex");
+  return h;
+};
+const before = guarded();
+
 // 2. Disposable copy of mobile/ (node_modules hardlinked: gradle writes its build dirs into the copy only).
 run("rsync", ["-a", "--delete", "--exclude", "/node_modules", "--exclude", "/android", "--exclude", "/ios", `${mobile}/`, `${work}/`]);
 if (!fs.existsSync(path.join(work, "node_modules", ".modules.yaml"))) {
   fs.rmSync(path.join(work, "node_modules"), { recursive: true, force: true });
   run("cp", ["-al", path.join(mobile, "node_modules"), path.join(work, "node_modules")]);
+}
+
+// Every file gradle/prebuild may edit (anything under */android/*) becomes a real copy, never a hardlink.
+run("bash", ["-c", `find node_modules -path '*/android/*' -type f -links +1 -exec cp --remove-destination --preserve=mode,timestamps -- {} {}.cp \\; -exec mv -f -- {}.cp {} \\;`], { cwd: work });
+const shared = spawnSync("bash", ["-c", "find node_modules -path '*/android/*' -type f -links +1 | head -3"], { cwd: work, encoding: "utf8" }).stdout.trim();
+if (shared) {
+  console.error(`refusing to run: hardlinked android files remain in the copy:\n${shared}`);
+  process.exit(1);
 }
 
 // 3. Prebuild the native project in the copy (clean, so config-plugin changes always apply).
@@ -85,6 +104,12 @@ const r = docker([], [
 if (r.error) {
   console.error(`could not run docker: ${r.error.message}`);
   process.exit(1);
+}
+const after = guarded();
+const changed = Object.keys({ ...before, ...after }).filter((f) => before[f] !== after[f]);
+if (changed.length) {
+  console.error(`FATAL: the run changed files in the source node_modules:\n${changed.join("\n")}`);
+  process.exit(2);
 }
 const out = `${r.stdout}${r.stderr}`;
 if (r.status === 0) {
