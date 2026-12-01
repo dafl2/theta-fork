@@ -14,7 +14,7 @@ import { useReaction } from "./hooks";
 import { REPLY_AVATAR } from "../comments/ThreadLine";
 import { rowCan } from "../comments/menu";
 import { Fold } from "./Fold";
-import { LinkPreviewCard } from "./LinkPreviewCard";
+import { LinkPreviewCard, useCardShown } from "./LinkPreviewCard";
 import { Attachments, CHROME_SCALE, YouTubeList } from "./Media";
 import { LikeButton, ReactionChips } from "./Reactions";
 import { useColourless } from "../ui/useColourless";
@@ -106,6 +106,7 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
   const links = removed ? [] : bodyLinks(c);
   const youtubeIds = [...new Set(links.map(youtubeId).filter((id): id is string => !!id))];
   const preview = previewLink(links, c.dismissedLinkPreviewUrl);
+  const hideLink = useCardShown(preview) ? preview : null;
   // A HOLD COPIES THE TEXT (Thea, 2026-11-24), as a post's does: a tap opens it.
   const copyText = () => {
     const text = commentText(c).trim();
@@ -156,7 +157,7 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
                   </Text>
                 )}
                 <Fold long={commentText(c).length > FOLD_CHARS} lines={FOLD_LINES} expanded={expanded} onToggle={() => setExpanded(!expanded)} fadeTo={unread ? t.highlight : t.fill} t={t}>
-                  <BlockBody blocks={c.bodyBlocks} fallback={messageText({ bodyHtml: c.bodyHtml, bodyMarkdown: null })} t={t} links={{ onOpenPath, onOpenProfile }} selectable={selectable} />
+                  <BlockBody blocks={c.bodyBlocks} fallback={messageText({ bodyHtml: c.bodyHtml, bodyMarkdown: null })} t={t} links={{ onOpenPath, onOpenProfile }} selectable={selectable} hideLink={hideLink} />
                 </Fold>
               </>
             )}

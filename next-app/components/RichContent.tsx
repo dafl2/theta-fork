@@ -5,6 +5,9 @@ import { AudioPlayer } from "./AudioPlayer";
 import { LinkPreview } from "./LinkPreview";
 import { BodyLinkPreview } from "./BodyLinkPreview";
 import { findFirstLinkInHtml, sameLinkTarget } from "@/lib/linkDetect";
+import { stripTrackers, tidyBodyLinks, unescapeHtml } from "@/lib/linkText";
+import { useResolvedLinkPreview } from "@/lib/hooks/useResolvedLinkPreview";
+import { isDrawableLinkPreview } from "./LinkPreviewCard";
 import { PostHtml } from "./PostHtml";
 import { FileChip } from "./FileChip";
 import { VideoPlayer } from "./VideoPlayer";
@@ -238,8 +241,7 @@ export function RichContent({
   const chat = layout === "chat";
   const pieces = part === "media";
   const gap = pieces ? "" : d.gap;
-  // The link card is 400px and centres itself (`LINK_CARD_FRAME`); a wrapper
-  // of its own width leaves it nowhere to centre into.
+  // The link card carries its own 400px cap (`LINK_CARD_FRAME`).
   const block = chat ? `${gap} max-w-xl` : gap;
   const linkBlock = pieces ? JOINED_CARD : chat ? `${gap} max-w-[400px]` : gap;
   // A player under a bubble spans the joined shape like the card does.
@@ -247,7 +249,7 @@ export function RichContent({
   const t = useT(m);
   const [expanded, setExpanded] = useState(false);
 
-  const { bodyHtml, videoIds, audioFiles, files, strippedImages, oneboxes, bareLink } =
+  const { bodyHtml: cookedBody, videoIds, audioFiles, files, strippedImages, oneboxes, bareLink } =
     useMemo(() => {
     if (!html) {
       return {
@@ -290,7 +292,29 @@ export function RichContent({
    * `sameLinkTarget` rather than `===` because the composer and the rendered
    * `href` spell the same url differently — see its header for the two ways.
    */
-  const previewLink = sameLinkTarget(bareLink, dismissedLinkPreviewUrl) ? null : bareLink;
+  const dismissed = sameLinkTarget(bareLink, dismissedLinkPreviewUrl);
+  // The card's own link goes without its trackers too (OSO-1675). `bareLink`
+  // is the href as the markup spells it, so `&amp;` is undone first.
+  const previewLink = bareLink && !dismissed ? stripTrackers(unescapeHtml(bareLink)) : null;
+
+  /**
+   * THE LINK IN THE TEXT, WHEN THE CARD UNDER IT IS THE SAME LINK (OSO-1675).
+   *
+   * A bare address that ends the body is hidden while its card is drawn, or
+   * still on its way: the common case then never shows the address and takes
+   * it away again. A link that resolves to no card puts it back, so a reader
+   * never loses a link. Same query as `BodyLinkPreview`'s, so one request.
+   * Not in a DM, whose bubble is the words and the card a piece under them;
+   * the app's DM bubble keeps its address too.
+   */
+  const { data: resolved, isError: previewFailed } = useResolvedLinkPreview(previewLink);
+  const cardDrawn =
+    !previewFailed &&
+    (resolved === undefined || (resolved.kind === "preview" && isDrawableLinkPreview(resolved.preview)));
+  const bodyHtml = useMemo(
+    () => tidyBodyLinks(cookedBody, density !== "message" && cardDrawn ? previewLink : null),
+    [cookedBody, previewLink, cardDrawn, density],
+  );
 
   // The server strips uploads out of `body_html` and sends them as `image_urls`
   // instead, so on that surface `strippedImages` comes back empty and the prop
@@ -416,7 +440,14 @@ export function RichContent({
       ))}
 
       {(showMedia || part === "card") && previewLink && (
-        <BodyLinkPreview url={previewLink} gapClass={part === "card" ? "mt-1 w-[400px] max-w-full" : linkBlock} chat={chatCard} />
+        <BodyLinkPreview
+          url={previewLink}
+          gapClass={part === "card" ? "mt-1 w-[400px] max-w-full" : linkBlock}
+          chat={chatCard}
+          // The post's own pictures are its big picture; the link card steps
+          // down to the side-by-side shape beside them (OSO-1675).
+          compact={density === "post" && !chat && (count > 0 || (videos?.length ?? 0) > 0)}
+        />
       )}
 
       {/* Several links: one player and a row for each other one (OSO-1520).
@@ -531,7 +562,9 @@ export function RichContent({
               onImageClick ? " cursor-pointer" : ""
             }${isSingle ? " flex items-center justify-center" : " min-h-0"}`;
 
-            const imgClass = isSingle ? `max-w-full ${d.single} block` : "w-full h-full object-cover";
+            // Cropped from the top, not the middle (OSO-1675): a screenshot of
+            // text then shows where it starts, and a portrait keeps its head.
+            const imgClass = isSingle ? `max-w-full ${d.single} block` : "w-full h-full object-cover object-top";
             const overlay = showOverlay && (
               <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
                 <span className="text-white text-2xl font-bold">+{count - 4}</span>

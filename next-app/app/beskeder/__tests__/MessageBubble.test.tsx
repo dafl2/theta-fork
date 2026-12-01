@@ -318,9 +318,9 @@ describe("MessageBubble", () => {
     expect(
       screen.getByText("Titel for https://example.com/artikel")
     ).toBeInTheDocument();
-    // Discourse's rewritten link text is gone; the href is what is shown.
+    // Discourse's rewritten link text is gone; the address is what is shown, short (OSO-1675).
     expect(container.innerHTML).not.toContain("Rewritten Page Title");
-    expect(container.innerHTML).toContain(">https://example.com/artikel</a>");
+    expect(container.innerHTML).toContain(">example.com/artikel</a>");
   });
 
   it("renders the gallery from `attachments`, not from a second image list", () => {

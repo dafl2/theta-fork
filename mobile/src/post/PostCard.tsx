@@ -87,7 +87,7 @@ import { Fold } from "./Fold";
 import { dropPostEverywhere, LIKE, markSeen, newestStamp, patchPostEverywhere, useReaction, useSelfId } from "./hooks";
 import { isUnreadComment } from "../../../next-app/lib/unreadBaseline";
 import { isOwnAnonymousPost } from "../../../next-app/lib/ownAnonymousPost";
-import { LinkPreviewCard } from "./LinkPreviewCard";
+import { LinkPreviewCard, useCardShown } from "./LinkPreviewCard";
 import { filableFiles, useAddToDocuments } from "./AddToDocuments";
 import { Attachments, CHROME_SCALE, splitMedia, YouTubeList } from "./Media";
 import { GroupTab } from "./GroupTab";
@@ -314,6 +314,7 @@ function PostCardBody(props: PostCardProps) {
   const links = bodyLinks(post);
   const youtubeIds = [...new Set(links.map(youtubeId).filter((id): id is string => !!id))];
   const preview = previewLink(links, post.dismissedLinkPreviewUrl);
+  const hideLink = useCardShown(preview) ? preview : null;
   const foldable = feed && text.length > FOLD_CHARS;
   const replyCount = post.replyCount;
   const hasReactions = summary.counts.some((c) => c.count > 0);
@@ -572,7 +573,7 @@ function PostCardBody(props: PostCardProps) {
       }
     : {};
 
-  const body = <BlockBody blocks={post.bodyBlocks} fallback={post.excerpt.trim()} t={t} links={{ onOpenPath, onOpenProfile }} selectable={!feed} />;
+  const body = <BlockBody blocks={post.bodyBlocks} fallback={post.excerpt.trim()} t={t} links={{ onOpenPath, onOpenProfile }} selectable={!feed} hideLink={hideLink} />;
 
   return (
     <View
@@ -664,7 +665,8 @@ function PostCardBody(props: PostCardProps) {
             )}
           </Fold>
         )}
-        {preview && <LinkPreviewCard url={preview} t={t} onOpenPath={onOpenPath} />}
+        {/* Beside the post's own pictures, the small card: they are the big picture (OSO-1675). */}
+        {preview && <LinkPreviewCard url={preview} t={t} onOpenPath={onOpenPath} compact={drawn.grid.length + drawn.videos.length > 0} />}
       </View>
 
       <View style={[styles.media, muted && styles.dim]}>
