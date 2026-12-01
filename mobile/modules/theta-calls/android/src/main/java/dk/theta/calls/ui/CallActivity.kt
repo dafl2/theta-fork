@@ -169,12 +169,15 @@ class CallActivity : ComponentActivity() {
 
     /** Granted: CallService now, synchronously, in the tap (A2); for a lost ring, then the server is asked. */
     private fun proceed(withVideo: Boolean, path: String) {
+        if (gone) return
         val c = controller
         if (c != null) return c.answer(withVideo && granted(Manifest.permission.CAMERA), path)
         val id = lostCallId ?: return
         recovering = true
         CallCenter.recoverAnswer(this, id, withVideo, path) { answered ->
             recovering = false
+            // The server answered after this screen went (closed, or the system destroyed it): nothing to draw on.
+            if (gone) return@recoverAnswer
             val rebuilt = CallCenter.controller?.takeIf { answered && !it.closed && it.state.callId == id }
             if (rebuilt == null) return@recoverAnswer finishAndRemoveTask()
             lostCallId = null
@@ -195,6 +198,9 @@ class CallActivity : ComponentActivity() {
         }
         effectPermissions.launch(list)
     }
+
+    /** Finishing or destroyed: a late callback draws and finishes nothing. */
+    private val gone: Boolean get() = isFinishing || isDestroyed
 
     private fun permission(d: Device) = if (d == Device.MICROPHONE) Manifest.permission.RECORD_AUDIO else Manifest.permission.CAMERA
 

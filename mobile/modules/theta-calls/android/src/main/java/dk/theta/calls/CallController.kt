@@ -153,7 +153,6 @@ class CallController(
         stopRinging()
     }
 
-    /** The machine's own state: an effect runs before the screen's copy (`state`) catches up. */
     /**
      * Spike §2, killed app: a Besvar tap rebuilt this ring after the process died; its service started in the
      * tap with [token]. The answer goes on as any other; the names come with the conversation.
