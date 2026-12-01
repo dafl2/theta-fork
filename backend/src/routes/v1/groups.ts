@@ -399,6 +399,9 @@ export async function groupRoutes(app: FastifyInstance): Promise<void> {
           feed.version,
           // A poll crossing `close_at` flips its card and writes nothing.
           feed.pollsClosed,
+          // `bookmarked` on a card: the viewer's own, private, so not a group
+          // write the counter may see.
+          feed.bookmarkMark,
           // OSO-1640: `notificationsMuted` on every card — the viewer's own
           // mutes, which are not group writes.
           muteMark,

@@ -1206,17 +1206,34 @@ export interface GroupFeedFingerprint {
 export async function groupFeedVersion(
   ctx: DataContext,
   groupId: number,
-): Promise<{ version: string; pollsClosed: number }> {
-  const rows = await ctx.tx.execute<{ version: string | number; polls_closed: string | number }>(sql`
+): Promise<{ version: string; pollsClosed: number; bookmarkMark: string }> {
+  const viewerId = ctx.viewer.id;
+  const rows = await ctx.tx.execute<{
+    version: string | number | null;
+    polls_closed: string | number | null;
+    bookmark_mark: string;
+  }>(sql`
     SELECT v.version,
-           (SELECT count(*) FROM unnest(v.poll_closes) c WHERE c <= now()) AS polls_closed
-      FROM group_feed_versions v
-     WHERE v.group_id = ${groupId}
+           (SELECT count(*) FROM unnest(v.poll_closes) c WHERE c <= now()) AS polls_closed,
+           -- The viewer's OWN bookmarks (\`bookmarked\` on a card). Not a group
+           -- write: bookmarks are private, so no trigger may publish them to
+           -- the group's counter (migration 0166). Every group's at once —
+           -- the user_id index alone, no RLS join; bookmarking elsewhere
+           -- costs one full read here. count + sum(id): a swap moves it.
+           ${
+             viewerId == null
+               ? sql`''`
+               : sql`(SELECT count(*) || ':' || coalesce(sum(b.id), 0)
+                        FROM bookmarks b WHERE b.user_id = ${viewerId})`
+           } AS bookmark_mark
+      FROM (SELECT 1) one
+      LEFT JOIN group_feed_versions v ON v.group_id = ${groupId}
   `);
   const row = rows[0];
   return {
-    version: row ? String(row.version) : "0",
-    pollsClosed: row ? num(row.polls_closed) : 0,
+    version: row?.version == null ? "0" : String(row.version),
+    pollsClosed: row?.polls_closed == null ? 0 : num(row.polls_closed),
+    bookmarkMark: row?.bookmark_mark ?? "",
   };
 }
 
