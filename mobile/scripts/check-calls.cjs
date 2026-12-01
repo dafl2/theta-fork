@@ -82,4 +82,9 @@ test("addPodSources is idempotent and puts the CDN first", () => {
   assert.ok(once.endsWith(src));
 });
 
+test("strings JSON is up to date", () => {
+  const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-strings.cjs", "--check"], { encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+});
+
 console.log(`${n} checks passed`);
