@@ -1,0 +1,24 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dk.theta.credentials'
+version = '1.0.0'
+
+android {
+  namespace "dk.theta.credentials"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  implementation "androidx.credentials:credentials:1.5.0"
+  // Android 13 and older: the saved logins come through Google Play services.
+  implementation "androidx.credentials:credentials-play-services-auth:1.5.0"
+}

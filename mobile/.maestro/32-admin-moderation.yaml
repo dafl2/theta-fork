@@ -1,0 +1,52 @@
+appId: dk.theta.app
+name: Group admin — Indhold til gennemgang, hide a flagged post citing a rule, the word list
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/moderering"
+- tapOn:
+    text: "Open"
+    optional: true
+# The chosen row reads "Markering, <checkmark glyph>" — iOS merges the icon in.
+- assertVisible: "Markering.*"
+- assertVisible: "Godkendelse.*"
+- assertVisible: ".*Anmeldt af Anna Holm.*regel 2: Ingen salg.*"
+- assertVisible: ".*Sælger billige cykler, skriv privat.*"
+- takeScreenshot: 32-queue
+- tapOn: "Skjul"
+- assertVisible: 'Skjul opslag\?'
+- assertVisible: ".*Ingen salg.*"
+- takeScreenshot: 32-verdict-sheet
+- tapOn: "Skjul opslag"
+- assertNotVisible: ".*Sælger billige cykler, skriv privat.*"
+# The other two pending flags start below the fold (only the first card fits
+# under the mode, the word list and the filter).
+- scrollUntilVisible:
+    element: ".*Automatisk.*"
+    direction: DOWN
+- scrollUntilVisible:
+    element: ".*Forfatteren har redigeret kommentaren efter anmeldelsen.*"
+    direction: DOWN
+- takeScreenshot: 32-queue-rest
+# Back to the top: a filter row that only just clears the translucent
+# navigation bar counts as visible, and the tap then lands on the bar (EAS run
+# 605b08fe). The mode rows are above the filter.
+- scrollUntilVisible:
+    element: "Markering.*"
+    direction: UP
+# The filter, above the cards (the held post's own "Skjult" chip is further down).
+- tapOn:
+    text: "Skjult"
+    index: 0
+- assertVisible: ".*Sælger billige cykler, skriv privat.*"
+- assertVisible: ".*Skjult af Jakob Ørum.*"
+- takeScreenshot: 32-hidden
+# Switching the mode asks first.
+- tapOn: "Godkendelse.*"
+- assertVisible: 'Skift til Godkendelse\?'
+- takeScreenshot: 32-mode-confirm
+- tapOn: "Annullér"
+- tapOn: ".*Ordliste.*"
+- assertVisible: "billigt"
+- assertVisible: "gratis penge"
+- takeScreenshot: 32-wordlist

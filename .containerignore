@@ -1,0 +1,19 @@
+# Build context for next-app/Containerfile (repo root). Only the root workspace
+# files, packages/ and next-app/ are COPYed, but buildah still ships the whole
+# context to the builder — keep the big and the secret out.
+.git
+**/node_modules
+**/.next
+backend/**
+discourse-installation
+discourse-plugin
+discourse-image
+expo-webview
+ux-tests
+docs
+data
+**/.env
+**/.env.*
+!**/.env.example
+**/playwright-report
+**/test-results

@@ -1,0 +1,32 @@
+appId: dk.theta.app
+name: Group Begivenheder — Kommende / Tidligere, native event cards, in place under the group header
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/begivenheder"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Fælleshaven.*"
+# The button reads "<icon glyph>, Opret begivenhed" — iOS merges the icon in.
+- assertVisible: ".*Opret begivenhed"
+- assertVisible: ".*Arbejdsdag i haven.*"
+- takeScreenshot: 13-group-events-upcoming
+# The second card starts below the fold, under the group header.
+- scrollUntilVisible:
+    element: ".*Fællesspisning i gården.*"
+    direction: DOWN
+    visibilityPercentage: 30
+# Back to the top: "Tidligere" alone can count as visible while it sits under
+# the translucent navigation bar, and the tap then lands on the bar (EAS
+# run 605b08fe). The group's own header line is above the chips.
+- scrollUntilVisible:
+    element: ".*48 medlemmer.*"
+    direction: UP
+- tapOn: "Tidligere"
+- assertVisible: ".*Høstfest.*"
+- takeScreenshot: 13-group-events-past
+# The chips switch in place: back to the posts without a second header.
+- tapOn: "Opslag"
+- assertVisible: ".*Velkommen til gruppen.*"

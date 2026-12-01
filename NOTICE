@@ -1,0 +1,39 @@
+Theta
+Copyright (C) 2026 Os & Data FMBA
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. See LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+The Theta name, logo and wordmark are not licensed under the AGPL; see
+TRADEMARKS.md.
+
+Third-party material
+--------------------
+
+Inter typeface
+  Copyright the Inter Project Authors. Licensed under the SIL Open Font
+  License 1.1. The licence text sits next to each copy of the font:
+    mobile/assets/fonts/Inter-OFL.txt
+    next-app/app/fonts/INTER-OFL-LICENSE.txt
+    next-app/public/fonts/INTER-OFL-LICENSE.txt
+
+Patched npm packages (mobile/patches/)
+  react-native-screens, react-native-keyboard-controller and
+  react-native-enriched-html are applied with small local patches through
+  pnpm's patchedDependencies. Each patch stays under its upstream package's
+  licence (MIT).
+
+libvips (via sharp)
+  The backend uses sharp, which loads the prebuilt libvips binaries
+  (@img/sharp-libvips-*). libvips is LGPL-3.0-or-later. It is dynamically
+  linked and not modified, and this repository doesn't redistribute it; it is
+  installed from npm at build time.
+
+Other dependencies are installed from npm under their own licences. See each
+package's licence in node_modules or pnpm-lock.yaml.

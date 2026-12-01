@@ -1,0 +1,219 @@
+/**
+ * The native event form's rules (src/events/formRules.ts, OSO-1268) against
+ * the web's EventComposer: what it opens as, what "Offentlig begivenhed"
+ * shows and stores, what a create sends and what an edit PATCHes, and the
+ * date picker's month; and where "Vis rute" goes (OSO-1545). No test runner in mobile/, so plain asserts; run from
+ * mobile/:
+ *
+ *   node scripts/check-event-form.cjs
+ */
+const path = require("path");
+const fs = require("fs");
+const assert = require("assert");
+const ts = require(path.resolve("node_modules/typescript"));
+require.extensions[".ts"] = (mod, file) => {
+  const code = ts.transpileModule(fs.readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020, esModuleInterop: true } }).outputText;
+  mod._compile(code, file);
+};
+// The picker and `localToIso` read the phone's zone; Copenhagen here, as the server's checks run.
+process.env.TZ = "Europe/Copenhagen";
+const f = require(path.resolve("src/events/formRules.ts"));
+const eq = (a, b) => assert.deepStrictEqual(a, b);
+
+const group = (id, over = {}) => ({ id, name: `G${id}`, privacyLevel: "private_group", allowPublicPosts: false, requiresApproval: true, viewerMembership: { status: "active", role: "member" }, ...over });
+const PUBLIC = group(1, { privacyLevel: "public_group", allowPublicPosts: true, requiresApproval: false });
+const ALLOWS = group(2, { allowPublicPosts: true });
+const CLOSED = group(3);
+const mine = [PUBLIC, ALLOWS, CLOSED];
+const event = (over = {}) => ({
+  id: 9, title: "Høstfest", description: "Kom **glad**", descriptionHtml: "<p>Kom <strong>glad</strong></p>", faq: [], location: "Haven", locationUrl: null,
+  startsAt: "2026-11-08T09:00:00.000Z", endsAt: "2026-11-08T12:00:00.000Z", capacity: null, groups: [{ id: 3, name: "G3", slug: "g3" }],
+  isPrivate: true, isPublic: false, openSignup: false, signupGroup: null, hostGroup: null, inviteOnly: false, pendingRequestCount: null,
+  createdBy: { id: 5 }, editors: [], ...over,
+});
+
+// --- params ---
+eq(f.groupIdParam("4"), 4);
+eq([f.groupIdParam("0"), f.groupIdParam("-2"), f.groupIdParam("4.5"), f.groupIdParam("x"), f.groupIdParam(null)], [undefined, undefined, undefined, undefined, undefined]);
+eq(f.draftOf((k) => ({ titel: " Loppemarked ", start: "2026-11-08T10:00" })[k]), { title: "Loppemarked", description: undefined, location: undefined, startsAt: "2026-11-08T10:00", endsAt: undefined });
+eq(f.draftOf(() => " "), undefined);
+eq([f.isSection("info"), f.isSection("details"), f.isSection("groups"), f.isSection("cover"), f.isSection(undefined)], [true, true, true, false, false]);
+
+// --- what it opens as ---
+const blank = f.initialForm({ defaultGroupId: 4 });
+eq(blank.groupIds, [4]);
+eq([blank.title, blank.startsAt, blank.endOtherDay, blank.endTime, blank.isPublic], ["", "", false, "", null]);
+const edit = f.initialForm({ editEvent: event() });
+// Copenhagen: 10.00 to 13.00 the same day, so the end is a time.
+eq([edit.startsAt, edit.endOtherDay, edit.endTime, edit.endsAt], ["2026-11-08T10:00", false, "13:00", ""]);
+eq(f.richRaw(edit.description), "Kom **glad**");
+// The event wins over a draft.
+eq(f.initialForm({ editEvent: event(), draft: { title: "Andet" } }).title, "Høstfest");
+// A mention comes back named, and goes back as its token.
+const mentioned = f.initialForm({ editEvent: event({ description: "Hej @[42]", descriptionHtml: '<p>Hej <a class="mention" data-user-id="42">@Anna Holm</a></p>' }) });
+eq(f.richRaw(mentioned.description), "Hej @[42]");
+// The rich-text box's value (OSO-1297) is the stored markdown itself: two people called alike stay two.
+const raw = (md, html) => ({ text: md ?? "", mentions: [], labels: [] });
+const twins = f.initialForm({ editEvent: event({ description: "Hej @[42] og @[43]" }), rich: raw });
+eq(f.richRaw(twins.description), "Hej @[42] og @[43]");
+eq(f.richRaw(f.initialForm({ draft: { description: "Kom" }, rich: raw }).description), "Kom");
+
+// --- dates ---
+eq(f.localToIso("2026-11-08T10:00"), "2026-11-08T09:00:00.000Z");
+eq([f.localToIso(""), f.localToIso("2026-02-30T10:00"), f.localToIso("20261-01-01T10:00")], [null, null, null]);
+eq(f.problems({ ...blank, title: "x", startsAt: "2026-11-08T18:00", endTime: "17:00" }).endBeforeStart, true);
+// Only where the dates are on screen: an old event's end before its start does not stop the description.
+eq(f.problems({ ...blank, startsAt: "2026-11-08T18:00", endTime: "17:00" }, "details").endBeforeStart, false);
+eq(f.problems({ ...blank, groupIds: [] }), { title: true, start: true, group: true, endBeforeStart: false, locationUrl: false, repeatUntil: null });
+// OSO-1283 "Indtil": after the start's day and within a year, and at least two dates (as the server).
+const until = (repeat, repeatUntil) => f.problems({ ...blank, startsAt: "2026-11-10T18:00", repeat, repeatUntil }).repeatUntil;
+eq([until("weekly", "2026-11-10"), until("weekly", "2027-11-11"), until("weekly", "")], ["range", "range", "range"]);
+eq([until("weekly", "2026-11-16"), until("biweekly", "2026-11-23"), until("monthly", "2026-12-07")], ["oneDate", "oneDate", "oneDate"]);
+eq([until("weekly", "2026-11-17"), until("monthly", "2026-12-08"), until("weekly", "2027-11-10")], [null, null, null]);
+// The place's link: an http(s) address or nothing, as the web's `type="url"` field takes it.
+eq(["", "https://maps.app.goo.gl/abc", "http://haven.dk/kort?x=1", " https://haven.dk "].map(f.isLocationUrl), [true, true, true, true]);
+eq(["haven.dk", "www.haven.dk", "https://", "ftp://haven.dk", "https://haven .dk"].map(f.isLocationUrl), [false, false, false, false, false]);
+eq(f.problems({ ...blank, locationUrl: "haven.dk" }).locationUrl, true);
+eq(f.problems({ ...blank, locationUrl: "haven.dk" }, "details").locationUrl, false);
+
+// --- Offentlig begivenhed ---
+const pubOf = (groupIds, over = {}, state = "ready", ev) => f.publicity({ ...blank, groupIds, ...over }, mine, state, ev);
+eq([pubOf([1]).publicOn, pubOf([1]).helper], [true, "visibleToEveryone"]); // a public group's event shows on
+eq([pubOf([2]).publicOn, pubOf([2]).helper, pubOf([2]).signupOffered], [false, "visibleByLink", false]);
+eq(pubOf([2], { isPublic: true }).signupOffered, true);
+eq(pubOf([3]).helper, "groupDisallowsPublic");
+eq(pubOf([3, 3]).helper, "groupsDisallowPublic");
+eq(pubOf([99]).helper, "visibleByLinkIfAllowed"); // a group the reader is not in
+eq([pubOf([1], {}, "loading").publicOn, pubOf([1], {}, "loading").helper, pubOf([1], {}, "unreadable").helper], [false, "groupsLoading", "groupsUnreadable"]);
+// A public group with public posts off: visible, but no open sign-up.
+const PUBLIC_OFF = group(5, { privacyLevel: "public_group" });
+eq(f.publicity({ ...blank, groupIds: [5] }, [PUBLIC_OFF], "ready").signupOffered, false);
+
+// --- what a create sends ---
+const times = { startsAt: "2026-11-08T17:00:00.000Z", endsAt: null };
+const filled = { ...blank, title: "Fest", groupIds: [1], capacity: "12", hostGroupId: 2 };
+const sent = f.fieldsOf(filled, pubOf([1]), times);
+// Public only through its public group: not flagged (OSO-785), so it follows the group if that closes.
+eq([sent.isPublic, sent.isPrivate, sent.capacity, sent.description, sent.hostGroupId, sent.coverUploadId], [false, false, 12, null, null, undefined]);
+eq(f.fieldsOf(filled, pubOf([1]), times, 77).coverUploadId, 77);
+// Open sign-up needs the flag, and its group only while it is one of the event's.
+const signup = f.fieldsOf({ ...filled, openSignup: true, signupGroupId: 1 }, pubOf([1]), times);
+eq([signup.isPublic, signup.openSignup, signup.signupGroupId], [true, true, 1]);
+eq(f.fieldsOf({ ...filled, groupIds: [2], isPublic: true, openSignup: true, signupGroupId: 1 }, pubOf([2], { isPublic: true }), times).signupGroupId, null);
+// Off again with the public answer: open sign-up goes with it.
+eq(f.fieldsOf({ ...filled, groupIds: [2], openSignup: true }, pubOf([2]), times).openSignup, false);
+eq(f.fieldsOf({ ...filled, faq: [{ key: "a", question: " ", answer: { text: " ", mentions: [] } }, { key: "b", question: "Hvor?", answer: { text: "Her ", mentions: [] } }] }, pubOf([1]), times).faq, [{ question: "Hvor?", answer: "Her" }]);
+
+// --- what an edit PATCHes ---
+const ev = event();
+const opened = f.initialForm({ editEvent: ev });
+const patch = (form, section = "info", e = ev) => {
+  const p = f.publicity(form, mine, "ready", e);
+  const iso = { startsAt: f.localToIso(form.startsAt), endsAt: f.localToIso(`${form.startsAt.slice(0, 10)}T${form.endTime}`) };
+  return f.patchOf(f.fieldsOf(form, p, iso), form, p, e, mine, section);
+};
+// Untouched: nothing, never a derived isPrivate (§1.7).
+eq(patch(opened), {});
+eq(patch({ ...opened, title: "Vinterfest" }), { title: "Vinterfest" });
+eq(patch({ ...opened, endTime: "14:00" }), { endsAt: "2026-11-08T13:00:00.000Z" });
+// A section names only its own fields: the title edited elsewhere is not sent from details.
+eq(patch({ ...opened, title: "Vinterfest", description: { text: "Ny", mentions: [] } }, "details"), { description: "Ny" });
+// Groups by set; moving the event to a public group states nothing it did not change.
+eq(patch({ ...opened, groupIds: [3] }, "groups"), {});
+// A members-only event stays so in a public group too; one that was not private follows it (not flagged, OSO-785).
+eq(patch({ ...opened, groupIds: [3, 1] }, "groups"), { groupIds: [3, 1] });
+const open = event({ isPrivate: false });
+eq(patch({ ...f.initialForm({ editEvent: open }), groupIds: [3, 1] }, "groups", open), { groupIds: [3, 1], isPublic: false, isPrivate: false });
+// The switch answered on a private event in a group allowing public events.
+const allows = event({ groups: [{ id: 2, name: "G2", slug: "g2" }] });
+eq(patch({ ...f.initialForm({ editEvent: allows }), isPublic: true }, "info", allows), { isPublic: true, isPrivate: false });
+// Open sign-up switched on states the publicity too.
+eq(patch({ ...f.initialForm({ editEvent: allows }), isPublic: true, openSignup: true }, "info", allows), { isPublic: true, isPrivate: false, openSignup: true });
+eq(patch({ ...opened, inviteOnly: true }), { inviteOnly: true });
+// The organisers' question (OSO-1340): sent trimmed, blank clears it, only from "info", untouched is nothing.
+eq(opened.requestQuestion, "");
+eq(patch({ ...opened, inviteOnly: true, requestQuestion: " Hvem kender du? " }), { inviteOnly: true, requestQuestion: "Hvem kender du?" });
+const asked = event({ inviteOnly: true, requestQuestion: "Hvorfor?" });
+const askedForm = f.initialForm({ editEvent: asked });
+eq(askedForm.requestQuestion, "Hvorfor?");
+eq(patch(askedForm, "info", asked), {});
+eq(patch({ ...askedForm, requestQuestion: "  " }, "info", asked), { requestQuestion: null });
+eq(patch({ ...askedForm, requestQuestion: "Ny" }, "details", asked), {});
+// A create sends it only when asked: invite-only and not blank; otherwise no key at all.
+eq(f.fieldsOf({ ...filled, inviteOnly: true, requestQuestion: " Hvorfor? " }, pubOf([1]), times).requestQuestion, "Hvorfor?");
+eq(["requestQuestion" in f.fieldsOf({ ...filled, requestQuestion: "Hvorfor?" }, pubOf([1]), times), "requestQuestion" in f.fieldsOf({ ...filled, inviteOnly: true, requestQuestion: " " }, pubOf([1]), times)], [false, false]);
+// Unknown groups lock the switch: nothing about publicity is sent.
+const locked = f.publicity({ ...opened, isPublic: true }, mine, "unreadable", ev);
+eq(f.patchOf(f.fieldsOf({ ...opened, isPublic: true }, locked, { startsAt: ev.startsAt, endsAt: ev.endsAt }), { ...opened, isPublic: true }, locked, ev, mine, "info"), {});
+
+// --- dirty ---
+eq(f.formDiffers(opened, opened), false);
+// The end by the value it saves: switching to "Slutter en anden dag" with the same end is not an edit.
+eq(f.formDiffers({ ...opened, endOtherDay: true, endsAt: "2026-11-08T13:00" }, opened), false);
+eq(f.formDiffers({ ...opened, groupIds: [3] }, { ...opened, groupIds: [3] }), false);
+eq(f.formDiffers({ ...blank, groupIds: [2, 1] }, { ...blank, groupIds: [1, 2] }), false);
+eq(f.formDiffers({ ...opened, title: "x" }, opened), true);
+eq(f.formDiffers({ ...opened, faq: [{ key: "x", question: "Q", answer: { text: "", mentions: [] } }] }, opened), true);
+// The draft keeps no invited addresses.
+eq(JSON.parse(f.draftJson({ ...blank, inviteEmails: "a@b.dk" })).inviteEmails, "");
+
+// --- sign-up groups and Arrangør ---
+eq(f.signupCandidates({ ...blank, groupIds: [1, 3] }, mine).map((g) => [g.id, g.joinsAsRequest]), [[1, false], [3, true]]);
+const admin = group(2, { viewerMembership: { status: "active", role: "admin" } });
+const admin4 = group(4, { viewerMembership: { status: "active", role: "admin" } });
+const invitedAdmin = group(6, { viewerMembership: { status: "invited", role: "admin" } });
+eq([f.administers([admin, CLOSED], 2), f.administers([admin, CLOSED], 3), f.administers([invitedAdmin], 6), f.administers([admin], null)], [true, false, false, false]);
+// A new Arrangør replaces the old one, the co-organizers stay; "Vises som" the group follows only to a group the reader administers.
+eq(f.withArranger({ ...blank, groupIds: [2, 5], hostGroupId: 2 }, 4, [admin, admin4]), { groupIds: [4, 5], hostGroupId: 4 });
+eq(f.withArranger({ ...blank, groupIds: [2, 4] }, 4, [admin, admin4]).groupIds, [4]); // a co-organizer made Arrangør is not listed twice
+eq(f.withArranger({ ...blank, groupIds: [2, 4], hostGroupId: 2 }, 3, [admin, admin4, CLOSED]), { groupIds: [3, 4], hostGroupId: null });
+eq(f.withArranger({ ...blank, groupIds: [2], hostGroupId: null }, 4, [admin, admin4]), { groupIds: [4], hostGroupId: null });
+
+// --- Medarrangør-grupper (OSO-1494): only groups the reader actively administers, minus the Arrangør ---
+eq(f.coGroupOptions({ ...blank, groupIds: [2] }, [admin, admin4, CLOSED, invitedAdmin, PUBLIC]).map((g) => g.id), [4]);
+eq(f.coGroupOptions({ ...blank, groupIds: [] }, [admin, admin4, CLOSED]).map((g) => g.id), [2, 4]);
+// On an edit, a group of the event the reader is not in keeps a chip without ✕; one of their own can be removed.
+eq([f.coGroupFixed([admin, CLOSED], 99), f.coGroupFixed([admin, CLOSED], 3), f.coGroupFixed([admin, CLOSED], 2)], [true, false, false]);
+// An edit opens with the organizing group first: it is the Arrangør.
+eq(f.initialForm({ editEvent: event({ groups: [{ id: 3, name: "G3" }, { id: 2, name: "G2" }], hostGroup: { id: 2, name: "G2" } }) }).groupIds, [2, 3]);
+eq(f.initialForm({ editEvent: event({ groups: [{ id: 3, name: "G3" }, { id: 2, name: "G2" }] }) }).groupIds, [3, 2]);
+// "Vises som" is saved with the groups (the event page's groups card), not with the info card.
+eq(patch({ ...opened, hostGroupId: 3 }, "groups"), { hostGroupId: 3 });
+eq(patch({ ...opened, hostGroupId: 3 }, "info"), {});
+
+// --- Avanceret (OSO-1494): closed by default, open where it would hide what is set ---
+eq(f.advancedStartsOpen(blank), false);
+eq(f.advancedStartsOpen(opened, ev), false);
+eq(
+  [event({ isPublic: true }), event({ openSignup: true }), event({ capacity: 20 }), event({ inviteOnly: true })].map((e) => f.advancedStartsOpen(f.initialForm({ editEvent: e }), e)),
+  [true, true, true, true],
+);
+// A restored draft that set something inside it, or more than one group.
+eq([{ capacity: "5" }, { isPublic: false }, { groupIds: [1, 2] }, { inviteOnly: true }].map((d) => f.advancedStartsOpen(blank, undefined, d)), [true, true, true, true]);
+eq([{ title: "Fest" }, { groupIds: [1] }, { isPublic: null }, null].map((d) => f.advancedStartsOpen(blank, undefined, d)), [false, false, false, false]);
+
+// --- the picker ---
+const nov = f.monthGrid(2026, 11); // 1 November 2026 is a Sunday: the week starts six blanks in.
+eq(nov[0], [null, null, null, null, null, null, "2026-11-01"]);
+eq(nov.at(-1), ["2026-11-30", null, null, null, null, null, null]);
+eq(f.monthGrid(2027, 2).length, 4); // February 2027 starts on a Monday: four whole weeks
+eq([f.shiftMonth(2026, 12, 1), f.shiftMonth(2026, 1, -1)], [{ year: 2027, month: 1 }, { year: 2025, month: 12 }]);
+eq(f.minuteChoices(null).length, 12);
+eq(f.minuteChoices(7).slice(0, 3), [0, 5, 7]);
+
+// The pin (OSO-1346): sent on create only when set; on edit only when moved; compared by value.
+const pinFields = (form) => f.fieldsOf(form, pubOf([1]), times);
+eq(pinFields({ ...filled, point: { lat: 55.1, lng: 12.2 }, address: "Vej 1" }).point, { lat: 55.1, lng: 12.2 });
+eq("point" in pinFields(filled), false);
+eq(patch({ ...opened, point: { lat: 55.1, lng: 12.2 }, address: "Vej 1" }), { point: { lat: 55.1, lng: 12.2 }, address: "Vej 1" });
+eq(f.formDiffers({ ...opened, point: { lat: 1, lng: 2 } }, { ...opened, point: { lat: 1, lng: 2 } }), false);
+
+// "Vis rute" (OSO-1545): the phone's own map app, OpenStreetMap on the web, never Google.
+const { routeHref } = require(path.resolve("src/geo/routeHref.ts"));
+const pin = { lat: 56.1527, lng: 10.2039 };
+eq(
+  [routeHref(pin, "ios"), routeHref(pin, "android"), routeHref(pin, "web")],
+  ["https://maps.apple.com/?daddr=56.1527,10.2039", "geo:56.1527,10.2039?q=56.1527,10.2039", "https://www.openstreetmap.org/directions?to=56.1527,10.2039"],
+);
+
+console.log("event form: all assertions passed");

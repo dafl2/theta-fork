@@ -1,0 +1,29 @@
+{
+  "date": "2026-11-16",
+  "fikset": [
+    "**Valg med piletasterne** — i Udseende og sprogvalget flytter piletasterne valget, og Tab springer videre til det næste, som man kender det fra andre valg.",
+    "**Lydbeskeder kan spoles med tastaturet** — piletasterne springer 5 sekunder frem eller tilbage, og en skærmlæser siger, hvor langt du er.",
+    "**Coverbilleder kan tilpasses med tastaturet** — piletasterne flytter billedet, når du beskærer det, og Tab stopper ikke længere ved et usynligt felt.",
+    "**Nye beskeder læses højt** — når nogen skriver i den samtale, du har åben, siger skærmlæseren \"1 ny besked\".",
+    "**Appen siger, når der kommer noget nyt** — VoiceOver og TalkBack siger \"1 ny besked\" i en åben samtale, \"1 ny kommentar\" på et åbent opslag, og når tallet på Beskeder eller Notifikationer i menuen stiger.",
+    "**Sprogvalget i appen på grønlandsk** — \"Dansk\" og \"English\" står med deres egne navne, som på siden, så skærmlæseren læser dem rigtigt."
+  ],
+  "aendret": [
+    "**\"Profil\" begge steder** — menuen på siden hedder nu \"Profil\" ligesom fanen i appen, ikke \"Min profil\".",
+    "**Invitationer venter på dig** — når du har sagt ja eller nej til en invitation, bliver beskeden stående med en knap videre, i stedet for at skifte side efter et sekund.",
+    "**Hashtags er almindelig tekst** — #ord i ældre opslag fra det gamle forum ligner ikke længere links, der ikke fører nogen steder hen.",
+    "**Stor tekst i hele appen** — når telefonen er sat til stor tekst, vokser knapper, navne, faner, mærker og tal nu med til dobbelt størrelse, ikke kun teksten i opslag.",
+    "**Browserens tekststørrelse gælder overalt** — de sidste tekster med en fast størrelse på siden (bl.a. Opret gruppe og tal på mærker) følger nu browserens skriftstørrelse."
+  ],
+  "tilfoejet": [
+    "**Side om tilgængelighed** — under Om Theta står nu, hvad der virker med skærmlæser, tastatur, større tekst og høj kontrast, hvad der ikke virker endnu, og hvordan du siger til.",
+    "**GIF'er kan sættes på pause** — hver GIF har sin egen pauseknap, på siden og i appen, og når din computer eller telefon er sat til mindre bevægelse, starter de på pause.",
+    "**Knap til kommentarens menu** — i appen har hver kommentar en ⋮, der åbner Ret, Slet, Anmeld og Kopiér med ét tryk, så du ikke behøver holde fingeren nede.",
+    "**Knap til beskedens menu** — i appen har hver besked en ⋮ ved siden af, der åbner Svar, Kopiér, Ret, Slet, Anmeld og alle reaktioner med ét tryk.",
+    "**Pile i billedvisningen** — i appen kan du gå til forrige og næste billede med ‹ og ›, ikke kun ved at stryge.",
+    "**Knap på notifikationer og samtaler** — i appen har hver række en ⋮ med det, du før kun nåede ved at stryge eller holde fingeren nede: Markér som læst/ulæst og Slet på notifikationer, Slå lyd fra og Forlad på samtaler.",
+    "**Knapper når du beskærer** — i appen kan du zoome med − og + og flytte billedet og firkanten med pile, ikke kun med to fingre og ved at trække.",
+    "**Slet uden at stryge** — i appen har regler, spørgsmål, kort, forbudte ord, invitationer og undtagelser for notifikationer en knap til at slette (og invitationer til at sende igen), ikke kun ved at stryge rækken.",
+    "**Knapper når du beskærer på siden** — zoom med − og +, og flyt billedet og firkanten med pile, ikke kun ved at trække."
+  ]
+}

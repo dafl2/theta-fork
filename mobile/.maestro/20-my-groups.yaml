@@ -1,0 +1,27 @@
+appId: dk.theta.app
+name: Grupper tab — your groups in your order, unread on the picture, reorder without dragging
+---
+# Fixture mode has no dock, so the tab is reached by its root page's link.
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/mine"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Grupper"
+# A row is ONE accessibility element: the name, and what is unread.
+- assertVisible: "Fælleshaven, 2 nye"
+- assertVisible: ".*Cykelværkstedet.*"
+- assertVisible: ".*Haveudvalget.*"
+- assertVisible: "Alle grupper"
+- takeScreenshot: 20-my-groups
+# ⇅ — then a row's tap offers the moves that need no dragging.
+- tapOn: "Ændr rækkefølgen"
+- assertVisible: "Færdig"
+- tapOn: "Flyt Haveudvalget"
+- tapOn: "Flyt øverst"
+- takeScreenshot: 20-reordered
+- tapOn: "Færdig"
+- assertVisible: "Alle grupper"

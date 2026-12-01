@@ -1,0 +1,51 @@
+appId: dk.theta.app
+name: Group membership — join, the member sheet, leave; apply to a private group
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/groenne-nabofaellesskaber"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: "Bliv medlem"
+- assertVisible: "Medlem, flere valg"
+- tapOn: "Medlem, flere valg"
+- assertVisible: ".*Del link til gruppe.*"
+- takeScreenshot: 11-member-sheet
+- tapOn: ".*Notifikationer.*"
+- assertVisible: ".*Notifikationer fra gruppen.*"
+- tapOn: ".*Ved alle nye opslag.*"
+- takeScreenshot: 11-notifications
+# The notifications sheet is tall (85%): the "Luk" scrim's centre lies under
+# the sheet itself, so tap the scrim above it.
+- tapOn:
+    point: "50%,10%"
+- tapOn: "Medlem, flere valg"
+- tapOn: ".*Forlad gruppen.*"
+- assertVisible: 'Forlad gruppen\?'
+- tapOn: "Forlad gruppen"
+- assertVisible: "Bliv medlem"
+# Private, not a member: header, Om and the application form — no posts.
+- openLink: "theta:///grupper/lastcykellauget"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Privat gruppe.*"
+- takeScreenshot: 11-private
+- tapOn: "Anmod om at blive medlem"
+- assertVisible: ".*Ansøg om medlemskab.*"
+- tapOn: 'Svar: Hvor bor du\?'
+- inputText: "Nørrebro"
+- tapOn: 'Svar: Hvad skal du bruge en lastcykel til\?'
+- inputText: "Indkøb"
+# Maestro's inputText can leave the word selected with iOS's edit callout up,
+# and the next tap only dismisses that. Tap the sheet's title first (what a
+# person closing the keyboard does); hideKeyboard cannot dismiss this input.
+- tapOn: "Ansøg om medlemskab"
+- tapOn: "Send ansøgning"
+- assertVisible: ".*Anmodning sendt.*"
+- takeScreenshot: 11-applied

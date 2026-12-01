@@ -1,0 +1,68 @@
+{
+  "description": "HMAC-SHA256 over \"<t>.<raw body>\"; header X-Signature: t=<t>,v1=<hex>. Body bytes are UTF-8 exactly as given. `secret` is the verifier's; `valid_at_now` is the verifier's clock. The order of checks: signature first, then the 300 s window (so a bad signature on an old request is bad_signature).",
+  "vectors": [
+    {
+      "note": "valid: 10 s old",
+      "secret": "test-secret-0123456789abcdef",
+      "t": 1792584000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"5f0c6b1e-2c1a-4c55-9d1e-0b7f2a1e9c11\",\"source\":\"https://members.example.org\",\"type\":\"dk.dn.member.updated\",\"time\":\"2026-10-21T12:00:00.000Z\",\"datacontenttype\":\"application/json\",\"subject\":\"m-104233\",\"data\":{\"sub\":\"m-104233\",\"dn_medlem\":true,\"navn\":\"Jens Møller\"}}",
+      "header": "t=1792584000,v1=ef9c88a394ba9f132a222f11dfdc7ad30c1bb6fde45a476e56baa0372ff26d0e",
+      "valid_at_now": 1792584010,
+      "expect": "valid"
+    },
+    {
+      "note": "bad_signature: the body was changed after signing",
+      "secret": "test-secret-0123456789abcdef",
+      "t": 1792584000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"5f0c6b1e-2c1a-4c55-9d1e-0b7f2a1e9c11\",\"source\":\"https://members.example.org\",\"type\":\"dk.dn.member.updated\",\"time\":\"2026-10-21T12:00:00.000Z\",\"datacontenttype\":\"application/json\",\"subject\":\"m-104233\",\"data\":{\"sub\":\"m-104233\",\"dn_medlem\":false,\"navn\":\"Jens Møller\"}}",
+      "header": "t=1792584000,v1=ef9c88a394ba9f132a222f11dfdc7ad30c1bb6fde45a476e56baa0372ff26d0e",
+      "valid_at_now": 1792584010,
+      "expect": "bad_signature"
+    },
+    {
+      "note": "expired: 301 s old (one past the tolerance)",
+      "secret": "test-secret-0123456789abcdef",
+      "t": 1792584000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"5f0c6b1e-2c1a-4c55-9d1e-0b7f2a1e9c11\",\"source\":\"https://members.example.org\",\"type\":\"dk.dn.member.updated\",\"time\":\"2026-10-21T12:00:00.000Z\",\"datacontenttype\":\"application/json\",\"subject\":\"m-104233\",\"data\":{\"sub\":\"m-104233\",\"dn_medlem\":true,\"navn\":\"Jens Møller\"}}",
+      "header": "t=1792584000,v1=ef9c88a394ba9f132a222f11dfdc7ad30c1bb6fde45a476e56baa0372ff26d0e",
+      "valid_at_now": 1792584301,
+      "expect": "expired"
+    },
+    {
+      "note": "valid: exactly 300 s old (the edge of the tolerance)",
+      "secret": "test-secret-0123456789abcdef",
+      "t": 1792584000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"5f0c6b1e-2c1a-4c55-9d1e-0b7f2a1e9c11\",\"source\":\"https://members.example.org\",\"type\":\"dk.dn.member.updated\",\"time\":\"2026-10-21T12:00:00.000Z\",\"datacontenttype\":\"application/json\",\"subject\":\"m-104233\",\"data\":{\"sub\":\"m-104233\",\"dn_medlem\":true,\"navn\":\"Jens Møller\"}}",
+      "header": "t=1792584000,v1=ef9c88a394ba9f132a222f11dfdc7ad30c1bb6fde45a476e56baa0372ff26d0e",
+      "valid_at_now": 1792584300,
+      "expect": "valid"
+    },
+    {
+      "note": "valid: exactly 300 s in the future",
+      "secret": "test-secret-0123456789abcdef",
+      "t": 1792584000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"5f0c6b1e-2c1a-4c55-9d1e-0b7f2a1e9c11\",\"source\":\"https://members.example.org\",\"type\":\"dk.dn.member.updated\",\"time\":\"2026-10-21T12:00:00.000Z\",\"datacontenttype\":\"application/json\",\"subject\":\"m-104233\",\"data\":{\"sub\":\"m-104233\",\"dn_medlem\":true,\"navn\":\"Jens Møller\"}}",
+      "header": "t=1792584000,v1=ef9c88a394ba9f132a222f11dfdc7ad30c1bb6fde45a476e56baa0372ff26d0e",
+      "valid_at_now": 1792583700,
+      "expect": "valid"
+    },
+    {
+      "note": "expired: t is 301 s in the future (clock skew counts both ways)",
+      "secret": "test-secret-0123456789abcdef",
+      "t": 1792584000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"5f0c6b1e-2c1a-4c55-9d1e-0b7f2a1e9c11\",\"source\":\"https://members.example.org\",\"type\":\"dk.dn.member.updated\",\"time\":\"2026-10-21T12:00:00.000Z\",\"datacontenttype\":\"application/json\",\"subject\":\"m-104233\",\"data\":{\"sub\":\"m-104233\",\"dn_medlem\":true,\"navn\":\"Jens Møller\"}}",
+      "header": "t=1792584000,v1=ef9c88a394ba9f132a222f11dfdc7ad30c1bb6fde45a476e56baa0372ff26d0e",
+      "valid_at_now": 1792583699,
+      "expect": "expired"
+    },
+    {
+      "note": "bad_signature: signed with another secret than the verifier's",
+      "secret": "test-secret-0123456789abcdef",
+      "t": 1792584000,
+      "body": "{\"specversion\":\"1.0\",\"id\":\"5f0c6b1e-2c1a-4c55-9d1e-0b7f2a1e9c11\",\"source\":\"https://members.example.org\",\"type\":\"dk.dn.member.updated\",\"time\":\"2026-10-21T12:00:00.000Z\",\"datacontenttype\":\"application/json\",\"subject\":\"m-104233\",\"data\":{\"sub\":\"m-104233\",\"dn_medlem\":true,\"navn\":\"Jens Møller\"}}",
+      "header": "t=1792584000,v1=38620c7af0ebf4dd71d02df914382931d09eedca8d9dc0c6d44b1cfb91060b9b",
+      "valid_at_now": 1792584010,
+      "expect": "bad_signature"
+    }
+  ]
+}

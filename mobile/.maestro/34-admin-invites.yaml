@@ -1,0 +1,28 @@
+appId: dk.theta.app
+name: Group admin — Invitationer, the open link, invite by address
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/invitationer"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Line Bech.*"
+- assertVisible: ".*birgitte.holm@example.dk.*"
+- takeScreenshot: 34-invites
+# Button rows read "<icon glyph>, Opret link" — iOS merges the icon in.
+- tapOn: ".*, Opret link"
+- assertVisible: ".*, Del link"
+- assertVisible: ".*3 personer er kommet ind via linket.*"
+- takeScreenshot: 34-open-link
+- tapOn: ".*, Slet link"
+- assertVisible: 'Slet invitationslinket\?'
+- takeScreenshot: 34-delete-link
+- tapOn: "Slet"
+- assertVisible: ".*, Opret link"
+- tapOn: "Navn eller e-mailadresse"
+- inputText: "ny.nabo@example.dk"
+- tapOn: ".*, Send invitation til ny.nabo@example.dk"
+- assertVisible: 'Invitation sendt\.'
+- assertVisible: ".*ny.nabo@example.dk.*"
+- takeScreenshot: 34-invited

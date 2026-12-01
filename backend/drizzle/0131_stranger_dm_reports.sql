@@ -1,0 +1,22 @@
+-- ===========================================================================
+-- DM REPORTS TO THETA'S STAFF, AND THE STAFF'S REVOKE SWITCH (OSO-1341)
+-- ===========================================================================
+--
+-- A 1:1 conversation no longer needs a shared group (OSO-1341), so a message
+-- request can come from somebody the reader shares no group with. Until now a
+-- DM report went to the admins of ONE shared group and could not be filed
+-- without one. Such a report now goes to Theta's staff instead: `group_id`
+-- NULL is the staff queue on site /admin. Same row, same frozen snapshot,
+-- same duplicate rule. `app_dm_report_keys` (drizzle/0092) already opens a
+-- snapshot for `app_is_staff()` whatever the group, so it needs no change,
+-- and the (group_id, status) index serves `group_id IS NULL` as it is.
+--
+-- `users.dm_strangers_revoked` is the staff's switch "Må ikke skrive til
+-- fremmede": on, the person may only start a conversation with people they
+-- share a group with, as before OSO-1341 (src/modules/users/capabilities.ts).
+--
+-- Expand-only: a dropped NOT NULL and a NOT NULL column with a constant
+-- default, neither of which rewrites a table. The previous build never writes
+-- a NULL group and never reads the column. Safe to run twice.
+ALTER TABLE dm_reports ALTER COLUMN group_id DROP NOT NULL;--> statement-breakpoint
+ALTER TABLE users ADD COLUMN IF NOT EXISTS dm_strangers_revoked boolean DEFAULT false NOT NULL;

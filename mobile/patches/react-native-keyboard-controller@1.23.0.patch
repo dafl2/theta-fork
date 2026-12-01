@@ -1,0 +1,29 @@
+diff --git a/ios/observers/movement/observer/KeyboardMovementObserver+Listeners.swift b/ios/observers/movement/observer/KeyboardMovementObserver+Listeners.swift
+index 545a5b2..c81138e 100644
+--- a/ios/observers/movement/observer/KeyboardMovementObserver+Listeners.swift
++++ b/ios/observers/movement/observer/KeyboardMovementObserver+Listeners.swift
+@@ -7,6 +7,13 @@
+ 
+ extension KeyboardMovementObserver {
+   @objc func keyboardWillAppear(_ notification: Notification) {
++    // Patched in (OSO-1149): iOS also tells an app about ANOTHER app's
++    // keyboard (`isLocal` false), e.g. the one up in the app a push banner
++    // was tapped in, and the hide that goes with it need not reach us. Taken
++    // as ours, it left the post screen's comment box lifted mid-screen over a
++    // keyboard that was not there. Hides stay unfiltered: one only ever
++    // closes, so a stray one costs nothing and can heal a stale "open".
++    guard notification.isLocalKeyboard else { return }
+     guard !UIResponder.isKeyboardPreloading else { return }
+ 
+     let (duration, frame) = notification.keyboardMetaData()
+@@ -118,3 +125,10 @@ extension KeyboardMovementObserver {
+     DispatchQueue.main.asyncAfter(deadline: .now() + duration, execute: task)
+   }
+ }
++
++private extension Notification {
++  /// No key: take it as ours, which is what the library did before the patch.
++  var isLocalKeyboard: Bool {
++    userInfo?[UIResponder.keyboardIsLocalUserInfoKey] as? Bool ?? true
++  }
++}

@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-09",
+  "aendret": [
+    "**Links i opslag er understreget** — i alle udseender, så et link kan kendes fra teksten uden at se farven.",
+    "**Samme ord for det samme overalt** — \"Annullér\" og \"Redigér\" staves ens på alle sider og i appen.",
+    "**Sprogvalget siger, at siden indlæses igen** — så det ikke kommer bag på dig, når du skifter sprog.",
+    "**Tydelige felter, når du opretter en konto** — navn, e-mail og adgangskode har en overskrift over feltet, kravet til adgangskoden står der fra start, og en fejl står under det felt, den handler om.",
+    "**Felterne på log ind har en overskrift** — \"E-mail\" og \"Adgangskode\" står over felterne, så navnet ikke forsvinder, når du skriver, eller når telefonen udfylder dem.",
+    "**Små beskeder bliver længere** — beskeder som \"Linket er kopieret\" bliver i 5 sekunder alle steder, på siden og i appen.",
+    "**Mindre bevægelse betyder mindre bevægelse** — når din computer eller telefon er sat til mindre bevægelse, står lydbølgen stille, nye svar blinker ikke, og siden springer i stedet for at glide."
+  ],
+  "fikset": [
+    "**Skærmlæsere bruger den rigtige stemme** — \"English\" og \"Kalaallisut\" i sprogvalget læses på deres eget sprog, og privatlivspolitikken og børnesikkerhed læses som dansk, også når Theta vises på engelsk.",
+    "**Samtalens top siger, hvem du skriver med** — skærmlæsere læste kun \"Om samtalen\", nu læser de navnet først.",
+    "**Fejl og beskeder læses højt på iPhone** — i appen siger VoiceOver nu fejl, \"Sender…\", nye opslag og billedtælleren, som TalkBack på Android allerede gjorde.",
+    "**Du kan se, hvor du skriver et opslag** — feltet får den lilla ring, som andre felter har, når du skriver i det.",
+    "**Et opslag åbner, når VoiceOver trykker på det** — i appen på iPhone åbnede et dobbelttryk med VoiceOver ikke altid opslaget."
+  ]
+}

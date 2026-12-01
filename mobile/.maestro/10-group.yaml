@@ -1,0 +1,28 @@
+appId: dk.theta.app
+name: Group page — header, Opslag and Om
+---
+# A feed card is ONE VoiceOver element (its "Åbn <gruppe>" is an accessibility
+# action Maestro cannot pick), so the group opens by link — the route a tapped
+# group link in any page takes.
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Fælleshaven.*"
+# The web's phone card: "Administration ›" above it with what is waiting, and
+# the member's picture buttons — the message button last.
+- assertVisible: ".*Administration.*6 venter.*"
+- assertVisible: "Medlemskab"
+- assertVisible: "Notifikationer"
+- assertVisible: "Invitér"
+- assertVisible: "Opret gruppechat"
+- assertVisible: ".*Velkommen til gruppen.*"
+- takeScreenshot: 10-group-opslag
+- tapOn: "Om"
+- assertVisible: ".*Regler.*"
+- assertVisible: ".*Vær venlig.*"
+- takeScreenshot: 10-group-om

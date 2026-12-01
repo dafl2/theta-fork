@@ -1,0 +1,111 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { ThetaError } from "@theta/api-client";
+import { searchRecipients, type UserSearchResult } from "../api/messages";
+import { useDebounced } from "./useDebounced";
+import { retrySearch, retryUnlessRefused } from "./queryRetry";
+
+const EMPTY: UserSearchResult[] = [];
+
+/**
+ * Recipient lookup for the DM picker.
+ *
+ * `GET /users?messageableBy=me` is the people you may write to (§1.4 makes
+ * the scope mandatory), so the picker never offers someone the send would
+ * refuse — which is exactly why the legacy code had to avoid the anonymous,
+ * unscoped `/theta/users/search`. Since OSO-1576 that is the DM policy itself:
+ * people you share a group with, and — for a typed name only, never as a
+ * list to browse — anybody else who takes messages from strangers, ranked
+ * below them. `sharedGroupsOnly` keeps a group invitation's picker to shared
+ * groups. The hand-rolled debounce-and-cancel is a cached, debounced query
+ * now; react-query drops the answer to a term the user has already typed past.
+ *
+ * `truncated` IS READ, and that is the whole difference from a bare
+ * `data.items`. This does not page — a dropdown under a search box is a "type
+ * more" affordance — so `hasMore` is the route telling the caller that the
+ * answer it just gave is incomplete. `lib/api/messages.ts` asks for the
+ * route's maximum precisely so that flag means "narrow the term", not "we
+ * asked for twenty"; the picker then has something honest to say instead of
+ * showing a full-looking list the person they want is simply absent from.
+ */
+export function useRecipientSearch(
+  term: string,
+  /** A group's slug narrows the search to its members (OSO-890). */
+  inGroup?: string,
+  /** The viewer too, ranked like anyone else — "Ny besked" only. */
+  includeSelf = false,
+  /** Shared groups only (OSO-1576) — a group invitation by name. */
+  sharedGroupsOnly = false,
+): {
+  results: UserSearchResult[];
+  truncated: boolean;
+  /** The server has answered the term in the field — only then may "nobody" be said. */
+  answered: boolean;
+  /** Why the search for the term in the field failed — never "nobody" either. */
+  failed: SearchFailure | null;
+} {
+  const typed = term.trim();
+  const trimmed = useDebounced(typed, 200);
+  const { data, error, isError, isFetching, isPaused } = useQuery({
+    queryKey: ["v1", "recipients", trimmed, inGroup ?? "", includeSelf, sharedGroupsOnly],
+    queryFn: () => searchRecipients(trimmed, inGroup, includeSelf, sharedGroupsOnly),
+    enabled: trimmed.length > 0,
+    staleTime: 60 * 1000,
+    retry: retrySearch,
+  });
+  const current = typed === trimmed && trimmed.length > 0;
+  const answered = current && data !== undefined;
+  // Asked again (the term typed anew), it is searching, not failed, until the
+  // answer; offline, the question cannot go out at all.
+  const failed =
+    current && !answered && ((isError && !isFetching) || isPaused)
+      ? isPaused
+        ? "offline"
+        : failureOf(error, inGroup)
+      : null;
+  if (!data) return { results: EMPTY, truncated: false, answered, failed };
+  return { results: data.items, truncated: data.hasMore, answered, failed };
+}
+
+/** Why a people search failed, as the person can act on it (OSO-1172). */
+export type SearchFailure = "offline" | "signedOut" | "noAccess" | "theta";
+
+/**
+ * No answer at all is the connection (`fetch` rejects with a TypeError when
+ * the request never reached the server; offline, it is never sent); the
+ * server's 401 is a signed-out viewer, and its 403/404 for a group
+ * (`resolveScopeGroup`) is a group they are no longer in. Anything else — a
+ * 5xx, a 429, a request we built wrong, our own code throwing — is Theta's.
+ */
+function failureOf(error: unknown, inGroup: string | undefined): SearchFailure {
+  if (!(error instanceof ThetaError)) return noAnswer(error) ? "offline" : "theta";
+  if (error.status === 401) return "signedOut";
+  if (inGroup && (error.status === 403 || error.status === 404)) return "noAccess";
+  return "theta";
+}
+
+/** `fetch`'s own failure — Chrome, Firefox and Safari word it differently. */
+function noAnswer(error: unknown): boolean {
+  return error instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(error.message);
+}
+
+/**
+ * Every member of a group the viewer may write to (`hasMore` once it passes
+ * the route's 100) — what "Vælg alle" picks from (OSO-890, OSO-910). Leaves
+ * out the viewer and every deleted, deactivated or staged account.
+ */
+export function useGroupRecipients(groupSlug: string | undefined, enabled = true) {
+  return useGroupRecipientsQuery(groupSlug, enabled).data;
+}
+
+/** The same, with its state: a caller drawing a place for the list while it loads must know when it failed. */
+export function useGroupRecipientsQuery(groupSlug: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ["v1", "recipients", "", groupSlug ?? ""],
+    queryFn: () => searchRecipients("", groupSlug),
+    enabled: enabled && !!groupSlug,
+    staleTime: 60 * 1000,
+    retry: retryUnlessRefused,
+  });
+}

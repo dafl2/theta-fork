@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "731646300271",
+    "project_id": "theta-app-a7aa4",
+    "storage_bucket": "theta-app-a7aa4.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:731646300271:android:c4df4fdc5d79f92a3afd9a",
+        "android_client_info": {
+          "package_name": "dk.theta.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiAKow5e4bkSw1exL2qelSmzb_IF8LXlc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:731646300271:android:3b18726e556c62df3afd9a",
+        "android_client_info": {
+          "package_name": "dk.theta.app.dev"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDiAKow5e4bkSw1exL2qelSmzb_IF8LXlc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

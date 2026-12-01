@@ -1,0 +1,20 @@
+# `backend` is its OWN workspace root, and this two-line file is the whole
+# reason it still installs the way it always has.
+#
+# Since `../pnpm-workspace.yaml` appeared, `pnpm install` anywhere under the
+# repo root resolves against the NEAREST workspace root walking up. Without
+# this file that root is the repo, and `pnpm install` here would install the
+# frontend's workspace and leave `backend/node_modules` empty. With it, this
+# directory is the root: `backend/pnpm-lock.yaml` stays authoritative, the
+# `pnpm.onlyBuiltDependencies` field in backend/package.json keeps being read,
+# and `pnpm install`, `pnpm test` and the deploy behave exactly as before.
+#
+# It is also what keeps the backend's vitest 3 out of the frontend's virtual
+# store — see the comment in ../pnpm-workspace.yaml for the breakage that
+# caused. The two projects share `openapi.json`, a committed file, and nothing
+# else.
+packages: []
+
+# Release cooldown (OSO-1616 #5): three days, in minutes. It guards resolution
+# only; ../pnpm-workspace.yaml has the details.
+minimumReleaseAge: 4320

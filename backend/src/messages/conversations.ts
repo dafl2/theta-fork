@@ -1,0 +1,179 @@
+import { defineMessages, klCase } from "../lib/i18n.ts";
+
+/** "Anna", "Anna og Bo", "Anna, Bo og Cecilie" — the web's `joinList`. */
+function join(names: string[], and: string): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} ${and} ${names[names.length - 1]}`;
+}
+
+/**
+ * Direct messages: conversations, messages and DM reports. The web's
+ * `ReportDialog.tsx` / `ConversationMenu.tsx` show these sentences verbatim.
+ */
+export default defineMessages({
+  da: {
+    noSharedGroup: "Du kan kun sende beskeder til personer, du deler en gruppe med",
+    recipientSharedGroupsOnly: "Personen modtager kun beskeder fra folk i fælles grupper",
+    /** OSO-1576: several recipients, the 1:1's two refusals with the people named. */
+    recipientsSharedGroupsOnly: (names: string[]) =>
+      `${join(names, "og")} modtager kun beskeder fra folk i fælles grupper`,
+    noSharedGroupWith: (names: string[]) =>
+      `Du kan kun skrive til ${join(names, "og")}, hvis I deler en gruppe`,
+    tooManyParticipants: (max: number) => `Du kan højst have ${max} deltagere i en samtale`,
+    noRecipient: "Vælg mindst én modtager",
+    noPostParticipants: "Der er ingen andre i opslaget, du kan skrive til",
+    acceptBeforeAdding: "Accepter samtalen, før du tilføjer deltagere",
+    onlyGroupsNamed: "Kun samtaler med flere deltagere kan få et navn",
+    groupChatCannotBeLeft: "Gruppechatten følger medlemskabet. Du kan slå lyden fra i stedet.",
+    selfCannotBeLeft: "Dine noter til dig selv kan ikke forlades.",
+    reportNoTarget: "Vælg hvem du vil anmelde",
+    reportSelf: "Du kan ikke anmelde dig selv",
+    reportDuplicate: "Du har allerede anmeldt denne person i denne samtale",
+    reportUnsharedGroup: "Du deler ikke den gruppe med denne person",
+    reportChooseGroup: "Vælg en af de grupper, I deler",
+    reportIllegalNoGroup: "En anmeldelse af ulovligt indhold går til Theta, ikke til en gruppe",
+    reportIllegalOtherNeedsText: "Skriv kort, hvad der er ulovligt, når du vælger Andet ulovligt",
+    reportNoEvidence: "Du kan kun anmelde nogen, der har skrevet i samtalen",
+    oneCursor: "Brug kun én af ?cursor=, ?before= eller ?after=.",
+    attachmentNotHere:
+      "Filen findes ikke, tilhører en anden bruger eller blev uploadet et andet sted.",
+    noBody: "Skriv en besked",
+    cannotMarkUnread: "Den besked kan ikke markeres som ulæst.",
+    deleteOwnOnly: "Du kan kun slette dine egne beskeder.",
+    editOwnOnly: "Du kan kun redigere dine egne beskeder.",
+    notSentYet: "Beskeden er ikke sendt endnu. Slet den, og send igen.",
+    emojiNotShared: "Denne emoji er ikke tilgængelig i jeres fælles grupper",
+    reportAlreadyResolved: "Anmeldelsen er allerede behandlet.",
+    onlyAdminsHandleReports: "Kun gruppens administratorer kan behandle anmeldelser.",
+    conversationsPerDay: (n: number) =>
+      `Du kan højst starte ${n} samtaler i døgnet. Prøv igen senere.`,
+    reportsPerDay: (n: number) =>
+      `Du kan højst sende ${n} anmeldelser i døgnet. Prøv igen senere.`,
+    /**
+     * A post's card in the group chat (OSO-1610), in words: what a client
+     * from before the card shows in the thread, and the inbox row's line.
+     * No author on the thread's line, ever: the post may be anonymous.
+     */
+    postCardFallback: (group: string) => `Nyt opslag i ${group}`,
+    postCardSharedFallback: (name: string, group: string) => `${name} delte et opslag i ${group}`,
+    eventCardFallback: (group: string) => `Ny begivenhed i ${group}`,
+    lastPostBy: (name: string) => `${name} lavede et opslag`,
+    lastPostSharedBy: (name: string) => `${name} delte et opslag`,
+    lastPost: "Nyt opslag",
+    lastEvent: "Ny begivenhed",
+    postCardPushOnlyGroupChat: "Kun en gruppechat har notifikationer om nye opslag",
+    mutedUntilOutOfRange: (days: number) => `Lyden kan slås fra til et tidspunkt i fremtiden, højst ${days} dage frem`,
+  },
+  en: {
+    noSharedGroup: "You can only message people you share a group with",
+    recipientSharedGroupsOnly: "This person only takes messages from people in a shared group",
+    recipientsSharedGroupsOnly: (names) =>
+      `${join(names, "and")} only ${names.length === 1 ? "takes" : "take"} messages from people in a shared group`,
+    noSharedGroupWith: (names) => `You can only write to ${join(names, "and")} if you share a group`,
+    tooManyParticipants: (max) => `A conversation can have at most ${max} participants`,
+    noRecipient: "Choose at least one recipient",
+    noPostParticipants: "There's nobody else on this post you can write to",
+    acceptBeforeAdding: "Accept the conversation before you add participants",
+    onlyGroupsNamed: "Only conversations with several participants can have a name",
+    groupChatCannotBeLeft: "The group chat follows membership. You can mute it instead.",
+    selfCannotBeLeft: "Your notes to yourself can't be left.",
+    reportNoTarget: "Choose who you want to report",
+    reportSelf: "You can't report yourself",
+    reportDuplicate: "You've already reported this person in this conversation",
+    reportUnsharedGroup: "You don't share that group with this person",
+    reportChooseGroup: "Choose one of the groups you share",
+    reportIllegalNoGroup: "A report of illegal content goes to Theta, not to a group",
+    reportIllegalOtherNeedsText: "Say briefly what is illegal when you choose Other illegal content",
+    reportNoEvidence: "You can only report someone who has written in the conversation",
+    oneCursor: "Use only one of ?cursor=, ?before= or ?after=.",
+    attachmentNotHere:
+      "The file doesn't exist, belongs to another user or was uploaded somewhere else.",
+    noBody: "Write a message",
+    cannotMarkUnread: "That message can't be marked as unread.",
+    deleteOwnOnly: "You can only delete your own messages.",
+    editOwnOnly: "You can only edit your own messages.",
+    notSentYet: "The message hasn't been sent yet. Delete it and send it again.",
+    emojiNotShared: "This emoji isn't available in the groups you share",
+    reportAlreadyResolved: "The report has already been handled.",
+    onlyAdminsHandleReports: "Only the group's admins can handle reports.",
+    conversationsPerDay: (n) =>
+      `You can start at most ${n} conversations a day. Try again later.`,
+    reportsPerDay: (n) =>
+      `You can send at most ${n} reports a day. Try again later.`,
+    postCardFallback: (group) => `New post in ${group}`,
+    postCardSharedFallback: (name, group) => `${name} shared a post in ${group}`,
+    eventCardFallback: (group) => `New event in ${group}`,
+    lastPostBy: (name) => `${name} made a post`,
+    lastPostSharedBy: (name) => `${name} shared a post`,
+    lastPost: "New post",
+    lastEvent: "New event",
+    postCardPushOnlyGroupChat: "Only a group chat has notifications about new posts",
+    mutedUntilOutOfRange: (days) => `A conversation can be muted until a time in the future, at most ${days} days ahead`,
+  },
+  kl: {
+    noSharedGroup: "Eqimattami peqatigisatit kisiissa avitseqatigisinnaavatit.",
+    // Unreviewed Greenlandic (OSO-1341).
+    recipientSharedGroupsOnly: "Inuk una eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarpoq.",
+    // Unreviewed Greenlandic (OSO-1576).
+    recipientsSharedGroupsOnly: (names) =>
+      `${join(names, "aamma")} eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarput.`,
+    // Unreviewed Greenlandic (OSO-1576).
+    noSharedGroupWith: (names) =>
+      `${join(names, "aamma")} eqimattami peqatigigukkit kisimi allaffigisinnaavatit.`,
+    tooManyParticipants: (max) => `Oqaloqatigiinnermi peqataasut ${max}-t sinnersinnaanngilaat`,
+    noRecipient: "Tigusisussamik ikinnerpaamik ataatsimik toqqaagit.",
+    // Unreviewed Greenlandic (OSO-1047).
+    noPostParticipants: "Allagarsiussami peqataasunik allanik allaffigisinnaasaqanngilatit",
+    // English until translated: no guessed Greenlandic (OSO-1630).
+    acceptBeforeAdding: "Peqataasunik ilanngussitinnak oqaloqatigiinneq akueriuk",
+    onlyGroupsNamed: "Oqaloqatigiinnerit arlalinnit peqataaffigineqartut kisimik atserneqarsinnaapput",
+    // Not yet reviewed in Greenlandic (OSO-1016 experiment; review: OSO-1031) — Danish until it is.
+    groupChatCannotBeLeft: "Eqimattami oqaloqatigiinnermi ilaasortaasussaavutit. Nipangersissinnaavat.",
+    // Unreviewed Greenlandic (2026-10-21).
+    selfCannotBeLeft: "Imminut allagatit qimanneqarsinnaanngillat.",
+    reportNoTarget: "Sorleq nalunaarutiginiarnerlugu toqqaruk",
+    reportSelf: "Imminut nalunaarutigisinnaanngilatit",
+    reportDuplicate: "Inuk una oqaloqatigiinnermi matumani nalunaarutigereerpat",
+    reportUnsharedGroup: "Inuk taanna eqimattami peqatiginngilat.",
+    reportChooseGroup: "Eqimattat ataatsimoorfigisasi ilaat toqqaruk.",
+    // English until translated: no guessed Greenlandic.
+    reportIllegalNoGroup: "Inatsisinut unioqqutitsinermik nalunaarutiginninneq Theta-mut ingerlavoq, eqimattamuunngitsoq",
+    reportIllegalOtherNeedsText: "Inatsisinut unioqqutitsineq alla toqqarukku, suna inatsisinut unioqqutitsinersoq naatsumik allaguk",
+    reportNoEvidence: "Oqaloqatigiinnermi allannikkut taamaallaat nalunaarutigisinnaavatit",
+    oneCursor: "?cursor=, ?before= imaluunniit ?after= ataaseq kisiat atoruk.",
+    attachmentNotHere:
+      "Fili nassaassaanngilaq, atuisup allap pigaa imaluunniit allap uploadigaraa.",
+    noBody: "Oqariartuummik allagit",
+    cannotMarkUnread: "Oqariartuut taanna atuarneqanngitsutut nalunaaqutserneqarsinnaanngilaq.",
+    deleteOwnOnly: "Nammineq oqariartuutitit kisiisa peersinnaavatit.",
+    editOwnOnly: "Nammineq oqariartuutitit kisiisa aaqqissorsinnaavatit.",
+    notSentYet: "Oqariartuut suli nassiunneqanngilaq. Peeruk nassitseqqillutillu.",
+    emojiNotShared: "Emoji una eqimattami peqataaffigisanni atorneqarsinnaanngilaq",
+    reportAlreadyResolved: "Nalunaarutiginninneq suliarineqareerpoq.",
+    onlyAdminsHandleReports: "Eqimattat aqutsisui kisimik nalunaarutiginninnernik suliaqarsinnaapput.",
+    conversationsPerDay: (n) =>
+      `Ullormut annerpaamik oqaloqatigiinnerit ${n} aallartissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
+    reportsPerDay: (n) =>
+      `Ullormut nalunaarutigisinninnaasatit amerlanerpaamik ${n}-upput. Kingusinnerusukkut misileeqqikkina.`,
+    // Unreviewed Greenlandic (OSO-1611), from words already in use here:
+    // "allagarsiussaq" (post), "pisussaq" (event), "ilanngussisimavoq" (posted).
+    postCardFallback: (group) => `${klCase(group, "-mi", "-imi")} allagarsiussaq nutaaq`,
+    postCardSharedFallback: (name, group) => `${klCase(name, "-p", "-ip")} allagarsiussaq ${klCase(group, "-mi", "-imi")} siammarpaa`,
+    eventCardFallback: (group) => `${klCase(group, "-mi", "-imi")} pisussaq nutaaq`,
+    lastPostBy: (name) => `${name} allagarsiussamik allappoq`,
+    lastPostSharedBy: (name) => `${klCase(name, "-p", "-ip")} allagarsiussaq siammarpaa`,
+    lastPost: "Allagarsiussaq nutaaq",
+    lastEvent: "Pisussaq nutaaq",
+    // English until translated: no guessed Greenlandic.
+    postCardPushOnlyGroupChat: "Eqimattami oqaloqatigiinneq kisimi allagarsiussat nutaat pillugit nalunaaruteqartarpoq",
+    mutedUntilOutOfRange: (days) => `Nipaa siunissami piffissaq aalajangersimasoq tikillugu qaminneqarsinnaavoq, annerpaamik ullut ${days} siumut`,
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "acceptBeforeAdding", "cannotMarkUnread", "eventCardFallback", "lastEvent", "lastPost",
+    "lastPostBy", "lastPostSharedBy", "mutedUntilOutOfRange", "noSharedGroupWith",
+    "postCardFallback", "postCardPushOnlyGroupChat", "postCardSharedFallback",
+    "recipientSharedGroupsOnly", "recipientsSharedGroupsOnly", "reportChooseGroup",
+    "reportIllegalNoGroup", "reportIllegalOtherNeedsText", "selfCannotBeLeft",
+  ],
+});

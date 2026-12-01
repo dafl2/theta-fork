@@ -1,0 +1,38 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'dk.theta.notify'
+version = '1.0.0'
+
+// ThetaMessagingService extends expo-notifications' service. In SDK 57 that
+// module is a PREBUILT aar (its local-maven-repo, which autolinking adds to
+// every project) unless something forces it to build from source, when it is a
+// project of its own — so both. The version is the one in node_modules.
+def expoNotificationsVersion = new groovy.json.JsonSlurper().parse(
+  new File(["node", "--print", "require.resolve('expo-notifications/package.json')"].execute(null, rootDir).text.trim())
+).version
+
+android {
+  namespace "dk.theta.notify"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+  lintOptions {
+    abortOnError false
+  }
+}
+
+dependencies {
+  if (findProject(':expo-notifications') != null) {
+    implementation project(':expo-notifications')
+  } else {
+    implementation "host.exp.exponent:expo.modules.notifications:${expoNotificationsVersion}"
+  }
+  // The versions expo-notifications 57.0.20 itself builds with.
+  implementation 'com.google.firebase:firebase-messaging:25.0.1'
+  implementation 'androidx.core:core:1.17.0'
+  implementation 'androidx.lifecycle:lifecycle-process:2.9.3'
+}

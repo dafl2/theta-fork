@@ -1,0 +1,20 @@
+diff --git a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
+index f9648bc29b24554299bd52d951c2bafa2ccbea6b..3832c575cdfa32ffc5b2e113ae43a4ae4f6b5767 100644
+--- a/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
++++ b/android/src/main/java/com/swmansion/rnscreens/ScreenStackHeaderConfig.kt
+@@ -230,7 +230,14 @@ class ScreenStackHeaderConfig(
+ 
+     fun onUpdate() {
+         val stack = screenStack
+-        val isTop = stack == null || stack.topScreen == parent
++        // Patched in (OSO-1032), as react-native-screens 4.29.0 does: a screen
++        // that is not in a stack — a popping one — has no header to configure,
++        // and `canNavigateBack()` below throws for it. Treating it as the top
++        // screen crashed the app on Android after the composer's Opret.
++        if (stack == null) {
++            return
++        }
++        val isTop = stack.topScreen == parent
+ 
+         if (!isAttachedToWindow || !isTop || isDestroyed) {
+             return

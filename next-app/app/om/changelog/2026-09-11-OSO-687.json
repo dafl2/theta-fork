@@ -1,0 +1,6 @@
+{
+  "date": "2026-09-11",
+  "aendret": [
+    "**Opslagene i en gruppe står der med det samme** — før viste gruppesiden tre grå pladsholdere, mens browseren først hentede gruppen og bagefter opslagene. Nu kommer begge dele med sidens første svar. På en langsom mobilforbindelse er det målt fra knap fem sekunder til under et."
+  ]
+}

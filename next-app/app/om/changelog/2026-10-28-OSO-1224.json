@@ -1,0 +1,6 @@
+{
+  "date": "2026-10-28",
+  "fikset": [
+    "**Ingen Undergrupper-kontakt under Faner i en undergruppe** — en undergruppe kan ikke selv have undergrupper, så kontakten, der intet gjorde, er væk."
+  ]
+}

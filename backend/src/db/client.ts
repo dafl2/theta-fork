@@ -1,0 +1,70 @@
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "./schema/index.ts";
+import { databaseSsl } from "./tls.ts";
+
+function required(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is not set (see backend/.env.example)`);
+  return value;
+}
+
+const transactionPooling = process.env.DATABASE_TRANSACTION_POOLING === "1";
+
+/** Verified TLS to Postgres when DATABASE_CA_FILE is set (src/db/tls.ts). */
+const ssl = databaseSsl();
+
+/**
+ * The APPLICATION connection. This role is not the table owner and does not
+ * hold BYPASSRLS, so every policy in drizzle/0001_rls.sql applies to it.
+ *
+ * `prepare: false` when running behind PgBouncer in transaction pooling mode:
+ * a prepared statement does not survive being handed a different backend, and
+ * neither does a `SET` outside a transaction — which is precisely why the
+ * viewer is set with `set_config(..., true)` INSIDE the transaction.
+ */
+const appSql = postgres(required("DATABASE_URL"), {
+  max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+  prepare: !transactionPooling,
+  /**
+   * JIT OFF, ON THE REQUEST PATH ONLY.
+   *
+   * Postgres JIT-compiles a statement whose ESTIMATED cost clears
+   * `jit_above_cost` (100,000 by default), and the estimates in this schema are
+   * not a guide to real work: every visibility predicate calls an RLS function
+   * (`app_can_see_group_content` and friends, drizzle/0001), each costed at the
+   * planner's default 100 per call. Multiply that by a table scan's row
+   * estimate and an ordinary read clears the threshold on arithmetic alone.
+   *
+   * Measured on stage: `groupFeedFingerprint` for a group with ZERO posts,
+   * touching 1,569 buffers and returning one row, spent 158 ms of its 182 ms
+   * emitting 469 JIT functions (estimated cost 314,500). That is a fixed tax,
+   * independent of how much data there is, on a statement the client polls once
+   * a second.
+   *
+   * Nothing this connection runs is an analytical query that could win the
+   * compile back — it serves HTTP reads and writes, and the longest of them is
+   * milliseconds of index scans. The ADMIN connection below is left alone: a
+   * batch job or a migration backfill is exactly the shape JIT is for.
+   */
+  connection: { jit: "off" },
+  ssl,
+});
+
+export const db = drizzle(appSql, { schema, casing: "snake_case" });
+
+/**
+ * The ADMIN connection: table owner, BYPASSRLS. For migrations, pg-boss and
+ * offline jobs ONLY. Never give this to a request handler — nothing it reads
+ * is filtered.
+ */
+export function adminClient() {
+  const sqlClient = postgres(
+    process.env.DATABASE_ADMIN_URL ?? required("DATABASE_URL"),
+    { max: 2, prepare: false, ssl },
+  );
+  return { sql: sqlClient, db: drizzle(sqlClient, { schema, casing: "snake_case" }) };
+}
+
+export { appSql };
+export { schema };

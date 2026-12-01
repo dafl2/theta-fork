@@ -1,0 +1,17 @@
+-- ===========================================================================
+-- A CODE FROM THE ACCOUNT'S OWN MAILBOX, AS PROOF IT IS THE OWNER  (OSO-1081)
+-- ===========================================================================
+--
+-- An event sign-up (OSO-785) makes an active account with no password, so
+-- there is no password to re-check before an action a stolen cookie must not
+-- be able to take: choosing a first password, deleting the account, changing
+-- its address. Such an account asks `POST /me/account-code` for a 6-digit code
+-- mailed to its CURRENT address and sends it back as `emailCode`. The code
+-- lives on an `email_tokens` row of this scope, with the login code's
+-- `code_hash`, `failed_attempts`, expiry and caps
+-- (src/routes/v1/login-codes.ts), and one code is spent by one action.
+--
+-- Additive only: the previous build never sees a row of this scope. The value
+-- is not USED in this migration, which is what lets `ADD VALUE` run inside the
+-- migrator's transaction (as 0070's 'login').
+ALTER TYPE email_token_scope ADD VALUE IF NOT EXISTS 'account_proof';

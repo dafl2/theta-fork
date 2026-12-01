@@ -1,0 +1,11 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "paths": {
+      "@theta/api-client": [
+        "../packages/api-client/src/index.ts"
+      ]
+    }
+  }
+}

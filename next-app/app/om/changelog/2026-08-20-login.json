@@ -1,0 +1,1 @@
+{"date": "2026-08-20", "fikset": ["**Rigtige tal ved login** — notifikationer og beskeder stod på nul, indtil siden hentede dem igen.", "**Besked om en konto på pause** — i stedet for at blive sendt frem og tilbage til login uden forklaring."]}

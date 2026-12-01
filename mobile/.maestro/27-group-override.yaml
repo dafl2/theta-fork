@@ -1,0 +1,56 @@
+appId: dk.theta.app
+name: Indstillinger → Notifikationer → a group — presets, Kanaler, Tilføj gruppe, swipe to remove
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/notifikationer"
+- tapOn:
+    text: "Open"
+    optional: true
+# The fixture's one override: Cykelværkstedet, muted.
+- scrollUntilVisible:
+    element: ".*Cykelværkstedet, Lydløs.*"
+    direction: DOWN
+- takeScreenshot: 27-overrides
+- tapOn: ".*Cykelværkstedet, Lydløs.*"
+- assertVisible: ".*Når det angår mig.*"
+- scrollUntilVisible:
+    element: ".*Altid fra.*"
+    direction: DOWN
+- takeScreenshot: 27-group-screen
+- tapOn: ".*Altid fra.*"
+- takeScreenshot: 27-channel
+# Tilføj gruppe → one of my groups → the same screen.
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/notifikationer"
+- tapOn:
+    text: "Open"
+    optional: true
+# The button reads "<icon glyph>, Tilføj gruppe" — iOS merges the icon in.
+- scrollUntilVisible:
+    element: ".*, Tilføj gruppe"
+    direction: DOWN
+- tapOn: ".*, Tilføj gruppe"
+- assertVisible: ".*Fælleshaven.*"
+- takeScreenshot: 27-pick-group
+- tapOn: ".*Fælleshaven.*"
+- assertVisible: ".*Tilpasset.*"
+- takeScreenshot: 27-picked
+# Swipe the override away.
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/notifikationer"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: ".*Cykelværkstedet, Lydløs.*"
+    direction: DOWN
+- swipe:
+    from:
+      text: ".*Cykelværkstedet, Lydløs.*"
+    direction: LEFT
+- takeScreenshot: 27-swipe
+- tapOn: ".*Fjern.*"
+- assertNotVisible: ".*Cykelværkstedet, Lydløs.*"

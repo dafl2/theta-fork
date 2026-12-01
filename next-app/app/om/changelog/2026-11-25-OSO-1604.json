@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-25",
+  "fikset": [
+    "**Tastaturet bliver nede efter en beskeds menu** — det kommer ikke længere op af sig selv, når du lukker menuen på en besked.",
+    "**En swipet besked falder på plads uden at svinge** — når du swiper en besked for at svare, glider den nu roligt tilbage."
+  ]
+}

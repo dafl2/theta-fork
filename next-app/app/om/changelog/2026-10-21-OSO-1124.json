@@ -1,0 +1,14 @@
+{
+  "date": "2026-10-21",
+  "tilfoejet": [
+    "**Skriv en besked til dig selv** — under Ny besked finder du dig selv, når du søger på dit navn, så du kan gemme noter, som kun du kan se."
+  ],
+  "aendret": [
+    "**Én samtale med de samme personer** — har du forladt en samtale og skriver til de samme personer igen, deltager du igen i den gamle samtale i stedet for at starte en ny ved siden af. Den, der blev, kan skrive videre i den imens.",
+    "**De andre får besked** — forlader nogen jeres samtale, eller kommer de tilbage, står det i samtalen som en ny besked, og I får en notifikation: »Thea forlod jeres samtale«.",
+    "**Slet samtale er væk fra samtalemenuen** — Forlad samtalen gør det samme, og en anmodning, du ikke vil have, afviser du stadig med Afvis."
+  ],
+  "fikset": [
+    "**Samtaler med en slettet konto** — når den anden i en samtale har slettet sin konto, hedder samtalen nu \"Slettet bruger\" med \"Har forladt samtalen\" under og et gråt billede. Før så den ud, som om du skrev til dig selv."
+  ]
+}

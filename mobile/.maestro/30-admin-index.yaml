@@ -1,0 +1,41 @@
+appId: dk.theta.app
+name: Group admin — Administration opens on Ventende anmodninger, the web's tab row
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Fælleshaven.*"
+- tapOn: ".*Administration.*"
+# The first tab, open, with its count; the requests under it.
+- assertVisible: ".*Ventende anmodninger.*2.*"
+- assertVisible: ".*Statistik.*"
+- assertVisible: ".*Sofie Krogh.*"
+- takeScreenshot: 30-admin-index
+# Fælleshaven is a sub-group outside the bot experiment: no Massepost, no Bot, no Undergrupper.
+- assertNotVisible: ".*Massepost.*"
+- assertNotVisible: ".*Undergrupper.*"
+# A tab further along the row, from its own link (the row scrolls it into view).
+- openLink: "theta:///grupper/faelleshaven/admin/spam"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Maja Lund anmeldte Peter Vang.*"
+- assertVisible: ".*Du ser kun de beskeder, Peter Vang har sendt.*"
+- takeScreenshot: 30-spam-queue
+- tapOn: "Markér som behandlet"
+- assertVisible: 'Markér som behandlet\?'
+- assertVisible: ".*Valgfri note om, hvad der blev gjort.*"
+- takeScreenshot: 30-spam-note
+- tapOn: ".*Valgfri note om, hvad der blev gjort.*"
+- inputText: "Advaret i en besked"
+# Maestro's inputText can leave the text selected with the edit callout up; a
+# tap on the sheet's title puts it away (never hideKeyboard).
+- tapOn: 'Markér som behandlet\?'
+- tapOn: "Markér"
+- assertVisible: "Ingen spam-anmeldelser endnu"
+- takeScreenshot: 30-spam-handled

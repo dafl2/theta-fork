@@ -1,0 +1,15 @@
+{
+  "date": "2026-10-30",
+  "tilfoejet": [
+    "**Hvem kommer** — på en begivenheds side ser du nu billederne af dem, der har tilmeldt sig, ved siden af antallet."
+  ],
+  "aendret": [
+    "**Slet begivenhed** — du bliver nu spurgt i et vindue, du kan lukke igen, så et dobbeltklik ikke længere sletter begivenheden ved et uheld.",
+    "**Opret begivenhed** — når du har oprettet en begivenhed, kommer du direkte til den i stedet for tilbage til siden, du kom fra.",
+    "**Felter der skal udfyldes** — Afsender er nu markeret med * ligesom Titel og Start, og knappen siger ikke længere bare nej: mangler der noget, står det under feltet."
+  ],
+  "fikset": [
+    "**Coverbilleder på begivenheder** — billedet vises nu i samme format som på tilmeldingssiden, så det ikke længere bliver beskåret forkert.",
+    "**Coverbillede i formularen** — billedet vises og beskæres nu i samme format, som det har på begivenheden."
+  ]
+}

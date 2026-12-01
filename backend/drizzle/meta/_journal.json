@@ -1,0 +1,1161 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1786967159745,
+      "tag": "0000_initial_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1786967380871,
+      "tag": "0001_rls_and_invariants",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1786970000000,
+      "tag": "0002_auth_invite_lookup",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1786970100000,
+      "tag": "0003_reactions_domain_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1786970200000,
+      "tag": "0004_notifications_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1786970300000,
+      "tag": "0005_discovery_search_and_stats",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1786970400000,
+      "tag": "0006_membership_event_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1786970500000,
+      "tag": "0007_feed_ranking_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1786970600000,
+      "tag": "0008_uploads_url_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1786970700000,
+      "tag": "0009_media_reference_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1786970800000,
+      "tag": "0010_effective_memberships",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1786970900000,
+      "tag": "0011_api_rulings_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1786971000000,
+      "tag": "0012_group_slug_not_numeric",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1786971100000,
+      "tag": "0013_reads_beyond_the_viewer",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1786971200000,
+      "tag": "0014_idempotency_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1786971300000,
+      "tag": "0015_upload_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1786971400000,
+      "tag": "0016_notification_preferences_timezone",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1786971500000,
+      "tag": "0020_remove_fediverse",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1786971600000,
+      "tag": "0017_membership_moderator_writes",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1786971700000,
+      "tag": "0018_moderation_flag_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1786971800000,
+      "tag": "0019_feedback_uploads_and_discovery_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1786971900000,
+      "tag": "0021_broadcast_read_is_a_membership",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1786972000000,
+      "tag": "0022_feedback_linear_issue_claim",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1786972100000,
+      "tag": "0023_drop_username",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1786972200000,
+      "tag": "0024_conversation_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1786972300000,
+      "tag": "0025_upload_processing_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1786972400000,
+      "tag": "0026_split_name",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1786972500000,
+      "tag": "0027_group_invite_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1786972600000,
+      "tag": "0028_member_count_is_live_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1786972700000,
+      "tag": "0029_attachment_kind_video_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1786972800000,
+      "tag": "0030_new_event_silent_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1786972900000,
+      "tag": "0031_group_notification_tri_states",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1786973000000,
+      "tag": "0032_moderation_flag_status_wire_names",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1786973001000,
+      "tag": "0033_publish_when_the_video_lands",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1786973002000,
+      "tag": "0034_emoji_url_names_a_row",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1786973003000,
+      "tag": "0035_group_welcome_greeting",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1787918266483,
+      "tag": "0036_moderation_queue_pager_default_on",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1787918267483,
+      "tag": "0037_dm_inbox_activity_signal",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1787918268483,
+      "tag": "0038_group_greeting_is_the_description",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1787918269483,
+      "tag": "0039_publish_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1787918270483,
+      "tag": "0040_dismissed_link_preview",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1787918271483,
+      "tag": "0041_group_bots",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1787918272483,
+      "tag": "0042_group_bot_traces",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1787918273483,
+      "tag": "0043_bot_trace_names_its_reply",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1787918274483,
+      "tag": "0044_backfill_bot_trace_replies",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1787918275483,
+      "tag": "0045_member_count_skips_bots",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1787918276483,
+      "tag": "0046_group_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1787918277483,
+      "tag": "0047_member_count_counts_bots",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1787918278483,
+      "tag": "0048_reaction_notification_dedupe",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1787918279483,
+      "tag": "0049_post_reads",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1787918280483,
+      "tag": "0050_group_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1788963815491,
+      "tag": "0051_bunny_video_host",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1788963816491,
+      "tag": "0052_comment_mark_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1789127528535,
+      "tag": "0053_scrub_on_author_delete",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1789129986684,
+      "tag": "0054_report_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1789466895824,
+      "tag": "0055_document_folders",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1789468871876,
+      "tag": "0056_documents_who_can_upload",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1789629814398,
+      "tag": "0057_bunny_first_resolution_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1789989298061,
+      "tag": "0058_event_description_html",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1789999074998,
+      "tag": "0059_event_mentions",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1790150400000,
+      "tag": "0060_account_deletion",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1790236800000,
+      "tag": "0061_data_exports",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1790258400000,
+      "tag": "0062_body_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1790325188497,
+      "tag": "0063_data_export_choices",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1790343493000,
+      "tag": "0064_event_description_blocks",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1790581931088,
+      "tag": "0065_reaction_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1790588133165,
+      "tag": "0066_user_locale",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1790592618428,
+      "tag": "0067_news_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1790596263450,
+      "tag": "0068_user_features",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1790601584000,
+      "tag": "0069_dm_bot_traces_private",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1790670000000,
+      "tag": "0070_login_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1790682171943,
+      "tag": "0071_user_locale_kl",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1790763463064,
+      "tag": "0072_notified_about_post",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1790768947968,
+      "tag": "0073_drop_event_mentions",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1790769001504,
+      "tag": "0074_admin_stats_skip_bots",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1790769042110,
+      "tag": "0075_feedback_client_info",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1790770648581,
+      "tag": "0076_public_ids",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1790848143000,
+      "tag": "0077_feedback_closed_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1790935200000,
+      "tag": "0078_reaction_notification_emoji",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1791021600000,
+      "tag": "0079_quieter_email_defaults",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1791108000000,
+      "tag": "0080_skjult_groups_open_by_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1791194400000,
+      "tag": "0081_public_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1791280800000,
+      "tag": "0082_make_post_private",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1791367200000,
+      "tag": "0083_admin_stats_newest",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1791370800000,
+      "tag": "0084_effective_memberships_per_user_sync",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1791458097913,
+      "tag": "0085_membership_menu_order",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1791464267398,
+      "tag": "0086_dm_reaction_quote_scrub",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1791480000000,
+      "tag": "0087_personal_invite_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1791490000000,
+      "tag": "0088_welcomed_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1791490001000,
+      "tag": "0089_event_host_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1791490002000,
+      "tag": "0090_event_posts_belong_to_event",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1791490003000,
+      "tag": "0091_event_bell_backfill_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1791490004000,
+      "tag": "0092_dm_conversation_keys",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1791490005000,
+      "tag": "0093_dm_scrub_by_id",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1791880150799,
+      "tag": "0094_group_notification_about_me",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1791880152205,
+      "tag": "0095_notifications_in_bell",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1791892231621,
+      "tag": "0096_dm_contract",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1791892232621,
+      "tag": "0097_messenger_import",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1791892233621,
+      "tag": "0098_group_chat_seat_lock",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1791892234621,
+      "tag": "0099_push_capabilities",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1791892235621,
+      "tag": "0100_login_link_redirect",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1792487924882,
+      "tag": "0101_messenger_undo_keeps_read_marks",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1792487925882,
+      "tag": "0102_public_events_open_signup",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1792487926882,
+      "tag": "0103_event_signup_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1792487927882,
+      "tag": "0104_group_stats_skip_bots",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1792487928882,
+      "tag": "0105_account_proof_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1792487929882,
+      "tag": "0106_news_tab",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1792574329882,
+      "tag": "0107_membership_suspensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1792587466892,
+      "tag": "0108_deleted_account_seats",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1792665684269,
+      "tag": "0109_account_deletion_filed_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1792665784269,
+      "tag": "0110_upload_duration_seconds",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1792687054685,
+      "tag": "0111_user_theme",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1792755632175,
+      "tag": "0112_review_account",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1792755692175,
+      "tag": "0113_interop",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1792755752175,
+      "tag": "0114_verification_definers",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1792755812175,
+      "tag": "0115_verification_claims_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1792755872175,
+      "tag": "0116_app_posts",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1792755932175,
+      "tag": "0117_interop_disabled_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1792755992175,
+      "tag": "0118_membership_role_on_removal",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1792756052175,
+      "tag": "0119_post_event_announcements",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1792756172175,
+      "tag": "0120_event_faq",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1792756232175,
+      "tag": "0121_event_editors",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1792756292175,
+      "tag": "0122_event_organizers_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1792756352175,
+      "tag": "0123_user_appearance",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1792756412175,
+      "tag": "0124_reactions_several_per_person",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1792756472175,
+      "tag": "0125_drop_blank_emoji",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1792756532175,
+      "tag": "0126_invite_only_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1792756592175,
+      "tag": "0127_invite_signup_notifications",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1792756652175,
+      "tag": "0128_profile_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1792756712175,
+      "tag": "0129_event_request_question",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1792756772175,
+      "tag": "0130_dm_shared_groups_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1792756832175,
+      "tag": "0131_stranger_dm_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1792756892175,
+      "tag": "0132_feedback_reply_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1792756952175,
+      "tag": "0133_group_and_event_points",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1792757012175,
+      "tag": "0134_group_ranks",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1792757072175,
+      "tag": "0135_subgroup_tree",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1792757132175,
+      "tag": "0136_subgroup_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1792757192175,
+      "tag": "0137_subgroup_audience_backfill",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1792757252175,
+      "tag": "0138_move_keeps_public_content_open",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1792757312175,
+      "tag": "0139_reaction_notification_withdraw",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1792757372175,
+      "tag": "0140_message_reaction_notification_withdraw",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1792757432175,
+      "tag": "0141_upload_square_at",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1792757492175,
+      "tag": "0142_attendance_request_notification_withdraw",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1792757552175,
+      "tag": "0143_users_name_trgm",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1792757612175,
+      "tag": "0144_notification_preferences_in_app",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1792757672175,
+      "tag": "0145_group_sidebar_cards",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1792757732175,
+      "tag": "0146_event_series",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1794484983887,
+      "tag": "0147_invite_joins_parents",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1794489764073,
+      "tag": "0148_group_creation_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1794844754917,
+      "tag": "0149_attachment_alt_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1795076722410,
+      "tag": "0150_launch_share",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1795076782410,
+      "tag": "0151_invite_link_preview",
+      "breakpoints": true
+    },
+    {
+      "idx": 152,
+      "version": "7",
+      "when": 1795076842410,
+      "tag": "0152_group_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 153,
+      "version": "7",
+      "when": 1795076902410,
+      "tag": "0153_group_follows",
+      "breakpoints": true
+    },
+    {
+      "idx": 154,
+      "version": "7",
+      "when": 1795447061860,
+      "tag": "0154_verification_required",
+      "breakpoints": true
+    },
+    {
+      "idx": 155,
+      "version": "7",
+      "when": 1795447121860,
+      "tag": "0155_illegal_content_reports",
+      "breakpoints": true
+    },
+    {
+      "idx": 156,
+      "version": "7",
+      "when": 1795447301860,
+      "tag": "0156_post_cards_in_group_chat",
+      "breakpoints": true
+    },
+    {
+      "idx": 157,
+      "version": "7",
+      "when": 1795447481860,
+      "tag": "0157_dm_reports_outlive_accounts",
+      "breakpoints": true
+    },
+    {
+      "idx": 158,
+      "version": "7",
+      "when": 1795619448252,
+      "tag": "0158_notification_email_batches",
+      "breakpoints": true
+    },
+    {
+      "idx": 159,
+      "version": "7",
+      "when": 1795768696962,
+      "tag": "0159_daily_stats",
+      "breakpoints": true
+    },
+    {
+      "idx": 160,
+      "version": "7",
+      "when": 1796026357877,
+      "tag": "0160_conversation_participant_added_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 161,
+      "version": "7",
+      "when": 1796026400000,
+      "tag": "0161_group_chat_share_switches",
+      "breakpoints": true
+    },
+    {
+      "idx": 162,
+      "version": "7",
+      "when": 1796026500000,
+      "tag": "0162_card_shared_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 163,
+      "version": "7",
+      "when": 1796030944214,
+      "tag": "0163_signup_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 164,
+      "version": "7",
+      "when": 1796034761497,
+      "tag": "0164_notification_mutes",
+      "breakpoints": true
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-27",
+  "aendret": [
+    "**Ny log ind-side** — på en computer står der nu, hvad Theta er, ved siden af felterne til at logge ind, og på en telefon møder du det først med knapperne Log ind og Opret konto under.",
+    "**Log ind med adgangskode eller kode** — din e-mail og adgangskode står fremme med det samme, og du kan i stedet få tilsendt en engangskode, som du skriver i seks felter.",
+    "**De andre log ind-sider ligner den nye** — glemt adgangskode, ny adgangskode, opret konto og siden fra linket i mailen har fået samme enkle udseende med en tilbage-knap."
+  ],
+  "fikset": [
+    "**Gemte adgangskoder logger dig ind igen** — vælger du dit gemte login, f.eks. med Autoudfyld på iPhone, bliver du logget ind med det samme.",
+    "**Ingen spørgsmål om notifikationer ved log ind** — boksen om notifikationer kommer ikke længere frem på log ind-siderne."
+  ]
+}

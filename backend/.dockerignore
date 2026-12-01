@@ -1,0 +1,21 @@
+# Keep the build context small and, more importantly, keep local state OUT of
+# the image. `COPY . .` in the Containerfile is otherwise happy to ship any of
+# this.
+node_modules
+.git
+
+# var/ holds the local upload store — real user data, and it does not belong in
+# an image that gets pushed to a registry. (It also held the ETL's NDJSON
+# extracts, hundreds of MB of the same, until that tool was deleted.)
+var
+
+# Local secrets. .env.example is the documented one and stays.
+.env
+.env.*
+!.env.example
+
+# Test and tooling output.
+coverage
+playwright-report
+test-results
+*.log

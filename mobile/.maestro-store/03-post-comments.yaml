@@ -1,0 +1,13 @@
+appId: dk.theta.app
+name: "Store screenshot — a post with comments"
+---
+- launchApp:
+    clearState: true
+- openLink: "theta://opslag/3000"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Det var en skøn dag.*"
+- waitForAnimationToEnd
+- takeScreenshot: 03-post-comments

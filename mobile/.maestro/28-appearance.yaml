@@ -1,0 +1,19 @@
+appId: dk.theta.app
+name: Indstillinger → Udseende — System / Lys / Mørk
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/udseende"
+- tapOn:
+    text: "Open"
+    optional: true
+# The chosen row reads "System, <checkmark glyph>" — iOS merges the icon in.
+- assertVisible: "System.*"
+- assertVisible: "Lys.*"
+- assertVisible: "Mørk.*"
+- takeScreenshot: 28-appearance
+- tapOn: "Mørk.*"
+- takeScreenshot: 28-dark
+# The choice is stored in the Keychain, which clearState does not wipe:
+# back to System, or every later flow would run dark.
+- tapOn: "System.*"

@@ -1,0 +1,184 @@
+# The four /api/v1 contract gates.
+#
+# SPLIT BY PATH ON PURPOSE. This used to be one workflow running all three jobs
+# on every push. Actions bills each job separately and rounds each UP TO THE
+# MINUTE, so a run cost ~12.5 billed minutes for ~6 minutes of work — and most
+# changes need only one of the three. Measured over 45 PRs on 2026-08-26: 20
+# touched only the frontend, 17 only the backend, 6 both. Filtering by path
+# halves the bill and removes no coverage at all.
+#
+# CAUTION IF YOU MAKE THESE REQUIRED CHECKS. A required check whose workflow is
+# skipped by a path filter never reports, and GitHub blocks the PR waiting for a
+# status that will never arrive. Either leave them advisory, or add a no-op job
+# that always runs and reports the same context.
+
+name: CI Contract
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'packages/api-client/**'
+      - 'scripts/ci/**'
+      - '.github/workflows/ci-contract.yml'
+  pull_request:
+    paths:
+      - 'backend/**'
+      - 'packages/api-client/**'
+      - 'scripts/ci/**'
+      - '.github/workflows/ci-contract.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-contract-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contract:
+    name: API contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      # Full history: the breaking-change check diffs against
+      # origin/main:backend/openapi.json, which a shallow clone does not have.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: next-app/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      # Two installs because there are two workspaces: the frontend one at the
+      # repo root (next-app + packages/api-client) and the backend's own.
+      - name: Install frontend workspace
+        run: pnpm install --frozen-lockfile
+
+      - name: Install backend
+        working-directory: backend
+        run: pnpm install --frozen-lockfile
+
+      # 1. The committed document still matches the route table.
+      - name: openapi.json is current
+        run: scripts/ci/openapi-check.sh
+
+      # 2. The generated client types match the document, and compile.
+      - name: Generated client is current
+        run: scripts/ci/client-check.sh
+
+      # 4. (out of order on purpose: it needs no extra tooling)
+      #    The frontend compiles against whatever the client now says.
+      - name: next-app compiles against the client
+        run: pnpm --dir next-app typecheck
+
+      # 3. The one that matters. Skipped only until the first commit carrying
+      #    openapi.json reaches main, because there is genuinely nothing to
+      #    compare against before then.
+      - name: Does main carry the contract yet?
+        id: base
+        run: |
+          if git show origin/main:backend/openapi.json > /dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # THIS STEP HAS NO AD-HOC OVERRIDE, AND THAT IS THE OVERRIDE. A deliberate
+      # break carries a `Contract-Break:` trailer naming the deprecation entry
+      # it implements (D17) — but nothing reads it, here or in the script. The
+      # trailer is the trace in history; going red is what makes accepting a
+      # break something a person decides rather than something CI waves
+      # through. Wiring the trailer into an `if:` would let any commit message
+      # switch the gate off, which is the objection D17 exists to answer.
+      # @redocly/cli is NOT a substitute either: it lints a document, it does
+      # not analyse breaking changes.
+      #
+      # The one exception is `err-ignore` below, and it is not ad hoc: it
+      # allowlists the exact findings OSO-728 produced by adding a value to
+      # D15's open `notificationType` enum, which this schema already
+      # documents as additive-safe. oasdiff's ignore matcher requires a
+      # literal match per finding (no wildcard), so this does NOT pre-clear
+      # the NEXT new notification type — that still goes red once, and gets
+      # its own two lines added the same way. What it removes is the
+      # Contract-Break/red-on-purpose ritual for a class of change already
+      # decided to be safe, not the one-line diff of naming the new finding.
+      # See the ignore file's own header. Nothing else it matches; every
+      # other finding still fails the build.
+      - name: No breaking contract change
+        id: breaking
+        if: steps.base.outputs.exists == 'true'
+        uses: oasdiff/oasdiff-action/breaking@main
+        with:
+          base: origin/main:backend/openapi.json
+          revision: backend/openapi.json
+          err-ignore: scripts/ci/oasdiff-open-enum-ignore.txt
+          # WITHOUT THIS THE STEP CANNOT GO RED. The action's `fail-on` defaults
+          # to '' — it writes its ##[error] annotations and still exits 0, so
+          # the job stayed green on a break and `What to do about a break`
+          # below, which keys off this step failing, never ran. It is the same
+          # `--fail-on ERR` scripts/ci/openapi-breaking.sh has always passed;
+          # for three weeks the local gate was strictly stronger than CI's
+          # (OSO-559).
+          fail-on: ERR
+
+      # Say so at the moment it matters. Before OSO-482 the first deliberate
+      # break was also the first time anyone discovered that accepting one is a
+      # manual act — the run went red and the procedure lived three files away.
+      - name: What to do about a break
+        if: failure() && steps.breaking.outcome == 'failure'
+        run: |
+          cat <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          ### A breaking contract change
+
+          `oasdiff` says this branch breaks `/api/v1`. Every shipped Expo binary
+          is a consumer that cannot be redeployed alongside the server, so the
+          default answer is **don't** — make the change additive, or deprecate
+          the old shape first (`deprecated` + `Sunset` + a dated entry, D17).
+
+          If the break really is the deprecation landing:
+
+          1. Add a `Contract-Break: <deprecation entry>` trailer to the commit,
+             naming the entry it implements.
+          2. Keep that trailer in the squash-merge body, so it survives onto
+             `main`.
+          3. Merge with this check red, on purpose.
+
+          There is no flag, label or trailer that turns this step green. The
+          red check IS the review step.
+          EOF
+
+      # No dynamic text in sql.raw() / .execute() / .unsafe() (backend/semgrep/raw-sql.yaml).
+      # Steps here, not a job of its own: a job is billed its own minutes on
+      # every backend PR, and this rides on one that already runs for the same
+      # paths. It needs nothing the steps above produce, so it runs even when a
+      # contract gate is red. Advisory, like this whole workflow.
+      #
+      # The install is cached because it is the slow part: `pipx install` took
+      # 61 s on the hosted runner, the scan 7 s. The runner's Python is in the
+      # key: pipx builds on it, and an install restored after it moved would
+      # fail to start, be installed again and never be saved (the key was hit).
+      - id: semgrep-python
+        if: ${{ !cancelled() }}
+        run: |
+          python3 -c 'import sys; print("minor=%d.%d" % sys.version_info[:2])' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache@v4
+        if: ${{ !cancelled() }}
+        with:
+          path: ~/.semgrep-pipx
+          key: semgrep-1.187.0-py${{ steps.semgrep-python.outputs.minor }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: No dynamic raw SQL (semgrep)
+        if: ${{ !cancelled() }}
+        run: |
+          export PIPX_HOME="$HOME/.semgrep-pipx" PIPX_BIN_DIR="$HOME/.semgrep-pipx/bin"
+          "$PIPX_BIN_DIR/semgrep" --version > /dev/null 2>&1 || pipx install --force semgrep==1.187.0
+          PATH="$PIPX_BIN_DIR:$PATH" scripts/ci/semgrep-raw-sql.sh

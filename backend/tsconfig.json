@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "types": ["node"],
+
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+
+    "noEmit": true
+  },
+  // `tools/` is deliberately NOT here. `tools/render-audit` imports the real
+  // `next-app/lib/processCooked.ts` rather than a copy of it — that is the
+  // point of the harness — and the frontend is compiled under its own, looser
+  // tsconfig. Pulling it into this project would either fail the build or
+  // force this config to loosen. The tools run under
+  // `node --experimental-strip-types`; see tools/render-audit/README.md.
+  "include": ["src/**/*.ts", "drizzle.config.ts", "vitest.config.ts", "test/**/*.ts"]
+}

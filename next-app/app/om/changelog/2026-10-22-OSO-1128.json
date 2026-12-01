@@ -1,0 +1,6 @@
+{
+  "date": "2026-10-22",
+  "fikset": [
+    "**Afspil-knappen på en stoppet video starter den** — i appen slog et tryk på afspil-knappen kun lyden til, så knappen blev liggende over videoen. Nu går videoen i gang."
+  ]
+}

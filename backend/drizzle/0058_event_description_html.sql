@@ -1,0 +1,21 @@
+-- ===========================================================================
+-- EVENT DESCRIPTIONS ARE RENDERED AT WRITE TIME, LIKE POSTS
+-- ===========================================================================
+--
+-- `events.description` is the composer's markdown (bold, italic, underline as
+-- `<ins>`, mentions as `@[id]`). `description_html` is that text rendered and
+-- sanitised once, when the event is saved — the same split as
+-- `posts.body_raw` / `posts.body_html`.
+--
+-- NULLABLE, AND NOT BACKFILLED. Rendering needs markdown-it and a user lookup,
+-- neither of which SQL has. An event saved before this column existed keeps
+-- `description_html = NULL`, and the event page falls back to showing its
+-- `description` as plain text — which is what those descriptions always were,
+-- because the composer used to send the editor's display text, not markdown.
+-- The old build keeps working during a rolling deploy: it neither reads nor
+-- writes the column.
+--
+-- IF NOT EXISTS, because a development database may already have the column
+-- from an earlier manual run, and `db:migrate` would otherwise stop on it.
+
+ALTER TABLE "events" ADD COLUMN IF NOT EXISTS "description_html" text;

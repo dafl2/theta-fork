@@ -1,0 +1,43 @@
+# `mobile` is its OWN pnpm workspace, like `backend` — see the root
+# pnpm-workspace.yaml for why a project under it must be either a member or its
+# own root. It is not a member because React Native wants a hoisted
+# node_modules (native autolinking and Metro both walk it), and switching the
+# whole root workspace to `nodeLinker: hoisted` would change how `next-app`
+# resolves too.
+packages:
+  - .
+
+nodeLinker: hoisted
+
+# Release cooldown, as in ../pnpm-workspace.yaml (OSO-1616 #5): three days,
+# in minutes. It guards resolution only, so EAS's frozen install is unaffected.
+minimumReleaseAge: 4320
+
+# Dependencies allowed to run their install scripts. pnpm 10 skips the rest
+# and FAILS the build on EAS over one it skipped (ERR_PNPM_IGNORED_BUILDS) —
+# how #446 broke every build. @sentry/cli's script downloads the sentry-cli
+# binary the Sentry build phases call. This is pnpm 10's setting (pnpm 11 has
+# replaced it), which is why eas.json pins EAS to the repo's pnpm (10.30.1,
+# the root `packageManager`) instead of the image's default.
+onlyBuiltDependencies:
+  - "@sentry/cli"
+
+# Native fixes the pinned version lacks. Each one is a native change: it reaches
+# phones only with a store build, never an EAS Update. Drop a patch when Expo's
+# pin moves past the version that fixed it.
+# - react-native-screens: 4.29.0's guard for a header on a screen that has left
+#   its stack (OSO-1032, Sentry THETA-MOBILE-6/-A: Android crashed after the
+#   composer's Opret). Expo SDK 57 pins ~4.26.
+# - react-native-keyboard-controller: ignore another app's keyboard (iOS
+#   `isLocal` false), which left the post screen's comment box lifted
+#   mid-screen when a push opened the app (OSO-1149). Not fixed upstream as of
+#   1.23.0; drop it if a later version checks the key.
+# - react-native-enriched-html: on iOS VoiceOver stopped at the post editor's
+#   outer frame and never read the text written in it, so a post could not be
+#   read back before it was sent (OSO-1339). The text view takes the
+#   accessibility props, as React Native's own TextInput does. Not fixed
+#   upstream as of 1.2.0.
+patchedDependencies:
+  react-native-enriched-html@1.2.0: patches/react-native-enriched-html@1.2.0.patch
+  react-native-keyboard-controller@1.23.0: patches/react-native-keyboard-controller@1.23.0.patch
+  react-native-screens@4.26.2: patches/react-native-screens@4.26.2.patch

@@ -1,0 +1,161 @@
+import { describe, it, expect, beforeAll, afterAll, afterEach, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { http, HttpResponse } from "msw";
+import { setupServer } from "msw/node";
+import type { ReactNode } from "react";
+import SignupPage from "../page";
+
+/**
+ * OPEN SIGN-UP (2026-11-27): `/login/opret-konto` without an invitation asks
+ * for the name, the address and a password, mails a code, and the code typed
+ * back makes the account and lands on the feed.
+ */
+
+const routerReplace = vi.fn();
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: vi.fn(), replace: routerReplace, back: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+  usePathname: () => "/login/opret-konto",
+}));
+vi.mock("@/lib/hooks/useConversations", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/hooks/useConversations")>()),
+  useMe: () => ({ data: null, isPending: false, isLoading: false, isError: false }),
+}));
+vi.mock("@/lib/hooks/useLogout", () => ({ useLogout: () => vi.fn() }));
+
+const meta = { requestId: "req_test" };
+const sent: unknown[] = [];
+const redeemed: unknown[] = [];
+let welcome = false;
+const server = setupServer(
+  http.post("/api/v1/signup-requests", async ({ request }) => {
+    sent.push(await request.json());
+    return HttpResponse.json({ data: { request: `noegle-${sent.length}` }, meta }, { status: 202 });
+  }),
+  http.post("/api/v1/signup-requests/redeem-code", async ({ request }) => {
+    const body = (await request.json()) as { code: string };
+    redeemed.push(body);
+    if (body.code !== "123456") {
+      return HttpResponse.json(
+        { error: { code: "invalidCredentials", message: "Nej.", fields: null, retryAfter: null }, meta },
+        { status: 401 },
+      );
+    }
+    return HttpResponse.json({
+      data: {
+        user: { id: 7, name: "Ada Lund", username: "7", locale: null, welcome },
+        session: { sessionId: "s", token: "t", expiresAt: "2026-12-27T00:00:00Z" },
+      },
+      meta,
+    });
+  }),
+);
+beforeAll(() => server.listen({ onUnhandledRequest: "bypass" }));
+afterEach(() => {
+  server.resetHandlers();
+  sent.length = 0;
+  redeemed.length = 0;
+  welcome = false;
+  routerReplace.mockClear();
+});
+afterAll(() => server.close());
+
+function renderPage() {
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  return render(<SignupPage />, { wrapper });
+}
+
+async function fillAndSend() {
+  renderPage();
+  fireEvent.change(await screen.findByLabelText("Fornavn(e)"), { target: { value: "Ada" } });
+  fireEvent.change(screen.getByLabelText("Efternavn(e)"), { target: { value: "Lund" } });
+  fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "ada@example.dk" } });
+  fireEvent.change(screen.getByLabelText(/Adgangskode/, { selector: "input" }), { target: { value: "en-lang-kode-1" } });
+  fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+  await screen.findByRole("heading", { name: "Tjek din mail" });
+}
+
+describe("open sign-up", () => {
+  it("asks for the name, the address and a password, with no invitation", async () => {
+    renderPage();
+    expect(await screen.findByRole("heading", { name: "Opret konto" })).toBeInTheDocument();
+    expect(screen.getByText(/Du vælger selv, hvilke grupper/)).toBeInTheDocument();
+    expect(screen.queryByText("Kun via invitation")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("E-mail")).not.toHaveAttribute("readonly");
+  });
+
+  it("sends the form and asks for the code from the mail", async () => {
+    await fillAndSend();
+    expect(sent).toEqual([{ firstName: "Ada", lastName: "Lund", email: "ada@example.dk", password: "en-lang-kode-1" }]);
+    expect(screen.getByText("ada@example.dk")).toBeInTheDocument();
+    expect(screen.getByLabelText("Indtast kode")).toHaveAttribute("autocomplete", "one-time-code");
+  });
+
+  it("makes the account with the code and lands on the feed", async () => {
+    await fillAndSend();
+    fireEvent.change(screen.getByLabelText("Indtast kode"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/feed"));
+    // With the key its own request was answered.
+    expect(redeemed).toEqual([{ email: "ada@example.dk", code: "123456", request: "noegle-1" }]);
+  });
+
+  it("takes a new account to the feed, where its welcome posts stand, invited or not", async () => {
+    welcome = true;
+    await fillAndSend();
+    fireEvent.change(screen.getByLabelText("Indtast kode"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/feed"));
+    expect(routerReplace).not.toHaveBeenCalledWith("/velkommen");
+  });
+
+  it("says one thing for a refused code", async () => {
+    await fillAndSend();
+    fireEvent.change(screen.getByLabelText("Indtast kode"), { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Koden er forkert eller udløbet. Bed om en ny kode.");
+    expect(routerReplace).not.toHaveBeenCalled();
+  });
+
+  it("sends the same form again from the code step", async () => {
+    await fillAndSend();
+    fireEvent.click(screen.getByRole("button", { name: "Send igen" }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+    expect(await screen.findByText("Vi har sendt en ny mail.")).toBeInTheDocument();
+  });
+
+  it("Back and Fortsæt after Send igen does not say a new mail was sent", async () => {
+    await fillAndSend();
+    fireEvent.click(screen.getByRole("button", { name: "Send igen" }));
+    await screen.findByText("Vi har sendt en ny mail.");
+    act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    fireEvent.click(await screen.findByRole("button", { name: "Fortsæt" }));
+    expect(await screen.findByRole("heading", { name: "Tjek din mail" })).toBeInTheDocument();
+    expect(sent).toHaveLength(2);
+    expect(screen.queryByText("Vi har sendt en ny mail.")).not.toBeInTheDocument();
+  });
+
+  it("after a refused code, Back and Fortsæt mails a new one", async () => {
+    await fillAndSend();
+    fireEvent.change(screen.getByLabelText("Indtast kode"), { target: { value: "000000" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+    await screen.findByRole("alert");
+    act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    fireEvent.click(await screen.findByRole("button", { name: "Fortsæt" }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+  });
+
+  it("Back and Fortsæt with the same form shows the code already mailed; a changed form mails a new one", async () => {
+    await fillAndSend();
+    act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    fireEvent.click(await screen.findByRole("button", { name: "Fortsæt" }));
+    expect(await screen.findByRole("heading", { name: "Tjek din mail" })).toBeInTheDocument();
+    expect(sent).toHaveLength(1);
+    act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: "bo@example.dk" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+    await waitFor(() => expect(sent).toHaveLength(2));
+  });
+});

@@ -1,0 +1,25 @@
+-- ===========================================================================
+-- A GROUP SLUG MAY NOT BE ALL DIGITS
+-- ===========================================================================
+--
+-- Spec D8: `/api/v1/groups/{ref}` accepts an id OR a slug in the same path
+-- segment, so `/groups/gnf` and `/groups/1487` address the same group and the
+-- twelve by-slug -> id -> request waterfalls disappear. That only works if the
+-- two id spaces cannot collide: a group whose SLUG is `1487` would make
+-- `/groups/1487` ambiguous, and the resolution would depend on the order the
+-- router happened to try.
+--
+-- The disambiguation is therefore a database invariant, not a convention in
+-- the resolver — the resolver may then read `^\d+$` as "this is an id" with no
+-- fallback and no second query.
+--
+-- CHECKED AGAINST THE REAL CORPUS FIRST. `theta_port` holds 47,514 groups and
+-- ZERO of them have an all-digit slug, so this constraint is a statement of
+-- what is already true and no row had to be touched. `slugify()` in
+-- src/routes/groups.ts is changed in the same commit so a group named "2026"
+-- gets `gruppe-2026` rather than a 500 at the constraint.
+--
+-- An empty slug is not matched by `^[0-9]+$` and is not this constraint's
+-- business; `slugify()` already falls back to "gruppe".
+ALTER TABLE groups
+  ADD CONSTRAINT groups_slug_not_numeric CHECK (slug !~ '^[0-9]+$');

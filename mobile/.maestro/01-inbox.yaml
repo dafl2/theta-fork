@@ -1,0 +1,35 @@
+appId: dk.theta.app
+name: Inbox — list, requests, swipe actions
+---
+# iOS merges a row's texts into ONE accessibility element ("Anna Holm, 06.15,
+# Perfekt…"), and Maestro matches the WHOLE string as a regex — so selectors
+# for anything inside a row are fragments wrapped in .*
+- launchApp:
+    clearState: true
+- assertVisible: ".*Beskeder.*"
+- assertVisible: ".*Anna Holm.*"
+- assertVisible: ".*Beskedanmodninger.*"
+- takeScreenshot: 01-inbox
+# Signal's list gestures: right → read/unread, left → mute.
+- swipe:
+    from:
+      text: ".*Anna Holm.*"
+    direction: RIGHT
+- takeScreenshot: 01-swipe-read
+- tapOn: ".*Læst.*"
+- swipe:
+    from:
+      text: ".*Haveudvalget.*"
+    direction: LEFT
+- takeScreenshot: 01-swipe-mute
+# Long-press → the row's menu (OSO-823). Anna was just swiped read.
+- longPressOn: ".*Anna Holm.*"
+# A menu row reads "Markér som ulæst, <icon glyph>" — iOS merges the icon in.
+- assertVisible: "Markér som ulæst.*"
+- assertVisible: "Slå lyd fra.*"
+- takeScreenshot: 01-menu
+- tapOn: "Markér som ulæst.*"
+- assertNotVisible: "Markér som ulæst.*"
+- tapOn: ".*Beskedanmodninger.*"
+- assertVisible: ".*Peter Vang.*"
+- takeScreenshot: 01-requests

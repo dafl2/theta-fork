@@ -1,0 +1,19 @@
+{
+  "date": "2026-11-24",
+  "aendret": [
+    "**Reaktioner i appen** — et tryk på en reaktion viser, hvem der har reageret, og et dobbelttryk tilføjer eller fjerner din. Et lille tip fortæller om dobbelttrykket.",
+    "**Dobbelttryk** — på en besked eller et billede åbner det reaktionsbjælken. På et opslag eller en kommentar gør det ingenting; et tryk åbner dem.",
+    "**Hold på en kommentar** — kopierer teksten, som på et opslag.",
+    "**Reaktioner på beskeder** — hver emoji står med sit antal under beskeden, og ⋮ viser beskedens handlinger med Reagér først.",
+    "**De mest brugte reaktioner først** — et opslag viser op til 4 rækker og en kommentar 2, resten ligger under \"Vis flere\".",
+    "**Kommentarers reaktioner** — står under tid, Reagér og Svar, og et svar har mere luft over sig.",
+    "**\"Kopieret\" kun én gang** — på Android 13 og nyere, der selv siger, at noget er kopieret, viser appen ikke også sin egen besked."
+  ],
+  "tilfoejet": [
+    "**Afsender på billeder i en samtale** — et billede, der er åbnet fra en samtale, viser øverst, hvem der sendte det, og hvornår.",
+    "**Gem billeder og videoer fra en besked** — ⋮ ved en besked giver \"Gem billede\", \"Gem video\" eller \"Gem\", og det gemte havner i telefonens billeder."
+  ],
+  "fikset": [
+    "**En reaktion, du fjerner, kommer ikke tilbage** — heller ikke når siden opdaterer sig selv i samme øjeblik."
+  ]
+}

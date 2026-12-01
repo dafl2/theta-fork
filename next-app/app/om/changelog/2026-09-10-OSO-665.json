@@ -1,0 +1,9 @@
+{
+  "date": "2026-09-10",
+  "aendret": [
+    "**Videoer fylder mindre i feedet** — et klip vises nu i sit eget format og med samme højde som et billede, så en video optaget på højkant ikke længere fylder næsten hele skærmen. De sorte bjælker i siderne er væk."
+  ],
+  "fikset": [
+    "**Siden hopper ikke længere, når en video hentes** — der bliver gjort plads til klippet på forhånd, og indtil forsidebilledet er hentet vises en blød pladsholder i stedet for en sort flade."
+  ]
+}

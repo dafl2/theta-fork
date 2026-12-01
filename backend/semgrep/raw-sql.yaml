@@ -1,0 +1,85 @@
+# Raw SQL text must be a constant (OSO-1616 #9).
+#
+# Drizzle's `sql.raw()` and postgres.js's `.unsafe()` put a string into the
+# query as SQL, with no escaping, and so does drizzle's `.execute()` when it
+# is handed a string (it wraps it in `sql.raw`). The rules flag every call
+# whose text is not a compile-time constant: a template literal with a value in it, a
+# concatenation, a function call, or a variable that holds one of those.
+# A string literal, a `const` that holds one, and a choice between two
+# literals pass.
+#
+# A call that has to build its text (an alias, a table name, a number written
+# into the SQL for the planner) is marked on the line above it:
+#
+#   // nosemgrep: theta-drizzle-sql-raw-dynamic -- <why no caller data reaches it>
+#
+# On a line of its own, with the rule's id and a reason: the script fails on
+# any other `nosemgrep`.
+#
+# A MARKED HELPER IS NOT LOOKED AT AGAIN, so what reaches its parameter needs
+# its own guard. The alias helpers take a `SqlAlias` (src/db/visibility.ts),
+# a union of literals that tsc enforces. `publicPk`/`timeOrderedPk`
+# (src/db/schema/_shared.ts) have none: they run when the schema is defined,
+# with the table names the schema files write.
+#
+# Run it: scripts/ci/semgrep-raw-sql.sh. The fixtures in raw-sql.ts are the
+# rules' own tests (`semgrep --test`). backend/test/ is not scanned.
+rules:
+  - id: theta-drizzle-sql-raw-dynamic
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      sql.raw() with text that is not a constant. Pass values as bound
+      parameters (sql`... ${value}`). If the text must be built (an
+      identifier, a planner-visible constant), add
+      `// nosemgrep: theta-drizzle-sql-raw-dynamic -- <reason>` on the line above.
+    patterns:
+      - pattern: sql.raw($TEXT)
+      - pattern-not: sql.raw("...")
+      - pattern-not: 'sql.raw($COND ? "..." : "...")'
+
+  - id: theta-postgres-unsafe-dynamic
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      .unsafe() with query text that is not a constant. Use the tagged
+      template (sql`... ${value}`), or keep the text constant and pass values
+      in the parameter array: .unsafe("... $1", [value]). If the text must be
+      built, add `// nosemgrep: theta-postgres-unsafe-dynamic -- <reason>` on
+      the line above.
+    patterns:
+      - pattern: $DB.unsafe($TEXT, ...)
+      - pattern-not: $DB.unsafe("...", ...)
+
+  # db.execute(text) is sql.raw(text): drizzle wraps a string argument. What
+  # passes is a sql`...` template, a constant string, and a SQL object the
+  # rule can see is one (below). A SQL object it cannot see, one returned by
+  # a function, is marked with where it was built.
+  - id: theta-drizzle-execute-dynamic
+    languages: [typescript, javascript]
+    severity: ERROR
+    message: >-
+      .execute() with something other than a sql`...` template. A string here
+      is run as raw SQL. Write the query as sql`... ${value}`. If this is a
+      SQL object built elsewhere, add
+      `// nosemgrep: theta-drizzle-execute-dynamic -- <where it is built>` on
+      the line above.
+    patterns:
+      # By the callee's text and not `$DB.execute($QUERY)`: semgrep does not
+      # match that pattern against `execute<Row>(...)`, the form most of the
+      # tree uses.
+      - pattern: $CALLEE($QUERY)
+      - metavariable-regex:
+          metavariable: $CALLEE
+          regex: (?s).*\.execute\s*(<.*>)?$
+      - pattern-not: $CALLEE(sql`...`)
+      - pattern-not: $CALLEE("...")
+      # A SQL object built the usual ways: sql.raw(...) (the first rule looks
+      # at that), sql.join(...), sql`...`.append(...), a value typed SQL, a
+      # `const` holding a template.
+      - pattern-not: $CALLEE(sql.$M(...))
+      - pattern-not: $CALLEE(sql`...`.$M(...))
+      - pattern-not: "$CALLEE(($QUERY : SQL))"
+      - pattern-not-inside: |
+          const $QUERY = sql`...`;
+          ...

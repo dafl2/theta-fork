@@ -1,0 +1,19 @@
+appId: dk.theta.app
+name: Gruppeindstillinger → Navn — a text screen with Gem
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/indstillinger"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: ".*Navn.*Fælleshaven.*"
+- assertVisible: "Gruppenavn"
+# The field has the keyboard (autoFocus), the cursor after the name.
+- inputText: " og Nordvest"
+- takeScreenshot: 36-name-edit
+- tapOn: "Gem"
+- assertVisible: ".*Navn.*Fælleshaven og Nordvest.*"
+- takeScreenshot: 36-name-saved

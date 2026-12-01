@@ -1,0 +1,24 @@
+appId: dk.theta.app
+name: A video in a thread — the poster, full-screen playback, closing
+---
+- launchApp:
+    clearState: true
+- tapOn: ".*Anna Holm.*"
+- scrollUntilVisible:
+    element:
+      text: ".*Afspil video.*"
+    direction: UP
+- takeScreenshot: 06-video-bubble
+- tapOn: ".*Afspil video.*"
+- assertVisible: ".*Luk video.*"
+- waitForAnimationToEnd:
+    timeout: 4000
+- takeScreenshot: 06-video-playing
+- tapOn: ".*Luk video.*"
+- assertVisible: ".*Afspil video.*"
+# Still transcoding: its author sees a placeholder, nobody else sees the message yet.
+# (A fresh launch back to the inbox: Maestro's `back` is Android-only.)
+- launchApp
+- tapOn: ".*Maja Lund.*"
+- assertVisible: ".*Behandler video.*"
+- takeScreenshot: 06-video-processing

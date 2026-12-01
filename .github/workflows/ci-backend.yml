@@ -1,0 +1,228 @@
+# Typecheck and the full vitest suite against a real Postgres.
+#
+# SPLIT BY PATH ON PURPOSE. This used to be one workflow running all three jobs
+# on every push. Actions bills each job separately and rounds each UP TO THE
+# MINUTE, so a run cost ~12.5 billed minutes for ~6 minutes of work — and most
+# changes need only one of the three. Measured over 45 PRs on 2026-08-26: 20
+# touched only the frontend, 17 only the backend, 6 both. Filtering by path
+# halves the bill and removes no coverage at all.
+#
+# REQUIRED ON MAIN, THROUGH ONE JOB: `Backend gate` (2026-10-27). The prod image
+# build (backend/Containerfile) no longer typechecks, so this is the only thing
+# that stops a broken commit reaching a deployable image. The workflow runs on
+# every PR, and the path filter is the `changes` job — see ci-frontend.yml for
+# why it cannot be a trigger-level `paths:` filter.
+
+name: CI Backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-backend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Backend paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      run: ${{ steps.paths.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/ci
+      - id: paths
+        run: >-
+          scripts/ci/paths-changed.sh
+          '^(backend/|\.github/workflows/ci-backend\.yml$|scripts/check-experiments\.mjs$|scripts/ci/paths-changed\.sh$)'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+
+  # TWO HALVES AT ONCE (2026-10-13): the tests were 7.6 of the job's 9 minutes,
+  # and each half gets its own runner, its own Postgres and its own OpenBao —
+  # the suite runs one file at a time against one database per process, so it
+  # cannot be spread over more workers on one machine, but it can over two
+  # machines. The typecheck and the footprint check run in the first half only.
+  backend:
+    name: Backend (${{ matrix.shard }}/2)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      # Both halves to the end: a failure in one says nothing about the other.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
+    defaults:
+      run:
+        working-directory: backend
+
+    # A REAL Postgres, because half of what this service relies on lives in the
+    # database: row-level security, the depth and container triggers, the CHECK
+    # constraints, the enum labels, the partial indexes. A mocked query layer
+    # sees none of it, and the bug class this design exists to prevent (PR #107)
+    # was precisely a read path that behaved differently against real policies.
+    #
+    # 17 to match docker-compose.yml. `theta` is the superuser the tests
+    # expect as TEST_PG_ADMIN_USER; the UNPRIVILEGED `theta_app` role is created
+    # by drizzle/0001 during the migration, so nothing here needs to make it —
+    # and it must stay unprivileged or every RLS assertion passes vacuously.
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: theta
+          POSTGRES_PASSWORD: theta
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U theta"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # backend/package.json, not next-app's: backend is its OWN pnpm root, with
+      # its own lockfile and store. See pnpm-workspace.yaml in both places for
+      # why they are deliberately not one workspace.
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: backend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: backend/pnpm-lock.yaml
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The GitHub `ubuntu-latest` image ships imagemagick and mediainfo but NOT
+      # ffmpeg, and `test/transcode-ffmpeg.test.ts` skips itself when the binary
+      # is absent. Without this step that file would go quietly green while
+      # asserting nothing about the codec flags — the one part of the transcode
+      # job (media pipeline §3) a stub genuinely cannot check.
+      #
+      # A pinned static build from the Actions cache, not apt: `apt-get update`
+      # + install cost ~20 s per shard on every run, and up to 12 minutes when
+      # the Ubuntu mirrors were slow (2026-10-22). 5.1.1 is the major prod runs
+      # (bookworm's ffmpeg, backend/Containerfile). The download only happens on
+      # a cache miss, and is checked against its sha256.
+      - name: Cache ffmpeg
+        id: ffmpeg-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/ffmpeg
+          key: ffmpeg-5.1.1-amd64-static
+
+      - name: Fetch ffmpeg
+        if: steps.ffmpeg-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/ffmpeg.tar.xz" https://johnvansickle.com/ffmpeg/old-releases/ffmpeg-5.1.1-amd64-static.tar.xz
+          echo "2d848c37f7f276be0262d9123a84fbfe72bb159921ffcce3bd7106f143d29f42  $RUNNER_TEMP/ffmpeg.tar.xz" | sha256sum -c -
+          mkdir -p ~/ffmpeg
+          tar -xJf "$RUNNER_TEMP/ffmpeg.tar.xz" -C ~/ffmpeg --strip-components=1 --wildcards '*/ffmpeg' '*/ffprobe'
+
+      # Fails the job if the binary is missing, rather than letting the
+      # transcode test skip itself green. `shell: bash` is what gives
+      # `-o pipefail`: the default `bash -e` would let `| head -1` hide it.
+      - name: Put ffmpeg on PATH
+        shell: bash
+        run: |
+          echo "$HOME/ffmpeg" >> "$GITHUB_PATH"
+          ~/ffmpeg/ffmpeg -hide_banner -version | head -1
+          ~/ffmpeg/ffprobe -hide_banner -version | head -1
+
+      - name: Typecheck
+        if: matrix.shard == 1
+        run: pnpm typecheck
+
+      # Every experiment's README lists everything it touches outside its folder
+      # (next-app/experiments/README.md). Frontend CI runs the same step.
+      - name: Experiment footprints
+        if: matrix.shard == 1
+        run: node ../scripts/check-experiments.mjs
+
+      # OpenBao in dev mode for test/dm-openbao.test.ts (DM spec §5: the
+      # provider is tested against a real OpenBao, "also in CI"). A step and
+      # not a `services:` entry, because a service container cannot be given
+      # the `server -dev` arguments. In-memory, root token "root", gone with
+      # the runner.
+      - name: Start OpenBao (dev mode)
+        run: |
+          docker run -d --name openbao -p 8200:8200 --cap-add=IPC_LOCK \
+            quay.io/openbao/openbao:2.6.3 server -dev \
+            -dev-root-token-id=root -dev-listen-address=0.0.0.0:8200
+          for i in $(seq 1 30); do
+            curl -sf http://127.0.0.1:8200/v1/sys/health >/dev/null && exit 0
+            sleep 1
+          done
+          docker logs openbao
+          exit 1
+
+      # vitest.config.ts creates a throwaway `theta_test_<pid>` database, runs
+      # the migration chain into it FROM ZERO, and drops it after. So this step
+      # is also the migration test: a migration that cannot apply to an empty
+      # database fails the suite rather than the next deploy.
+      - name: Tests
+        run: pnpm test --shard=${{ matrix.shard }}/2
+        env:
+          # The suite runs every file in ONE worker (vitest.config.ts,
+          # singleFork), and its heap peaks around 2.3-2.6 GB (measured with
+          # --logHeapUsage, 2026-09-30) — past node's default old-space limit,
+          # so whether it survives was up to the GC and it began dying with
+          # "heap out of memory" and no failing test. 4 GB is headroom.
+          NODE_OPTIONS: --max-old-space-size=4096
+          TEST_PG_HOST: 127.0.0.1
+          TEST_PG_PORT: 5432
+          TEST_PG_ADMIN_USER: theta
+          TEST_PG_ADMIN_PASSWORD: theta
+          OPENBAO_TEST_ADDR: http://127.0.0.1:8200
+          OPENBAO_TEST_ROOT_TOKEN: root
+
+  # THE REQUIRED CHECK — see `gate` in ci-frontend.yml. `backend` is a matrix,
+  # so its result is `success` only when both halves passed.
+  gate:
+    name: Backend gate
+    needs: [changes, backend]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Everything the change needs passed
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          RUN: ${{ needs.changes.outputs.run }}
+          BACKEND: ${{ needs.backend.result }}
+        run: |
+          echo "changes=$CHANGES run=$RUN backend=$BACKEND"
+          test "$CHANGES" = success
+          if [ "$RUN" = true ]; then
+            test "$BACKEND" = success
+          fi
+
+  # The API contract gates (spec §3.5). Cheap, and the only thing standing
+  # between "openapi.json is the contract" and "openapi.json is a file somebody
+  # forgot to regenerate". No `needs:` — it must not queue behind the frontend.
+  #
+  # UNVERIFIED: written from the four checks in scripts/ci/, each of which HAS
+  # been run locally (check 3 against a synthetic base, since main does not
+  # carry the document until this branch merges). The workflow itself has not
+  # executed — expect an iteration on its first real run, as the plugin job
+  # below needed.

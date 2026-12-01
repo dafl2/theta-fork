@@ -1,0 +1,2 @@
+# Fingerprints (<file>:<rule>:<line>) of accepted one-off false positives.
+# Prefer an [[allowlists]] entry in .gitleaks.toml: line numbers move.

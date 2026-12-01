@@ -1,0 +1,611 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import type { Conversation, UserSummary } from "@/lib/api/messages";
+import { ThetaError } from "@theta/api-client";
+
+const { renameConversationMock, getBlocksMock, setMutedMock, setPostCardPushMock, searchRecipientsMock, addParticipantsMock, routerPush } =
+  vi.hoisted(() => ({
+    routerPush: vi.fn(),
+    renameConversationMock: vi.fn(),
+    getBlocksMock: vi.fn(),
+    setMutedMock: vi.fn(),
+    setPostCardPushMock: vi.fn(),
+    searchRecipientsMock: vi.fn(),
+    addParticipantsMock: vi.fn(),
+  }));
+
+vi.mock("@/lib/api/messages", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/api/messages")>()),
+  renameConversation: renameConversationMock,
+  getBlocks: getBlocksMock,
+  setMuted: setMutedMock,
+  setPostCardPush: setPostCardPushMock,
+  searchRecipients: searchRecipientsMock,
+  addParticipants: addParticipantsMock,
+}));
+
+// Whom an add reaches as a request (OSO-1576): each person's own answer.
+const requestFor = vi.hoisted(() => ({ ids: new Set<number>() }));
+vi.mock("@/lib/hooks/useUserMessaging", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/hooks/useUserMessaging")>()),
+  useUsersMessaging: (ids: number[]) => ids.map((id) => ({ data: { firstMessageIsRequest: requestFor.ids.has(id) } })),
+}));
+
+import { ConversationMenu } from "../ConversationMenu";
+
+// A chat's "Anmeld" and "Om samtalen" go to their pages on a phone through
+// the router (OSO-1532); here there is no app router to ask.
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: routerPush, replace: vi.fn(), back: vi.fn(), forward: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+}));
+
+let queryClient: QueryClient;
+
+function wrapper({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
+
+function user(id: number, name: string): UserSummary {
+  return {
+    id: id as UserSummary["id"],
+    name,
+    avatar: { small: "/s.png", medium: "/m.png", large: "/l.png" },
+    isBot: false,
+  };
+}
+
+function conversation(overrides: Partial<Conversation> = {}): Conversation {
+  return {
+    id: 1 as Conversation["id"],
+    name: null,
+    avatar: { small: "/c.png", medium: "/c.png", large: "/c.png" },
+    isGroup: true,
+    isSelfConversation: false,
+    group: null,
+    createdBy: null,
+    addedBy: null,
+    participants: [
+      { user: user(1, "Anna Andersen"), isSelf: true },
+      { user: user(2, "Bo Bendtsen"), isSelf: false },
+      { user: user(3, "Carla Carlsen"), isSelf: false },
+    ],
+    participantCount: 3,
+    formerParticipants: [],
+    deletedParticipantCount: 0,
+    lastMessageAt: "2026-01-01T10:00:00Z",
+    lastMessage: null,
+    sharedGroups: [],
+    senderContext: null,
+    state: "accepted",
+    isRequest: false,
+    muted: false,
+    postCardPush: null,
+    unreadCount: 0,
+    hasUnseenActivity: false,
+    lastReadMessageId: null,
+    can: {
+      reply: true,
+      accept: true,
+      decline: true,
+      leave: true,
+      mute: true,
+      markRead: true,
+      markUnread: true,
+      addParticipants: false,
+      rename: true,
+      report: true,
+    },
+    ...overrides,
+  };
+}
+
+function openMenu() {
+  fireEvent.click(screen.getByLabelText("Samtaleindstillinger"));
+}
+
+beforeEach(() => {
+  renameConversationMock.mockReset();
+  getBlocksMock.mockReset();
+  setMutedMock.mockReset();
+  setMutedMock.mockResolvedValue(undefined);
+  getBlocksMock.mockResolvedValue({ items: [], hasMore: false, nextCursor: null });
+  queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+});
+
+/**
+ * jsdom has no layout engine, so the trigger has to be given the rect a real
+ * browser would produce. jsdom's viewport is 768px tall.
+ */
+function stubTriggerRect(top: number) {
+  const original = Element.prototype.getBoundingClientRect;
+  Element.prototype.getBoundingClientRect = function (this: Element) {
+    return { top, bottom: top + 28, left: 300, right: 328, width: 28, height: 28 } as DOMRect;
+  };
+  return () => {
+    Element.prototype.getBoundingClientRect = original;
+  };
+}
+
+function menuPanel() {
+  return screen.getByText("Slå lyd fra").closest('div[class*="absolute"]') as HTMLElement;
+}
+
+/**
+ * OSO-555. `ChatDock`'s row is `fixed bottom-0`, so a minimized window is 48px
+ * of header on the bottom edge of the screen: a dropdown that only ever opened
+ * downward opened below the viewport every time, which read as the ⋮ doing
+ * nothing at all.
+ */
+describe("ConversationMenu — which way the dropdown opens", () => {
+  it("opens upward when the trigger is on the bottom edge of the screen", () => {
+    const restore = stubTriggerRect(740);
+    try {
+      render(<ConversationMenu conversation={conversation()} compact />, { wrapper });
+      openMenu();
+
+      expect(menuPanel().className).toContain("bottom-full");
+      expect(menuPanel().className).not.toContain("top-full");
+    } finally {
+      restore();
+    }
+  });
+
+  /**
+   * Flipping up is only half an answer on a short window: with no room on
+   * either side "above" wins as the larger, and an uncapped 344px menu is then
+   * drawn straight past the top edge with nothing to scroll.
+   */
+  it("caps itself at the room it actually has, and scrolls inside it", () => {
+    const restore = stubTriggerRect(260);
+    const height = window.innerHeight;
+    window.innerHeight = 300;
+    try {
+      render(<ConversationMenu conversation={conversation()} compact />, { wrapper });
+      openMenu();
+
+      const panel = menuPanel();
+      expect(panel.className).toContain("overflow-y-auto");
+      expect(parseFloat(panel.style.maxHeight)).toBeLessThanOrEqual(300);
+    } finally {
+      window.innerHeight = height;
+      restore();
+    }
+  });
+
+  it("still opens downward wherever there is room, which is the page header", () => {
+    const restore = stubTriggerRect(100);
+    try {
+      render(<ConversationMenu conversation={conversation()} />, { wrapper });
+      openMenu();
+
+      expect(menuPanel().className).toContain("top-full");
+    } finally {
+      restore();
+    }
+  });
+});
+
+describe("ConversationMenu — naming the conversation", () => {
+  it("offers the item when the SERVER says can.rename, and saves the trimmed name", async () => {
+    renameConversationMock.mockResolvedValue(conversation({ name: "Fredagsholdet" }));
+    render(<ConversationMenu conversation={conversation()} />, { wrapper });
+
+    openMenu();
+    fireEvent.click(screen.getByText("Giv samtalen et navn"));
+
+    fireEvent.change(screen.getByLabelText("Samtalens navn"), {
+      target: { value: "  Fredagsholdet  " },
+    });
+    fireEvent.click(screen.getByText("Gem"));
+
+    await waitFor(() =>
+      expect(renameConversationMock).toHaveBeenCalledWith(1, "Fredagsholdet"),
+    );
+  });
+
+  /**
+   * The gate is `can.rename` and nothing else. Counting participants in the
+   * client is exactly the divergence D11 exists to stop — and this file has
+   * already had that bug once, on `addParticipants`.
+   */
+  it("hides the item entirely when the server says false, group or not", async () => {
+    render(
+      <ConversationMenu
+        conversation={conversation({
+          can: { ...conversation().can, rename: false },
+        })}
+      />,
+      { wrapper },
+    );
+
+    openMenu();
+    expect(screen.queryByText("Giv samtalen et navn")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ret samtalens navn")).not.toBeInTheDocument();
+  });
+
+  it("says RET rather than GIV once there is a name, and clears it with an empty field", async () => {
+    renameConversationMock.mockResolvedValue(conversation({ name: null }));
+    render(<ConversationMenu conversation={conversation({ name: "Fredagsholdet" })} />, {
+      wrapper,
+    });
+
+    openMenu();
+    fireEvent.click(screen.getByText("Ret samtalens navn"));
+
+    fireEvent.change(screen.getByLabelText("Samtalens navn"), {
+      target: { value: "" },
+    });
+    fireEvent.click(screen.getByText("Gem"));
+
+    // NULL, not "": clearing the field is "use the participant names again",
+    // and the empty string would be a name nothing can render.
+    await waitFor(() => expect(renameConversationMock).toHaveBeenCalledWith(1, null));
+  });
+});
+
+// OSO-1612: a group chat member's own switch for the push of a post's card.
+describe("ConversationMenu — Notifikationer om nye opslag", () => {
+  it("is a switch that shows the seat's setting and writes the other one", async () => {
+    setPostCardPushMock.mockReset();
+    setPostCardPushMock.mockResolvedValue({ ...conversation(), postCardPush: false });
+    queryClient.setQueryData(["v1", "conversation", 1], conversation({ postCardPush: true }));
+    render(<ConversationMenu conversation={conversation({ postCardPush: true })} />, { wrapper });
+
+    openMenu();
+    const toggle = screen.getByRole("switch", { name: "Notifikationer om nye opslag" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+
+    await waitFor(() => expect(setPostCardPushMock).toHaveBeenCalledWith(1, false));
+    // The server's answer is the conversation's new setting.
+    await waitFor(() =>
+      expect(queryClient.getQueryData<Conversation>(["v1", "conversation", 1])?.postCardPush).toBe(false),
+    );
+  });
+
+  it("says a failed save under the switch, announced, with the menu's rows still in reach", async () => {
+    setPostCardPushMock.mockReset();
+    setPostCardPushMock.mockRejectedValue(new Error("nope"));
+    render(<ConversationMenu conversation={conversation({ postCardPush: true })} />, { wrapper });
+
+    openMenu();
+    const toggle = screen.getByRole("switch", { name: "Notifikationer om nye opslag" });
+    fireEvent.click(toggle);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Indstillingen kunne ikke gemmes. Prøv igen.");
+    // In the menu's own flow, under its row: not a box laid over the menu.
+    expect(menuPanel().contains(alert)).toBe(true);
+    expect(alert.className).not.toContain("absolute");
+    expect(toggle).toBeChecked();
+  });
+
+  it("sends two quick presses one after the other, in order", async () => {
+    setPostCardPushMock.mockReset();
+    let releaseFirst: (() => void) | null = null;
+    setPostCardPushMock.mockImplementationOnce(
+      () => new Promise((resolve) => (releaseFirst = () => resolve({ ...conversation(), postCardPush: false }))),
+    );
+    setPostCardPushMock.mockResolvedValue({ ...conversation(), postCardPush: true });
+    render(<ConversationMenu conversation={conversation({ postCardPush: true })} />, { wrapper });
+
+    openMenu();
+    const toggle = screen.getByRole("switch", { name: "Notifikationer om nye opslag" });
+    fireEvent.click(toggle);
+    await waitFor(() => expect(toggle).not.toBeChecked());
+    fireEvent.click(toggle);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(setPostCardPushMock).toHaveBeenCalledTimes(1);
+
+    releaseFirst!();
+    await waitFor(() => expect(setPostCardPushMock).toHaveBeenCalledTimes(2));
+    expect(setPostCardPushMock.mock.calls.map((c) => c[1])).toEqual([false, true]);
+  });
+
+  it("is not there when it does not apply: no group chat, sharing off, or the bell already covers it", () => {
+    render(<ConversationMenu conversation={conversation({ postCardPush: null })} />, { wrapper });
+
+    openMenu();
+    expect(screen.queryByRole("switch")).toBeNull();
+  });
+});
+
+describe("ConversationMenu — a failed action", () => {
+  /** No "Markér som ulæst" here: the envelope on the inbox row does that (Thea, 2026-10-07). */
+  it("offers no mark-unread item in the thread's menu", () => {
+    render(<ConversationMenu conversation={conversation()} />, { wrapper });
+
+    openMenu();
+    expect(screen.queryByText("Markér som ulæst")).not.toBeInTheDocument();
+  });
+
+  /**
+   * The message used to be cleared only by the NEXT action, so it stood for the
+   * life of the component — and with the placement hook keyed to it, kept that
+   * subscribed to scroll and resize for just as long, in every docked window.
+   */
+  it("goes away on an outside click, rather than standing until the next action", async () => {
+    setMutedMock.mockRejectedValue(new Error("nope"));
+    render(<ConversationMenu conversation={conversation()} />, { wrapper });
+
+    openMenu();
+    fireEvent.click(screen.getByText("Slå lyd fra"));
+    fireEvent.click(screen.getByRole("button", { name: "Slå lyd fra: I 1 time" }));
+    const message = "Indstillingen kunne ikke gemmes. Prøv igen.";
+    await waitFor(() => expect(screen.getByText(message)).toBeInTheDocument());
+
+    fireEvent.mouseDown(document.body);
+
+    await waitFor(() => expect(screen.queryByText(message)).not.toBeInTheDocument());
+  });
+});
+
+describe("ConversationMenu — Slå lyd fra (OSO-1640)", () => {
+  it("offers the same four durations as the inbox row, and sends the chosen one", async () => {
+    render(<ConversationMenu conversation={conversation()} />, { wrapper });
+    openMenu();
+    fireEvent.click(screen.getByText("Slå lyd fra"));
+    expect(screen.getByRole("button", { name: "Slå lyd fra: I 1 time" })).toHaveFocus();
+    expect(screen.getByRole("button", { name: "Slå lyd fra: Indtil jeg slår den til" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Slå lyd fra: I 24 timer" }));
+    await waitFor(() => expect(setMutedMock).toHaveBeenCalledWith(1, 24));
+    // Back on ⋮, not on the page.
+    expect(screen.getByLabelText("Samtaleindstillinger")).toHaveFocus();
+  });
+
+  it("Tilbage puts focus back on Slå lyd fra", () => {
+    render(<ConversationMenu conversation={conversation()} />, { wrapper });
+    openMenu();
+    fireEvent.click(screen.getByText("Slå lyd fra"));
+    fireEvent.click(screen.getByRole("button", { name: "Tilbage" }));
+    expect(screen.getByRole("button", { name: "Slå lyd fra" })).toHaveFocus();
+  });
+
+  it("muted, one press unmutes", async () => {
+    render(<ConversationMenu conversation={conversation({ muted: true, mutedUntil: null })} />, { wrapper });
+    openMenu();
+    fireEvent.click(screen.getByText("Slå lyd til"));
+    await waitFor(() => expect(setMutedMock).toHaveBeenCalledWith(1, false));
+    expect(screen.getByLabelText("Samtaleindstillinger")).toHaveFocus();
+  });
+});
+
+describe("ConversationMenu — Om samtalen", () => {
+  /** The docked window's way to the participants and their profiles. */
+  it("offers it when the frame can show it, and closes the menu", () => {
+    const onShowInfo = vi.fn();
+    render(<ConversationMenu conversation={conversation()} onShowInfo={onShowInfo} />, {
+      wrapper,
+    });
+
+    openMenu();
+    fireEvent.click(screen.getByText("Om samtalen"));
+
+    expect(onShowInfo).toHaveBeenCalled();
+    expect(screen.queryByText("Om samtalen")).not.toBeInTheDocument();
+  });
+
+  it("is absent where the frame has its own way in", () => {
+    render(<ConversationMenu conversation={conversation()} />, { wrapper });
+
+    openMenu();
+    expect(screen.queryByText("Om samtalen")).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * OSO-910: "Tilføj deltagere" offers "Vælg alle fra <gruppe>" for each group
+ * the whole room shares — the only groups whose members the route will seat.
+ */
+describe("ConversationMenu — adding a group's members", () => {
+  const group = (id: number, slug: string, name: string, members: UserSummary[]) => ({
+    group: { id: id as Conversation["sharedGroups"][number]["group"]["id"], slug, name },
+    members: members.map((u) => ({ user: u, joinedAt: null })),
+  });
+  const bo = user(2, "Bo Bendtsen");
+  const carla = user(3, "Carla Carlsen");
+
+  function openAdd(sharedGroups: Conversation["sharedGroups"]) {
+    render(
+      <ConversationMenu
+        conversation={conversation({
+          sharedGroups,
+          can: { ...conversation().can, addParticipants: true },
+        })}
+      />,
+      { wrapper },
+    );
+    openMenu();
+    fireEvent.click(screen.getByText("Tilføj deltagere"));
+  }
+
+  beforeEach(() => {
+    searchRecipientsMock.mockReset();
+    addParticipantsMock.mockReset();
+    addParticipantsMock.mockResolvedValue(conversation());
+  });
+
+  it("picks every member of a shared group who is not in the room yet, bots aside", async () => {
+    searchRecipientsMock.mockResolvedValue({
+      items: [bo, carla, user(4, "Dina Dahl"), { ...user(5, "Theta-bot"), isBot: true }],
+      hasMore: false,
+      nextCursor: null,
+    });
+    openAdd([group(10, "haven", "Haven", [bo, carla]), group(11, "cykler", "Cykler", [bo])]);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Vælg alle fra Haven" }));
+    // Cykler lacks Carla, so the route would refuse its members.
+    expect(screen.queryByText("Vælg alle fra Cykler")).toBeNull();
+    expect(searchRecipientsMock).not.toHaveBeenCalledWith("", "cykler");
+
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj alligevel" }));
+    await waitFor(() => expect(addParticipantsMock).toHaveBeenCalledWith(1, [4]));
+  });
+
+  /** OSO-1563: the history goes with the room, so "Tilføj" asks first and offers a new group chat. */
+  it("asks first, naming who will see the earlier messages", async () => {
+    searchRecipientsMock.mockResolvedValue({
+      items: [bo, carla, user(4, "Dina Dahl"), user(6, "Erik Eriksen")],
+      hasMore: false,
+      nextCursor: null,
+    });
+    openAdd([group(10, "haven", "Haven", [bo, carla])]);
+    fireEvent.click(await screen.findByRole("button", { name: "Vælg alle fra Haven" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj" }));
+
+    expect(
+      screen.getByRole("heading", { name: "Dina Dahl og Erik Eriksen kan se alle tidligere beskeder i samtalen." }),
+    ).toBeInTheDocument();
+    expect(addParticipantsMock).not.toHaveBeenCalled();
+
+    expect(screen.queryByText(/som en anmodning/)).toBeNull();
+
+    // Annullér: nothing added, the dialog gone.
+    fireEvent.click(screen.getByRole("button", { name: "Annullér" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(addParticipantsMock).not.toHaveBeenCalled();
+  });
+
+  it("says which newcomers get it as a request (OSO-1576)", async () => {
+    requestFor.ids = new Set([6]);
+    searchRecipientsMock.mockResolvedValue({
+      items: [bo, carla, user(4, "Dina Dahl"), user(6, "Erik Eriksen")],
+      hasMore: false,
+      nextCursor: null,
+    });
+    openAdd([group(10, "haven", "Haven", [bo, carla])]);
+    fireEvent.click(await screen.findByRole("button", { name: "Vælg alle fra Haven" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj" }));
+    expect(
+      screen.getByText("Erik Eriksen får samtalen som en anmodning, fordi I ikke har skrevet sammen før."),
+    ).toBeInTheDocument();
+    requestFor.ids = new Set();
+  });
+
+  it("starts Ny besked with everyone here and the people picked instead, when asked", async () => {
+    routerPush.mockReset();
+    searchRecipientsMock.mockResolvedValue({
+      items: [bo, carla, user(4, "Dina Dahl")],
+      hasMore: false,
+      nextCursor: null,
+    });
+    openAdd([group(10, "haven", "Haven", [bo, carla])]);
+    fireEvent.click(await screen.findByRole("button", { name: "Vælg alle fra Haven" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj" }));
+    fireEvent.click(screen.getByRole("button", { name: "Opret ny gruppechat i stedet" }));
+
+    // Everyone here but you, and the people picked.
+    expect(routerPush).toHaveBeenCalledWith("/beskeder/ny?til-ids=2,3,4");
+    expect(addParticipantsMock).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  /** OSO-1341: a refused add is said in the dialog, in the server's words, not under the backdrop. */
+  it("shows the server's refusal inside the dialog", async () => {
+    searchRecipientsMock.mockResolvedValue({
+      items: [bo, carla, user(4, "Dina Dahl")],
+      hasMore: false,
+      nextCursor: null,
+    });
+    const refusal = "Dina Dahl modtager kun beskeder fra folk i fælles grupper";
+    addParticipantsMock.mockRejectedValueOnce(new ThetaError({ code: "forbidden", message: refusal, status: 403 }));
+    openAdd([group(10, "haven", "Haven", [bo, carla])]);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Vælg alle fra Haven" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj" }));
+    fireEvent.click(screen.getByRole("button", { name: "Tilføj alligevel" }));
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent(refusal);
+    expect(screen.getByRole("dialog")).toContainElement(alert);
+    expect(screen.queryByText("Deltagerne kunne ikke tilføjes. Prøv igen.")).toBeNull();
+  });
+
+  it("closes from the ✕ or Escape, and every way out drops what was picked", async () => {
+    searchRecipientsMock.mockResolvedValue({
+      items: [bo, carla, user(4, "Dina Dahl")],
+      hasMore: false,
+      nextCursor: null,
+    });
+    openAdd([group(10, "haven", "Haven", [bo, carla])]);
+    expect(screen.queryByRole("button", { name: "Annullér" })).toBeNull();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Vælg alle fra Haven" }));
+    expect(screen.getByRole("button", { name: "Tilføj" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "Luk" }));
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    openMenu();
+    fireEvent.click(screen.getByText("Tilføj deltagere"));
+    expect(screen.getByRole("button", { name: "Tilføj" })).toBeDisabled();
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is not offered when the group has nobody new, or more people than one page", async () => {
+    searchRecipientsMock.mockImplementation(async (_term: string, slug: string) =>
+      slug === "haven"
+        ? { items: [bo, carla], hasMore: false, nextCursor: null }
+        : { items: [bo, carla, user(4, "Dina Dahl")], hasMore: true, nextCursor: "x" },
+    );
+    openAdd([group(10, "haven", "Haven", [bo, carla]), group(12, "by", "Byen", [bo, carla])]);
+
+    await waitFor(() => expect(searchRecipientsMock).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText(/Vælg alle fra/)).toBeNull();
+  });
+});
+
+describe("ConversationMenu — Forlad samtalen", () => {
+  it("tells a 1:1 how to come back, and both that it is gone with its notifications", () => {
+    const { unmount } = render(<ConversationMenu conversation={conversation({ isGroup: false })} />, { wrapper });
+    openMenu();
+    fireEvent.click(screen.getByText("Forlad samtalen"));
+    expect(screen.getByText(/Vil du skrive til personen på ny, vender du tilbage til samtalen/)).toBeInTheDocument();
+    unmount();
+
+    render(<ConversationMenu conversation={conversation({ isGroup: true })} />, { wrapper });
+    openMenu();
+    fireEvent.click(screen.getByText("Forlad samtalen"));
+    expect(
+      screen.getByText(/Vil du skrive til de samme personer på ny, vender du tilbage til samtalen/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Slet samtale")).toBeNull();
+  });
+});
+
+describe("ConversationMenu — a note to yourself", () => {
+  it("is one row, with no divider and no empty section under it", () => {
+    const self = conversation({ isGroup: false });
+    render(
+      <ConversationMenu
+        conversation={{
+          ...self,
+          isSelfConversation: true,
+          can: { ...self.can, leave: false, report: false },
+          participants: self.participants.filter((p) => p.isSelf),
+        }}
+      />,
+      { wrapper },
+    );
+    openMenu();
+    expect(screen.queryByText("Forlad samtalen")).toBeNull();
+    expect(document.querySelector(".border-t")).toBeNull();
+  });
+});
+
+describe("ConversationMenu — Escape", () => {
+  it("closes the menu and puts focus back on ⋮", () => {
+    render(<ConversationMenu conversation={conversation({ isGroup: true })} />, { wrapper });
+    openMenu();
+    expect(screen.getByText("Forlad samtalen")).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByText("Forlad samtalen"), { key: "Escape" });
+    expect(screen.queryByText("Forlad samtalen")).toBeNull();
+    expect(document.activeElement).toBe(screen.getByLabelText("Samtaleindstillinger"));
+  });
+});

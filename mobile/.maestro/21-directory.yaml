@@ -1,0 +1,31 @@
+appId: dk.theta.app
+name: Udforsk grupper — cards, the order menu, Kort from an old place link
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Udforsk grupper"
+- assertVisible: ".*Fælleshaven, Medlem.*"
+- takeScreenshot: 21-directory
+# By size: Grønne Nabofællesskaber (1.204), then Bogklubben (312) — whose
+# imported description's HTML entities are decoded ("&amp;" → "&"). The order
+# is a menu behind the ↑↓ button (its label names the order in use).
+- tapOn: "Sortér grupper: Anbefalet"
+- tapOn: "Største"
+- scrollUntilVisible:
+    element: ".*Bogklubben Vesterbro.*måneden & mødes.*"
+    direction: DOWN
+- takeScreenshot: 21-directory-largest
+# An old place link opens Kort with that place: the count says how many of
+# the groups have no place to show. The map itself is the web's page.
+- openLink: "theta:///grupper?location=kommune%3A0101"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "812 har ingen placering"
+- takeScreenshot: 21-directory-map

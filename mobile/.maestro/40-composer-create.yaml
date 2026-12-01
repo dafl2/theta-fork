@@ -1,0 +1,41 @@
+appId: dk.theta.app
+name: Post composer — a new post with a mention, a title and a poll
+---
+# The native composer (src/compose/PostComposer.tsx), opened as the group
+# page opens it: "Lav et nyt opslag i gruppen". Fixture writes land in src/post/fixtures.ts.
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: "Lav et nyt opslag i gruppen"
+- assertVisible: "Opret opslag"
+- assertVisible: "Opslå anonymt"
+- takeScreenshot: 40-composer-empty
+# The body has the keyboard on open; a mention is picked from the group's members.
+- inputText: "Plantedag på lørdag. Tager du frø med, @Ka"
+- tapOn: "Nævn Karen Dahl"
+- inputText: "?"
+- tapOn: "Titel"
+- inputText: "Plantedag"
+- takeScreenshot: 40-composer-typed
+# The poll builder: a sheet with the web's fields.
+- tapOn: "Afstemning"
+- assertVisible: "Opret afstemning"
+- tapOn: "Spørgsmål"
+- inputText: "Hvornår mødes vi?"
+- tapOn: "Valgmulighed 1"
+- inputText: "Kl. 10"
+- tapOn: "Valgmulighed 2"
+- inputText: "Kl. 13"
+- takeScreenshot: 40-poll-builder
+- tapOn: "Tilføj afstemning"
+- assertVisible: '.*Hvornår mødes vi\?.*'
+- takeScreenshot: 40-composer-with-poll
+- tapOn: "Slå op"
+# The composer closes; the group's list shows the post at its top.
+- assertVisible: ".*Plantedag på lørdag.*"
+- takeScreenshot: 40-posted

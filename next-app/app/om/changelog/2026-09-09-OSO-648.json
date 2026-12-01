@@ -1,0 +1,8 @@
+{
+  "date": "2026-09-09",
+  "tilfoejet": [
+    "**Grupperegler som nummereret liste** — en gruppe kan nu have op til 15 nummererede regler, der vises på gruppens side, hvor man også kan folde uddybningen ud.",
+    "**Afgørelser kan henvise til en regel** — når moderatorer skjuler eller sletter indhold, kan de pege på den regel der blev brudt, og beskeden til forfatteren nævner reglen med nummer og navn.",
+    "**Anmeldelser kan pege på en regel** — når man anmelder et opslag eller en kommentar, kan man vælge hvilken regel det bryder, og moderatorerne ser henvisningen i køen."
+  ]
+}

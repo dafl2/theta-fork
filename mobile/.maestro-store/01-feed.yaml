@@ -1,0 +1,21 @@
+appId: dk.theta.app
+name: "Store screenshot — the feed"
+---
+- launchApp:
+    clearState: true
+- openLink: "theta://feed"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+# Close the "Verificér din identitet" banner (its ✕ reads "Luk").
+- tapOn: "Luk"
+- assertNotVisible: ".*Verificér din identitet.*"
+# Niels has no photo in store mode, so "Gør din profil færdig" comes next (✕ "Skjul").
+- tapOn:
+    text: "Skjul"
+    optional: true
+- assertNotVisible: ".*Gør din profil færdig.*"
+- assertVisible: ".*Fælleshaven.*Anna Holm.*Tak til alle.*"
+- waitForAnimationToEnd
+- takeScreenshot: 01-feed

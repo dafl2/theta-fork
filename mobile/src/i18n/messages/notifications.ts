@@ -1,0 +1,90 @@
+import { defineMessages } from "../core";
+
+/** The Notifikationer tab. */
+export default defineMessages({
+  da: {
+    title: "Notifikationer",
+    settings: "Indstillinger for notifikationer",
+    markAllRead: "Marker alle som læst",
+    loading: "Indlæser notifikationer",
+    loadFailed: "Kunne ikke hente notifikationer",
+    empty: "Ingen notifikationer endnu",
+    /** The switch under the title (OSO-1339), the web's: every notification, or the unread ones. */
+    showLabel: "Vis notifikationer",
+    /** Under Ulæste (OSO-1280). */
+    noUnread: "Ingen ulæste notifikationer",
+    loadingMore: "Indlæser flere…",
+    delete: "Slet notifikation",
+    /** OSO-1640: the row's menu item, and the title of the drawer it opens. */
+    showLess: "Vis mig mindre som dette",
+    /** The category's tick: "Reaktioner (alle steder)", every channel off. */
+    categoryEverywhere: (category: string) => `${category} (alle steder)`,
+    /** The fold over Push / I appen / E-mail: a tick there means that channel is off. */
+    turnOffFor: "Slå fra for",
+    thisPost: (excerpt: string | null) => (excerpt ? `Dette opslag: “${excerpt}”` : "Dette opslag"),
+    theEvent: (title: string) => `Begivenheden: ${title}`,
+    theGroup: (name: string) => `Gruppen: ${name}`,
+    /** The toast after Gem; a tap opens the notification settings. */
+    savedSeeAll: "Gemt. Se alle notifikationsindstillinger",
+    optionsLoading: "Henter valgene …",
+    optionsLoadFailed: "Valgene kunne ikke hentes.",
+    /** The menu offered it, but by the time the drawer asked there was nothing (rare). */
+    nothingToOffer: "Der er ikke noget at slå fra for denne notifikation.",
+    today: "I dag",
+    earlier: "Tidligere",
+  },
+  en: {
+    title: "Notifications",
+    settings: "Notification settings",
+    markAllRead: "Mark all as read",
+    loading: "Loading notifications",
+    loadFailed: "Couldn't load notifications",
+    empty: "No notifications yet",
+    showLabel: "Show notifications",
+    noUnread: "No unread notifications",
+    loadingMore: "Loading more…",
+    delete: "Delete notification",
+    showLess: "Show me less like this",
+    categoryEverywhere: (category) => `${category} (everywhere)`,
+    turnOffFor: "Turn off for",
+    thisPost: (excerpt) => (excerpt ? `This post: “${excerpt}”` : "This post"),
+    theEvent: (title) => `The event: ${title}`,
+    theGroup: (name) => `The group: ${name}`,
+    savedSeeAll: "Saved. See all notification settings",
+    optionsLoading: "Loading the choices…",
+    optionsLoadFailed: "Couldn't load the choices.",
+    nothingToOffer: "There's nothing to turn off for this notification.",
+    today: "Today",
+    earlier: "Earlier",
+  },
+  kl: {
+    title: "Nalunaarutit",
+    settings: "Nalunaarutinut inissiiffiit",
+    markAllRead: "Tamaasa atuarneqartutut nalunaaqutsikkit",
+    loading: "Nalunaarutit aaneqarput",
+    loadFailed: "Nalunaarutit aaneqarsinnaanngillat",
+    empty: "Nalunaaruteqanngilaq suli",
+    // Unreviewed Greenlandic (2026-11-27, OSO-1339): the web's notifications.showLabel.
+    showLabel: "Nalunaarutit takutikkit",
+    noUnread: "Nalunaarutinik atuarneqanngitsunik peqanngilaq",
+    loadingMore: "Suli aaneqarput…",
+    delete: "Nalunaarut peeruk",
+    showLess: "Taamaattunik ikinnerusunik takutinnga",
+    categoryEverywhere: (category) => `${category} (sumi tamaani)`,
+    turnOffFor: "Makkunani qamikkit",
+    thisPost: (excerpt) => (excerpt ? `Allagarsiussaq una: “${excerpt}”` : "Allagarsiussaq una"),
+    theEvent: (title) => `Pisussaq: ${title}`,
+    theGroup: (name) => `Eqimattaq: ${name}`,
+    savedSeeAll: "Toqqorneqareerpoq. Nalunaarutinut inissiiffiit tamaasa takukkit",
+    optionsLoading: "Toqqagassat aaneqarput …",
+    optionsLoadFailed: "Toqqagassat aaneqarsinnaanngillat.",
+    nothingToOffer: "Nalunaarut una pillugu qamitassaqanngilaq.",
+    today: "Ullumi",
+    earlier: "Siusinnerusukkut",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "categoryEverywhere", "noUnread", "nothingToOffer", "optionsLoadFailed", "optionsLoading",
+    "savedSeeAll", "showLabel", "showLess", "theEvent", "theGroup", "thisPost", "turnOffFor",
+  ],
+});

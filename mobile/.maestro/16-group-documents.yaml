@@ -1,0 +1,35 @@
+appId: dk.theta.app
+name: Group Dokumenter — folders, a folder, the row's actions, a document's page
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/dokumenter"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Mappe Referater.*"
+- assertVisible: ".*Budget 2027.*"
+# Button rows read "<icon glyph>, Upload dokument" — iOS merges the icon in.
+- assertVisible: ".*Upload dokument"
+- assertVisible: ".*Administrer på nettet.*"
+- takeScreenshot: 16-group-documents
+- tapOn: "Mappe Referater.*"
+- assertVisible: ".*Referat, generalforsamling 2026.*"
+- assertVisible: ".*Upload til Referater"
+- takeScreenshot: 16-group-documents-folder
+# The row is one element (its "…" is folded into it), so the menu is reached
+# by the long press it also answers to.
+- longPressOn: ".*Referat, generalforsamling 2026.*"
+- assertVisible: ".*, Del link"
+- assertVisible: ".*, Slet"
+- takeScreenshot: 16-group-documents-actions
+# The sheet's backdrop.
+- tapOn: "Luk"
+- openLink: "theta:///grupper/faelleshaven/dokumenter/800"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*, Åbn filen"
+- assertVisible: ".*Alle dokumenter i Fælleshaven.*"
+- takeScreenshot: 16-document-page

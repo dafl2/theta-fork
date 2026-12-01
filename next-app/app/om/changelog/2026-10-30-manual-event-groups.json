@@ -1,0 +1,10 @@
+{
+  "date": "2026-10-30",
+  "aendret": [
+    "**Grupperne bag en begivenhed** — i højre side af en begivenheds side ser du nu den gruppe, der arrangerer den, eller de grupper, den er i, med billede og antal medlemmer, i stedet for listen over deltagere.",
+    "**Kortere tilmelding** — tilmeldingen til en begivenhed efter invitation spørger ikke længere efter en besked til arrangørerne, og Tilmeld-knappen går ikke længere i hele bredden."
+  ],
+  "fikset": [
+    "**Lange lister over inviterede** — feltet med inviterede e-mailadresser og listen over, hvem der har svaret, voksede med hele listen; nu er de lavere og ruller."
+  ]
+}

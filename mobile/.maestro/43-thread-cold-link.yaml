@@ -1,0 +1,21 @@
+appId: dk.theta.app
+name: Thread opened by a link at launch — the inbox is under it (OSO-848)
+---
+# A thread opened on a Beskeder stack that was not mounted yet had no screen
+# under it: no back button, no dock. A link that LAUNCHES the app builds that
+# stack from the link alone, so it is the case fixture mode can reach — its
+# own start screen is the inbox, which mounts the stack before any link.
+- launchApp:
+    clearState: true
+- stopApp
+- openLink: "theta:///beskeder/11"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Lyder fantastisk.*"
+- takeScreenshot: 43-thread-from-link
+- tapOn: "Tilbage"
+- assertVisible: "Ny besked"
+- takeScreenshot: 43-back-to-inbox

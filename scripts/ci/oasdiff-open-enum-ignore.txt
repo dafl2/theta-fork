@@ -1,0 +1,91 @@
+# Findings this gate is told to wave through — see the header of
+# scripts/ci/openapi-breaking.sh and the "No breaking contract change" step
+# in .github/workflows/ci-contract.yml. Every other finding still fails.
+#
+# `notificationType` is D15's open enum (backend/src/schemas/notifications.ts,
+# NotificationTypeSchema's `x-theta-open-enum` marker): the client widens it to
+# `NotificationType | (string & {})` specifically so a new value can ship
+# without an app release, and an unrecognised one still renders — the row's
+# `text` and `href` carry the sentence regardless. oasdiff has no way to read
+# that marker, so it flags every new value here as breaking (OSO-728 was the
+# first to hit it after the gate went strict in OSO-559).
+#
+# NOT A WILDCARD RULE — oasdiff's own matcher (checker/api_change.go,
+# `MatchIgnore`) requires a line to literally CONTAIN the exact generated
+# finding text (lowercased), plus its own `METHOD /path` field. There is no
+# regex here despite the GitHub Action's input description saying so. So this
+# file pins the two known-safe findings from OSO-728 (`event_mention`) by
+# name; it does NOT pre-clear a future new value. Adding a THIRD notification
+# type still trips this gate once — add its two lines here the same way,
+# rather than re-litigating whether the class of change is safe (that part's
+# already decided, see above).
+GET /notifications added the new `event_mention` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `event_mention` enum value to the `data/notificationType` response property for the response status `200`
+# OSO-454's `invitee_joined` ("<name> kom på Theta via dit link"), the same way.
+GET /notifications added the new `invitee_joined` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `invitee_joined` enum value to the `data/notificationType` response property for the response status `200`
+# OSO-1228's `event_editor_added` ("<name> har gjort dig til redaktør af «<event>»"), the same way.
+GET /notifications added the new `event_editor_added` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `event_editor_added` enum value to the `data/notificationType` response property for the response status `200`
+
+# `Locale` (OSO-867, Greenlandic) is open in the same sense: the value only ever reaches a client
+# as `me.locale` / `user.locale`, and both clients guard it with `isLocale` before they act on it
+# — a shipped app that does not know `kl` reads it as Danish (mobile/app/_layout.tsx), an older
+# web tab keeps its current language (next-app/components/LocaleSync.tsx). Nothing validates the
+# enum at runtime. Pinned by value; the next language gets its own five lines the same way.
+GET /me added the new `kl` enum value to the `data/anyOf[#/components/schemas/Me]/locale/anyOf[#/components/schemas/Locale]/` response property for the response status `200`
+PATCH /me added the new `kl` enum value to the `data/locale/anyOf[#/components/schemas/Locale]/` response property for the response status `200`
+POST /password-resets/redeem added the new `kl` enum value to the `data/user/locale/anyOf[#/components/schemas/Locale]/` response property for the response status `200`
+POST /registrations/activate added the new `kl` enum value to the `data/user/locale/anyOf[#/components/schemas/Locale]/` response property for the response status `200`
+POST /sessions added the new `kl` enum value to the `data/user/locale/anyOf[#/components/schemas/Locale]/` response property for the response status `201`
+POST /login-codes/redeem added the new `kl` enum value to the `data/user/locale/anyOf[#/components/schemas/Locale]/` response property for the response status `200`
+POST /login-links/redeem added the new `kl` enum value to the `data/user/locale/anyOf[#/components/schemas/Locale]/` response property for the response status `200`
+# `UserFeature` (OSO-856 experiment grants) is open in the same sense: every client only asks
+# `experiments.includes(name)`, nothing validates the enum at runtime, and the backend never
+# emits a feature it does not know (`listForUser` filters). These pin OSO-855's `channels`
+# (channel mode, a prototype) by name — remove them with it.
+GET /admin/users/{id}/features added the new `channels` enum value to the `data/features/items/feature` response property for the response status `200`
+PUT /admin/users/{id}/features/{feature} added the new `channels` enum value to the `data/features/items/feature` response property for the response status `200`
+GET /me added the new `channels` enum value to the `data/anyOf[#/components/schemas/Me]/experiments/items/` response property for the response status `200`
+PATCH /me added the new `channels` enum value to the `data/experiments/items/` response property for the response status `200`
+POST /login-codes/redeem added the new `channels` enum value to the `data/user/experiments/items/` response property for the response status `200`
+POST /login-links/redeem added the new `channels` enum value to the `data/user/experiments/items/` response property for the response status `200`
+POST /password-resets/redeem added the new `channels` enum value to the `data/user/experiments/items/` response property for the response status `200`
+POST /registrations/activate added the new `channels` enum value to the `data/user/experiments/items/` response property for the response status `200`
+POST /sessions added the new `channels` enum value to the `data/user/experiments/items/` response property for the response status `201`
+
+# `LinkPreview` is open in the same sense: both clients draw nothing for a `kind` they do not know
+# (next-app/components/LinkPreviewCard.tsx's `preview.kind !== "post"` guard, OSO-616; mobile's
+# `describe()` has no default arm) and fall back to the plain link. OSO-769 adds `profile`.
+GET /link-previews added `#/components/schemas/ProfileLinkPreview` to the `data/anyOf[#/components/schemas/LinkPreview]/` response property `oneOf` list for the response status `200`
+# OSO-1105's two suspension notices, the same way.
+GET /notifications added the new `membership_suspended` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications added the new `membership_suspension_ended` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `membership_suspended` enum value to the `data/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `membership_suspension_ended` enum value to the `data/notificationType` response property for the response status `200`
+# The interop branch's `app_notification` (a connected app's message, contracts §4), the same way.
+GET /notifications added the new `app_notification` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `app_notification` enum value to the `data/notificationType` response property for the response status `200`
+# Invite-only events' three types (request to the editors; approved / declined to the requester), the same way.
+GET /notifications added the new `event_attendance_requested` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `event_attendance_requested` enum value to the `data/notificationType` response property for the response status `200`
+GET /notifications added the new `event_attendance_approved` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `event_attendance_approved` enum value to the `data/notificationType` response property for the response status `200`
+GET /notifications added the new `event_attendance_declined` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `event_attendance_declined` enum value to the `data/notificationType` response property for the response status `200`
+# OSO-1495's `joined_via_sub_group` (a parent's admins: somebody came in through a sub-group's invitation), the same way.
+GET /notifications added the new `joined_via_sub_group` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `joined_via_sub_group` enum value to the `data/notificationType` response property for the response status `200`
+# OSO-1527's `group_report_resolved` (the reporter: Theta's team has looked at your report of a group), the same way.
+GET /notifications added the new `group_report_resolved` enum value to the `data/anyOf[subschema #1]/items/notificationType` response property for the response status `200`
+GET /notifications/{id} added the new `group_report_resolved` enum value to the `data/notificationType` response property for the response status `200`
+# OSO-1341's `recipient_setting` on the messaging verdict ("<Navn> modtager kun beskeder fra folk,
+# de deler en gruppe med"). `reason` is a D15 open enum, and no shipped client reads it: mobile and
+# next-app on main act on `canMessage` alone, and the clients that name the new value ship with it.
+GET /users/{id}/messaging added the new `recipient_setting` enum value to the `data/reason/anyOf[subschema #1]/` response property for the response status `200`
+
+# `SearchResult` gains a comment arm (OSO-1583) that `GET /search` sends only when `?types=` names
+# `comments`, which no client that predates the arm does (the default set is unchanged, as with
+# `users`, OSO-1427). A consumer that cannot draw it is therefore never sent one.
+GET /search added `#/components/schemas/SearchCommentHit` to the `data/items` response property `oneOf` list for the response status `200`
+GET /search added `#/components/schemas/SearchCommentHit` to the `data/items/` response property `oneOf` list for the response status `200`

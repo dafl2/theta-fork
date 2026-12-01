@@ -1,0 +1,23 @@
+# Re-take the store screenshots on an EXISTING simulator build, for iterating
+# on mobile/.maestro-store/ without a rebuild. Take the build id from a
+# store-screenshots run (its build_ios_for_screenshots job).
+#
+#   npx eas-cli workflow:run .eas/workflows/store-screenshots-rerun.yml \
+#     --ref <pushed commit> -F build_id=<simulator build id>
+name: Store screenshots rerun (existing build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: A finished iOS simulator build to install
+
+jobs:
+  screenshots:
+    type: maestro
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: [".maestro-store"]
+      device_identifier: "iPhone 16 Pro Max"

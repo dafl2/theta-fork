@@ -1,0 +1,97 @@
+/**
+ * The comment box's mention serialisation (src/comments/mentions.ts) against
+ * the web's rules: `@[id]` tokens, the word-start boundary, names that are
+ * prefixes of others. No test runner in mobile/, so plain asserts; run from
+ * mobile/:
+ *
+ *   node scripts/check-mentions.cjs
+ */
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const assert = require("assert");
+const ts = require(path.resolve("node_modules/typescript"));
+const out = fs.mkdtempSync(path.join(os.tmpdir(), "check-mentions-"));
+const js = ts.transpileModule(fs.readFileSync("src/comments/mentions.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+fs.writeFileSync(path.join(out, "mentions.js"), js);
+const m = require(path.join(out, "mentions.js"));
+const eq = (a, b) => assert.deepStrictEqual(a, b);
+
+const ANNA = { id: 42, name: "Anna Holm" };
+const ANN = { id: 7, name: "Anna" };
+
+// Serialising.
+eq(m.toMarkdown("Hej @Anna Holm, tak!", [ANNA]), "Hej @[42], tak!");
+eq(m.toMarkdown("@Anna Holm", [ANNA]), "@[42]");
+eq(m.toMarkdown("@Anna Holmsen er her", [ANNA]), "@Anna Holmsen er her"); // a longer name is not the chip
+eq(m.toMarkdown("@Anna Holm og @Anna", [ANN, ANNA]), "@[42] og @[7]"); // longest first
+eq(m.toMarkdown("Hej@Anna Holm", [ANNA]), "Hej @[42]"); // glued: the boundary space
+eq(m.toMarkdown("må@Anna", [ANN]), "må @[7]"); // \p{L}, not just ASCII
+eq(m.toMarkdown("Hej @alle", [{ id: "alle", name: "alle" }]), "Hej @[alle]");
+eq(m.toMarkdown("Ingen her @Karen", [ANNA]), "Ingen her @Karen");
+
+// Back into the box.
+const labels = m.mentionLabels('<p>Hej <a href="/u/42" class="mention" data-user-id="42">@Anna Holm</a> og <span data-mention-all="true">@alle</span></p>');
+eq([...labels], [["42", "Anna Holm"], ["alle", "alle"]]);
+eq(m.fromMarkdown("Hej @[42] og @[alle] og @[99]", labels), { text: "Hej @Anna Holm og @alle og @[99]", mentions: [ANNA, { id: "alle", name: "alle" }] });
+eq(m.fromMarkdown("Hej@[42]", labels).text, "Hej@[42]"); // literal on the page, literal in the box
+// A round trip is byte-identical.
+const back = m.fromMarkdown("Tak @[42]!", labels);
+eq(m.toMarkdown(back.text, back.mentions), "Tak @[42]!");
+
+// A trimmed mention (OSO-1127): Backspace inside one drops its last word.
+const LISA = { id: 9, name: "Lisa Marie Hansen" };
+const cut = m.trimMention("Hej @Lisa Marie Hansen!", "Hej @Lisa Marie Hanse!", [LISA]);
+eq(cut, { text: "Hej @Lisa Marie!", mentions: [LISA, { id: 9, name: "Lisa Marie", short: true, full: "Lisa Marie Hansen" }], name: "Lisa Marie" });
+const cut2 = m.trimMention(cut.text, "Hej @Lisa Mari!", m.keptMentions(cut.text, cut.mentions));
+eq(cut2.text, "Hej @Lisa!");
+eq(m.toMarkdown(cut2.text, m.keptMentions(cut2.text, cut2.mentions)), "Hej @[9|Lisa]!");
+eq(m.trimMention("Hej @Lisa!", "Hej @Lis!", cut2.mentions), null); // one word: it breaks, as before
+eq(m.trimMention("Hej @Lisa Hansen!", "Hej Lisa Hansen!", [LISA]), null); // the @ itself
+eq(m.trimMention("Hej @Lisa Hansen!", "Hej @Lisa Hansen", [LISA]), null); // outside it
+eq(m.trimMention("@alle x", "@all x", [{ id: "alle", name: "alle" }]), null);
+// Opened for editing: a trimmed token is its trimmed name; the full one keeps the full name.
+const both = m.mentionLabels('<a class="mention" data-user-id="9">@Lisa</a> <a class="mention" data-user-id="9">@Lisa Marie Hansen</a>');
+eq(both.get("9"), "Lisa Marie Hansen");
+const opened = m.fromMarkdown("@[9|Lisa] og @[9] og @[9|Chefen]", both);
+eq(opened.text, "@Lisa og @Lisa Marie Hansen og @Lisa Marie Hansen"); // a label the page ignored goes
+eq(m.toMarkdown(opened.text, opened.mentions), "@[9|Lisa] og @[9] og @[9]");
+
+// Two people the box would show under the same name (review of #749): the box
+// tells mentions apart by name, so a trim that collides is refused / undone.
+const METTE_H = { id: 9, name: "Mette Hansen" };
+const METTE_J = { id: 10, name: "Mette Jensen" };
+const one = m.trimMention("@Mette Hansen og @Mette Jensen", "@Mette Hanse og @Mette Jensen", [METTE_H, METTE_J]);
+eq(one.text, "@Mette og @Mette Jensen");
+// A trim that would collide takes the whole mention instead, unannounced (Mette Jensen never reads as Mette Hansen).
+eq(m.trimMention(one.text, "@Mette og @Mette Jense", one.mentions), { text: "@Mette og ", mentions: one.mentions });
+eq(m.trimMention("@Mette og @Mette Hansen", "@Mette og @Mette Hanse", [{ id: 11, name: "Mette" }, METTE_H]).text, "@Mette og ");
+// Trimmed, then a one-word Mette picked: the trimmed one gets her full name back.
+const picked = m.pickMention("@Mette og @Me", { start: 10 }, 13, one.mentions.filter((x) => x.id === 9), { id: 11, name: "Mette" });
+eq(picked.text, "@Mette Hansen og @Mette ");
+eq(picked.caret, picked.text.length);
+eq(m.toMarkdown(picked.text, m.keptMentions(picked.text, picked.mentions)), "@[9] og @[11] ");
+eq(m.pickMention("Hej @An", { start: 4 }, 7, [], ANNA), { text: "Hej @Anna Holm ", caret: 15, mentions: [ANNA] });
+const reopened = m.fromMarkdown("@[9|Mette] og @[10|Mette]", new Map([["9", "Mette Hansen"], ["10", "Mette Jensen"]]));
+eq(m.toMarkdown(reopened.text, reopened.mentions), "@[9] og @[10]"); // each keeps their own person
+// A label the server would refuse (over 80 characters, or a `]`/`|`) is not made.
+eq(m.trimMention(`@${"a".repeat(81)} b`, `@${"a".repeat(81)} `, [{ id: 3, name: `${"a".repeat(81)} b` }]), null);
+eq(m.trimMention("@Ann]a B", "@Ann]a ", [{ id: 3, name: "Ann]a B" }]), null);
+
+// The autocomplete.
+eq(m.mentionQuery("Hej @An", 7), { start: 4, query: "An" });
+eq(m.mentionQuery("@", 1), { start: 0, query: "" });
+eq(m.mentionQuery("mail@an", 7), null);
+eq(m.mentionQuery("Hej @Anna Holm ", 15), null);
+eq(m.insertMention("Hej @An tak", { start: 4 }, 7, "Anna Holm"), { text: "Hej @Anna Holm  tak", caret: 15 });
+eq(m.keptMentions("Hej @Anna Hol", [ANNA]), []);
+
+// @alle in the suggestions (the web's ranking).
+eq(m.mentionAllRank("alle", true, 0), "first");
+eq(m.mentionAllRank("Al", true, 2), "last");
+eq(m.mentionAllRank("al", true, 0), null); // the only row would be the default
+eq(m.mentionAllRank("", true, 3), null);
+eq(m.mentionAllRank("anna", true, 1), null);
+eq(m.mentionAllRank("alle", false, 3), null); // not a moderator, or anonymous
+
+console.log("mentions: all assertions passed");

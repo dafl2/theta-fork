@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-02",
+  "fikset": [
+    "**Ingen tom grå skærm i appen** — en side i appen, der ikke kunne åbnes, fx Opret begivenhed, viste kun en grå skærm. Nu står der, at siden ikke kunne indlæses, med en knap til at prøve igen.",
+    "**Opret begivenhed beder dig logge ind** — er du ikke logget ind, kommer du til login og bagefter tilbage til siden i stedet for at vente for evigt."
+  ]
+}

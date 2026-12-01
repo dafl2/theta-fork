@@ -1,0 +1,18 @@
+appId: dk.theta.app
+name: Indstillinger → Privatliv — Download dine data
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/privatliv"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Billeder"
+- assertVisible: ".*Originale videoer i fuld kvalitet.*"
+- assertVisible: ".*Din eksport er klar.*"
+- assertVisible: ".*Hent zip-fil.*"
+- takeScreenshot: 29-privacy
+- tapOn: "Videoer"
+- tapOn: ".*Bestil ny.*"
+- assertVisible: ".*Vi samler dine data.*"
+- takeScreenshot: 29-pending

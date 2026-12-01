@@ -1,0 +1,204 @@
+import { defineMessages } from "../core";
+
+/**
+ * `/admin/verificering` (OSO-1577): the requests for a meeting, granting and
+ * revoking "Verificeret af Theta", and the announcement of the date.
+ * Every side is written out key by key, as `verificationGate.ts` says why.
+ * The Greenlandic review leaves the site admins' own pages out; should this
+ * one be listed there, its texts are ready to be read.
+ */
+export default defineMessages({
+  da: {
+    nav: "Verificering",
+    pageTitle: "Verificering – Admin",
+    intro: "Mødeanmodninger fra folk uden MitID, og hvem Theta selv har verificeret.",
+
+    statusTitle: "Reglen",
+    noDate: "Der er ikke sat en dato. Verificering er frivillig.",
+    announced: (date: string) => `Verificering bliver obligatorisk den ${date}.`,
+    enforced: (date: string) => `Verificering har været obligatorisk siden den ${date}.`,
+    unverified: (n: number) => (n === 1 ? "1 aktiv konto er ikke verificeret." : `${n} aktive konti er ikke verificeret.`),
+    cprNotConfigured:
+      "CPR-nøglen er ikke sat på serveren (THETA_VERIFICATION_CPR_HMAC_SECRET). Du kan kun verificere med en note, ikke med et CPR-nummer.",
+
+    announceTitle: "Varsling",
+    announceIntro: "Én mail til alle aktive konti, der ikke er verificeret: datoen, hvordan man verificerer sig, og mødet for dem uden MitID.",
+    announceNeedsDate: "Sæt en dato på serveren, før varslet kan sendes.",
+    announce: "Send varsel",
+    announcing: "Sender…",
+    announceConfirmTitle: "Send varslet nu?",
+    announceConfirmBody: (n: number, date: string) =>
+      `${n === 1 ? "1 person" : `${n} personer`} får en mail om, at verificering bliver obligatorisk den ${date}. Det kan ikke fortrydes, og varslet kan kun sendes én gang for datoen.`,
+    announceSent: (when: string, n: number) => `Varslet blev sendt ${when} til ${n === 1 ? "1 person" : `${n} personer`}.`,
+    announceFailed: "Varslet kunne ikke sendes.",
+
+    requestsTitle: "Mødeanmodninger",
+    requestsEmpty: "Ingen åbne anmodninger.",
+    requestedOn: (when: string) => `Anmodet ${when}`,
+    consentOn: (when: string) => `Samtykke til CPR givet ${when}`,
+    verify: "Verificér",
+    dismiss: "Afvis",
+    dismissConfirmTitle: "Afvis anmodningen?",
+    dismissConfirmBody: (name: string) => `${name} får ikke besked. Personen kan sende en ny anmodning.`,
+    requestsFailed: "Anmodningerne kunne ikke hentes.",
+    actionFailed: "Det lykkedes ikke. Prøv igen.",
+
+    lookupTitle: "Verificér en konto uden anmodning",
+    lookupIntro: "Til testkonti, App Store-reviewkonti og andre, der ikke har sendt en anmodning. Slå personen op på e-mail eller id.",
+    statusMitid: (when: string) => `Verificeret med MitID ${when}.`,
+    statusTheta: (when: string, by: string | null) => (by ? `Verificeret af Theta ${when} af ${by}.` : `Verificeret af Theta ${when}.`),
+    statusThetaCpr: "Med CPR-nummer.",
+    statusThetaNote: (note: string) => `Note: ${note}`,
+    statusNone: "Ikke verificeret.",
+    openRequest: "Har en åben mødeanmodning.",
+    revoke: "Tilbagekald verificering",
+    revoking: "Tilbagekalder…",
+    revokeConfirmTitle: "Tilbagekald verificeringen?",
+    revokeConfirmBody: (name: string) =>
+      `${name} er ikke længere verificeret af Theta og kan kun læse med, når verificering er obligatorisk. Medlemskaber bliver stående.`,
+
+    grantHeading: (name: string) => `Verificér ${name}`,
+    cprLabel: "CPR-nummer",
+    cprHelp: "Aflæst fra pas eller kørekort i mødet. Kun en envejskode gemmes, aldrig selve nummeret.",
+    noteLabel: "Note",
+    noteHelp: "Påkrævet uden CPR-nummer: hvorfor kontoen verificeres (fx testkonto eller App Store-review).",
+    grantNeedsOne: "Skriv et CPR-nummer eller en note.",
+    grant: "Verificér",
+    granting: "Verificerer…",
+    granted: (name: string) => `${name} er nu verificeret af Theta.`,
+    cancel: "Annullér",
+  },
+  en: {
+    nav: "Verification",
+    pageTitle: "Verification – Admin",
+    intro: "Meeting requests from people without MitID, and who Theta has verified itself.",
+
+    statusTitle: "The rule",
+    noDate: "No date is set. Verification is optional.",
+    announced: (date) => `Verification becomes mandatory on ${date}.`,
+    enforced: (date) => `Verification has been mandatory since ${date}.`,
+    unverified: (n) => (n === 1 ? "1 active account is not verified." : `${n} active accounts are not verified.`),
+    cprNotConfigured:
+      "The CPR key is not set on the server (THETA_VERIFICATION_CPR_HMAC_SECRET). You can only verify with a note, not with a CPR number.",
+
+    announceTitle: "Announcement",
+    announceIntro: "One email to every active account that is not verified: the date, how to verify, and the meeting for those without MitID.",
+    announceNeedsDate: "Set a date on the server before the announcement can be sent.",
+    announce: "Send announcement",
+    announcing: "Sending…",
+    announceConfirmTitle: "Send the announcement now?",
+    announceConfirmBody: (n, date) =>
+      `${n === 1 ? "1 person" : `${n} people`} will get an email saying verification becomes mandatory on ${date}. This cannot be undone, and the announcement can only be sent once for the date.`,
+    announceSent: (when, n) => `The announcement was sent ${when} to ${n === 1 ? "1 person" : `${n} people`}.`,
+    announceFailed: "The announcement couldn't be sent.",
+
+    requestsTitle: "Meeting requests",
+    requestsEmpty: "No open requests.",
+    requestedOn: (when) => `Requested ${when}`,
+    consentOn: (when) => `Consent to CPR given ${when}`,
+    verify: "Verify",
+    dismiss: "Dismiss",
+    dismissConfirmTitle: "Dismiss the request?",
+    dismissConfirmBody: (name) => `${name} is not told. They can send a new request.`,
+    requestsFailed: "The requests couldn't be loaded.",
+    actionFailed: "That didn't work. Try again.",
+
+    lookupTitle: "Verify an account without a request",
+    lookupIntro: "For test accounts, App Store review accounts and others who have not sent a request. Look the person up by email or id.",
+    statusMitid: (when) => `Verified with MitID ${when}.`,
+    statusTheta: (when, by) => (by ? `Verified by Theta ${when} by ${by}.` : `Verified by Theta ${when}.`),
+    statusThetaCpr: "With a CPR number.",
+    statusThetaNote: (note) => `Note: ${note}`,
+    statusNone: "Not verified.",
+    openRequest: "Has an open meeting request.",
+    revoke: "Revoke verification",
+    revoking: "Revoking…",
+    revokeConfirmTitle: "Revoke the verification?",
+    revokeConfirmBody: (name) =>
+      `${name} is no longer verified by Theta and can only read along once verification is mandatory. Memberships stay.`,
+
+    grantHeading: (name) => `Verify ${name}`,
+    cprLabel: "CPR number",
+    cprHelp: "Read off the passport or driving licence in the meeting. Only a one-way code is stored, never the number itself.",
+    noteLabel: "Note",
+    noteHelp: "Required without a CPR number: why the account is verified (a test account or App Store review, say).",
+    grantNeedsOne: "Enter a CPR number or a note.",
+    grant: "Verify",
+    granting: "Verifying…",
+    granted: (name) => `${name} is now verified by Theta.`,
+    cancel: "Cancel",
+  },
+  // English until translated: no guessed Greenlandic.
+  kl: {
+    nav: "Verification",
+    pageTitle: "Verification – Admin",
+    intro: "Meeting requests from people without MitID, and who Theta has verified itself.",
+
+    statusTitle: "The rule",
+    noDate: "No date is set. Verification is optional.",
+    announced: (date) => `Verification becomes mandatory on ${date}.`,
+    enforced: (date) => `Verification has been mandatory since ${date}.`,
+    unverified: (n) => (n === 1 ? "1 active account is not verified." : `${n} active accounts are not verified.`),
+    cprNotConfigured:
+      "The CPR key is not set on the server (THETA_VERIFICATION_CPR_HMAC_SECRET). You can only verify with a note, not with a CPR number.",
+
+    announceTitle: "Announcement",
+    announceIntro: "One email to every active account that is not verified: the date, how to verify, and the meeting for those without MitID.",
+    announceNeedsDate: "Set a date on the server before the announcement can be sent.",
+    announce: "Send announcement",
+    announcing: "Sending…",
+    announceConfirmTitle: "Send the announcement now?",
+    announceConfirmBody: (n, date) =>
+      `${n === 1 ? "1 person" : `${n} people`} will get an email saying verification becomes mandatory on ${date}. This cannot be undone, and the announcement can only be sent once for the date.`,
+    announceSent: (when, n) => `The announcement was sent ${when} to ${n === 1 ? "1 person" : `${n} people`}.`,
+    announceFailed: "The announcement couldn't be sent.",
+
+    requestsTitle: "Meeting requests",
+    requestsEmpty: "No open requests.",
+    requestedOn: (when) => `Requested ${when}`,
+    consentOn: (when) => `Consent to CPR given ${when}`,
+    verify: "Verify",
+    dismiss: "Dismiss",
+    dismissConfirmTitle: "Dismiss the request?",
+    dismissConfirmBody: (name) => `${name} is not told. They can send a new request.`,
+    requestsFailed: "The requests couldn't be loaded.",
+    actionFailed: "That didn't work. Try again.",
+
+    lookupTitle: "Verify an account without a request",
+    lookupIntro: "For test accounts, App Store review accounts and others who have not sent a request. Look the person up by email or id.",
+    statusMitid: (when) => `Verified with MitID ${when}.`,
+    statusTheta: (when, by) => (by ? `Verified by Theta ${when} by ${by}.` : `Verified by Theta ${when}.`),
+    statusThetaCpr: "With a CPR number.",
+    statusThetaNote: (note) => `Note: ${note}`,
+    statusNone: "Not verified.",
+    openRequest: "Has an open meeting request.",
+    revoke: "Revoke verification",
+    revoking: "Revoking…",
+    revokeConfirmTitle: "Revoke the verification?",
+    revokeConfirmBody: (name) =>
+      `${name} is no longer verified by Theta and can only read along once verification is mandatory. Memberships stay.`,
+
+    grantHeading: (name) => `Verify ${name}`,
+    cprLabel: "CPR number",
+    cprHelp: "Read off the passport or driving licence in the meeting. Only a one-way code is stored, never the number itself.",
+    noteLabel: "Note",
+    noteHelp: "Required without a CPR number: why the account is verified (a test account or App Store review, say).",
+    grantNeedsOne: "Enter a CPR number or a note.",
+    grant: "Verify",
+    granting: "Verifying…",
+    granted: (name) => `${name} is now verified by Theta.`,
+    cancel: "Cancel",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "actionFailed", "announce", "announceConfirmBody", "announceConfirmTitle", "announceFailed",
+    "announceIntro", "announceNeedsDate", "announceSent", "announceTitle", "announced",
+    "announcing", "cancel", "consentOn", "cprHelp", "cprLabel", "cprNotConfigured", "dismiss",
+    "dismissConfirmBody", "dismissConfirmTitle", "enforced", "grant", "grantHeading",
+    "grantNeedsOne", "granted", "granting", "intro", "lookupIntro", "lookupTitle", "nav", "noDate",
+    "noteHelp", "noteLabel", "openRequest", "pageTitle", "requestedOn", "requestsEmpty",
+    "requestsFailed", "requestsTitle", "revoke", "revokeConfirmBody", "revokeConfirmTitle",
+    "revoking", "statusMitid", "statusNone", "statusTheta", "statusThetaCpr", "statusThetaNote",
+    "statusTitle", "unverified", "verify",
+  ],
+});

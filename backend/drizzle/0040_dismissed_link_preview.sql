@@ -1,0 +1,27 @@
+-- A CLOSED LINK-PREVIEW CARD STAYS CLOSED — OSO-568
+--
+-- The composer draws a preview of the first link in the text and offers a
+-- dismiss button. The button held its answer in component state and nothing
+-- ever sent it, so the published post — where the card is DERIVED at read time
+-- from the first anchor in `body_html` — drew it again. Reported against a
+-- post; comments are the same component and had the same defect.
+--
+-- THE URL, NOT A BOOLEAN. The composer's dismissal is per-link by design
+-- (closing the card suppresses THAT url; pasting a different one previews
+-- again), and the post/comment editors carry no preview UI at all — so a
+-- boolean would keep suppressing whatever link the post pointed at next, with
+-- no control anywhere to turn it back on. A url simply stops matching.
+--
+-- NULLABLE, NO DEFAULT, NO BACKFILL. NULL is "nothing was dismissed", which is
+-- the truth for every row that exists today: no client could send the field
+-- before this migration. There is no state to reconstruct.
+--
+-- NO INDEX. It is never a predicate — it travels with the row it belongs to
+-- and is compared client-side against the link that row is about to preview.
+--
+-- LENGTH IS BOUNDED ON THE WIRE (`CreatePost`/`CreateComment`/`UpdatePost` cap
+-- it at 2048 characters), not by a CHECK: the column stores whatever the author
+-- wrote a link to, and a row that fails a constraint here would be an edit the
+-- author cannot complete rather than a preview they cannot suppress.
+ALTER TABLE "posts" ADD COLUMN "dismissed_link_preview_url" text;--> statement-breakpoint
+COMMENT ON COLUMN "posts"."dismissed_link_preview_url" IS 'The url whose link-preview card the author closed in the composer. NULL = nothing was dismissed. Compared against the first link in body_html at render time, never rendered or resolved itself. Per-link rather than a sticky boolean so that editing the post to point at a different link previews normally. See OSO-568 and drizzle/0040.';

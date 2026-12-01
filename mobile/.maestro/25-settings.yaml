@@ -1,0 +1,43 @@
+appId: dk.theta.app
+name: Indstillinger — opens on Konto under the tab row, Skift adgangskode, Slet konto, Verificering
+---
+# Fixture mode signs in as Jakob (id 1): the settings screens use the fixture `me`
+# (src/settings/fixtures.ts), and there is no Log ud row without auth.
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+# The web's phone settings: a tab row, Konto first and open.
+- assertVisible: "Konto"
+- assertVisible: "Notifikationer"
+- assertVisible: "Udseende"
+- assertVisible: ".*Bruger ID.*"
+- takeScreenshot: 25-settings
+- assertVisible: ".*niels@theta.test.*"
+- takeScreenshot: 25-konto
+- tapOn: "Skift adgangskode"
+- assertVisible: "Bekræft ny adgangskode"
+- takeScreenshot: 25-password
+# Slet konto, from a fresh start: Jakob is Fælleshaven's only admin, so it is refused.
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/konto"
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: "Slet konto"
+- assertVisible: ".*Du kan ikke slette din konto endnu.*"
+- assertVisible: ".*Fælleshaven.*"
+- takeScreenshot: 25-delete-blocked
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/verificering"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Ikke verificeret endnu.*"
+- assertVisible: ".*Verificér med MitID.*"
+- takeScreenshot: 25-verification

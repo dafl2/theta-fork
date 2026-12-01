@@ -1,0 +1,68 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { APP_LINK_PATHS, appleAppSiteAssociation, assetLinks, siteWorld, type SiteWorld } from "@/lib/appLinks";
+import { config } from "@/middleware";
+
+/** The app's own half of the handshake, which has to name the same paths (OSO-1010). */
+const appJson = JSON.parse(readFileSync(join(__dirname, "../../../mobile/app.json"), "utf8")).expo;
+
+describe("app links", () => {
+  it("claims the same domain and paths as the app", () => {
+    expect(appJson.ios.associatedDomains).toEqual(["applinks:app.theta.dk", "webcredentials:app.theta.dk"]);
+    const [filter] = appJson.android.intentFilters;
+    expect(filter.autoVerify).toBe(true);
+    const data = filter.data as { host: string; path?: string; pathPrefix?: string }[];
+    expect(new Set(data.map((d) => d.host))).toEqual(new Set(["app.theta.dk"]));
+    expect(data.filter((d) => d.path).map((d) => d.path)).toEqual(["/"]);
+    expect(data.filter((d) => d.pathPrefix).map((d) => d.pathPrefix)).toEqual([...APP_LINK_PATHS]);
+  });
+
+  it("never hands the app a link that signs in the browser", () => {
+    const claimed = appleAppSiteAssociation().applinks.details[0].components.map((c) => c["/"]);
+    for (const p of ["/login/link/x", "/adgang/x", "/u/password-reset/x", "/login/opret-konto/x", "/email-indstillinger/x", "/verificer", "/api/v1/x", "/om", "/privatlivspolitik", "/boernesikkerhed", "/uploads/x.pdf"]) {
+      expect(claimed.some((c) => c === p || (c.endsWith("/*") && p.startsWith(c.slice(0, -1))))).toBe(false);
+    }
+  });
+
+  it("opens invitations in the app on both platforms (OSO-1055)", () => {
+    expect(APP_LINK_PATHS).toContain("/invitationer");
+    const claimed = appleAppSiteAssociation().applinks.details[0].components.map((c) => c["/"]);
+    expect(claimed).toContain("/invitationer/*");
+  });
+
+  it("names the store app on both platforms", () => {
+    expect(appleAppSiteAssociation().applinks.details[0].appIDs).toContain("7Y6NFV2L2R.dk.theta.app");
+    expect(assetLinks()[0].target.package_name).toBe("dk.theta.app");
+  });
+
+  it("shares saved logins within one world: the real site with the store app, a dev box with its dev build, nobody elsewhere", () => {
+    const sharing = (world: SiteWorld) =>
+      assetLinks(world)
+        .filter((l) => l.relation.includes("delegate_permission/common.get_login_creds"))
+        .map((l) => l.target.package_name);
+    expect(sharing("real")).toEqual(["dk.theta.app"]);
+    expect(sharing("dev")).toEqual(["dk.theta.app.dev"]);
+    expect(sharing("other")).toEqual([]);
+    expect(appleAppSiteAssociation("real").webcredentials.apps).toEqual(["7Y6NFV2L2R.dk.theta.app"]);
+    expect(appleAppSiteAssociation("other").webcredentials.apps).toEqual([]);
+    // Links open in the store app only, on every host.
+    for (const world of ["real", "dev", "other"] as const) {
+      expect(assetLinks(world).filter((l) => l.relation.includes("delegate_permission/common.handle_all_urls")).map((l) => l.target.package_name)).toEqual(["dk.theta.app"]);
+    }
+  });
+
+  it("tells the real site from a dev box and from any other host", () => {
+    expect(siteWorld("app.theta.dk")).toBe("real");
+    expect(siteWorld("dev-box.theta.dk")).toBe("dev");
+    expect(siteWorld("stage.theta.dk")).toBe("other");
+    expect(siteWorld("localhost:3000")).toBe("other");
+    expect(siteWorld(null)).toBe("other");
+  });
+
+  it("is never sent through the middleware's login redirect", () => {
+    const matcher = new RegExp(`^${config.matcher[0]}$`);
+    expect(matcher.test("/.well-known/apple-app-site-association")).toBe(false);
+    expect(matcher.test("/.well-known/assetlinks.json")).toBe(false);
+  });
+});

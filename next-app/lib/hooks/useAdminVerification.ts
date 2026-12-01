@@ -1,0 +1,116 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import type { components } from "@theta/api-client";
+import { dataOf, thetaApi, unwrapV1 } from "../api/theta";
+// From `useCurrentUser`, the module the component tests already stand in for the signed-in person.
+import { useMe } from "./useCurrentUser";
+import { retryUnlessRefused } from "./queryRetry";
+
+type Schemas = components["schemas"];
+export type AdminVerificationStatus = Schemas["AdminVerificationStatus"];
+export type AdminVerificationRequest = Schemas["AdminVerificationRequest"];
+export type AdminUserVerification = Schemas["AdminUserVerification"];
+export type AdminUserLookup = Schemas["AdminUserLookup"];
+
+/**
+ * `/admin/verificering` (OSO-1577): site admins only, as the routes are.
+ * Moderators have no `can.administerSite`, so none of this is asked for them.
+ */
+const statusKey = ["v1", "admin", "verification"] as const;
+const requestsKey = ["v1", "admin", "verification-requests"] as const;
+/** The same key as the experiments page's lookup: one cache entry for one request. */
+const lookupKey = ["v1", "admin", "user-lookup"] as const;
+
+const useIsAdmin = () => useMe().data?.can.administerSite === true;
+
+/** A grant, a revoke or a dismissal moves all three: the count, the list and the looked-up person. */
+function refresh(queryClient: QueryClient) {
+  for (const queryKey of [statusKey, requestsKey, lookupKey]) void queryClient.invalidateQueries({ queryKey });
+}
+
+export function useAdminVerificationStatus() {
+  return useQuery({
+    queryKey: statusKey,
+    queryFn: async () => dataOf<AdminVerificationStatus>(await thetaApi.http.GET("/admin/verification", {})),
+    enabled: useIsAdmin(),
+    retry: retryUnlessRefused,
+  });
+}
+
+export function useAdminVerificationRequests() {
+  return useQuery({
+    queryKey: requestsKey,
+    queryFn: async () =>
+      dataOf<AdminVerificationRequest[]>(await thetaApi.http.GET("/admin/verification-requests", {})),
+    enabled: useIsAdmin(),
+    retry: retryUnlessRefused,
+  });
+}
+
+/** By e-mail or id: the way to somebody who sent no request (a test or App Store review account). */
+export function useAdminVerificationLookup(q: string) {
+  const admin = useIsAdmin();
+  return useQuery({
+    queryKey: [...lookupKey, q] as const,
+    queryFn: async () =>
+      dataOf<AdminUserLookup>(await thetaApi.http.GET("/admin/users/lookup", { params: { query: { q } } })),
+    enabled: q.length > 0 && admin,
+    retry: retryUnlessRefused,
+  });
+}
+
+/**
+ * Grant "Verificeret af Theta". THE CPR NUMBER GOES IN THE REQUEST BODY AND
+ * NOWHERE ELSE: not in a query key, a URL, a draft or storage. The mutation's
+ * variables are dropped with `gcTime: 0` once it settles.
+ */
+export function useGrantThetaVerification() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    gcTime: 0,
+    mutationFn: async ({ userId, cpr, note }: { userId: number; cpr?: string; note?: string }) =>
+      dataOf<AdminUserVerification>(
+        await thetaApi.http.PUT("/admin/users/{id}/theta-verification", {
+          params: { path: { id: userId } },
+          body: { ...(cpr ? { cpr } : {}), ...(note ? { note } : {}) },
+        }),
+      ),
+    onSuccess: () => refresh(queryClient),
+  });
+}
+
+export function useRevokeThetaVerification() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: number) =>
+      dataOf<AdminUserVerification>(
+        await thetaApi.http.DELETE("/admin/users/{id}/theta-verification", { params: { path: { id: userId } } }),
+      ),
+    onSuccess: () => refresh(queryClient),
+  });
+}
+
+export function useDismissVerificationRequest() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: number) => {
+      unwrapV1<null>(
+        await thetaApi.http.POST("/admin/verification-requests/{id}/dismiss", { params: { path: { id } } }),
+      );
+    },
+    onSuccess: () => refresh(queryClient),
+  });
+}
+
+/** The one mail to every unverified account. Once per date; the server refuses a second. */
+export function useSendVerificationAnnouncement() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () =>
+      dataOf<NonNullable<AdminVerificationStatus["announcement"]>>(
+        await thetaApi.http.POST("/admin/verification/announcement", {}),
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: statusKey }),
+  });
+}

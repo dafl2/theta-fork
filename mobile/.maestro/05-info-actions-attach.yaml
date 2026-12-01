@@ -1,0 +1,38 @@
+appId: dk.theta.app
+name: Info sheet actions (mute, rename, unread) and the attach panel
+---
+- launchApp:
+    clearState: true
+    permissions:
+      photos: allow
+# Mute shows that it is on, and a group can be renamed in place.
+- tapOn: ".*Haveudvalget.*"
+- tapOn:
+    text: "Om samtalen"
+    index: 0
+- tapOn: ".*Lydløs.*"
+- assertVisible: ".*Lyd slået fra.*"
+- takeScreenshot: 05-muted
+- tapOn: ".*Omdøb.*"
+- eraseText
+- inputText: "Havefolket"
+- tapOn: ".*Gem navn.*"
+- assertVisible: ".*Havefolket.*"
+- takeScreenshot: 05-renamed
+# Ulæst goes back to the inbox and stays unread (the thread no longer re-reads it).
+- tapOn: ".*Ulæst.*"
+- assertVisible: ".*Beskeder.*"
+- takeScreenshot: 05-unread-inbox
+# The attach panel: recent photos and the three ways in.
+- tapOn: ".*Anna Holm.*"
+- tapOn: ".*Vedhæft billeder eller filer.*"
+- assertVisible: ".*Galleri.*"
+- assertVisible: ".*Kamera.*"
+- assertVisible: ".*Fil.*"
+- takeScreenshot: 05-attach-panel
+- tapOn:
+    text: ".*Seneste billede 1.*"
+    optional: true
+- takeScreenshot: 05-attach-picked
+- tapOn: ".*Luk vedhæftning.*"
+- takeScreenshot: 05-attach-closed

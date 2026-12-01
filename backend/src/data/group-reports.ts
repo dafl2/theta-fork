@@ -1,0 +1,152 @@
+import { and, desc, eq, sql } from "drizzle-orm";
+import { groupReports, groups, GROUP_REPORT_REASONS } from "../db/schema/index.ts";
+
+export { GROUP_REPORT_REASONS };
+import { timestampKey, type CursorPosition } from "../http/cursor.ts";
+import type { DataContext } from "./context.ts";
+
+/**
+ * GROUP REPORTS TO THETA'S OWN TEAM (OSO-1527, drizzle/0152).
+ *
+ * The reporter files and the site admins read and close; RLS keeps every row
+ * to those two (the reporter's own, or `app_is_platform_admin()`), so nothing
+ * here can hand one to a group's admins. The routes still check the site
+ * admin first (`requireSiteAdmin`), for a 403 with a message.
+ */
+
+export type GroupReportReason = (typeof GROUP_REPORT_REASONS)[number];
+export type GroupReportStatus = "pending" | "handled" | "dismissed";
+
+export interface GroupReportRow {
+  id: number;
+  groupId: number;
+  /** NULL when the group is gone (soft-deleted) or out of the reader's sight. */
+  groupName: string | null;
+  reportedById: number;
+  reason: GroupReportReason;
+  body: string | null;
+  status: GroupReportStatus;
+  handledById: number | null;
+  handledAt: Date | null;
+  note: string | null;
+  createdAt: Date;
+}
+
+const columns = {
+  id: groupReports.id,
+  groupId: groupReports.groupId,
+  groupName: groups.name,
+  reportedById: groupReports.reportedById,
+  reason: groupReports.reason,
+  body: groupReports.body,
+  status: groupReports.status,
+  handledById: groupReports.handledById,
+  handledAt: groupReports.handledAt,
+  note: groupReports.note,
+  createdAt: groupReports.createdAt,
+};
+
+function select(ctx: DataContext) {
+  return ctx.tx.select(columns).from(groupReports).leftJoin(groups, eq(groups.id, groupReports.groupId));
+}
+
+/** Whether the viewer already has an OPEN report on this group. */
+export async function hasOpenReport(ctx: DataContext, groupId: number, userId: number): Promise<boolean> {
+  const rows = await ctx.tx
+    .select({ one: sql<number>`1` })
+    .from(groupReports)
+    .where(
+      and(
+        eq(groupReports.groupId, groupId),
+        eq(groupReports.reportedById, userId),
+        eq(groupReports.status, "pending"),
+      ),
+    )
+    .limit(1);
+  return rows.length > 0;
+}
+
+/**
+ * File one. `null` when the one-open-per-person index refused it: a second
+ * request racing the first, which the route answers as the duplicate it is.
+ */
+export async function createReport(
+  ctx: DataContext,
+  input: { groupId: number; userId: number; reason: GroupReportReason; body: string | null },
+): Promise<number | null> {
+  const rows = await ctx.tx
+    .insert(groupReports)
+    .values({ groupId: input.groupId, reportedById: input.userId, reason: input.reason, body: input.body })
+    .onConflictDoNothing()
+    .returning({ id: groupReports.id });
+  return rows[0]?.id ?? null;
+}
+
+export async function findReport(ctx: DataContext, reportId: number): Promise<GroupReportRow | null> {
+  const rows = await select(ctx).where(eq(groupReports.id, reportId)).limit(1);
+  return (rows[0] as GroupReportRow | undefined) ?? null;
+}
+
+export async function pendingCount(ctx: DataContext): Promise<number> {
+  const rows = await ctx.tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(groupReports)
+    .where(eq(groupReports.status, "pending"));
+  return rows[0]?.n ?? 0;
+}
+
+/**
+ * Close a PENDING report. `false` when it was not pending any more: two staff
+ * closing it at once both read "pending", and only the first UPDATE matches,
+ * so the second neither overwrites the first's verdict nor tells the reporter
+ * twice.
+ */
+export async function resolveReport(
+  ctx: DataContext,
+  reportId: number,
+  reviewerId: number,
+  status: "handled" | "dismissed",
+  note: string | null,
+): Promise<boolean> {
+  const rows = await ctx.tx
+    .update(groupReports)
+    .set({ status, handledById: reviewerId, handledAt: new Date(), note })
+    .where(and(eq(groupReports.id, reportId), eq(groupReports.status, "pending")))
+    .returning({ id: groupReports.id });
+  return rows.length > 0;
+}
+
+/** The staff queue, newest first, cursor-paged on `(createdAt DESC, id DESC)` as the DM queue. */
+export async function listReportsPage(
+  ctx: DataContext,
+  status: GroupReportStatus | "all",
+  opts: { limit: number; after: CursorPosition | null },
+): Promise<{ rows: GroupReportRow[]; hasMore: boolean; last: CursorPosition | null }> {
+  const conditions = [];
+  if (status !== "all") conditions.push(eq(groupReports.status, status));
+  if (opts.after) {
+    conditions.push(
+      sql`(
+        ${groupReports.createdAt} < ${opts.after.key}::timestamptz
+        OR (${groupReports.createdAt} = ${opts.after.key}::timestamptz
+            AND ${groupReports.id} < ${opts.after.id})
+      )`,
+    );
+  }
+  const rows = await ctx.tx
+    .select({ ...columns, sortKey: sql<string>`${groupReports.createdAt}::text`.as("sort_key") })
+    .from(groupReports)
+    .leftJoin(groups, eq(groups.id, groupReports.groupId))
+    .where(and(...conditions))
+    .orderBy(desc(groupReports.createdAt), desc(groupReports.id))
+    .limit(opts.limit + 1);
+
+  const hasMore = rows.length > opts.limit;
+  const page = hasMore ? rows.slice(0, opts.limit) : rows;
+  const tail = page[page.length - 1];
+  return {
+    rows: page.map(({ sortKey: _sortKey, ...rest }) => rest as GroupReportRow),
+    hasMore,
+    last: tail === undefined ? null : { unpinned: false, key: timestampKey(tail.sortKey), id: tail.id },
+  };
+}

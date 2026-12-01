@@ -1,0 +1,327 @@
+import * as Haptics from "../ui/haptics";
+import { useIsFocused, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+
+import { Avatar, ConversationAvatar } from "../ui/Avatar";
+import { conversationTitle, isMuted, muteEnd, otherUsers } from "./format";
+import { useMuteConversation } from "./mute";
+import { useTheme, type Theme } from "../ui/theme";
+import { TextField } from "../ui/TextField";
+import { Button } from "../ui/Button";
+import { SwitchRow } from "../ui/List";
+import { useApi, useConversation, usePatchConversation } from "./hooks";
+import { useOpenReport } from "../report/openReport";
+import { useShell } from "../shell/Shell";
+import { useConfirm } from "../ui/confirm";
+import { Text } from "../ui/Text";
+import { useLocale, useT } from "../i18n";
+import m from "../i18n/messages/dm";
+import common from "../i18n/messages/common";
+import { Ionicons } from "../ui/icons";
+import { usePageColor } from "../shell/sides";
+import { useMinute } from "../ui/useMinute";
+
+/**
+ * Who and what this conversation is — Messenger's and Signal's details page,
+ * from the chat's header name and its "…": the people (tap for their
+ * profile) and "Tilføj deltagere" (OSO-917; anyone in it since OSO-1630), the groups you
+ * share, quick actions, and at the bottom report / leave. A group's name is
+ * edited in place (Signal's "Redigér gruppe", without the extra screen). A
+ * page, not a drawer: it is a place to go on from (OSO-1311).
+ */
+export function ConversationInfoScreen({ id }: { id: number }) {
+  const { data: c } = useConversation(id);
+  return c ? <Info id={id} c={c} /> : null;
+}
+
+function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConversation>["data"]> }) {
+  const t = useTheme();
+  // A white page: the side strips sideways are white too (src/shell/sides.tsx).
+  usePageColor(t.bg);
+  const openReport = useOpenReport();
+  const locale = useLocale();
+  const tm = useT(m);
+  const tc = useT(common);
+  const api = useApi();
+  const router = useRouter();
+  const { openPath, dockSpace } = useShell();
+  const { confirm, sayFailed } = useConfirm();
+  const patchConversation = usePatchConversation();
+  const focused = useIsFocused();
+  // Reported and blocked, or declined: the conversation is gone for the reader — back to the inbox once here again.
+  const [reportedAway, setReportedAway] = useState(false);
+  useEffect(() => {
+    if (!reportedAway || !focused) return;
+    patchConversation(id, null);
+    router.dismissTo("/beskeder");
+  }, [reportedAway, focused, patchConversation, id, router]);
+  // The inbox row's picker (OSO-1640): muted, a tap turns it back on; otherwise the drawer asks for how long.
+  const onToggleMute = useMuteConversation();
+  const now = useMinute(focused);
+  const muted = isMuted(c, now);
+  // OSO-1610: the push for a new post's card in this group's chat; off, the card is still unread.
+  // A write that fails puts it back, and the row says it was not saved (`SwitchRow`).
+  const onTogglePostCardPush = (on: boolean) => {
+    patchConversation(id, { postCardPush: on });
+    return api.setPostCardPush(id, on).catch((e: unknown) => {
+      patchConversation(id, { postCardPush: !on });
+      throw e;
+    });
+  };
+  const onRename = async (next: string | null) => {
+    const res = await api.rename(id, next);
+    patchConversation(id, res.data);
+  };
+  const onAddParticipants = () => router.push(`/beskeder/tilfoej?id=${id}`);
+  const onOpenProfile = (userId: number) => openPath(`/profil/${userId}`);
+  const onOpenGroup = (slug: string) => openPath(`/grupper/${slug}`);
+  const onReport = () =>
+    openReport({ kind: "user", conversationId: id }, (outcome) => {
+      if (outcome?.blocked || outcome?.declined) setReportedAway(true);
+    });
+  const onLeave = () =>
+    confirm(tm.leaveTitle, c.isGroup ? tm.leaveBody : tm.leaveBodyDirect, tm.leave, async () => {
+      // Only once the server agrees: on a failure the reader is still a member, and stays here.
+      if (!(await api.leave(id).then(() => true, () => false))) return sayFailed(tm.leaveFailed);
+      patchConversation(id, null);
+      router.dismissTo("/beskeder");
+    });
+  const others = otherUsers(c);
+  const shared = c.sharedGroups ?? [];
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [renameError, setRenameError] = useState(false);
+
+  const startRename = () => {
+    setName(c.name ?? "");
+    setRenameError(false);
+    setEditing(true);
+  };
+  const saveName = async () => {
+    const next = name.trim() || null;
+    if (next === c.name) return setEditing(false);
+    setSaving(true);
+    setRenameError(false);
+    try {
+      await onRename(next);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      setEditing(false);
+    } catch {
+      setRenameError(true);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingTop: 12, paddingBottom: dockSpace + 32 }}>
+        <View style={styles.head}>
+          <ConversationAvatar c={c} size={76} />
+          {editing ? (
+            <View style={styles.renameWrap}>
+              <TextField
+                value={name}
+                onChangeText={setName}
+                autoFocus
+                placeholder={tm.nameConversation}
+                returnKeyType="done"
+                onSubmitEditing={saveName}
+                maxLength={100}
+                selectTextOnFocus
+                style={styles.renameInput} invalid={!!renameError}
+                accessibilityLabel={tm.conversationName}
+              />
+              <Text style={{ color: renameError ? t.danger : t.muted, fontSize: 12, textAlign: "center" }}>
+                {renameError ? tm.nameNotSaved : tm.nameHint}
+              </Text>
+              <View style={styles.renameButtons}>
+                <Button label={tc.cancel} variant="secondary" onPress={() => setEditing(false)} style={styles.renameButton} />
+                <Button label={tc.save} onPress={saveName} busy={saving} accessibilityLabel={tm.saveName} style={styles.renameButton} />
+              </View>
+            </View>
+          ) : (
+            // The page's heading, the name it shows (WCAG 1.3.1, 2.5.3). A tap on it still renames;
+            // a screen reader hears only the heading, and renames with "Omdøb" below (one element,
+            // one role: a heading that renamed would not be read as a button). Not a disabled
+            // Pressable when it cannot: a "dimmed" heading.
+            c.can.rename ? (
+              <Pressable onPress={startRename} style={styles.titleRow} accessible={false}>
+                <Text accessibilityRole="header" style={[styles.title, { color: t.text }]}>{conversationTitle(c, locale)}</Text>
+                <Ionicons name="pencil" size={16} color={t.muted} style={{ marginTop: 10 }} />
+              </Pressable>
+            ) : (
+              <View style={styles.titleRow}>
+                <Text accessibilityRole="header" style={[styles.title, { color: t.text }]}>
+                  {conversationTitle(c, locale)}
+                </Text>
+              </View>
+            )
+          )}
+          {!editing && c.group ? (
+            // A group's own chat (OSO-1016): whose it is, one tap from the group.
+            <Pressable onPress={() => onOpenGroup(c.group!.slug)} accessibilityRole="link">
+              <Text style={{ color: t.muted, textAlign: "center" }}>{tm.groupChatFor(c.group.name)}</Text>
+            </Pressable>
+          ) : (
+            !editing && (
+              <Text style={{ color: t.muted }}>
+                {c.isGroup ? tm.groupConversation(c.participantCount) : c.isSelfConversation ? tm.notesToSelf : shared.length ? (shared.length === 1 ? tm.bothInGroup(shared[0].group.name) : tm.bothInGroups(shared.length)) : ""}
+              </Text>
+            )
+          )}
+        </View>
+
+        <View style={styles.actions}>
+          {!c.isGroup && others[0] && <Action t={t} icon="person-circle-outline" label={tc.profile} onPress={() => onOpenProfile(others[0].id)} />}
+          {c.can.rename && <Action t={t} icon="pencil-outline" label={tm.rename} a11yLabel={tm.renameConversationNamed(conversationTitle(c, locale))} onPress={startRename} />}
+          {c.can.mute && (
+            <Action
+              t={t}
+              icon={muted ? "notifications-off" : "notifications-off-outline"}
+              label={!muted ? tm.mute : c.mutedUntil ? tm.mutedOnUntil(muteEnd(c.mutedUntil, locale, new Date(now))) : tm.mutedOn}
+              active={muted}
+              onPress={() => onToggleMute(c)}
+            />
+          )}
+        </View>
+
+        {/* Only where it applies: a group's chat that shares posts, for a member the group's bell does not already cover. */}
+        {c.postCardPush != null && (
+          <Section t={t} title="">
+            <SwitchRow label={tm.postCardPush} value={c.postCardPush} onChange={onTogglePostCardPush} />
+          </Section>
+        )}
+
+        {c.can.addParticipants && !c.isGroup && (
+          <Section t={t} title="">
+            <AddRow t={t} onPress={onAddParticipants} />
+          </Section>
+        )}
+
+        {c.isGroup && (
+          <Section t={t} title={tm.peopleSection(c.participantCount)}>
+            {c.can.addParticipants && <AddRow t={t} onPress={onAddParticipants} />}
+            {c.participants.map((p) => (
+              <Row key={p.user.id} t={t} onPress={p.isSelf ? undefined : () => onOpenProfile(p.user.id)}>
+                <Avatar user={p.user} size={40} />
+                <Text style={[styles.rowText, { color: t.text }]}>{p.isSelf ? tm.you : (p.user.name ?? tc.unknown)}</Text>
+                {!p.isSelf && <Ionicons name="chevron-forward" size={18} color={t.subtle} />}
+              </Row>
+            ))}
+            {/* A group's chat travels with its first seats only (OSO-1029):
+                the rest are the group's own member list. */}
+            {c.group && c.participantCount > c.participants.length && (
+              <Row t={t} onPress={() => onOpenGroup(c.group!.slug)}>
+                <Text style={[styles.rowText, { color: t.primary }]}>{tm.andMoreMembers(c.participantCount - c.participants.length)}</Text>
+                <Ionicons name="chevron-forward" size={18} color={t.subtle} />
+              </Row>
+            )}
+          </Section>
+        )}
+
+        {/* A group's chat shares its group with everyone: the line above says so. */}
+        {shared.length > 0 && !c.group && (
+          <Section t={t} title={tm.sharedGroups}>
+            {shared.map((g) => (
+              <Row key={g.group.id} t={t} onPress={() => onOpenGroup(g.group.slug)}>
+                <View style={[styles.groupIcon, { backgroundColor: t.primaryMuted }]}>
+                  <Ionicons name="people" size={18} color={t.primary} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.rowText, { color: t.text }]}>{g.group.name}</Text>
+                  {c.isGroup && <Text style={{ color: t.muted, fontSize: 13 }}>{g.members.map((x) => (x.user.name ?? "").split(" ")[0]).join(", ")}</Text>}
+                </View>
+                <Ionicons name="chevron-forward" size={18} color={t.subtle} />
+              </Row>
+            ))}
+          </Section>
+        )}
+
+        <Section t={t} title="">
+          {c.can.report && (
+            <Row t={t} onPress={onReport}>
+              <Ionicons name="flag-outline" size={22} color={t.danger} />
+              <Text style={[styles.rowText, { color: t.danger }]}>{tc.report}</Text>
+            </Row>
+          )}
+          {c.can.leave && (
+            <Row t={t} onPress={onLeave}>
+              <Ionicons name="exit-outline" size={22} color={t.danger} />
+              <Text style={[styles.rowText, { color: t.danger }]}>{tm.leaveTheConversation}</Text>
+            </Row>
+          )}
+        </Section>
+    </ScrollView>
+  );
+}
+
+/** A round quick action. `active` = a setting that is on (muted): tinted, so the tap visibly did something. */
+function Action({ t, icon, label, a11yLabel, active, onPress }: { t: Theme; icon: keyof typeof Ionicons.glyphMap; label: string; a11yLabel?: string; active?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => {});
+        onPress();
+      }}
+      style={({ pressed }) => [styles.action, pressed && { opacity: 0.6 }]}
+      accessibilityLabel={a11yLabel ?? label}
+      accessibilityRole="button"
+      accessibilityState={active === undefined ? undefined : { selected: active }}
+    >
+      <View style={[styles.actionIcon, { backgroundColor: active ? t.primaryMuted : t.surface }]}>
+        <Ionicons name={icon} size={22} color={active ? t.primary : t.text} />
+      </View>
+      <Text style={{ color: active ? t.primary : t.text, fontSize: 12, fontWeight: active ? "600" : "400" }}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** "Tilføj deltagere": first in the people list (Messenger's place), or a card of its own in a 1:1. */
+function AddRow({ t, onPress }: { t: Theme; onPress: () => void }) {
+  const tm = useT(m);
+  return (
+    <Row t={t} onPress={onPress}>
+      <View style={[styles.groupIcon, { backgroundColor: t.primaryMuted }]}>
+        <Ionicons name="person-add" size={18} color={t.primary} />
+      </View>
+      <Text style={[styles.rowText, { color: t.primary }]}>{tm.addParticipants}</Text>
+    </Row>
+  );
+}
+
+function Section({ t, title, children }: { t: Theme; title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      {!!title && <Text accessibilityRole="header" style={[styles.sectionTitle, { color: t.muted }]}>{title}</Text>}
+      <View style={[styles.card, { backgroundColor: t.surface }]}>{children}</View>
+    </View>
+  );
+}
+
+function Row({ t, onPress, children }: { t: Theme; onPress?: () => void; children: React.ReactNode }) {
+  return (
+    <Pressable disabled={!onPress} onPress={onPress} accessibilityRole={onPress ? "button" : undefined} style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.surface2 }]}>
+      {children}
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  head: { alignItems: "center", gap: 4, paddingHorizontal: 24, paddingBottom: 8 },
+  title: { fontSize: 20, fontWeight: "700", marginTop: 8, textAlign: "center", flexShrink: 1 },
+  titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 6, justifyContent: "center" },
+  renameWrap: { alignSelf: "stretch", gap: 8, marginTop: 10 },
+  renameInput: { fontSize: 17, textAlign: "center" },
+  renameButtons: { flexDirection: "row", gap: 10, marginTop: 4 },
+  renameButton: { flex: 1 },
+  actions: { flexDirection: "row", justifyContent: "center", gap: 28, marginVertical: 14 },
+  action: { alignItems: "center", gap: 6, minWidth: 64 },
+  actionIcon: { width: 46, height: 46, borderRadius: 23, alignItems: "center", justifyContent: "center" },
+  section: { paddingHorizontal: 16, marginTop: 10 },
+  sectionTitle: { fontSize: 13, fontWeight: "600", marginBottom: 6, marginLeft: 4 },
+  card: { borderRadius: 14, overflow: "hidden" },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 52 },
+  rowText: { fontSize: 16, flexShrink: 1 },
+  groupIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+});

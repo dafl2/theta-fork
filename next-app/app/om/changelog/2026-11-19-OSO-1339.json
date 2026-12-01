@@ -1,0 +1,12 @@
+{
+  "date": "2026-11-19",
+  "aendret": [
+    "**Beskrivelser fylder mindre** — når du deler billeder eller videoer, ligger felterne til beskrivelser nu bag én knap, \"Beskriv dine billeder\". En lille prik viser, at noget mangler en beskrivelse, og et ✓, når alt er beskrevet.",
+    "**Pilene og krydset ens overalt** — pilene til at flytte billeder og krydset til at fjerne dem ser nu ens ud på siden og i appen. I beskeder flytter man ikke længere rundt på billederne.",
+    "**Farver, der er til at læse** — rød, grøn og gul tekst, links, knapper og ikoner har stærkere farver, så de kan læses af alle, på siden og i appen, i lyst og mørkt udseende.",
+    "**Knapper med farveforløb er mørkere** — \"Log ind\", \"Opret konto\" og de andre knapper med farveforløb har et mørkere forløb, så den hvide tekst kan læses hele vejen.",
+    "**Gemt og andre beskeder som mærker** — korte beskeder som \"Gemt\" og \"Offentlig\" står i et mærke, og længere beskeder i en boks i samme farve.",
+    "**Tekst på billeder er tydeligere** — \"Skift cover\" og \"Uploader…\" har en mørkere baggrund, så teksten kan læses på lyse billeder.",
+    "**Skjulte opslag og hemmelige grupper står tydeligt** — de og tidligere begivenheder er ikke længere nedtonede: mærket \"Skjult\" eller \"Hemmelig\" siger det."
+  ]
+}

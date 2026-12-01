@@ -1,0 +1,41 @@
+diff --git a/ios/EnrichedTextInputView.mm b/ios/EnrichedTextInputView.mm
+index f4f5ab927b5084f4d62b09e03a8ecb6e6c7ce8a1..10941646d99f6480f368f16939142c78c4bc66bc 100644
+--- a/ios/EnrichedTextInputView.mm
++++ b/ios/EnrichedTextInputView.mm
+@@ -90,6 +90,20 @@ Class<RCTComponentViewProtocol> EnrichedTextInputViewCls(void) {
+   return textView;
+ }
+ 
++// THETA PATCH (OSO-1339): VoiceOver reads the text box itself, as React
++// Native's own TextInput lets it (RCTTextInputComponentView). The text view
++// is this view's contentView, so React Native counted this outer view as the
++// accessibility element and put the label on it: VoiceOver stopped there,
++// said "Skriv et opslag" and never reached what was written. The accessibility
++// props now go on the text view, and this view is only its container.
++- (NSObject *)accessibilityElement {
++  return textView;
++}
++
++- (BOOL)isAccessibilityElement {
++  return NO;
++}
++
+ - (EnrichedConfig *)config {
+   return config;
+ }
+diff --git a/android/src/main/java/com/swmansion/enriched/textinput/EnrichedTextInputView.kt b/android/src/main/java/com/swmansion/enriched/textinput/EnrichedTextInputView.kt
+index 7e73427..67feb75 100644
+--- a/android/src/main/java/com/swmansion/enriched/textinput/EnrichedTextInputView.kt
++++ b/android/src/main/java/com/swmansion/enriched/textinput/EnrichedTextInputView.kt
+@@ -188,6 +188,11 @@ class EnrichedTextInputView :
+   override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? {
+     var inputConnection = super.onCreateInputConnection(outAttrs)
+ 
++    // Theta (OSO-1339, WCAG 1.3.4): never Android's full-screen typing box. With
++    // the phone on its side it replaced the whole app — the composer's toolbar
++    // and what is being answered — with a black field and a DONE button.
++    outAttrs.imeOptions = outAttrs.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
++
+     if (shouldSubmitOnReturn()) {
+       // Remove the "No Enter Action" flag if it exists
+       outAttrs.imeOptions = outAttrs.imeOptions and EditorInfo.IME_FLAG_NO_ENTER_ACTION.inv()

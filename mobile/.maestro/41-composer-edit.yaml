@@ -1,0 +1,29 @@
+appId: dk.theta.app
+name: Post composer — editing your own post, and the unsaved-changes guard
+---
+# 3021 is Jakob's own pinned "Velkommen" post in Fælleshaven (src/post/fixtures.ts);
+# on the post screen the card's "…" is its own element.
+- launchApp:
+    clearState: true
+- openLink: theta://opslag/3021
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Velkommen til gruppen.*"
+- tapOn: "Handlinger for dette opslag"
+# A sheet row reads "<icon glyph>, Redigér" — iOS merges the icon in.
+- tapOn: ".*, Redigér"
+- assertVisible: "Redigér opslag"
+- assertVisible: ".*Læs reglerne før du slår op.*"
+- inputText: " Husk handsker."
+- takeScreenshot: 41-edit-typed
+# ✕ with a changed body asks first.
+- tapOn: "Luk"
+- assertVisible: 'Kassér ændringer\?'
+- takeScreenshot: 41-edit-discard
+- tapOn: "Fortsæt med at skrive"
+- tapOn: "Gem"
+- assertVisible: ".*Husk handsker.*"
+- takeScreenshot: 41-edit-saved

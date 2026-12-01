@@ -1,0 +1,42 @@
+# Local Postgres for development and the test suite.
+#
+# THIS IS THE WHOLE INFRASTRUCTURE. The service needs one database and nothing
+# else: background jobs live in Postgres via pg-boss, so the Redis container
+# that used to sit here — Sidekiq's, in the Discourse era — is gone along with
+# it. If you are looking for the queue, it is the `pgboss` schema.
+#
+#   docker compose up -d
+#   cd backend && cp .env.example .env && pnpm db:migrate
+#
+# The superuser is `theta` (password `theta`); the app connects as the
+# unprivileged `theta_app` (see backend/.env.example — two URLs, two roles, and
+# src/db/rls.ts for why the distinction is load-bearing). POSTGRES_USER only
+# applies when the volume is first created: a volume from before 2026-11 has a
+# `discourse` superuser instead, and scripts/setup-dev-box.sh adds `theta` to it.
+services:
+  postgres:
+    image: postgres:17
+    container_name: theta-postgres
+    # Comes back by itself after a reboot or a Docker restart. Without this the
+    # container's policy is "no", and on a host where the service runs as
+    # systemd units — stage, and any box set up by scripts/setup-dev-box.sh —
+    # a reboot brings the backend up against nothing: it crash-loops on
+    # Restart=on-failure, the site is down, and the logs blame the database
+    # rather than the thing that did not start it.
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_USER: theta
+      POSTGRES_PASSWORD: theta
+      POSTGRES_DB: theta_stage
+    volumes:
+      - theta-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U theta"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  theta-pgdata:

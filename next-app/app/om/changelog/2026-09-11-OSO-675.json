@@ -1,0 +1,8 @@
+{
+  "date": "2026-09-11",
+  "fikset": [
+    "**Slettede opslag bliver ikke hængende** — et opslag, der er slettet eller ikke længere er dit at se, viser nu \"findes ikke\" i stedet for at blive stående på skærmen.",
+    "**Opslagssiden hopper ikke ved indlæsning** — kommentarfeltet og menuen har deres plads fra starten, så indholdet ikke rykker sig, når siden bliver klar.",
+    "**En adresse med volapyk siger findes ikke** — en opslagsadresse, der ikke er et rigtigt nummer, viser \"findes ikke\" i stedet for et tilfældigt opslag."
+  ]
+}

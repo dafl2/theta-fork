@@ -1,0 +1,9 @@
+{
+  "date": "2026-10-30",
+  "aendret": [
+    "**Tilføj en fil til gruppens dokumenter fra ⋯-menuen** — den lille mappe-knap ved siden af filer på opslag og kommentarer er væk, og du finder i stedet \"Tilføj til dokumenter\" i opslagets eller kommentarens menu."
+  ],
+  "fikset": [
+    "**Samme fil kan ikke længere tilføjes to gange** — når en fil allerede ligger i gruppens dokumenter, bliver den ikke tilbudt igen, og den kommer ikke til at stå der to gange."
+  ]
+}

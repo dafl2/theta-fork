@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-12",
+  "fikset": [
+    "**VoiceOver kan læse dit opslag op, før du sender det** — i appen på iPhone sagde VoiceOver kun \"Skriv et opslag\" og kom aldrig ind til teksten, så du ikke kunne høre, hvad du havde skrevet. Kommer med næste version af appen i App Store.",
+    "**VoiceOver taler appens sprog** — på iPhone læser VoiceOver appen på det sprog, du har valgt i Theta, ikke telefonens."
+  ]
+}

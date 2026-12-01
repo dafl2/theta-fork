@@ -1,0 +1,18 @@
+-- ===========================================================================
+-- LINKS ON A PROFILE (OSO-1290)
+-- ===========================================================================
+--
+-- Up to ten `{url, label}` the person chose to show on their profile, in
+-- their order. A jsonb column on `user_profiles` and not a table, for the
+-- reason drizzle/0120 gives for an event's FAQ: the list is only ever read
+-- with its profile and written whole by `PATCH /me`, so a row per link would
+-- add a join, a position to renumber and an RLS policy for nothing anybody
+-- queries. On the row it is seen by exactly whoever may see the bio, it goes
+-- into the data export with the rest of the row, and `app_delete_account`'s
+-- `DELETE FROM users` takes it with the row (ON DELETE CASCADE).
+--
+-- The rules (http(s) only, at most ten, at most 500 characters) are the
+-- request schema's (`UpdateMeBodySchema.links`, src/schemas/user.ts).
+--
+-- Expand-only: a column with a default the previous build never reads.
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS links jsonb NOT NULL DEFAULT '[]'::jsonb;

@@ -1,0 +1,7 @@
+{
+  "date": "2026-11-25",
+  "fikset": [
+    "**Log ud siger til, hvis det ikke lykkedes** — kan vi ikke bekræfte, at du er logget ud, for eksempel uden forbindelse, får du nu besked og kan prøve igen i stedet for at se loginsiden.",
+    "**Kladder forsvinder, når du sletter din konto** — ufærdige opslag og beskeder blev liggende i browseren, og de slettes nu sammen med kontoen."
+  ]
+}

@@ -1,0 +1,13 @@
+-- ===========================================================================
+-- THE ORGANIZER'S QUESTION ON AN INVITE-ONLY EVENT (OSO-1340)
+-- ===========================================================================
+--
+-- One optional free-text question an organizer asks the people who request
+-- to attend ("Hvem kender du i foreningen?"), shown to the requester above
+-- the note field. Answering stays optional: the answer is the note
+-- (`event_rsvps.request_note`), so there is nothing new to store per request.
+-- NULL = no question. The 300-character cap is the request schema's
+-- (`REQUEST_QUESTION_MAX`, src/schemas/events.ts).
+--
+-- Expand-only: a nullable column the previous build never reads.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS request_question text;

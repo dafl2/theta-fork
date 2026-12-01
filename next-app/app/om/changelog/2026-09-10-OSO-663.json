@@ -1,0 +1,9 @@
+{
+  "date": "2026-09-10",
+  "tilfoejet": [
+    "**Regelhenvisning når indhold fjernes** — når en moderator skjuler eller sletter et opslag eller en kommentar, kan de nu henvise til den grupperegel der er brudt, og forfatteren får besked om afgørelsen."
+  ],
+  "aendret": [
+    "**Pænere bekræftelse ved sletning** — spørgsmålet stilles nu i appens egen dialog i stedet for browserens indbyggede boks."
+  ]
+}

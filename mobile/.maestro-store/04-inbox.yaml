@@ -1,0 +1,9 @@
+appId: dk.theta.app
+name: "Store screenshot — the message inbox"
+---
+- launchApp:
+    clearState: true
+- assertVisible: ".*Beskeder.*"
+- assertVisible: ".*Anna Holm.*"
+- waitForAnimationToEnd
+- takeScreenshot: 04-inbox

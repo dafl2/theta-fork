@@ -1,0 +1,23 @@
+appId: dk.theta.app
+name: Conversation info sheet and the report flow
+---
+- launchApp:
+    clearState: true
+- tapOn: ".*Haveudvalget.*"
+- tapOn:
+    text: "Om samtalen"
+    index: 0   # the header title and the "…" button share this label
+- assertVisible: ".*Personer.*"
+- takeScreenshot: 03-info-group
+- scrollUntilVisible:
+    element:
+      text: ".*Anmeld.*"
+- tapOn: ".*Anmeld.*"
+- assertVisible: ".*Hvem vil du anmelde.*"
+- tapOn: ".*Maja Lund.*"
+- assertVisible: ".*Hvilken gruppes administratorer.*"
+- tapOn: ".*Fælleshaven.*"
+- takeScreenshot: 03-report
+- tapOn: ".*Send anmeldelse.*"
+- assertVisible: ".*Tak for din anmeldelse.*"
+- takeScreenshot: 03-reported

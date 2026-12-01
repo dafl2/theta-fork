@@ -1,0 +1,22 @@
+appId: dk.theta.app
+name: Group admin — Anmodninger, approve one, Udeluk asks first
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/anmodninger"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Sofie Krogh.*"
+- assertVisible: ".*Tomater og krydderurter.*"
+- assertVisible: ".*Mads Østergaard.*"
+- takeScreenshot: 31-requests
+- tapOn: "Godkend Sofie Krogh"
+- assertNotVisible: ".*Sofie Krogh.*"
+- assertVisible: ".*Mads Østergaard.*"
+- takeScreenshot: 31-approved
+- tapOn: "Flere handlinger for Mads Østergaard"
+- assertVisible: 'Udeluk Mads Østergaard\?'
+- takeScreenshot: 31-ban-confirm
+- tapOn: "Annullér"
+- assertVisible: ".*Mads Østergaard.*"

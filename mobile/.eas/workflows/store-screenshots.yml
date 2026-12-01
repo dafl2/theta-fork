@@ -1,0 +1,29 @@
+# App Store screenshots: the flows in mobile/.maestro-store/ on an iPhone
+# 6.9" simulator, whose native size (1320×2868) is what App Store Connect asks
+# for. Fixture data, so no real member appears: the store-screenshots profile,
+# which shows the dock and leaves out the edge-case posts (STORE_SHOTS in
+# src/config.ts). The PNGs come back in the "Maestro Test Results" artifact;
+# scripts/fetch-store-screenshots.sh downloads them. No iPad set: the app is
+# iPhone-only (supportsTablet: false), see theta-internal/mobile/app-store-release.md.
+#
+# ALWAYS run with --ref on a pushed commit (see e2e-ios.yml):
+#
+#   npx eas-cli workflow:run .eas/workflows/store-screenshots.yml --ref <commit-or-branch>
+name: Store screenshots (iPhone 6.9")
+
+jobs:
+  build_ios_for_screenshots:
+    type: build
+    params:
+      platform: ios
+      profile: store-screenshots
+
+  screenshots:
+    needs: [build_ios_for_screenshots]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_ios_for_screenshots.outputs.build_id }}
+      flow_path: [".maestro-store"]
+      # Any 6.9" iPhone gives 1320×2868. Which ones exist depends on the
+      # runner image; the job log lists them if this name is missing.
+      device_identifier: "iPhone 16 Pro Max"

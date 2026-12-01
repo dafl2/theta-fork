@@ -1,0 +1,20 @@
+#!/bin/bash
+# Opt in per clone:  ln -s ../../scripts/git-hooks/pre-commit .git/hooks/pre-commit
+# There is no installer; see AGENTS.md ("Ratchets") for why it is a symlink and
+# not core.hooksPath.
+#
+# A fast local echo of CI, not a gate: CI (.github/workflows/ci.yml) is what
+# actually blocks a merge, and deploy.sh re-runs the checks before touching stage.
+set -euo pipefail
+
+repo_root="$(git rev-parse --show-toplevel)"
+
+if git diff --cached --name-only | grep -q '^next-app/'; then
+  cd "$repo_root/next-app"
+  if ! pnpm run ratchets; then
+    echo
+    echo "pre-commit: ratchets check failed (see above)." >&2
+    echo "Fix the regression, or if the growth is deliberate, bump the relevant max in next-app/ratchets.json." >&2
+    exit 1
+  fi
+fi

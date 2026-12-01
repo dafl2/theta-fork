@@ -1,0 +1,130 @@
+#!groovy
+
+/*
+ * Build job for the theta-backend (Fastify API) Kubernetes image.
+ *
+ * Pushes to Azure Container Registry as `theta-backend`. That name is a
+ * DEPLOYMENT CONTRACT — the k8s manifests live outside this repo and pull it by
+ * this exact string — so it is not something to tidy up later.
+ *
+ * NO CONFIGURATION IS BAKED IN AT BUILD TIME. Unlike theta-next, which inlines
+ * its NEXT_PUBLIC_* values, this image reads everything from the environment at
+ * boot: DATABASE_URL, THETA_MASTER_KEYS, the upload store, SMTP. One image is
+ * therefore valid in every environment, and a config change is a Deployment
+ * edit rather than a rebuild.
+ *
+ * BUILD IDENTITY IS THE EXCEPTION, and it has to be: no environment can tell
+ * the service which commit it was built from. `BUILD_COMMIT` and `BUILD_DATE`
+ * go in as build args and land as THETA_BUILD_COMMIT / THETA_BUILD_DATE, which
+ * is where `GET /api/v1/meta` reads `release.commit` and `release.builtAt`
+ * from. `BUILD_COMMIT` was computed here and only ECHOED before — so the Om
+ * page's backend row said "Bygget ukendt" on every image this job has ever
+ * pushed (OSO-428). See backend/Containerfile.
+ *
+ * MIGRATIONS ARE NOT RUN HERE, and not by the container's own entrypoint. The
+ * image can run them — `node --experimental-strip-types src/db/migrate.ts` —
+ * but N replicas starting at once would race, so the Deployment runs it as an
+ * initContainer or a Job. See theta-internal/runbooks/.
+ *
+ * Triggers: Manual only (run via "Build Now", or through the API by the prod
+ * deploy script in the private theta-kube-setup). `overrideIndexTriggers(false)`
+ * is what enforces that: without it a multibranch job builds every commit
+ * that branch indexing or a GitHub push
+ * event finds on `main`. It takes effect from the first build that reads it.
+ */
+
+pipeline {
+    agent any
+
+    environment {
+        // An image tag may not contain `/`, and this job builds from
+        // `port/api-v1` — theta-next and theta-discourse only ever built `main`,
+        // which is why their ${BRANCH_NAME}-${BUILD_NUMBER} never broke.
+        // `port/api-v1` becomes `port-api-v1-<n>`.
+        TAG_BRANCH = "${env.BRANCH_NAME.replaceAll('[^A-Za-z0-9_.-]', '-')}"
+        DOCKER_TAG = "${TAG_BRANCH}-${env.BUILD_NUMBER}"
+        DOCKER_LATEST = "${TAG_BRANCH}-latest"
+        AZURE_CONTAINER_REGISTRY = credentials("azure-container-registry-workers")
+    }
+
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: "10", artifactNumToKeepStr: "10"))
+        timeout(time: 30, unit: 'MINUTES')
+        overrideIndexTriggers(false)
+    }
+
+    stages {
+        stage("Build container image") {
+            steps {
+                retry(3) {
+                    sh '''/usr/bin/env bash
+                        set -xe
+
+                        # Per BRANCH and build: build numbers restart at 1 per branch, so a
+                        # directory keyed on the number alone is shared by every branch's
+                        # build #1 — and the `post` step's rm -rf of a finished build then
+                        # deletes the TMPDIR of one still running (seen on 2026-08-19, when
+                        # branch indexing queued ~45 builds at once).
+                        export TMPDIR=/home/jenkins/tmp/theta-backend-${TAG_BRANCH}-${BUILD_NUMBER}
+                        mkdir -p $TMPDIR
+
+                        # The workspace is reused across builds and backend/var/ and
+                        # backend/node_modules are gitignored, so `git checkout -f`
+                        # never removes them. `var/` holds the local upload store, which
+                        # would otherwise be swept into the image by `COPY . .` and
+                        # shipped.
+                        git clean -fdx backend
+
+                        BUILD_COMMIT=$(git rev-parse --short HEAD)
+                        # UTC, and the same %Y-%m-%dT%H:%M:%SZ the frontend job
+                        # and redeploy-stage.sh write, because one parser reads
+                        # all three (`isoOrNull` in routes/v1/meta.ts).
+                        BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+
+                        # The registry is a Jenkins global property (Manage Jenkins → System →
+                        # Global properties), not a literal: the repo is public, the registry is ours.
+                        : "${THETA_REGISTRY:?set THETA_REGISTRY in Jenkins global properties}"
+                        buildah login -u ${AZURE_CONTAINER_REGISTRY_USR} -p ${AZURE_CONTAINER_REGISTRY_PSW} ${THETA_REGISTRY}
+
+                        buildah build \
+                            --pull-always \
+                            --no-cache \
+                            --force-rm \
+                            -f backend/Containerfile \
+                            --build-arg BUILD_COMMIT=${BUILD_COMMIT} \
+                            --build-arg BUILD_DATE=${BUILD_DATE} \
+                            -t ${THETA_REGISTRY}/theta-backend:${DOCKER_TAG} \
+                            -t ${THETA_REGISTRY}/theta-backend:${DOCKER_LATEST} \
+                            backend/
+
+                        echo "=== Pushing images to registry ==="
+                        buildah push ${THETA_REGISTRY}/theta-backend:${DOCKER_TAG}
+                        buildah push ${THETA_REGISTRY}/theta-backend:${DOCKER_LATEST}
+
+                        echo "=== Build complete: ${THETA_REGISTRY}/theta-backend:${DOCKER_TAG} (${BUILD_COMMIT}) ==="
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                # NOT `buildah rm --all`: the agent is shared, and on 2026-08-24
+                # this job's global cleanup deleted the storage out from under a
+                # concurrently running build of the other image (ERR_PNPM_ENOENT
+                # storm mid-`pnpm install`). --force-rm above cleans this build's
+                # own containers, success or failure; nothing else is ours to rm.
+                rm -rf /home/jenkins/tmp/theta-backend-${TAG_BRANCH}-${BUILD_NUMBER} || true
+            '''
+        }
+
+        failure {
+            slackSend message: "Build failed for ${env.JOB_NAME}: ${env.BUILD_URL}",
+                      channel: "#build-notifications",
+                      color: "danger"
+        }
+    }
+}

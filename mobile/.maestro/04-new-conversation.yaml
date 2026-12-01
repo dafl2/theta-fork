@@ -1,0 +1,19 @@
+appId: dk.theta.app
+name: Ny besked — pick a person, send, land in the thread
+---
+- launchApp:
+    clearState: true
+- tapOn: "Ny besked"
+- assertVisible: ".*Til:.*"
+- takeScreenshot: 04-compose
+- inputText: "Ka"
+- tapOn: ".*Karen Dahl.*"
+- tapOn: ".*Skriv en besked.*"
+- inputText: "Hej Karen! Kaffe på lørdag?"
+- takeScreenshot: 04-compose-picked
+- tapOn: "Send"
+- assertVisible: ".*Starten på jeres samtale.*"
+# OSO-1103: the keyboard is still up in the new thread, no tap needed.
+- inputText: "Og om søndagen"
+- assertVisible: ".*Og om søndagen.*"
+- takeScreenshot: 04-new-thread

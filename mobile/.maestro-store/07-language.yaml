@@ -1,0 +1,15 @@
+appId: dk.theta.app
+name: "Store screenshot — Udseende with the language choice"
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/udseende"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Lys.*"
+# The section heading may be drawn in capitals.
+- assertVisible: "(?i)sprog · language"
+- waitForAnimationToEnd
+- takeScreenshot: 07-language

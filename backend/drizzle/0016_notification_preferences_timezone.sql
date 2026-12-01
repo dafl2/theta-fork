@@ -1,0 +1,74 @@
+-- ===========================================================================
+-- `notification_preferences.timezone` — the zone the HOURS are expressed in
+-- ===========================================================================
+--
+-- Spec §1.13 / quirk QN3. `digest_hour`, `quiet_hours_start` and
+-- `quiet_hours_end` are bare integers 0-23 and always have been. Until now the
+-- zone they were interpreted in was a PLATFORM setting
+-- (`THETA_LOCAL_TIME_ZONE`, default `Europe/Copenhagen`), which is right for a
+-- Danish neighbourhood platform and wrong for the member who moved to Lisbon:
+-- their "quiet from 22:00" fires at 21:00 local, every night, silently.
+--
+-- WHY NOT NULL WITH A REAL DEFAULT, rather than a nullable column meaning
+-- "inherit the platform".
+--
+--   * Every other preference column on this table is NOT NULL with a default,
+--     and `DEFAULT_PREFERENCES` (src/modules/notifications/policy.ts) restates
+--     those defaults once so the serializer, the policy and the digest
+--     scheduler cannot drift. A nullable column would make this the one
+--     three-valued preference and would put an `IS NULL` arm into the digest
+--     predicate, the quiet-hours predicate and the serializer.
+--   * §1.13 states the default as a VALUE ("default `Europe/Copenhagen`"), not
+--     as "whatever this deployment is configured for". The API publishes a
+--     concrete IANA name, so `GET /me/notification-preferences` answers with a
+--     zone a client can render rather than with `null` and a rule.
+--   * D14: an absent optional is `null`, never a missing key — and `null` here
+--     would mean "ask the server what it is configured for", which is a fact no
+--     client can obtain.
+--
+-- THE COLUMN IS NOT CONSTRAINED BY THE SCHEMA, AND THE CHECK THAT REPLACES IT
+-- ASKS `pg_timezone_names`. Postgres accepts any string here and
+-- `AT TIME ZONE 'nonsense'` raises at QUERY time — inside the one statement the
+-- hourly digest sweep runs over every row, so one bad value stops the digest
+-- for every member on the platform.
+--
+--   * The WRITE path refuses it: `PATCH /me/notification-preferences` resolves
+--     the name through `canonicalTimeZone` (src/data/notifications.ts), which
+--     looks it up in `pg_timezone_names` — the set the database will actually
+--     evaluate — and answers 422 otherwise. It does NOT ask
+--     `Intl.DateTimeFormat`, whose zone set is strictly LARGER: `Asia/Calcutta`
+--     and every other IANA backward link, and every offset form, construct
+--     happily in Node and raise in `AT TIME ZONE`. Offset forms are worse than
+--     unusable — Postgres reads `+05:30` as POSIX (UTC−5:30) and Node as ISO
+--     (UTC+5:30), so one column would mean two things eleven hours apart.
+--   * The READ path survives one anyway: `usersDueForDigestForJob` LEFT JOINs
+--     the catalogue and falls back to the platform zone, so a row written
+--     before this check existed costs that member's digest, not everybody's.
+--
+-- A CHECK constraint naming the zones would freeze the tzdb into a migration,
+-- and the zone set is a property of the server's tzdata rather than of the
+-- schema.
+--
+-- THREE BEHAVIOURAL CONSUMERS LAND WITH THE COLUMN, and shipping it without
+-- them would be worse than not shipping it — an API advertising a per-user zone
+-- that only the API believes in:
+--   * src/modules/notifications/service.ts   passes it to shouldPushNow()
+--   * src/modules/notifications/policy.ts    inQuietHours()/localHour() take it
+--   * src/data/notifications.ts              usersDueForDigestForJob() matches
+--                                            digest_hour per user, not against
+--                                            one global localHour(now)
+--
+-- QN3's cutover warning stands: a member whose quiet hours were set while the
+-- platform zone applied keeps the same NUMBERS, and those numbers now mean
+-- their own zone. For everybody in Denmark that is a no-op; for anybody who is
+-- not, it is the fix.
+--
+-- IDEMPOTENT. `ADD COLUMN IF NOT EXISTS` with a default is a metadata-only
+-- change on PG11+, so it does not rewrite the table.
+--
+-- NO `meta/0016_snapshot.json`. `drizzle/meta/` is shared by four domains
+-- building in parallel and `drizzle-kit generate` rewrites all of it; the
+-- snapshot is reconciled once, outside this batch, exactly as 0015 records.
+
+ALTER TABLE notification_preferences
+  ADD COLUMN IF NOT EXISTS timezone text NOT NULL DEFAULT 'Europe/Copenhagen';

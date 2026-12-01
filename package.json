@@ -1,0 +1,15 @@
+{
+  "name": "theta-workspace",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "packageManager": "pnpm@10.30.1",
+  "scripts": {
+    "contract:check": "./scripts/ci/contract-checks.sh",
+    "db:migrate": "pnpm --dir backend db:migrate",
+    "db:seed": "pnpm --dir backend db:seed",
+    "db:seed:reset": "pnpm --dir backend db:seed:reset"
+  },
+  "devDependencies": {
+    "playwright": "^1.59.1"
+  }
+}

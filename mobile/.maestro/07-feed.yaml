@@ -1,0 +1,65 @@
+appId: dk.theta.app
+name: Feed — native cards, the pill-free first page, a like toggled on the opened post
+---
+# Fixture mode opens on the DM inbox (the flows before this one rely on it);
+# the feed is reached the way a push or a link reaches it, through theta://.
+- launchApp:
+    clearState: true
+- openLink: theta://feed
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+# No header: the feed starts with its cards (the dock is the way around,
+# and fixture mode has no dock).
+- assertNotVisible: "Menu"
+# A feed card is ONE accessibility element (spec §1 "Other"): its label reads
+# group, author and text, so selectors are fragments wrapped in .*
+- assertVisible: ".*Fælleshaven.*Anna Holm.*Tak til alle.*"
+- takeScreenshot: 07-feed
+# Emphasis in body text, bold, a heading and around a mention (src/ui/Text.tsx
+# interFace): the faces differ per platform, so this one is looked at.
+- scrollUntilVisible:
+    element:
+      text: ".*Kursivprøve.*"
+    centerElement: true
+- takeScreenshot: 07-emphasis
+# This card is taller than the screen: from the emphasis post's position no
+# scroll shows ALL of it, which scrollUntilVisible requires by default.
+- scrollUntilVisible:
+    element:
+      text: ".*Sådan skifter du en slange.*"
+    visibilityPercentage: 30
+- takeScreenshot: 07-feed-scrolled
+# The card's own verbs are VoiceOver actions, which Maestro cannot reach, and
+# a tap on the card's middle may land on its like bar. The like is toggled
+# where the buttons are separate elements: the post screen, opened by its link
+# (3000 is the first fixture post, src/post/fixtures.ts) — on the Feed stack.
+- openLink: theta://opslag/3000
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+# A tap on Reagér opens the quick bar (OSO-927); the same emoji again takes it off.
+- assertVisible: "Reageret med ❤️"
+- tapOn: "Reageret med ❤️"
+- tapOn: "Reagér med ❤️"
+- assertVisible:
+    text: "Reagér"
+    index: 0
+- takeScreenshot: 07-unliked
+- tapOn:
+    text: "Reagér"
+    index: 0
+- tapOn: "Reagér med 👍"
+- assertVisible: "Reageret med 👍"
+- takeScreenshot: 07-liked
+# The bar a tap leaves up floats over the page (OSO-1180): the page still
+# scrolls, and the scroll closes it.
+- tapOn: "Reageret med 👍"
+- assertVisible: "Reagér med 👍"
+- swipe:
+    direction: UP
+- assertNotVisible: "Reagér med 👍"

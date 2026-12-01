@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-21",
+  "aendret": [
+    "**Suspenderede medlemmer er stadig medlemmer** — de kan læse med, tilmelde sig begivenheder og står på medlemslisten, men kan ikke skrive, kommentere eller reagere, før suspensionen udløber.",
+    "**Moderatorer kan ophæve en suspension før tid** — fra medlemslisten under gruppens administration."
+  ],
+  "fikset": [
+    "**Besked om suspension** — man får nu en notifikation med dato og begrundelse, og gruppen viser hvornår suspensionen udløber.",
+    "**Gruppen forsvandt fra sidemenuen ved suspension** — den bliver nu stående."
+  ]
+}

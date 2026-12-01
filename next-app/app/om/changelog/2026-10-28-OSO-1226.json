@@ -1,0 +1,12 @@
+{
+  "date": "2026-10-28",
+  "tilfoejet": [
+    "**Overskrifter, punktopstillinger og nummererede lister** — i opslag og i beskrivelser af begivenheder og grupper kan du nu sætte en overskrift og lave lister, både på nettet og i appen.",
+    "**Links med din egen tekst** — knappen Link (eller Ctrl+K) gør en tekst til et link, i opslag, kommentarer og beskeder.",
+    "**Formatering i gruppens beskrivelse** — gruppens beskrivelse kan nu have overskrifter, lister og links, og den vises sådan alle steder."
+  ],
+  "aendret": [
+    "**Enter giver et nyt afsnit i beskrivelser** — i en begivenheds eller en gruppes beskrivelse starter Enter et nyt afsnit, og Shift+Enter giver et linjeskift.",
+    "**Tekst fra Word og Google Docs beholder sin opsætning** — når du indsætter den, beholder den overskrifter, lister, fed, kursiv og links."
+  ]
+}

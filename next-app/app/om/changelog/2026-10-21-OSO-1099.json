@@ -1,0 +1,8 @@
+{
+  "date": "2026-10-21",
+  "aendret": [
+    "**Søgning finder opslag fra første bogstav** — skriver du et eller to bogstaver, viser søgningen de nyeste opslag med et ord, der begynder med dem. Grupper og begivenheder, hvis navn begynder med bogstaverne, kommer først, og dem, der blot indeholder dem, kommer bagefter.",
+    "**Søgefeltet viser grupper, opslag og begivenheder side om side** — forslagene viser de bedste af hver slags, og hver linje siger selv, om den er en gruppe, et opslag eller en begivenhed.",
+    "**Søgning finder kun opslag i dine egne grupper** — grupper og begivenheder kan du stadig finde overalt, men opslag viser søgningen kun fra de grupper, du er medlem af."
+  ]
+}

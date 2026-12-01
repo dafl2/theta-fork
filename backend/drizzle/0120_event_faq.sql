@@ -1,0 +1,16 @@
+-- ===========================================================================
+-- AN EVENT'S FAQ (OSO-1227)
+-- ===========================================================================
+--
+-- An optional, ordered list of `{question, answer, answerHtml, answerBlocks}`
+-- on the event itself. A jsonb column and not a table: the list is only ever
+-- read with its event and written whole by the same PATCH, so a row per item
+-- would add a join, a position to renumber and a second RLS policy to keep in
+-- step with `events_all`, for nothing anybody queries. On the row, it is seen
+-- by exactly whoever may see the event.
+--
+-- `answerHtml` / `answerBlocks` are rendered at write time, as
+-- `description_html` / `description_blocks` are (modules/events/faq.ts).
+--
+-- Expand-only: a column with a default the previous build never reads.
+ALTER TABLE events ADD COLUMN IF NOT EXISTS faq jsonb NOT NULL DEFAULT '[]'::jsonb;

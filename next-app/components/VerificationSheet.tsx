@@ -1,0 +1,300 @@
+"use client";
+
+import { useCallback, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { errorText } from "@/lib/errors";
+import { useKeptJoinsSync, useMyVerification, useRequestVerificationMeeting, useVerificationGate } from "@/lib/hooks/useVerification";
+import { THETA_TIME_ZONE } from "@/lib/dates";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { INTL_TAG, type Locale } from "@/lib/i18n/core";
+import m from "@/lib/i18n/messages/verificationGate";
+import {
+  closeVerificationSheet,
+  openVerificationSheet,
+  subscribeToVerificationSheet,
+  verificationSheetView,
+} from "@/lib/verificationSheet";
+import { MitidButton } from "./MitidButton";
+import { Button } from "./ui/Button";
+import { Checkbox } from "./ui/Checkbox";
+import { cn } from "./ui/cn";
+import { Dialog, DialogBody, DialogDescription, DialogHeader, DialogTitle } from "./ui/Dialog";
+import { Field } from "./ui/Field";
+import { Notice } from "./ui/Notice";
+import { Textarea } from "./ui/Textarea";
+
+/** "15. januar 2027" from the rule's `YYYY-MM-DD`: a calendar date, so no zone may move it. */
+export function formatRuleDate(day: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(INTL_TAG[locale], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
+/**
+ * The day an instant fell on, in Theta's zone and not the reader's or UTC's:
+ * a request sent at 00:30 Danish time was sent "today", whatever `slice(0, 10)`
+ * of its UTC timestamp says.
+ */
+export function formatDay(iso: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(INTL_TAG[locale], {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: THETA_TIME_ZONE,
+  }).format(new Date(iso));
+}
+
+/**
+ * A BLOCKED CONTROL THAT LOOKS LIKE ANY OTHER (OSO-1577).
+ *
+ * Wrap what an unverified person may not use once verification is mandatory:
+ * a composer, a reaction row, a join button. Nothing is dimmed or hidden. A
+ * click (which is also Enter or Space on a button), an attempt to type, Enter
+ * in a field (a composer sends on it, and a restored draft needs no typing)
+ * or a form's submit opens the verification sheet instead, in the capture
+ * phase, so the control underneath never hears it. Tabbing THROUGH is left
+ * alone: focus arriving is not an attempt, and a sheet on every Tab stop would
+ * trap a keyboard user.
+ *
+ * FOR ANYBODY ELSE IT ADDS NOTHING AT ALL, not even an element: a wrapper
+ * `<div>`, `display: contents` or not, takes its children out of a parent's
+ * `space-y-*` and `>` selectors, and with no date set the page must be the
+ * page it was. The element exists only while the person is read-only.
+ */
+export function VerificationGate({ children, className }: { children: ReactNode; className?: string }) {
+  const { readOnly } = useVerificationGate();
+  const stop = readOnly
+    ? (e: { preventDefault(): void; stopPropagation(): void }) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openVerificationSheet();
+      }
+    : undefined;
+  if (!stop) return <>{children}</>;
+  return (
+    <div
+      className={cn("contents", className)}
+      onClickCapture={stop}
+      onBeforeInputCapture={stop}
+      onPasteCapture={stop}
+      onDropCapture={stop}
+      onSubmitCapture={stop}
+      onKeyDownCapture={(e) => {
+        if (e.key === "Enter") stop(e);
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/**
+ * A WHOLE PAGE SOMEBODY READ-ONLY CANNOT USE (the write-a-post page, create a
+ * group): said plainly in the page's place, with the way to the sheet. The
+ * page's own way back stays the caller's to draw, outside any gate, so nobody
+ * is left in a form whose every control opens a sheet.
+ */
+export function VerificationWall({ children }: { children?: ReactNode }) {
+  const t = useT(m);
+  return (
+    <div className="mx-auto max-w-md space-y-3 p-8 text-center">
+      <h1 className="text-lg font-semibold text-foreground">{t.enforcedTitle}</h1>
+      <p className="text-sm text-muted-foreground">{t.enforcedBody}</p>
+      <Button type="button" onClick={() => openVerificationSheet()}>
+        {t.dmVerify}
+      </Button>
+      {children}
+    </div>
+  );
+}
+
+/**
+ * The request for a meeting with Theta, for somebody without MitID, and its
+ * "sendt" state once one is open. Shared by the sheet and
+ * `/indstillinger/verificering`.
+ */
+export function VerificationRequestForm({ onBack }: { onBack?: () => void }) {
+  const t = useT(m);
+  const locale = useLocale();
+  const { data } = useMyVerification();
+  const send = useRequestVerificationMeeting();
+  const [reason, setReason] = useState("");
+  const [consent, setConsent] = useState(false);
+
+  const sent = send.data ?? data?.request;
+  if (sent) {
+    return (
+      <div role="status" className="space-y-1">
+        <p className="text-sm font-semibold text-foreground">{t.sentTitle}</p>
+        <p className="text-sm text-muted-foreground">{t.sentBody}</p>
+        <p className="text-xs text-subtle-foreground">{t.sentOn(formatDay(sent.createdAt, locale))}</p>
+      </div>
+    );
+  }
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (reason.trim() && consent) send.mutate(reason.trim());
+      }}
+    >
+      <p className="text-sm text-muted-foreground">{t.requestIntro}</p>
+      <Field label={t.reasonLabel}>
+        {(input) => (
+          <Textarea {...input} required maxLength={1000} rows={3} value={reason} onChange={(e) => setReason(e.target.value)} />
+        )}
+      </Field>
+      <Checkbox
+        required
+        checked={consent}
+        onChange={(e) => setConsent(e.target.checked)}
+        label={t.consentLabel}
+      />
+      {send.isError && <Notice tone="destructive" role="alert">{errorText(send.error, t.requestFailed)}</Notice>}
+      <div className="flex flex-wrap justify-end gap-2">
+        {onBack && (
+          <Button type="button" variant="ghost" onClick={onBack}>
+            {t.back}
+          </Button>
+        )}
+        <Button type="submit" disabled={send.isPending || !reason.trim() || !consent}>
+          {send.isPending ? t.sending : t.send}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/**
+ * THE VERIFICATION SHEET, ONCE, IN THE ROOT LAYOUT.
+ *
+ * Why Theta verifies, the MitID button, and "Har du ikke MitID?" for the
+ * meeting. `lib/verificationSheet.ts` says who opens it. It closes when the
+ * page changes, which is also what pressing the MitID button does.
+ */
+export function VerificationSheetHost() {
+  const view = useSyncExternalStore(subscribeToVerificationSheet, verificationSheetView, () => null);
+  const pathname = usePathname();
+  useEffect(() => closeVerificationSheet, [pathname]);
+  useKeptJoinsSync();
+  // A component of its own, so the "Har du ikke MitID?" step starts over each time the sheet opens.
+  return view ? <Sheet held={view === "held"} /> : null;
+}
+
+function Sheet({ held }: { held: boolean }) {
+  const t = useT(m);
+  const [asking, setAsking] = useState(false);
+  /**
+   * A step swapped under the reader: focus goes to the new step's heading, or
+   * it is left on a button that no longer exists and a screen reader hears
+   * nothing. Not on opening, where `Dialog` places focus itself.
+   */
+  const titleId = useId();
+  const go = (next: boolean) => {
+    setAsking(next);
+    requestAnimationFrame(() => document.getElementById(titleId)?.focus());
+  };
+  const locale = useLocale();
+  const { verification: rule } = useVerificationGate();
+  // Asked for as the sheet opens, so "Har du ikke MitID?" knows about a request already sent.
+  useMyVerification();
+
+  return (
+    <Dialog open onClose={closeVerificationSheet} className="max-w-md">
+      <DialogHeader onClose={closeVerificationSheet}>
+        <DialogTitle id={titleId} tabIndex={-1} className="outline-none">
+          {asking ? t.requestTitle : held ? t.heldTitle : t.sheetTitle}
+        </DialogTitle>
+      </DialogHeader>
+      <DialogBody className="space-y-4">
+        {asking ? (
+          <VerificationRequestForm onBack={() => go(false)} />
+        ) : (
+          <>
+            <DialogDescription as="div" className="space-y-2">
+              {held && <p>{t.heldBody}</p>}
+              {/* Opened from the nudge before the date: nothing is blocked yet, so it says from when. */}
+              <p>
+                {rule?.requiredFrom && !rule.enforced
+                  ? t.sheetWhyAnnounced(formatRuleDate(rule.requiredFrom, locale))
+                  : t.sheetWhy}
+              </p>
+              <p>{t.sheetMitidHint}</p>
+              <p>{t.mitidPromise}</p>
+            </DialogDescription>
+            {/* In the app's WebViews this link never loads: the shell takes `/verificer`
+                over and runs MitID itself, then reloads the page (mobile Shell.tsx, OSO-846). */}
+            <MitidButton />
+            <div className="flex flex-col items-center">
+              <Button variant="ghost" onClick={() => go(true)}>
+                {t.noMitid}
+              </Button>
+              <Button asChild variant="ghost">
+                {/* On the settings page itself the address does not change, so close and move the view by hand. */}
+                <Link
+                  href="/indstillinger/verificering#hvorfor"
+                  onClick={() => {
+                    closeVerificationSheet();
+                    document.getElementById("hvorfor")?.scrollIntoView();
+                  }}
+                >
+                  {t.whyLink}
+                </Link>
+              </Button>
+            </div>
+          </>
+        )}
+      </DialogBody>
+    </Dialog>
+  );
+}
+
+/**
+ * WHAT STANDS WHERE A JOIN BUTTON WAS once the server has kept the join
+ * (`403 joinHeld`): one line, and the verification sheet.
+ *
+ * THE LINE TAKES FOCUS BEFORE THE SHEET OPENS, and the order is the point.
+ * The button that was pressed is gone, so focus would fall to `<body>`; the
+ * sheet records what had focus as it opens and gives it back on closing. So
+ * the line is focused as it is drawn (the ref), and the sheet is opened from
+ * here afterwards (the effect) rather than by the API client's catch-all,
+ * which could not know the line existed.
+ */
+export function HeldJoinStatus({ className, fresh = true }: { className?: string; fresh?: boolean }) {
+  const t = useT(m);
+  // `fresh` is the press that was just kept. A join kept on an earlier visit
+  // (`useIsJoinKept`) draws the same line on arrival, and must neither take
+  // focus nor open a sheet nobody asked for.
+  const focus = useCallback((el: HTMLParagraphElement | null) => { if (fresh) el?.focus(); }, [fresh]);
+  useEffect(() => { if (fresh) openVerificationSheet("held"); }, [fresh]);
+  return (
+    <p ref={focus} tabIndex={-1} role="status" className={cn("outline-none", className)}>
+      {t.heldTitle}
+    </p>
+  );
+}
+
+/**
+ * An invitation's page once the join is kept: the line above, what it means,
+ * and the way back to the sheet after it has been closed.
+ */
+export function HeldJoinNotice({ className, fresh = true }: { className?: string; fresh?: boolean }) {
+  const t = useT(m);
+  return (
+    <div className={cn("space-y-3", className)}>
+      <div className="rounded-lg bg-success-muted px-3 py-2 text-sm text-success-muted-foreground">
+        <HeldJoinStatus className="font-semibold" fresh={fresh} />
+        <p>{t.heldBody}</p>
+      </div>
+      <Button type="button" className="w-full" onClick={() => openVerificationSheet("held")}>
+        {t.dmVerify}
+      </Button>
+    </div>
+  );
+}

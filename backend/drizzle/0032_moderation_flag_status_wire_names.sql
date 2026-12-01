@@ -1,0 +1,31 @@
+-- ---------------------------------------------------------------------------
+-- ONE VOCABULARY FOR A FLAG'S OUTCOME — OSO-471
+-- ---------------------------------------------------------------------------
+--
+-- `moderation_flag_status` has carried `pending | approved | rejected |
+-- deleted` since 0000, while /api/v1 has always spelled the OUTCOME —
+-- `pending | dismissed | post_hidden | post_deleted` — and two maps in
+-- src/schemas/moderation.ts translated between them in both directions.
+--
+-- The old labels are not merely different, they INVERT: `approved` means the
+-- CONTENT was approved, i.e. the REPORT was dismissed. §2.11 renamed the three
+-- actions for exactly that reason ("'approve' never said whether the post or
+-- the flag was approved") and the labels were left behind.
+--
+-- The rename was deferred on a real constraint: `/theta/*` switched on these
+-- literal strings, so renaming them would have broken a running stage. That
+-- surface was deleted in §4.1 step 4 and the migration did not go with it.
+-- Nothing outside this backend reads the labels now — `ModerationQueue.tsx` is
+-- on /api/v1 and has always read the wire names.
+--
+-- RENAME VALUE, NOT A REWRITE. The labels are renamed in place: no table is
+-- touched, no row is read, and `moderation_flags.status` keeps its
+-- `'pending'` default (a label this does not rename). Nothing else in the
+-- database mentions them — no check constraint, no view, no policy, no
+-- function body; verified against stage before writing this.
+--
+-- The wire does not change, so `openapi.json` is untouched and the contract
+-- gates staying green is the check that this really is only a rename.
+ALTER TYPE "public"."moderation_flag_status" RENAME VALUE 'approved' TO 'dismissed';--> statement-breakpoint
+ALTER TYPE "public"."moderation_flag_status" RENAME VALUE 'rejected' TO 'post_hidden';--> statement-breakpoint
+ALTER TYPE "public"."moderation_flag_status" RENAME VALUE 'deleted' TO 'post_deleted';

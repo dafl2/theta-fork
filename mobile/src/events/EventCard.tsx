@@ -1,0 +1,160 @@
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { Avatar, mediaUrl } from "../ui/Avatar";
+import { useTheme } from "../ui/theme";
+import { BRAND_COVER } from "../ui/GradientButton";
+import { Text } from "../ui/Text";
+import { useLocale, useT } from "../i18n";
+import m from "../i18n/messages/events";
+import attendance from "../../../next-app/lib/i18n/messages/eventAttendance";
+import type { EventDoc } from "./api";
+import { countsLine, eventWhen, monthBadge } from "./format";
+import seriesMessages from "../../../next-app/lib/i18n/messages/cEvents";
+import { CARD_INSET, GUTTER } from "../ui/layout";
+import { Ionicons } from "../ui/icons";
+
+/** The web's MAX_GOING_AVATARS: five fit the narrowest card; the number is written out beside them. */
+const MAX_AVATARS = 5;
+
+/** Violet Light where there is no cover (the web's `bg-violet-400`). */
+export function EventCover({ uri, height }: { uri: string | null; height: number }) {
+  const src = mediaUrl(uri);
+  return src ? (
+    <Image source={{ uri: src }} style={{ width: "100%", height }} contentFit="cover" transition={120} accessibilityIgnoresInvertColors />
+  ) : (
+    <View style={{ width: "100%", height, backgroundColor: BRAND_COVER }} />
+  );
+}
+
+/**
+ * THE EVENT CARD (the web's components/EventCard.tsx): cover, the calendar
+ * leaf, "Offentlig" and "Efter invitation" (spec 2026-10-30), when, title, where, who is going, the group chips. The whole card is one button to the event page.
+ */
+/** `moreDates`: a list that shows a series by its next date says how many follow (OSO-1283). */
+export function EventCard({ event: e, onPress, moreDates = false }: { event: EventDoc; onPress: () => void; moreDates?: boolean }) {
+  const t = useTheme();
+  const tm = useT(m);
+  const tse = useT(seriesMessages);
+  const later = moreDates ? (e.series?.laterCount ?? 0) : 0;
+  const locale = useLocale();
+  const { month, day } = monthBadge(e.startsAt, locale);
+  const when = eventWhen(e.startsAt, e.endsAt, locale);
+  const counts = countsLine(e, locale);
+  const ta = useT(attendance);
+  // A card cached before the field existed has none.
+  const inviteOnly = e.inviteOnly === true;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={[e.title, when, e.location, e.isPubliclyVisible && tm.public, inviteOnly && ta.inviteOnly, counts].filter(Boolean).join(", ")}
+      style={({ pressed }) => [styles.card, { backgroundColor: t.bg, borderColor: t.border, opacity: pressed ? 0.85 : 1 }]}
+    >
+      <View>
+        <EventCover uri={e.coverUrl} height={150} />
+        <View style={[styles.leaf, { backgroundColor: t.bg }]}>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.leafMonth, { color: t.danger }]}>
+            {month}
+          </Text>
+          <Text maxFontSizeMultiplier={1.2} style={[styles.leafDay, { color: t.text }]}>
+            {day}
+          </Text>
+        </View>
+        {/* Offentlig, and Efter invitation under it when both apply (the web's corner). */}
+        {(e.isPubliclyVisible || inviteOnly) && (
+          <View style={styles.corner}>
+            {e.isPubliclyVisible && <PublicBadge stacked />}
+            {inviteOnly && <InviteOnlyBadge />}
+          </View>
+        )}
+      </View>
+      <View style={styles.body}>
+        <Text style={{ color: t.primary, fontSize: 12, fontWeight: "600", textTransform: "uppercase" }}>{when}</Text>
+        {later > 0 && <Text style={{ color: t.muted, fontSize: 12, fontWeight: "400" }}>{tse.moreDates(later)}</Text>}
+        <Text style={{ color: t.text, fontSize: 18, fontWeight: "700" }}>{e.title}</Text>
+        {e.location ? (
+          <View style={styles.line}>
+            <Ionicons name="location-outline" size={14} color={t.muted} />
+            <Text numberOfLines={1} style={{ color: t.muted, fontSize: 14, fontWeight: "400", flexShrink: 1 }}>
+              {e.location}
+            </Text>
+          </View>
+        ) : null}
+        <View style={[styles.line, { marginTop: 6 }]}>
+          {e.goingAvatars.length > 0 && (
+            <View style={styles.faces}>
+              {e.goingAvatars.slice(0, MAX_AVATARS).map((u, i) => (
+                <View key={u.id} style={[styles.face, { marginLeft: i ? -6 : 0, borderColor: t.bg }]}>
+                  <Avatar user={u} size={24} />
+                </View>
+              ))}
+            </View>
+          )}
+          <Text style={{ color: t.muted, fontSize: 13, fontWeight: "400", flexShrink: 1 }}>{counts}</Text>
+        </View>
+        {e.groups.length > 0 && (
+          <View style={styles.chips}>
+            {e.groups.map((g) => (
+              <View key={g.id} style={[styles.chip, { backgroundColor: t.surface }]}>
+                <Text numberOfLines={1} style={{ color: t.muted, fontSize: 12, fontWeight: "500" }}>
+                  {g.name}
+                </Text>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+/** `inline` in a row of text, `stacked` in a column that places it, else in the card's corner. */
+export function PublicBadge({ inline, stacked }: { inline?: boolean; stacked?: boolean }) {
+  const tm = useT(m);
+  return (
+    <View style={[styles.public, inline ? { alignSelf: "flex-start" } : stacked ? null : styles.corner]}>
+      <Text maxFontSizeMultiplier={2} style={styles.publicText}>
+        {tm.publicBadge}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * "EFTER INVITATION" (the web's EventInviteOnlyBadge): the words carry it,
+ * the envelope is decoration. Beside "Offentlig" on the event page, in the
+ * card's corner, and on the feed's event card.
+ */
+export function InviteOnlyBadge({ inline }: { inline?: boolean }) {
+  const t = useTheme();
+  const ta = useT(attendance);
+  return (
+    <View style={[styles.invite, { backgroundColor: t.primary }, inline && { alignSelf: "flex-start" }]}>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Ionicons name="mail-outline" size={11} color={t.primaryText} />
+      </View>
+      <Text maxFontSizeMultiplier={2} style={[styles.publicText, { color: t.primaryText, textTransform: "uppercase" }]}>
+        {ta.inviteOnly}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: { marginHorizontal: CARD_INSET, marginBottom: 12, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth, overflow: "hidden" },
+  leaf: { position: "absolute", top: 10, left: 10, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, alignItems: "center", minWidth: 46 },
+  leafMonth: { fontSize: 10, fontWeight: "700" },
+  leafDay: { fontSize: 18, fontWeight: "700" },
+  public: { backgroundColor: "#2d997d", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  corner: { position: "absolute", top: 10, right: 10, alignItems: "flex-end", gap: 4 },
+  invite: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  // Dark on the green, as the web's: white on it was 3.3:1.
+  publicText: { color: "#030712", fontSize: 10, fontWeight: "700" },
+  body: { paddingVertical: 14, paddingHorizontal: GUTTER, gap: 3 },
+  line: { flexDirection: "row", alignItems: "center", gap: 6 },
+  faces: { flexDirection: "row" },
+  face: { borderWidth: 2, borderRadius: 14 },
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 8 },
+  chip: { borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2, maxWidth: 220 },
+});

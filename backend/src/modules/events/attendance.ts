@@ -1,0 +1,225 @@
+import { afterCommit } from "../../db/after-commit.ts";
+import type { DataContext } from "../../data/context.ts";
+import { eventAttendanceRepo, eventsRepo, groupsRepo, withData } from "../../data/index.ts";
+import { Problem } from "../../http/problems.ts";
+import { reportError } from "../../sentry.ts";
+import { joinGroup } from "../groups/join.ts";
+import {
+  notifyEventAttendanceDecided,
+  notifyEventAttendanceRequested,
+  withdrawEventAttendanceRequested,
+} from "../notifications/producers.ts";
+
+/**
+ * INVITE-ONLY EVENTS — requests, decisions and the invite list
+ * (theta-internal/plans/superpowers/specs/2026-10-30-invite-only-events.md).
+ *
+ * The callers decide WHO may act (`can.requestAttendance`,
+ * `can.manageAttendance`); this decides what happens, under the same row lock
+ * as every RSVP (`lockEventForRsvp`), so a seat counted here is a seat nobody
+ * else is taking at the same instant. A pending request holds no seat;
+ * reaching `going` — by approval, by being added to the list, by the setting
+ * being switched off — is subject to capacity like any other `going`.
+ */
+
+type Approved = { userId: number; joinGroupId: number | null };
+
+/** Seats left on the locked event; Infinity when it is unlimited. */
+function seatsLeft(state: eventsRepo.CapacityState): number {
+  return state.capacity == null ? Infinity : Math.max(0, state.capacity - state.goingCount);
+}
+
+/**
+ * ASK TO ATTEND. A first request tells the editors; asking again while it is
+ * pending only rewrites the note (idempotent, silent). The caller has made
+ * sure the event is invite-only and the viewer may ask at all.
+ */
+export async function requestAttendance(
+  ctx: DataContext,
+  input: { eventId: number; userId: number; note: string | null; joinGroupId: number | null },
+): Promise<void> {
+  const before = await eventsRepo.lockEventForRsvp(ctx, input.eventId, input.userId);
+  if (!before) throw new Problem("notFound");
+  // Re-read UNDER the lock: an editor may have approved or declined between
+  // the route's check and here, and rewriting that row as `requested` would
+  // take an approved seat away or erase a decline.
+  const settled = before.viewerStatus;
+  if (settled === "going" || settled === "interested" || settled === "declined") {
+    throw new Problem("conflict");
+  }
+  await eventAttendanceRepo.putAttendanceRequest(ctx, input);
+  if (before.viewerStatus !== "requested") {
+    await notifyEventAttendanceRequested(ctx, { eventId: input.eventId, actorId: input.userId });
+  }
+}
+
+/**
+ * APPROVE OR DECLINE, in bulk. Works on anybody with a row on the event:
+ *
+ *   approve   requested/declined -> `going`, ALL OR NOTHING against capacity
+ *             (`409 eventAtCapacity` when the batch does not fit);
+ *   decline   requested/going/interested -> `declined` — which is also how
+ *             an editor removes an attendee, and beats the invite list.
+ *
+ * Somebody already where the decision puts them is left alone and not
+ * counted, and only the people whose state CHANGED are notified — which is
+ * what makes a decline's message go out on the first decline only.
+ */
+export async function decideAttendance(
+  ctx: DataContext,
+  input: {
+    eventId: number;
+    deciderId: number;
+    userIds: number[];
+    decision: "approve" | "decline";
+    message: string | null;
+  },
+): Promise<{ approved: number; declined: number }> {
+  const locked = await eventsRepo.lockEventForRsvp(ctx, input.eventId, input.deciderId);
+  if (!locked) throw new Problem("notFound");
+  const rows = await eventAttendanceRepo.attendanceRowsFor(ctx, input.eventId, [
+    ...new Set(input.userIds),
+  ]);
+
+  if (input.decision === "approve") {
+    const targets = rows.filter((r) => r.status === "requested" || r.status === "declined");
+    if (targets.length > seatsLeft(locked)) throw new Problem("eventAtCapacity");
+    await approve(ctx, input.eventId, input.deciderId, targets);
+    return { approved: targets.length, declined: 0 };
+  }
+
+  const targets = rows.filter(
+    (r) => r.status === "requested" || r.status === "going" || r.status === "interested",
+  );
+  const userIds = targets.map((r) => r.userId);
+  await eventAttendanceRepo.decide(ctx, {
+    eventId: input.eventId,
+    userIds,
+    status: "declined",
+    deciderId: input.deciderId,
+    message: input.message,
+  });
+  await notifyEventAttendanceDecided(ctx, {
+    eventId: input.eventId,
+    actorId: input.deciderId,
+    userIds,
+    decision: "decline",
+    message: input.message,
+  });
+  await withdrawEventAttendanceRequested(ctx, { eventId: input.eventId, requesterIds: userIds });
+  return { approved: 0, declined: targets.length };
+}
+
+/**
+ * REPLACE THE INVITE LIST, and let in whoever it newly names: the pending
+ * requests of the added addresses are approved, oldest first, while seats
+ * last; the overflow stays pending. Removing an address removes nobody.
+ */
+export async function replaceInviteList(
+  ctx: DataContext,
+  input: { eventId: number; editorId: number; emails: string[] },
+): Promise<{ added: number; removed: number; autoApproved: number }> {
+  const locked = await eventsRepo.lockEventForRsvp(ctx, input.eventId, input.editorId);
+  if (!locked) throw new Problem("notFound");
+  const emails = [...new Set(input.emails.map((e) => e.trim().toLowerCase()))];
+  const { added, removed } = await eventAttendanceRepo.replaceInvitees(ctx, input.eventId, emails);
+  const pending = await eventAttendanceRepo.pendingRequesters(ctx, input.eventId, added);
+  const approved = pending.slice(0, Math.min(pending.length, seatsLeft(locked)));
+  await approve(ctx, input.eventId, input.editorId, approved);
+  return { added: added.length, removed, autoApproved: approved.length };
+}
+
+/**
+ * `inviteOnly` WAS SWITCHED OFF. Nobody is left waiting on a decision that no
+ * longer exists: the pending requests become `going` while seats last, oldest
+ * first, and `interested` after that. A decline stays a decline. Only the
+ * people who got a seat are told they were approved; the rest find
+ * themselves interested, which is what the event now offers them.
+ */
+export async function settleRequestsWhenOpened(
+  ctx: DataContext,
+  input: { eventId: number; editorId: number },
+): Promise<void> {
+  const locked = await eventsRepo.lockEventForRsvp(ctx, input.eventId, input.editorId);
+  if (!locked) return;
+  const pending = await eventAttendanceRepo.pendingRequesters(ctx, input.eventId, null);
+  if (pending.length === 0) return;
+  const seats = Math.min(pending.length, seatsLeft(locked));
+  await approve(ctx, input.eventId, input.editorId, pending.slice(0, seats));
+  const interested = pending.slice(seats).map((p) => p.userId);
+  await eventAttendanceRepo.decide(ctx, {
+    eventId: input.eventId,
+    userIds: interested,
+    status: "interested",
+    deciderId: input.editorId,
+    message: null,
+  });
+  await withdrawEventAttendanceRequested(ctx, { eventId: input.eventId, requesterIds: interested });
+}
+
+async function approve(
+  ctx: DataContext,
+  eventId: number,
+  deciderId: number,
+  approved: Approved[],
+): Promise<void> {
+  if (approved.length === 0) return;
+  const userIds = approved.map((a) => a.userId);
+  await eventAttendanceRepo.decide(ctx, {
+    eventId,
+    userIds,
+    status: "going",
+    deciderId,
+    message: null,
+  });
+  await notifyEventAttendanceDecided(ctx, {
+    eventId,
+    actorId: deciderId,
+    userIds,
+    decision: "approve",
+    message: null,
+  });
+  await withdrawEventAttendanceRequested(ctx, { eventId, requesterIds: userIds });
+  await joinOnApproval(ctx, eventId, approved);
+}
+
+/**
+ * "BLIV OGSÅ MEDLEM AF <GRUPPE>", ASKED WITH THE REQUEST, HONOURED ON `going`.
+ *
+ * The join is the PERSON's act (`joinGroup` decides from their own
+ * verification and writes their own membership row, which the editor's RLS
+ * could not), so it runs as them, once the decision has committed, through
+ * the same door `answerEvent` uses — and only while the group they asked for
+ * is still the event's sign-up group in force, and they hold no row there and
+ * are a member of none of the event's groups. A failure is reported and
+ * leaves the approval standing, as a declined membership request leaves an
+ * RSVP standing.
+ */
+async function joinOnApproval(ctx: DataContext, eventId: number, approved: Approved[]): Promise<void> {
+  const asked = approved.filter((a) => a.joinGroupId != null);
+  if (asked.length === 0) return;
+  const event = await eventsRepo.findEventForDiscussionPage(ctx, eventId);
+  if (!event || !event.openSignup || event.signupGroupId == null) return;
+  const groupId = event.signupGroupId;
+  const joiners = asked.filter((a) => a.joinGroupId === groupId).map((a) => a.userId);
+  if (joiners.length === 0) return;
+
+  const run = async () => {
+    for (const userId of joiners) {
+      try {
+        await withData({ id: userId, isStaff: false }, async (own) => {
+          const facts = (await eventsRepo.eventViewerFactsFor(own, [eventId])).get(eventId);
+          if (facts?.isMember) return;
+          const access = await groupsRepo.loadGroupAccess(own, groupId);
+          if (access && access.status === null) {
+            await joinGroup(own, access, userId, { applicationAnswers: null, viaEventId: eventId });
+          }
+        });
+      } catch (err) {
+        reportError(err, { where: "event-approval-join" });
+      }
+    }
+  };
+  // Outside the transaction there is nothing to wait for; a test handle runs it inline.
+  if (!afterCommit(ctx.tx, run)) await run();
+}

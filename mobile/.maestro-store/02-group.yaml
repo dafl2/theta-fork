@@ -1,0 +1,18 @@
+appId: dk.theta.app
+name: "Store screenshot — a group"
+---
+# The Galleri tab: the group header over a grid of pictures. The Opslag tab
+# has an encoding-video card ("Behandler video…") right under the pinned post.
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/medier"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Fælleshaven.*"
+- assertVisible: ".*billeder og videoer, der er delt.*"
+# The grid's pictures load from the network.
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: 02-group

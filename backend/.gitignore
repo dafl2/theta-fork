@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.local
+*.log
+coverage/
+.drizzle-tmp/
+# The local upload driver's tree (UPLOADS_LOCAL_ROOT) and the test suite's
+# throwaway roots.
+var/
+scripts/dagi/

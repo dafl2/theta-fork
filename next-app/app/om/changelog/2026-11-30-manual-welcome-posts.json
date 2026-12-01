@@ -1,0 +1,11 @@
+{
+  "date": "2026-11-30",
+  "tilfoejet": [
+    "**Velkomst i dit feed** — når du opretter en konto, står der to opslag fra Theta i dit feed: \"Kom godt i gang\" med dit profilkort og bekræftelse med MitID, og tre anbefalede grupper.",
+    "**Din invitation følger med ind i velkomsten** — kom du via en personlig invitation, står de grupper, personen anbefaler, først i velkomsten i dit feed."
+  ],
+  "aendret": [
+    "**Ingen særskilt velkomstside** — nye medlemmer kommer direkte til feedet, hvor velkomsten nu står.",
+    "**MitID og din profil samlet ét sted** — \"Gør din profil færdig\" i feedet viser nu dit profilkort og vejen til at blive verificeret, og det blå MitID-banner øverst på siden er væk."
+  ]
+}

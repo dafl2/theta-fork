@@ -1,0 +1,51 @@
+appId: dk.theta.app
+name: Grupperegler — the list, a new rule, edit mode, swipe to delete
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/indstillinger"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+# Grupperegler is a native-only screen: reached from Gruppeindstillinger.
+- scrollUntilVisible:
+    element: ".*Grupperegler.*"
+    direction: DOWN
+- tapOn: ".*Grupperegler.*"
+- assertVisible: ".*1. Vær venlig.*"
+- takeScreenshot: 38-rules
+- tapOn: ".*Tilføj regel.*"
+- assertVisible: "Ny regel"
+- inputText: "Ingen hunde i bedene"
+- takeScreenshot: 38-rule-new
+- tapOn: "Tilføj"
+- assertVisible: ".*4. Ingen hunde i bedene.*"
+- tapOn: "Redigér"
+- assertVisible: "Færdig"
+- takeScreenshot: 38-rules-edit-mode
+- tapOn: "Færdig"
+- waitForAnimationToEnd
+# Swipe to delete. On the EAS simulator the first swipe in a flow sometimes
+# lands as a tap and opens the rule (runs 605b08fe, 5be0d7ad), while a second
+# one deletes (run 01a0d97f) — so: swipe, and if the rule opened, go back and
+# swipe again. The delete itself stays asserted below.
+- swipe:
+    from:
+      text: ".*3. Hold det relevant.*"
+    direction: LEFT
+- runFlow:
+    when:
+      visible: "Uddybning.*"
+    commands:
+      # iOS has no back key: Maestro's `back` does nothing there.
+      - tapOn: "Tilbage"
+      - swipe:
+          from:
+            text: ".*3. Hold det relevant.*"
+          direction: LEFT
+- tapOn: ".*Slet.*"
+- assertVisible: 'Slet regel\?'
+- takeScreenshot: 38-rule-delete-confirm
+- tapOn: "Annullér"

@@ -1,0 +1,49 @@
+appId: dk.theta.app
+name: Notifikationer — native list, sections, swipe, tap opens a post
+---
+# Fixture mode has no dock (no session), so the tab is reached by its link —
+# the route table sends /notifikationer to the tab's own root.
+- launchApp:
+    clearState: true
+- openLink: "theta://notifikationer"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Notifikationer"
+- assertVisible: ".*Anna Holm skrev et nyt opslag i Fælleshaven.*"
+- assertVisible: ".*Jonas Friis, Maja Lund og 2 andre reagerede på dit opslag.*"
+- assertVisible: "Marker alle som læst"
+- takeScreenshot: 09-notifications
+# Facebook/Signal: swipe right on a row → read/unread.
+- swipe:
+    from:
+      text: ".*Maja Lund svarede på din kommentar.*"
+    direction: RIGHT
+- takeScreenshot: 09-swipe-read
+- tapOn: ".*Læst.*"
+# Long-press → the row's menu (OSO-822): delete takes the row away.
+- longPressOn: ".*Peter Vang nævnte dig.*"
+# A menu row reads "Slet notifikation, <icon glyph>".
+- assertVisible: "Slet notifikation.*"
+- takeScreenshot: 09-menu
+- tapOn: "Slet notifikation.*"
+- assertNotVisible: ".*Peter Vang nævnte dig.*"
+- scrollUntilVisible:
+    element: ".*Du er blevet godkendt i Cykelværkstedet.*"
+    direction: DOWN
+- takeScreenshot: 09-earlier
+- scrollUntilVisible:
+    element: ".*Afstemningen «Hvornår holder vi høstfest\\?» er lukket.*"
+    direction: DOWN
+- takeScreenshot: 09-unknown-type
+# A tap marks the row read and opens its href through the route table:
+# /grupper/faelleshaven/opslag/3000 is the native post screen.
+- scrollUntilVisible:
+    element: ".*Anna Holm skrev et nyt opslag.*"
+    direction: UP
+- tapOn: ".*Anna Holm skrev et nyt opslag.*"
+# Only the post's own body has this; the row's quote stops before it.
+- assertVisible: ".*Bedene er klar.*"
+- takeScreenshot: 09-opened-post

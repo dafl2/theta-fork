@@ -1,0 +1,9 @@
+appId: dk.theta.app
+name: "Store screenshot — a conversation"
+---
+- launchApp:
+    clearState: true
+- tapOn: ".*Anna Holm.*"
+- assertVisible: ".*Lyder fantastisk.*"
+- waitForAnimationToEnd
+- takeScreenshot: 05-thread

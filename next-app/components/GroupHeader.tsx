@@ -1,0 +1,800 @@
+"use client";
+
+import { useState, useCallback } from "react";
+import { memberCountLabel } from "@/lib/counts";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import type { Group } from "@theta/api-client";
+import { useJoinGroup, useV1Members, flatMembers } from "@/lib/hooks/useMembers";
+import { useUpdateGroup } from "@/lib/hooks/useGroups";
+import { useUpload } from "@/lib/hooks/useUpload";
+import { useCurrentUser, useMe } from "@/lib/hooks/useCurrentUser";
+import { loginHref } from "@/lib/loginHref";
+import { Facepile } from "./Facepile";
+import { GROUP_ICON_BUTTON, GroupNotificationBell } from "./GroupNotificationBell";
+import { GroupParentLink, GroupTopRow } from "./GroupTopRow";
+import { CARD_ACTIONS_ROW } from "./groupCardLayout";
+import { MessagesIcon, ShareIcon } from "./HeaderIcons";
+import { Notice, useNotice } from "./Notice";
+import { useNewInviteLink } from "./NewInviteLinkDialog";
+import { ActionMenu, ActionMenuItem, ActionMenuNote } from "./ui/ActionMenu";
+import { SendPostDialog } from "./SendPostDialog";
+import { usePageOrDialog } from "@/lib/hooks/usePageOrDialog";
+import { sendAsMessageHref } from "@/lib/shareMessage";
+import { cn } from "./ui/cn";
+import { useLeaveGroupFlow } from "./LeaveGroupFlow";
+import { useTabRow } from "./PendingTab";
+import { SteadyLabel, TabRow, tabClass } from "./ui/TabRow";
+import { croppedFile } from "./ImageCropper";
+import { CoverFlow } from "./krea/CoverFlow";
+import { ApplicationModal } from "./ApplicationModal";
+import { COVER_ASPECT, COVER_ASPECT_CLASS } from "@/lib/coverAspect";
+import { useLocale, useT } from "@/lib/i18n/client";
+import { useChannelMode } from "@/experiments/channels/mode";
+import m from "@/lib/i18n/messages/cGroupHeader";
+import { Badge } from "@/components/ui/Badge";
+import { Card } from "@/components/ui/Card";
+import { GroupInitial } from "@/components/GroupInitial";
+import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
+import shareMessages from "@/lib/i18n/messages/cShare";
+import postMessages from "@/lib/i18n/messages/cPost";
+import groupMessages from "@/lib/i18n/messages/cGroup";
+import inviterMessages from "@/lib/i18n/messages/inviter";
+import groupsAdmin2Messages from "@/lib/i18n/messages/groupsAdmin2";
+import { useGroupChatLink } from "@/lib/hooks/useGroupChat";
+import { useGroupReport } from "./GroupReport";
+import groupReportMessages from "@/lib/i18n/messages/groupReport";
+import groupFollowMessages from "@/lib/i18n/messages/groupFollow";
+import { useFollowGroup } from "@/lib/hooks/useFollowGroup";
+import { isFollowable } from "@/lib/groupFollow";
+import { CountBadge } from "./UnreadMarker";
+import { VerificationRequirementBanner } from "./interop/VerificationRequirementBanner";
+import { BUTTON_EDGE } from "@/components/ui/forcedColors";
+import { isJoinHeld, useIsJoinKept } from "@/lib/hooks/useVerification";
+import { HeldJoinStatus } from "./VerificationSheet";
+
+/** A tab's label is a key into `cGroupHeader`. */
+export type Tab = { label: keyof (typeof m)["da"] & `tab${string}`; path: string };
+
+/** Also the ONLY tab a reader who may not see the content gets — see `tabs`. */
+const ABOUT_TAB = { label: "tabAbout", path: "/om" } as const;
+
+const STATIC_TABS = [
+  { label: "tabDiscussion", path: "" },
+  ABOUT_TAB,
+  { label: "tabEvents", path: "/begivenheder" },
+  { label: "tabMembers", path: "/medlemmer" },
+  { label: "tabGallery", path: "/medier" },
+] as const;
+
+const DOCUMENTS_TAB = { label: "tabDocuments", path: "/dokumenter" } as const;
+const SUBGROUPS_TAB = { label: "tabSubgroups", path: "/undergrupper" } as const;
+const EMOJIS_TAB = { label: "tabEmojis", path: "/emojis" } as const;
+
+/**
+ * The group's tab row, as this viewer may see it — shared with channel mode's
+ * header (OSO-855), which shows the same tabs under the channel name.
+ */
+export function groupTabs(group: Group): Tab[] {
+  const isAdmin = group.can.moderate;
+  const isMember = group.viewerMembership?.status === "active";
+  const canSeeTabs = group.can.readContent;
+  const hiddenTabs = group.hiddenTabs ?? [];
+  /**
+   * OM IS THE ONE TAB THAT SURVIVES `can.readContent` BEING FALSE.
+   *
+   * A non-member of a private group otherwise reaches the description and
+   * the rules on a phone by no route at all: this row is hidden, and the
+   * only other place they live is `GroupInfoSidebar`, which `GroupFeedClient`
+   * mounts in the right-hand column (`ASIDE_COLUMN`) beside the "Privat gruppe"
+   * card. So a desktop reader can read what the group is about before asking
+   * to join and a phone reader cannot, which is the decision nobody made.
+   *
+   * NOT A WIDER DISCLOSURE. The page behind this tab renders the same group
+   * document that already reaches this reader — the one that already draws
+   * that sidebar for them — and the members route answers them 404, which
+   * the Om page renders as absence. Everything else stays gated.
+   */
+  if (!canSeeTabs) return [ABOUT_TAB as Tab];
+
+  const list: Tab[] = [...STATIC_TABS];
+  // Dokumenter tab auto-appears when there are documents, for admins, and
+  // for anyone who may upload one. `can.createPost` is `status === "active"`
+  // — the same predicate `POST /groups/{ref}/documents` guards with, and the
+  // one the documents page itself already uses to decide whether to show the
+  // upload button. Gating on `isAdmin` alone was a chicken-and-egg (OSO-602):
+  // a plain member allowed to upload the FIRST document had no route to the
+  // page to do it from. This does not resurrect the dead tab OSO-307 shut,
+  // because the empty page a member lands on is not dead — it offers Upload
+  // dokument and says "Upload det første dokument for at komme i gang".
+  if (group.documentCount > 0 || isAdmin || group.can.createPost) {
+    list.push(DOCUMENTS_TAB);
+  }
+  // Undergrupper tab auto-appears when sub-groups exist, at any level that
+  // has them (OSO-1375: a depth-2 group may have its own), and for an admin
+  // who may create the first one there (OSO-1506: the page has the create
+  // button, so it is not the dead tab OSO-307 is about). The app's tab has the
+  // same button and shows the same way (OSO-1512, mobile/src/group/subgroups.ts).
+  if (group.subGroupCount > 0 || group.can.createSubGroup) {
+    list.push(SUBGROUPS_TAB);
+  }
+  // Emojis tab: only while the group's emoji are on (the Emojis switch on
+  // the admin's Faner page, as every other tab's), and then for admins, for
+  // members who may add them, and for everyone once there are some to browse.
+  const canAddEmojis = isAdmin || (group.customEmojisWhoCanAdd === "members" && isMember);
+  if (group.customEmojisEnabled && (canAddEmojis || group.customEmojiCount > 0)) {
+    list.push(EMOJIS_TAB);
+  }
+  // Hidden tabs are omitted for everyone, admins included (path without
+  // leading slash = tab key). An admin re-adds one via the dedicated Faner
+  // admin page, not by leaving a greyed-out, still-clickable ghost tab in
+  // the main nav — that read as broken rather than intentionally hidden
+  // (OSO-307).
+  if (hiddenTabs.length > 0) {
+    return list.filter((tab) => {
+      const key = tab.path.replace(/^\//, "");
+      return !key || !hiddenTabs.includes(key);
+    });
+  }
+  return list;
+}
+
+/**
+ * THE HEADER READS `can`, NOT A ROLE (D11).
+ *
+ * `current_user_role` is gone from the wire precisely because recomputing "may
+ * I do this" from "what am I called" was its only use, and the two disagreed:
+ * a parent group's admin administers a sub-group without holding a row in it,
+ * so `role === "admin"` was false for somebody the server would have let
+ * through. `can.moderate` / `can.administer` come from the predicates the
+ * routes enforce. The ROLE survives only as a LABEL — "Administrator" is what
+ * the badge says, not what it decides.
+ */
+export function GroupHeader({ group }: { group: Group }) {
+  const locale = useLocale();
+  const t = useT(m);
+  const pathname = usePathname();
+  const basePath = `/grupper/${group.slug}`;
+  const isPostDetail = pathname.includes("/opslag/");
+  const channelMode = useChannelMode();
+  const [showApplicationModal, setShowApplicationModal] = useState(false);
+  /** "Skift cover" is pressed: the pick step of `CoverFlow` is showing. */
+  const [pickingCover, setPickingCover] = useState(false);
+  const upload = useUpload();
+  const { data: currentUser, isPending: userPending } = useCurrentUser();
+  const updateGroup = useUpdateGroup(group.slug);
+
+  /**
+   * The facepile, from the MEMBER COLLECTION. D9 took the embedded
+   * `member_avatars` array off the group document — an unpaginated collection
+   * inside another document is the shape the port set out to remove — so the
+   * eight faces are one page of `GET /groups/{ref}/members` and are asked for
+   * only when this viewer may read the group's content at all — and is signed
+   * in, because the member list is login-only even on a public group (OSO-695).
+   */
+  const facepileQuery = useV1Members(
+    group.slug,
+    // Faces before letter tiles (OSO-765); the Members tab keeps join order.
+    { status: "active", limit: 8, sort: "avatarFirst" },
+    { enabled: group.can.readContent && currentUser != null },
+  );
+  const facepile = flatMembers(facepileQuery.data).slice(0, 8);
+
+  // The group's own chat (OSO-1016), once an admin has turned it on: a tab
+  // after Opslag. Without it the header has no message button at all.
+  const groupChat = useGroupChatLink(group);
+
+  // Rejects when the upload or the save fails: the cover stays unchanged,
+  // and `CoverFlow` keeps the karton it was made from.
+  const handleCroppedCover = useCallback(async (blob: Blob, squareAt?: number) => {
+    const file = croppedFile(blob, "cover");
+    const result = await upload.mutateAsync({ file, scope: { type: "cover", id: group.id }, squareAt });
+    // One PATCH, and the mutation owns the invalidation — the three
+    // hand-written `invalidateQueries` calls that stood here named a key
+    // (`group-by-slug`) that no longer exists.
+    await updateGroup.mutateAsync({ coverImageUploadId: result.id });
+  }, [upload, group.id, updateGroup]);
+
+  // OSO-1508: an admin of a group above administers this one without being
+  // in it. They get the way in, not a member's buttons.
+  const isInherited = !!group.viewerMembership?.isInherited;
+  const isMember = group.viewerMembership?.status === "active" && !isInherited;
+  const isPending = group.viewerMembership?.status === "pending";
+  /**
+   * Contracts §6: the group requires a membership of an organisation the
+   * viewer has not confirmed. Its own buttons replace "Bliv medlem", which
+   * the server would refuse with `verificationRequired`.
+   */
+  const requirement = group.joinRequirement;
+  // OSO-1353: an invitation lets them straight in, the same PUT on the same
+  // singleton (D10b) with no verification, approval or questions.
+  const isInvited = group.viewerMembership?.status === "invited";
+  // Who joins without asking: the invited, and an inherited admin (OSO-1508).
+  const joinsDirectly = isInvited || isInherited;
+  const needsVerification =
+    !isMember && !isPending && !isInvited && !!requirement && !requirement.satisfied;
+  // SIGNED OUT, FROM THE GROUP ITSELF: with no membership row `can.join` is
+  // exactly "signed in" (access.ts), and the layout reads the group under the
+  // viewer's cookie. So the first paint already knows, where `/me` is still
+  // pending; nobody sees the sign-in arm and its hint swapped out (OSO-1101).
+  const signedOut = !group.viewerMembership && !group.can.join;
+
+  const isPrivate = group.privacyLevel === "private_group" || group.privacyLevel === "secret_group";
+  /**
+   * `can.readContent` is the SAME predicate `GET /groups/{ref}/posts` guards
+   * with. The arithmetic that stood here — "a member, or the group is not
+   * private" — was the access rule restated in a language that cannot enforce
+   * it, and it was already wrong for an inherited parent admin.
+   */
+  const canSeeTabs = group.can.readContent;
+
+  const tabs = groupTabs(group);
+
+  /**
+   * THE TAB ROW SCROLLS, SO THE ACTIVE TAB HAS TO BE BROUGHT INTO IT.
+   *
+   * Eight tabs are ~750px wide and a phone gives the row ~370, so the last
+   * ones start off-screen — and the margin only ever shrinks, because Om
+   * (OSO-762) made the eighth and nothing has been taken out since OSO-537
+   * counted seven at ~690. That was survivable while the row was only ever
+   * entered on `Diskussion`, but landing directly on `Galleri` — a link, a
+   * reload, the back button — drew a tab row with NO active tab visible in
+   * it, which reads as "this page is not one of the tabs" (OSO-537).
+   *
+   * `nearest` on both axes is what keeps it from being a nuisance: a tab
+   * already in view moves nothing, and the page's own vertical position is
+   * never touched.
+   */
+  const tabRow = useTabRow();
+
+  const privacyLabel =
+    t.privacy(group.privacyLevel) || group.privacyLevel;
+  const tf = useT(groupFollowMessages);
+
+  const joinMutation = useJoinGroup(group.slug);
+  // OSO-1577: the join is kept until the person is verified: by this press
+  // (`joinHeld`), or from an earlier visit or an invitation (`joinKept`).
+  const joinHeld = isJoinHeld(joinMutation.error);
+  const joinKept = useIsJoinKept(group.id);
+
+  const handleJoinClick = () => {
+    const hasQuestions =
+      !joinsDirectly && group.requiresApproval && group.applicationQuestions.length > 0;
+
+    if (hasQuestions) {
+      setShowApplicationModal(true);
+    } else {
+      joinMutation.mutate(undefined);
+    }
+  };
+
+  const closeApplication = () => setShowApplicationModal(false);
+
+  /**
+   * WITHDRAWING AN APPLICATION is the "Anmodning sendt" pill itself: pressing
+   * the status opens "Træk anmodning tilbage". Leaving the group is no longer
+   * here — it is on your own row in the member list (`MemberGrid`). Both are
+   * `useLeaveGroupFlow`: one request, one dialog.
+   */
+  const withdrawFlow = useLeaveGroupFlow(group);
+  const withdrawing = group.can.withdraw;
+
+  /**
+   * NO HEADER CARD ON A POST PAGE, AT ANY WIDTH. The post is the page; the
+   * group is named by the post's own eyebrow, by the title above the
+   * sidebar on a desktop (`SinglePostClient`), and the way back is the
+   * "Tilbage til diskussionen" chip. It used to stay on a desktop and only
+   * hide below `lg`.
+   */
+  if (isPostDetail) return null;
+
+  return (
+    <>
+    {/* The row above the card: the way back to Udforsk grupper, and on a
+        phone "Administration ›" (`GroupTopRow`). */}
+    <GroupTopRow group={group} />
+    {/**
+     * THE CARD FRAME LIVES HERE, NOT IN THE LAYOUT (OSO-588).
+     *
+     * `grupper/[slug]/layout.tsx` used to own `bg-surface rounded-xl border
+     * border-border` and wrap this component in it. That put the frame and the
+     * thing it frames on two different elements, and only one of them knew
+     * about `isPostDetail`: below `lg` on a post page the contents went
+     * `display:none` and collapsed to nothing while the layout's frame went on
+     * rendering its 1 px top and bottom border — a bare 377x2 strip above the
+     * post. It had always been there; the old mobile back bar carried its own
+     * `border-b` directly beneath it, which is what made the strip read as
+     * that bar's edge rather than as a defect. OSO-584 removed the bar and
+     * left it standing on its own.
+     *
+     * One element owning both is what makes that unrepresentable: a frame
+     * cannot outlive its contents when it IS its contents' element.
+     */}
+    <Card>
+    {/* No bottom border of its own: the card's frame above is the edge. A
+        leftover `border-b` from before the card had one drew a second,
+        square-ended line along the bottom, past the rounded corners. */}
+    <div>
+      {/* ONE RATIO, THE CROPPER'S (OSO-590). The band used to be a fixed
+          `h-48 lg:h-72`, so at 1060px it was 3.68:1 against the cropper's
+          `aspect={3}` and `object-cover` shaved ~19% off the top and bottom;
+          on a phone it was 1.95:1 and the sides went instead. Nobody could
+          tell from the cropper what would survive. `aspect-[3/1]` makes the
+          frame the shape the crop was cut to at every width — the cover is
+          ~65px taller on desktop and ~67px shorter on a phone, and that is
+          the trade. Per-breakpoint ratios would only bring the problem back. */}
+      {/* Channel mode (OSO-855) has no cover: the channel header is the group's face there. */}
+      <div className={`${COVER_ASPECT_CLASS} overflow-hidden relative rounded-t-card${channelMode ? " hidden" : ""}`}>
+        {group.coverImageUrl ? (
+          <img
+            src={group.coverImageUrl}
+            alt=""
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <GroupInitial id={group.id} name={group.name} letters={0} cover className="w-full h-full" />
+        )}
+        {/* The cover is a group SETTING — `PATCH /groups/{ref}` is admin-only,
+            so a moderator is not offered a button the server would refuse.
+            The whole picture is the button (OSO-1573: an admin clicks the
+            cover to change it); "Skift cover" in its corner names it. */}
+        {group.can.administer && (
+          <button
+            type="button"
+            onClick={() => setPickingCover(true)}
+            className="group/cover absolute inset-0 cursor-pointer active:bg-black/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <span className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 group-hover/cover:bg-black/70 rounded-lg backdrop-blur-sm transition-colors">
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              {upload.isPending ? t.uploadingDots : t.changeCover}
+            </span>
+          </button>
+        )}
+      </div>
+
+      {/* THE CARD'S BUTTONS — your membership, the bell, Del gruppen and Opret
+          gruppechat (or, not yet a member, the way in) — in ONE row at the
+          right, pictures only: on a phone under the faces, on a computer
+          level with the group's name. One row in the markup, placed by
+          `CARD_ACTIONS_ROW`, so there is one of each button. */}
+      <div className="px-4 sm:px-6 py-4 flex flex-col lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-x-6">
+        <div className="min-w-0">
+          <h1 className="font-bold text-foreground text-2xl">{group.name}</h1>
+          <GroupParentLink group={group} />
+          <p className="text-sm text-muted-foreground mt-1">
+            {privacyLabel} &middot; {memberCountLabel(group.memberCount, locale)}{/* i18n-ignore: a separator */}
+            {/* OSO-1524: only the follower is told; nobody sees a count of followers. */}
+            {group.isFollowing && <> &middot; {tf.youFollow}</>}{/* i18n-ignore: a separator */}
+          </p>
+        </div>
+
+        {isMember && (
+          <div className={CARD_ACTIONS_ROW}>
+            <MembershipButton group={group} />
+            {/* OSO-395: what you hear from THIS group. Members only — the
+                endpoint refuses anybody who is not active. */}
+            <GroupNotificationBell groupId={group.id} groupSlug={group.slug} />
+            <ShareGroupButton group={group} />
+          </div>
+        )}
+
+        {/* THE LINK IS BACK, AND THE WIRE IS WHY.
+            `member_avatars` was the only user stanza the legacy API sent with
+            NO id — `{avatar_url, username, display_name, role}` — and after
+            ruling O-21a a username is not a profile address: ten real accounts
+            carry a numeric username equal to a DIFFERENT user's id, so
+            `/profil/{username}` opened the wrong person for them and the
+            avatars had to be rendered dead. D9 removed the embedded array from
+            the v1 group document entirely; this is the paged member collection
+            instead, and every row is a `UserSummary` with an id — which is
+            what lets `Facepile` take it unchanged. */}
+        {canSeeTabs && (
+          <Facepile
+            people={facepile.map((m) => m.user)}
+            total={group.memberCount}
+            // Placeholders while the member page loads, so the buttons and
+            // tabs below do not jump down when the faces arrive.
+            //
+            // THE SERVER AND THE BROWSER'S FIRST RENDER MUST AGREE, or React
+            // throws the header away and redraws it (hydration mismatch).
+            // Neither `fetchStatus` ("idle" on the server, optimistically
+            // "fetching" in the browser) nor `currentUser` (unknown to the
+            // server, cached in the browser) does. So: drawn whenever the
+            // group's content is readable and the faces are not here — and
+            // dropped only once the browser has taken over and knows nobody
+            // is signed in, the one case where they never come
+            // (`useCurrentUser` stays pending until hydrated).
+            loading={
+              group.can.readContent &&
+              facepileQuery.isPending &&
+              !(!userPending && currentUser == null)
+            }
+            maxShown={8}
+            // The faces are the way into the whole list: one link to the
+            // Medlemmer tab, not eight links to eight profiles.
+            href={`${basePath}/medlemmer`}
+            label={t.tabMembers}
+            groupId={group.id}
+            more={{ href: `${basePath}/medlemmer`, label: t.seeAllMembers }}
+            className="mt-3"
+          />
+        )}
+
+        {/* The way in, for those who are not members (yet) — in the same
+            place as a member's buttons. THEY WRAP: no label here can shrink
+            (OSO-537). */}
+        {!isMember && !needsVerification && (
+          /* Signed out, the hint makes this column taller than the name: it
+             spans the Facepile's row too, so that row is not pushed down. */
+          <div className={cn(CARD_ACTIONS_ROW, "flex-wrap", signedOut && "lg:row-span-2")}>
+            {isPending ? (
+              /* The status IS the way out when there is one: pressing
+                 "Anmodning sendt" asks whether to withdraw it. Without
+                 `can.withdraw` it is only a statement. */
+              <button
+                type="button"
+                onClick={withdrawing ? withdrawFlow.ask : undefined}
+                disabled={!withdrawing}
+                className={cn(
+                  "px-4 py-2 text-sm font-medium bg-warning-muted text-warning-muted-foreground rounded-lg border border-warning/30 flex items-center gap-1.5",
+                  withdrawing ? "hover:bg-warning-muted/70 transition-colors" : "cursor-default",
+                )}
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="10" />
+                  <polyline points="12 6 12 12 16 14" />
+                </svg>
+                {t.requestSent}
+              </button>
+            ) : group.can.join && (joinHeld || joinKept) ? (
+              <HeldJoinStatus fresh={joinHeld} className="max-w-[16rem] self-center text-right text-sm font-medium text-muted-foreground" />
+            ) : group.can.join ? (
+              /* `can.join` IS THE SERVER'S VERDICT (D11): not for a signed-out
+                 visitor, nor a banned one. */
+              <>
+                {isInvited && <Badge tone="primary" className="self-center">{t.invited}</Badge>}
+                <button
+                  onClick={handleJoinClick}
+                  disabled={joinMutation.isPending}
+                  className={`px-4 py-2 text-sm font-medium bg-violet-600 ${BUTTON_EDGE} text-white rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors`}
+                >
+                  {joinMutation.isPending
+                    ? isPrivate && !joinsDirectly ? t.sendingRequest : t.joining
+                    : isPrivate && !joinsDirectly
+                      ? t.requestToJoin
+                      : t.join}
+                </button>
+              </>
+            ) : !signedOut ? null : (
+              /* SIGNED OUT: a public group's page must still say what to do.
+                 /login only signs in an existing account, so a newcomer is
+                 told which link gets them in (OSO-1101). One column, right-
+                 aligned, so the button does not move; the hint wraps at 16rem,
+                 which widens the action column to that at most. The column
+                 spans two rows (above). */
+              <div className="flex flex-col items-end gap-1">
+                <Link
+                  href={loginHref(basePath)}
+                  className={`px-4 py-2 text-sm font-medium bg-violet-600 ${BUTTON_EDGE} text-white rounded-lg hover:bg-violet-700 transition-colors`}
+                >
+                  {t.signInToJoin}
+                </Link>
+                <p className="max-w-[16rem] text-right text-xs text-subtle-foreground">{t.newToTheta}</p>
+              </div>
+            )}
+            {/* OSO-1527: Del gruppe and Anmeld gruppe, for anybody signed in. */}
+            {!signedOut && <GroupMoreMenu group={group} />}
+          </div>
+        )}
+        {/* A verification stands where Bliv medlem would (below); the ⋯ stays (OSO-1527). */}
+        {!isMember && needsVerification && !signedOut && (
+          <div className={CARD_ACTIONS_ROW}>
+            <GroupMoreMenu group={group} />
+          </div>
+        )}
+        {withdrawFlow.error}
+        {needsVerification && (
+          <div className="lg:col-span-2">
+            <VerificationRequirementBanner requirement={requirement} returnTo={basePath} />
+          </div>
+        )}
+      </div>
+
+
+      {showApplicationModal && (
+        <ApplicationModal
+          questions={group.applicationQuestions}
+          onSubmit={(answers) =>
+            joinMutation.mutate(answers, {
+              onSuccess: closeApplication,
+              onError: (error) => isJoinHeld(error) && closeApplication(),
+            })
+          }
+          onClose={closeApplication}
+          isPending={joinMutation.isPending}
+        />
+      )}
+
+      {withdrawFlow.dialog}
+
+      <CoverFlow
+        open={pickingCover}
+        onClose={() => setPickingCover(false)}
+        aspect={COVER_ASPECT}
+        square={{ name: group.name }}
+        // One karton per member per group, so nobody opens another's on a shared device.
+        draftKey={currentUser ? `u${currentUser.id}-g${group.id}` : null}
+        cover={group.coverImageUrl}
+        onCrop={handleCroppedCover}
+      />
+    </div>
+    </Card>
+      {/* UNDER THE CARD, ON THE PAGE'S OWN GROUND: the tabs are the group's
+          pages, not part of its card, and are the site's one tab row
+          (`ui/TabRow`), which fades where there is more to scroll (OSO-545).
+          Deliberately NOT fewer tabs on a phone behind an overflow menu: that
+          hides navigation to fix a hint about navigation. */}
+      {tabs.length > 0 && (
+        <TabRow label={t.groupPages} activeKey={tabRow.current}>
+          {tabs.map((tab) => {
+            const href = `${basePath}${tab.path}`;
+            // The tapped tab is the current one at once (`useTabRow`).
+            const isActive =
+              tab.path === ""
+                ? tabRow.current === basePath
+                : tabRow.current.startsWith(href);
+            return (
+              <Link
+                key={tab.path}
+                href={href}
+                scroll={false}
+                onClick={(e) => tabRow.onTabClick(e, href)}
+                data-active={isActive}
+                aria-current={isActive ? "page" : undefined}
+                className={tabClass(isActive)}
+              >
+                <SteadyLabel>{t[tab.label]}</SteadyLabel>
+              </Link>
+            );
+          })}
+          {/* The group's chat, after its pages (OSO-1016): not a page of the group but
+              the chat itself — the pop-up on a desktop, the conversation on a
+              phone — so never the current tab, no page placeholder for a
+              navigation that never comes, and Beskeder's picture beside it. */}
+          {groupChat && (
+            <Link
+              href={groupChat.href}
+              onClick={groupChat.onClick}
+              data-own-pending
+              aria-label={
+                groupChat.unread > 0 ? `${t.tabGroupChat}, ${t.groupChatUnread(groupChat.unread)}` : undefined
+              }
+              className={tabClass(false)}
+            >
+              <MessagesIcon size={16} />
+              <SteadyLabel>{t.tabGroupChat}</SteadyLabel>
+              <CountBadge count={groupChat.unread} />
+            </Link>
+          )}
+          {/* An admin's way into the admin pages, last (OSO-1100). Computers
+              only: on a phone "Administration ›" above the card is that way in
+              (GroupTopRow). A plain link, not onTabClick: the admin pages have
+              no card, so keeping the scroll would open them part-way down. */}
+          {group.can.moderate && (
+            <Link href={`${basePath}/admin`} className={cn(tabClass(false), "max-lg:hidden")}>
+              <SteadyLabel>{t.tabAdmin}</SteadyLabel>
+            </Link>
+          )}
+        </TabRow>
+      )}
+    </>
+  );
+}
+
+/**
+ * YOUR MEMBERSHIP, BESIDE THE BELL — the way out of the group where people
+ * look for it: on the group itself (NN/g, information scent), in the shape
+ * Facebook and LinkedIn groups use for it — a "member" button whose menu
+ * holds "Leave" (Jakob's law). A person with a tick says you are in; the
+ * menu, not the button, does the leaving, and asks first (`LeaveGroupFlow`).
+ * The same size and frame as the bell; the same menu as your own row under
+ * Medlemmer.
+ */
+function MembershipButton({ group }: { group: Group }) {
+  const t = useT(m);
+  const tr = useT(groupReportMessages);
+  const flow = useLeaveGroupFlow(group);
+  // OSO-1527: a member reports the group from here, so members get no extra button.
+  const report = useGroupReport(group.id);
+  return (
+    <div className="relative">
+      <ActionMenu
+        label={t.membership}
+        triggerTitle={t.membership}
+        panelClassName="top-full mt-1 w-48"
+        triggerClassName={`${GROUP_ICON_BUTTON} bg-surface text-foreground border-border hover:bg-muted`}
+        triggerContent={
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <polyline points="16 11 18 13 22 9" />
+          </svg>
+        }
+      >
+        {group.can.leave && (
+          <ActionMenuItem destructive onSelect={flow.ask}>
+            {t.leaveGroup}
+          </ActionMenuItem>
+        )}
+        <ActionMenuItem onSelect={report.start}>{tr.reportGroup}</ActionMenuItem>
+      </ActionMenu>
+      {flow.error}
+      {flow.dialog}
+      {report.dialog}
+    </div>
+  );
+}
+
+/**
+ * THE "⋯" BESIDE BLIV MEDLEM (OSO-1527): for somebody signed in who is not a
+ * member, what a member finds under the card's own buttons. Del gruppe hands
+ * the address to the device's share sheet, or copies it where there is none;
+ * Anmeld gruppe goes to Theta's own team, never to the group's admins.
+ *
+ * Følg gruppen (OSO-1524) first, on a group public to everyone: its posts in
+ * the home feed and nothing else. "Bliv medlem" stays beside it.
+ */
+function GroupMoreMenu({ group }: { group: Group }) {
+  const tr = useT(groupReportMessages);
+  const tf = useT(groupFollowMessages);
+  const follow = useFollowGroup(group.slug);
+  const followable = isFollowable(group);
+  const ts = useT(shareMessages);
+  const { status, copy } = useCopyToClipboard();
+  const report = useGroupReport(group.id);
+  // Read in the handler, so the header renders on the server.
+  const url = () => `${window.location.origin}/grupper/${group.slug}`;
+  const canShare = typeof navigator !== "undefined" && typeof navigator.share === "function";
+  return (
+    <div>
+      <ActionMenu
+        label={tr.moreFor(group.name)}
+        triggerTitle={tr.moreFor(group.name)}
+        panelClassName="top-full mt-1 w-56"
+        triggerClassName={`${GROUP_ICON_BUTTON} bg-surface text-foreground border-border hover:bg-muted`}
+        triggerContent={
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.75" />
+            <circle cx="12" cy="12" r="1.75" />
+            <circle cx="19" cy="12" r="1.75" />
+          </svg>
+        }
+      >
+        {(followable || group.isFollowing) && (
+          <ActionMenuItem disabled={follow.isPending} onSelect={() => follow.mutate(!group.isFollowing)}>
+            {group.isFollowing ? tf.unfollow : tf.follow}
+          </ActionMenuItem>
+        )}
+        {/* Copying, the row is its own receipt ("Link kopieret!"), as in Del gruppen. */}
+        <ActionMenuItem
+          keepOpen={!canShare}
+          onSelect={() =>
+            canShare
+              ? void navigator.share({ title: group.name, url: url() }).catch(() => {})
+              : void copy(url())
+          }
+        >
+          <span aria-live="polite">
+            {status === "copied" ? ts.linkCopied : status === "failed" ? ts.copyFailed : tr.shareGroup}
+          </span>
+        </ActionMenuItem>
+        <ActionMenuItem onSelect={report.start}>{tr.reportGroup}</ActionMenuItem>
+      </ActionMenu>
+      {report.dialog}
+      {follow.isError && (
+        <p role="alert" className="mt-1 text-xs text-destructive">
+          {tf.followFailed}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * DEL GRUPPEN — the group page's own address, in a menu like the
+ * post's Del (OSO-958: a person-plus that shared an admin's invitation link
+ * read as "add a person"): copy it, send it as a message, or the device's
+ * share sheet. Every member; the group's own invitation link lives under
+ * Administration → Invitationer, which an admin reaches from here too
+ * (OSO-1101: admins shared the address, which only lets existing accounts
+ * in), and a member's personal one (OSO-1015) is the menu's "Inviter til
+ * Theta med denne gruppe". Built as the sidebar's
+ * "Del link til gruppe" builds it.
+ */
+function ShareGroupButton({ group }: { group: Group }) {
+  const tg = useT(groupMessages);
+  const tp = useT(postMessages);
+  const ts = useT(shareMessages);
+  const { status, copy } = useCopyToClipboard();
+  const ti = useT(inviterMessages);
+  const ta = useT(groupsAdmin2Messages);
+  const router = useRouter();
+  const { data: me } = useMe();
+  // On a phone, writing is Ny besked's own page (OSO-1532); a dialog from `sm` up.
+  const sending = usePageOrDialog(() => sendAsMessageHref(`/grupper/${group.slug}`));
+  const newLink = useNewInviteLink();
+  const [notice, setNotice] = useNotice();
+  // Read in the handlers, so the header renders on the server.
+  const url = () => `${window.location.origin}/grupper/${group.slug}`;
+
+  // ONE element in the card's row: `Notice` is an empty live region until it
+  // speaks, and as a sibling it took a `gap-2` of its own in the row.
+  return (
+    <div>
+      <ActionMenu
+        label={tg.shareGroup}
+        triggerTitle={tg.shareGroup}
+        header={tg.shareGroup}
+        panelClassName="top-full mt-1 w-56"
+        triggerClassName={`${GROUP_ICON_BUTTON} bg-surface text-foreground border-border hover:bg-muted`}
+        triggerContent={<ShareIcon />}
+      >
+        {/* `keepOpen`: the row is its own receipt ("Link kopieret!"), as on a post. */}
+        <ActionMenuItem keepOpen onSelect={() => void copy(url())}>
+          <span aria-live="polite">
+            {status === "copied" ? ts.linkCopied : status === "failed" ? ts.copyFailed : tp.copyLink}
+          </span>
+        </ActionMenuItem>
+        <ActionMenuItem onSelect={() => sending.start()}>{tp.sendAsMessage}</ActionMenuItem>
+        {typeof navigator.share === "function" && (
+          <ActionMenuItem onSelect={() => void navigator.share({ title: group.name, url: url() }).catch(() => {})}>
+            {tp.moreShareOptions}
+          </ActionMenuItem>
+        )}
+        {/* Opens the page rather than copying: it explains that the link lets
+            anyone in without approval, and makes one if there is none yet. */}
+        {group.can.administer && (
+          <ActionMenuItem onSelect={() => router.push(`/grupper/${group.slug}/admin/invitationer`)}>
+            {ta.openLink}
+          </ActionMenuItem>
+        )}
+        {/* A personal link recommending this group (OSO-1015), as in the app's share sheet.
+            Not a members-only sub-group: the server refuses to recommend one (OSO-1492). */}
+        {me?.can.invite && group.audience !== "members_only" && <ActionMenuItem onSelect={() => newLink.start([group.id])}>{ti.withGroup}</ActionMenuItem>}
+        {/* As under the sidebar's button: a Skjult group is found only by its link (OSO-932). */}
+        {group.privacyLevel === "secret_group" && (
+          <ActionMenuNote>
+            <span className="text-xs">{tg.hiddenLinkNote}</span>
+          </ActionMenuNote>
+        )}
+      </ActionMenu>
+      {/* To anyone you may write to: a group's page opens for anybody, behind its join wall. */}
+      {sending.open && (
+        <SendPostDialog
+          link={url()}
+          kind="group"
+          onClose={sending.close}
+          onSent={(said) => {
+            sending.close();
+            setNotice(said);
+          }}
+        />
+      )}
+      {newLink.dialog}
+      <Notice notice={notice} />
+    </div>
+  );
+}

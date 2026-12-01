@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-24",
+  "aendret": [
+    "**Et tryk på en reaktion viser hvem** — på telefonen i en skuffe og på computeren i et lille kort, med dig selv øverst som en knap, der tilføjer eller fjerner din.",
+    "**Dobbelttryk på en reaktion tilføjer eller fjerner din** — på computeren med dobbeltklik. Et lille tip fortæller om det, første gange du har brugt listen.",
+    "**Opslag og kommentarer på telefonen** — et tryk åbner opslaget, et dobbelttryk gør ingenting, og et langt tryk kopierer teksten.",
+    "**Beskeder** — reaktionerne står som på opslag, et dobbelttryk eller et langt tryk åbner de hurtige reaktioner, og et tryk viser, hvornår beskeden blev sendt. På computeren står tidspunktet ved siden af, når musen er over beskeden.",
+    "**De mest brugte reaktioner først** — et opslag viser op til 4 rækker og en kommentar 2, resten ligger under \"Vis flere\". Et opslag kan nu have op til 100 forskellige reaktioner.",
+    "**Kommentarers reaktioner** — står under tid, Reagér og Svar, og et svar har mere luft over sig.",
+    "**Emoji-biblioteket** — dine reaktioner er markeret, og på computeren bliver biblioteket åbent efter et valg, så du kan vælge en til.",
+    "**\"Kopieret\" kun én gang** — på telefoner, der selv siger, at teksten er kopieret, viser Theta ikke også sin egen besked."
+  ],
+  "fikset": [
+    "**En reaktion, du fjerner, kommer ikke tilbage** — heller ikke når siden opdaterer sig selv i samme øjeblik."
+  ]
+}

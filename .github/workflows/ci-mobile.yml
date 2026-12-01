@@ -1,0 +1,179 @@
+# The app's typecheck (mobile/). Until this existed, NOTHING in CI looked at
+# mobile/: on 2026-10-07 a merge train left `pnpm --dir mobile typecheck` red on
+# main — a fixture from one PR missed two fields that two other PRs had added to
+# the shared API types. Each PR was green alone; merged, the app did not
+# typecheck, and nobody found out until the next change. `expo export` would
+# not have caught it either: bundling strips types without checking them.
+#
+# PATH-FILTERED like its siblings (see ci-frontend.yml for the billing reason).
+# The app reads the API client's types by path (mobile/tsconfig.json) and
+# imports dependency-free code from next-app/lib/, so a change to either can
+# break it without touching mobile/ — both are in the filter.
+#
+# Typecheck, the one back arrow (AGENTS.md "One back arrow"), and haptics
+# only through the Vibrationer switch. Of the app's
+# `scripts/check-*.cjs` only check-appearance, check-routes, check-event-form, check-rich-markdown, check-primitives, check-subgroups, check-admin, check-cache, check-group-tree, check-tus, check-video-phases, check-scroll-taps, check-notifications, check-comment-view, check-youtube-rows and check-verification run here: three of the others
+# currently fail on Node 22's type stripping inside node_modules, on main too.
+
+name: CI Mobile
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'packages/api-client/**'
+      - 'next-app/lib/**'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - '.github/workflows/ci-mobile.yml'
+      - 'scripts/check-back-arrow.mjs'
+      # The server's list of writes open to an unverified account, which the app copies (check-verification).
+      - 'backend/test/verification-required.test.ts'
+  pull_request:
+    paths:
+      - 'mobile/**'
+      - 'packages/api-client/**'
+      - 'next-app/lib/**'
+      - 'pnpm-lock.yaml'
+      - 'package.json'
+      - '.github/workflows/ci-mobile.yml'
+      - 'scripts/check-back-arrow.mjs'
+      # The server's list of writes open to an unverified account, which the app copies (check-verification).
+      - 'backend/test/verification-required.test.ts'
+  workflow_dispatch:
+
+concurrency:
+  group: ci-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mobile:
+    name: Mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: next-app/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mobile/pnpm-lock.yaml
+
+      # Two installs, as on a developer's machine: the root workspace provides
+      # the API client's own dependencies (openapi-fetch) and next-app/lib's;
+      # mobile/ has its own lockfile and is not a workspace member.
+      - name: Install (root workspace)
+        run: pnpm install --frozen-lockfile
+
+      - name: Install (mobile)
+        working-directory: mobile
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        working-directory: mobile
+        run: pnpm typecheck
+
+      # Udseende's Text mapping and the four palettes' contrast (OSO-1243/1245).
+      - name: Appearance
+        working-directory: mobile
+        run: node scripts/check-appearance.cjs
+
+      # The route table: web paths, app links, the page's link handler.
+      - name: Routes
+        working-directory: mobile
+        run: node scripts/check-routes.cjs
+
+      # Buttons, text boxes and Text through src/ui/ (AGENTS.md "Shared
+      # primitives", the app's table): counts in mobile/ratchets.json that
+      # may only fall.
+      - name: Shared primitives
+        working-directory: mobile
+        run: node scripts/check-primitives.cjs
+
+      # The native event form's rules against the web's EventComposer (OSO-1268).
+      - name: Event form
+        working-directory: mobile
+        run: node scripts/check-event-form.cjs
+
+      # The rich-text box's markdown <-> HTML, round-trip checked (OSO-1297).
+      - name: Rich markdown
+        working-directory: mobile
+        run: node scripts/check-rich-markdown.cjs
+
+      # The group tree's rules and copy (OSO-1452): depth, path, flip review.
+      - name: Subgroups
+        working-directory: mobile
+        run: node scripts/check-subgroups.cjs
+
+      # Administrer's rows by role and depth (Undergrupper, Massepost).
+      - name: Admin
+        working-directory: mobile
+        run: node scripts/check-admin.cjs
+
+      # What the cold-start snapshot keeps (src/cachePolicy.ts).
+      - name: Offline cache
+        working-directory: mobile
+        run: node scripts/check-cache.cjs
+
+      # Mine grupper as a tree and its remembered folds (OSO-1309).
+      - name: Group tree
+        working-directory: mobile
+        run: node scripts/check-group-tree.cjs
+
+      # The TUS client's resume against a scripted server (OSO-1450).
+      - name: Video upload resume
+        working-directory: mobile
+        run: node scripts/check-tus.cjs
+
+      # A video's phases on its tile, and no HDR to SDR for our own transcoder (OSO-1473).
+      - name: Video upload phases
+        working-directory: mobile
+        run: node scripts/check-video-phases.cjs
+
+      # Every vertical scroll view keeps taps: the first tap while the keyboard is up acts, also in a sheet opened from it (OSO-1472).
+      - name: Scroll taps
+        working-directory: mobile
+        run: node scripts/check-scroll-taps.cjs
+
+      # The bell list's rows, and a fixture for every type the API names (OSO-1514).
+      - name: Notifications
+        working-directory: mobile
+        run: node scripts/check-notifications.cjs
+
+      # A comment thread's rows, and its long-press menu with the row's Reagér and Svar (OSO-1521).
+      - name: Comment view
+        working-directory: mobile
+        run: node scripts/check-comment-view.cjs
+
+      # Several YouTube links: one player, compact rows, five then "Vis N mere" (OSO-1520).
+      - name: YouTube rows
+        working-directory: mobile
+        run: node scripts/check-youtube-rows.cjs
+
+      # Read-only until verified: which accounts, which refusals, and that a gated press opens the sheet (OSO-1577).
+      - name: Verification gate
+        working-directory: mobile
+        run: node scripts/check-verification.cjs
+
+      # Every way back is the "‹" chevron, on the web and in the app. No
+      # install needed; it reads files.
+      - name: One back arrow
+        run: node scripts/check-back-arrow.mjs
+
+      # Every vibration goes through src/ui/haptics.ts, which Udseende's
+      # Vibrationer switch turns off (OSO-1188).
+      - name: Haptics through the switch
+        run: |
+          if grep -rlE --include='*.ts' --include='*.tsx' --include='*.js' --include='*.jsx' --exclude-dir=node_modules "expo-haptics[\"']" mobile | grep -v '^mobile/src/ui/haptics.ts$'; then
+            echo 'Import haptics from src/ui/haptics.ts, not expo-haptics, so the Vibrationer switch (Udseende) turns them off.'
+            exit 1
+          fi

@@ -1,0 +1,15 @@
+appId: dk.theta.app
+name: An event's discussion — the event row and native cards
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///begivenheder/501/diskussion"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Arbejdsdag i haven.*"
+- assertVisible: ".*Jeg tager kage med.*"
+- assertVisible: ".*Skriv en kommentar.*"
+- takeScreenshot: 12-event-discussion

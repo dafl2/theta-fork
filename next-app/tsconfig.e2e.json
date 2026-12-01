@@ -1,0 +1,11 @@
+// The main tsconfig deliberately excludes e2e/ and playwright.config.ts, so
+// `pnpm typecheck` never looked at the Playwright suite. This config covers
+// exactly that gap: run it with `pnpm typecheck:e2e`.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["e2e/**/*.ts", "playwright.config.ts"],
+  "exclude": ["node_modules"]
+}

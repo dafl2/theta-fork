@@ -1,0 +1,23 @@
+# Re-run the Maestro flows against an EXISTING simulator build — for iterating
+# on the flows themselves without paying for a rebuild each time. Take the
+# build id from a previous e2e-ios run (its build_ios_for_e2e job).
+#
+#   npx eas-cli workflow:run .eas/workflows/e2e-ios-rerun.yml \
+#     --ref <pushed commit> -F build_id=<simulator build id>
+name: E2E iOS rerun (existing build)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: A finished iOS simulator build to install
+
+jobs:
+  maestro_test:
+    type: maestro
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: [".maestro"]
+      record_screen: true

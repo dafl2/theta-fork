@@ -1,0 +1,47 @@
+import { defineMessages, klCase } from "../core";
+
+/** `LinkPreviewCard` (Theta's own share cards) and `ComposerLinkPreview`. */
+export default defineMessages({
+  da: {
+    publicGroup: "Offentlig gruppe",
+    privateGroup: "Privat gruppe",
+    secretGroup: "Skjult gruppe",
+    group: "Gruppe",
+    invitation: "Invitation",
+    invitedTo: (group: string) => `Du er inviteret til ${group}`,
+    document: "Dokument",
+    profile: "Profil",
+    event: "Begivenhed",
+    post: "Opslag",
+    anonymous: "Anonym",
+    removePreview: "Fjern forhåndsvisning",
+  },
+  en: {
+    publicGroup: "Public group",
+    privateGroup: "Private group",
+    secretGroup: "Hidden group",
+    group: "Group",
+    invitation: "Invitation",
+    invitedTo: (group) => `You're invited to ${group}`,
+    document: "Document",
+    profile: "Profile",
+    event: "Event",
+    post: "Post",
+    anonymous: "Anonymous",
+    removePreview: "Remove preview",
+  },
+  kl: {
+    publicGroup: "Eqimattaq tamanut ammasoq",
+    privateGroup: "Eqimattaq allanut matoqqasoq (nammineq pigisaq)",
+    secretGroup: "Eqimattaq toqqortaq",
+    group: "Eqimattaq",
+    invitation: "Qaaqqusissut",
+    invitedTo: (group) => `${klCase(group, "-mut", "-imut")} qaaqquneqarputit`,
+    document: "Allakkiaq",
+    profile: "Profili",
+    event: "Pisussaq",
+    post: "Allagarsiussaq",
+    anonymous: "Ateqanngitsoq",
+    removePreview: "Siumoortumik takutitaq peeruk",
+  },
+});

@@ -1,0 +1,37 @@
+appId: dk.theta.app
+name: Gruppeindstillinger — the list, Placering, a privacy change asks first
+---
+# Fixture mode's Jakob is Fælleshaven's admin.
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/indstillinger"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Gruppeindstillinger"
+- assertVisible: ".*Skift cover.*"
+# A row's texts are one VoiceOver element: label and value together.
+- assertVisible: ".*Navn.*Fælleshaven.*"
+# Fælleshaven is a sub-group (open, Offentlig): one question in place of
+# Synlighed (D17), its answers with their help lines.
+- assertVisible: "Hvem kan finde og blive medlem?"
+- assertVisible: ".*Alle kan finde gruppen i Udforsk, læse med og blive medlem.*"
+- takeScreenshot: 35-settings
+# An answer that changes the level saves at once, but only after the web's warning.
+- tapOn: ".*Alle på Theta, efter godkendelse.*"
+- assertVisible: "Skift synlighed"
+- assertVisible: ".*Gruppen bliver privat.*"
+- takeScreenshot: 35-privacy-confirm
+- tapOn: "Annullér"
+- tapOn: ".*Placering.*"
+- inputText: "Aarhus"
+- tapOn: ".*Aarhus Kommune.*"
+- assertVisible: ".*Placering.*Aarhus Kommune.*"
+- scrollUntilVisible:
+    element: ".*Slet gruppe.*"
+    direction: DOWN
+- assertVisible: ".*Tillad anonyme opslag.*"
+- assertVisible: ".*Grupperegler.*"
+- takeScreenshot: 35-settings-bottom

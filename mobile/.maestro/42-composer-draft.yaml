@@ -1,0 +1,28 @@
+appId: dk.theta.app
+name: Post composer — ✕ keeps a draft or throws it away
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: "Lav et nyt opslag i gruppen"
+- inputText: "En kladde om kompost"
+# ✕ on a composer with text: Facebook's three choices.
+- tapOn: "Luk"
+- assertVisible: "Gem som kladde"
+- assertVisible: "Kassér opslag"
+- takeScreenshot: 42-close-sheet
+- tapOn: "Gem som kladde"
+# The draft comes back on the next open.
+- tapOn: "Lav et nyt opslag i gruppen"
+- assertVisible: ".*En kladde om kompost.*"
+- takeScreenshot: 42-draft-restored
+- tapOn: "Luk"
+- tapOn: "Kassér opslag"
+- tapOn: "Lav et nyt opslag i gruppen"
+- assertNotVisible: ".*En kladde om kompost.*"
+- takeScreenshot: 42-draft-discarded

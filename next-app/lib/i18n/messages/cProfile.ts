@@ -1,0 +1,88 @@
+import { defineMessages } from "../core";
+
+/** `ProfileHoverCard` and `ProfileCompletionNudge`. */
+export default defineMessages({
+  da: {
+    roleAdmin: "Admin",
+    roleModerator: "Moderator",
+    userGone: "Denne bruger findes ikke længere",
+    userGoneBody: "Navnet står stadig i teksten, fordi det blev skrevet dengang kontoen fandtes.",
+    /** Completes `SignInToSee`'s "Log ind for at se …". */
+    theProfile: "profilen",
+    profileCardFor: (name: string) => `Profilkort for ${name}`,
+    profileCard: "Profilkort",
+    verifiedWithMitId: "Verificeret med MitID",
+    /** `date` is "september 2026". */
+    memberSince: (date: string) => `Medlem siden ${date}`,
+    groupMemberSince: (date: string) => `Medlem af gruppen siden ${date}`,
+    replyToRequest: "Svar på anmodning",
+    sendMessage: "Send besked",
+
+    nudgeTitle: "Gør din profil færdig",
+    /** The reminder's ✕, saying which card it hides (OSO-1339). */
+    hideNudge: "Skjul påmindelsen om profilen",
+    nudgeIntro: "Andre i fællesskabet har lettere ved at genkende dig.",
+    gapName: "Dit for- og efternavn",
+    gapNameHint: "Så ved andre, hvem de skriver med.",
+    gapAvatar: "Et profilbillede",
+    gapAvatarHint: "Et billede gør dig nemmere at genkende.",
+    gapBio: "En kort beskrivelse (valgfri)",
+    gapBioHint: "Et par linjer om dig selv.",
+    completeProfile: "Udfyld din profil",
+  },
+  en: {
+    roleAdmin: "Admin",
+    roleModerator: "Moderator",
+    userGone: "This user no longer exists",
+    userGoneBody: "The name is still in the text because it was written while the account existed.",
+    theProfile: "the profile",
+    profileCardFor: (name) => `Profile card for ${name}`,
+    profileCard: "Profile card",
+    verifiedWithMitId: "Verified with MitID",
+    memberSince: (date) => `Member since ${date}`,
+    groupMemberSince: (date) => `Member of the group since ${date}`,
+    replyToRequest: "Reply to request",
+    sendMessage: "Send message",
+
+    nudgeTitle: "Finish your profile",
+    hideNudge: "Hide the profile reminder",
+    nudgeIntro: "It makes it easier for others in the community to recognise you.",
+    gapName: "Your first and last name",
+    gapNameHint: "So others know who they're talking to.",
+    gapAvatar: "A profile picture",
+    gapAvatarHint: "A picture makes you easier to recognise.",
+    gapBio: "A short description (optional)",
+    gapBioHint: "A few lines about yourself.",
+    completeProfile: "Complete your profile",
+  },
+  kl: {
+    roleAdmin: "Aqutsisoq",
+    roleModerator: "Nakkutilliisoq",
+    userGone: "Atuisoq una piujunnaarnikuuvoq",
+    userGoneBody: "Atia suli allakkami allassimavoq, kontoqarallarmat allanneqarsimagami.",
+    theProfile: "profili",
+    profileCardFor: (name) => `Profilip allagartaa: ${name}`,
+    profileCard: "Profilip allagartaa",
+    verifiedWithMitId: "MitID-ikkut uppernarsagaq",
+    memberSince: (date) => `Ilaasortaalerpoq ${date}`,
+    groupMemberSince: (date) => `Eqimattani ilaasortaalerpoq ${date}`,
+    replyToRequest: "Qinnuteqaat akiguk",
+    sendMessage: "Nalunaarummik nassiussigit",
+
+    nudgeTitle: "Profilit naammassiuk",
+    // Unreviewed Greenlandic (OSO-1339): glossary *eqqaasitsissut* (reminder), *Isertoruk* (hide).
+    hideNudge: "Profili pillugu eqqaasitsissut isertoruk",
+    nudgeIntro: "Peqatigiinnermi allat ilisarisinnaanerulissavaatsit.",
+    gapName: "Atit naggatillu",
+    gapNameHint: "Taava allat kina allaqatiginerlugu nalussanngilaat.",
+    gapAvatar: "Profilimut asseq",
+    gapAvatarHint: "Asseqaruit ilisarinarnerulissaatit.",
+    gapBio: "Nassuiaat naatsoq (piumagaanni)",
+    gapBioHint: "Illit pillutit titarnerit marlussuit.",
+    completeProfile: "Profilit immersoruk",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "hideNudge",
+  ],
+});

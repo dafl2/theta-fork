@@ -1,0 +1,150 @@
+# The Fastify backend, for Kubernetes.
+#
+# THERE IS NO BUILD STEP, and the image is shaped by that. The service runs
+# TypeScript straight from source with `node --experimental-strip-types`, so the
+# artefact is `src/` plus `node_modules` rather than a compiled `dist/`. That is
+# a deliberate property of the port — what runs in production is what you read
+# in the repo — and it means the two stages below exist to DROP dev
+# dependencies, not to compile anything.
+#
+# Migrations are NOT run here. `pnpm db:migrate` is a separate step at deploy
+# (an initContainer or a Job), because a migration racing N replicas starting at
+# once is how you get half a schema. The image can run it; the Deployment
+# decides when.
+
+FROM docker.io/library/node:22-bookworm-slim AS builder
+WORKDIR /app
+RUN corepack enable
+
+# `backend` is its OWN pnpm root — it carries pnpm-workspace.yaml with
+# `packages: []` on purpose, so it keeps its own lockfile and store. Copying it
+# is what stops pnpm walking up and resolving against a workspace that is not
+# in this image. See the comments in both workspace files for the vitest 3/4
+# collision that made this necessary.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+# argon2 and sharp are native. The slim base has no toolchain, so a version
+# without a matching prebuild would fail HERE — loudly, at build time — rather
+# than at runtime on the first password check.
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+
+# NO TYPECHECK OR TESTS HERE (2026-10-27). The typecheck used to run in this
+# stage, on commits CI Backend had already passed. `Backend gate`
+# (.github/workflows/ci-backend.yml) is a required check on main, so nothing
+# reaches this build without the typecheck and the full suite against a real
+# Postgres. Do not add the tests here with a mocked database: they exist to
+# exercise RLS, the triggers and the constraints, none of which a mock has.
+
+# Drop devDependencies. Keeps typescript, vitest and drizzle-kit out of the
+# runtime image; `db:migrate` needs only drizzle-orm, which is a runtime
+# dependency.
+#
+# CI=true because pnpm refuses to remove a modules directory without a TTY
+# unless it believes it is in CI — which, in a container build, it is.
+RUN CI=true pnpm prune --prod
+
+FROM docker.io/library/node:22-bookworm-slim AS runner
+WORKDIR /app
+
+# ffmpeg, IN THE RUNNER STAGE ONLY.
+#
+# The builder installs dependencies and typechecks; it has no use for a codec
+# library, and installing it there would pay for it twice. Video transcoding
+# (theta-internal/port/media-pipeline.md §4) shells out to ffmpeg file-to-file — nothing
+# in Node links against it, so this is a plain apt package and not a native
+# module.
+#
+# ONE IMAGE, TWO ENTRYPOINTS, and that is what this line costs. The web pod
+# carries an ffmpeg it never executes (Debian's package pulls the whole libav*
+# family plus x264/x265; budget 150-250 MB). That is pull time and registry
+# storage, not runtime, and it buys the guarantee that the web pod and the
+# worker pod are provably the same code — they share HANDLERS and the migration
+# chain, so they must never be two artefacts that can drift. Do NOT split the
+# image to save it: two images means two Jenkins jobs and two tags. If the size
+# ever actually matters, a single static ffmpeg binary is ~80 MB and needs no
+# apt at all — but measure before reaching for it.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
+# HOST=0.0.0.0 because config.ts defaults it to 127.0.0.1 — right for a dev
+# box, wrong in a container: the process boots, the in-container HEALTHCHECK
+# below passes (it uses loopback), and yet no Service, probe or port-forward
+# can reach it. An image whose default cannot be reached over the network is
+# a trap; the Deployment can still override it.
+ENV NODE_ENV=production PORT=4000 HOST=0.0.0.0
+
+# THE ONE THING THAT IS BAKED IN, AND WHY IT IS NOT A CONTRADICTION.
+#
+# `Jenkinsfile.build-image` says nothing is baked in at build time, and that is
+# the rule for CONFIGURATION — one image has to be valid in every environment.
+# Build IDENTITY is the opposite kind of fact: "which commit is this, and when
+# was it built" is a property OF THE IMAGE and cannot come from the
+# environment, because no environment knows it.
+#
+# Without these, `modules/discovery/platform-info.ts` finds no
+# `THETA_BUILD_COMMIT`, no `THETA_BUILD_DATE` and no `build_info.json` (the
+# deploy script writes that file next to the checkout on stage; an image has no
+# such checkout), so `GET /api/v1/meta` answers `release: {commit: null,
+# builtAt: null}` and the Om page's backend row reads "0.2" and "Bygget
+# ukendt". That is exactly what app.theta.dk served — OSO-428 — while the
+# frontend image, which has taken NEXT_PUBLIC_BUILD_ID / NEXT_PUBLIC_BUILD_DATE
+# as build args since it was written, reported both correctly beside it.
+#
+# EMPTY IS THE DEFAULT AND STAYS HARMLESS: `platformInfo()` reads
+# `process.env.X || file.x || null`, so an unset arg is a falsy empty string
+# that falls through to `build_info.json` and then to `null`, which is what a
+# local `buildah build` with no args should say.
+ARG BUILD_COMMIT=""
+ARG BUILD_DATE=""
+ENV THETA_BUILD_COMMIT=$BUILD_COMMIT THETA_BUILD_DATE=$BUILD_DATE
+
+# Everything the service reads at runtime. `drizzle/` is the migration chain,
+# carried so the image can run `db:migrate` as an initContainer.
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/package.json ./package.json
+COPY --from=builder /app/src ./src
+COPY --from=builder /app/drizzle ./drizzle
+# The one-shots run with `kubectl exec` against a live pod (OSO-1162): the
+# body-blocks backfills and the interop admin. Not in the image, they could not
+# run in prod at all: the pod runs as `node` and cannot have them copied in.
+# ONLY THESE, not all of `tools/`: the rest is dev tooling (benchmarks, seed
+# SQL, a script that sets a password on any account) that has no business in a
+# production image. They import only `src/` and runtime dependencies.
+#
+# This stage has no pnpm (corepack is never enabled here), so call node the
+# way the package.json scripts do, without `--env-file` (the pod has its env):
+#   node --experimental-strip-types tools/interop-admin.ts <args>
+#   sh -c 'DATABASE_URL="$DATABASE_ADMIN_URL" node --experimental-strip-types tools/body-blocks/event-descriptions.ts --dry-run'
+# and likewise `glued-mentions.ts`. The backfills read DATABASE_URL and want
+# the ADMIN (owner) one, and connect with TLS when DATABASE_CA_FILE is set, as
+# the service does. DATABASE_ADMIN_URL is optional in config.ts: if the pod
+# has none, pass the owner URL from the cluster's secret by hand instead
+# (`DATABASE_URL='<owner url>' node ...`); the app role's RLS hides most rows.
+COPY --from=builder /app/tools/body-blocks ./tools/body-blocks
+COPY --from=builder /app/tools/interop-admin.ts ./tools/interop-admin.ts
+
+# Not root. The service writes nothing outside the upload store, which is a
+# mounted volume or S3 in the cluster.
+USER node
+
+EXPOSE 4000
+
+# /health answers 200 with a database round-trip, so an unhealthy database shows
+# up as an unready pod rather than as 500s to users.
+#
+# IT IS WRONG FOR THE OTHER ENTRYPOINT, DELIBERATELY. `src/worker.ts` binds no
+# port, so this probe can never pass there. Kubernetes IGNORES an image's
+# HEALTHCHECK entirely — it uses the pod's probes, and the worker Deployment is
+# specified with none — so this misleads only somebody running the worker
+# entrypoint under `podman run` locally. The worker's liveness story is its
+# non-zero exit (see the comment in src/worker.ts), not an HTTP probe.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+
+# The WEB entrypoint, unchanged. The worker Deployment overrides `command` with
+# ["node", "--experimental-strip-types", "src/worker.ts"] against this same
+# image and tag; nothing in Jenkinsfile.build-image changes.
+CMD ["node", "--experimental-strip-types", "src/index.ts"]

@@ -1,0 +1,13 @@
+{
+  "date": "2026-09-15",
+  "tilfoejet": [
+    "**Opret en tom mappe i dokumenter** — du behøver ikke lægge en fil op for at få en mappe."
+  ],
+  "aendret": [
+    "**Slet mappe sletter også filerne i den** — du bliver spurgt først, med antallet af filer."
+  ],
+  "fikset": [
+    "**Mapper forsvinder ikke længere af sig selv** — en mappe bliver stående, også når den sidste fil flyttes ud af den.",
+    "**To mapper bliver ikke længere lagt sammen ved et uheld** — omdøber du en mappe til et navn, gruppen allerede bruger, får du det at vide i stedet."
+  ]
+}

@@ -1,0 +1,104 @@
+import { defineMessages } from "../core";
+
+/** `components/SiteHeader.tsx`: the top bar, its menus and the phone drawer. */
+export default defineMessages({
+  da: {
+    menu: "Menu",
+    closeMenu: "Luk menu",
+    /** The search field's placeholder and its name (OSO-1339): what it finds. */
+    searchPlaceholder: "Søg i grupper, opslag, begivenheder og personer",
+    /** The search field's dropdown, as a screen reader names it. */
+    searchSuggestions: "Forslag",
+    /** Under the dropdown's few of each kind: the whole list on /soeg. */
+    searchShowAll: "Vis alle resultater",
+    messages: "Beskeder",
+    notifications: "Notifikationer",
+    /** Beside the dropdown's heading; `count` is a number or "99+". */
+    unreadInHeading: (count: number | string) => `(${count} ulæste)`,
+    /** The bell's and the messages icon's names with something unread, and what the
+     *  header's live region says when the count rises (OSO-642). */
+    notificationsUnread: (n: number) => `Notifikationer, ${n} ${n === 1 ? "ulæst" : "ulæste"}`,
+    messagesUnread: (n: number) => `Beskeder, ${n} ${n === 1 ? "ulæst samtale" : "ulæste samtaler"}`,
+    markAllRead: "Marker alle som læst",
+    noNotifications: "Ingen notifikationer endnu",
+    seeAll: "Se alle",
+    accountMenu: "Din konto og indstillinger",
+    myProfile: "Profil",
+    settings: "Indstillinger",
+    aboutTheta: "Om Theta",
+    admin: "Administration af Theta",
+    groups: "Grupper",
+    myGroups: "Mine grupper",
+    fetching: "Henter…",
+    noGroups: "Du er ikke med i nogen grupper endnu.",
+    /** A group row's unread badge, for screen readers. */
+    showAllGroups: (n: number) => `Vis alle ${n} grupper`,
+    events: "Begivenheder",
+    createGroup: "Opret gruppe",
+    giveFeedback: "Giv feedback",
+  },
+  en: {
+    menu: "Menu",
+    closeMenu: "Close menu",
+    searchPlaceholder: "Search groups, posts, events and people",
+    searchSuggestions: "Suggestions",
+    searchShowAll: "Show all results",
+    messages: "Messages",
+    notifications: "Notifications",
+    unreadInHeading: (count) => `(${count} unread)`,
+    notificationsUnread: (n) => `Notifications, ${n} unread`,
+    messagesUnread: (n) => `Messages, ${n} ${n === 1 ? "unread conversation" : "unread conversations"}`,
+    markAllRead: "Mark all as read",
+    noNotifications: "No notifications yet",
+    seeAll: "See all",
+    accountMenu: "Your account and settings",
+    myProfile: "Profile",
+    settings: "Settings",
+    aboutTheta: "About Theta",
+    admin: "Theta administration",
+    groups: "Groups",
+    myGroups: "My groups",
+    fetching: "Loading…",
+    noGroups: "You're not in any groups yet.",
+    showAllGroups: (n) => `Show all ${n} groups`,
+    events: "Events",
+    createGroup: "Create group",
+    giveFeedback: "Give feedback",
+  },
+  kl: {
+    menu: "Menu",
+    closeMenu: "Menu matujuk",
+    searchPlaceholder: "Eqimattanik, allagarsiussanik, pisussanik inunnillu ujarlerit",
+    searchSuggestions: "Siunnersuutit",
+    // Unreviewed Greenlandic
+    searchShowAll: "Inernerit tamaasa takutikkit",
+    messages: "Oqariartuutit",
+    notifications: "Nalunaarutit",
+    unreadInHeading: (count) => `(atuarneqanngitsut ${count})`,
+    // Unreviewed Greenlandic (OSO-642), from `unreadInHeading` and cDms' `unreadConversations`.
+    notificationsUnread: (n) => (n === 1 ? "Nalunaarutit, atuarneqanngitsoq 1" : `Nalunaarutit, atuarneqanngitsut ${n}`),
+    messagesUnread: (n) =>
+      n === 1 ? "Oqariartuutit, oqaloqatigiinneq 1 atuarneqanngitsoq" : `Oqariartuutit, oqaloqatigiinnerit ${n} atuarneqanngitsut`,
+    markAllRead: "Tamaasa atuarneqareersutut nalunaaqutsikkit",
+    noNotifications: "Nalunaaruteqanngilaq suli",
+    seeAll: "Tamaasa takukkit",
+    accountMenu: "Kontot inissiiffiillu",
+    // The Native tab's word, so both apps say the same (OSO-1339).
+    myProfile: "Profili",
+    settings: "Inissiiffiit",
+    aboutTheta: "Theta pillugu",
+    admin: "Theta-mik aqutsineq",
+    groups: "Eqimattat",
+    myGroups: "Eqimattat peqataaffikka",
+    fetching: "Utaqqilaarit…",
+    noGroups: "Eqimattanut suli ilaanngilatit.",
+    showAllGroups: (n) => `Eqimattat ${n} tamaasa takukkit`,
+    events: "Pisussat",
+    createGroup: "Eqimattanik pilersitsigit",
+    giveFeedback: "Utertitsiffiginninneq",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "admin", "messagesUnread", "notificationsUnread", "searchPlaceholder", "searchShowAll",
+  ],
+});

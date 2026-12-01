@@ -1,0 +1,24 @@
+# Maestro flows (mobile/.maestro/) on an EAS iOS simulator, against fixture
+# data — no login, no server. Screenshots and a screen recording come back in
+# the "Maestro Test Results" artifact.
+#
+# ALWAYS run with --ref on a pushed commit, so only committed files are
+# uploaded (a plain `eas workflow:run` packs the whole working directory):
+#
+#   npx eas-cli workflow:run .eas/workflows/e2e-ios.yml --ref <commit-or-branch>
+name: E2E iOS (fixtures)
+
+jobs:
+  build_ios_for_e2e:
+    type: build
+    params:
+      platform: ios
+      profile: e2e-test
+
+  maestro_test:
+    needs: [build_ios_for_e2e]
+    type: maestro
+    params:
+      build_id: ${{ needs.build_ios_for_e2e.outputs.build_id }}
+      flow_path: [".maestro"]
+      record_screen: true

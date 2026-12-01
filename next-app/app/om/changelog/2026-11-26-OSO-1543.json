@@ -1,0 +1,6 @@
+{
+  "date": "2026-11-26",
+  "fikset": [
+    "**QR-koden kan læses af flere telefoner** — nogle telefoner, blandt andre iPhones, kunne ikke læse QR-koden til et invitationslink. Koden tåler nu mere, også når den er printet lidt utydeligt."
+  ]
+}

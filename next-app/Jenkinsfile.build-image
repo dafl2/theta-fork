@@ -1,0 +1,154 @@
+#!groovy
+
+/*
+ * Build job for the theta-next (Next.js frontend) Kubernetes image.
+ *
+ * Builds the standalone Next.js bundle and pushes to Azure Container Registry.
+ * NEXT_PUBLIC_IDURA_* are public MitID/Idura identifiers, baked at build.
+ * NEXT_PUBLIC_SENTRY_* are baked the same way: the browser DSN is public by
+ * design (it ships in the bundle), and Next inlines NEXT_PUBLIC_* at build,
+ * so setting it on the running pod would leave the browser bundle dark — see
+ * theta-internal/runbooks/error-tracking.md. Images from this job deploy to prod.
+ *
+ * SENTRY_AUTH_TOKEN is what turns on source map upload, so a stack trace from
+ * a member's browser names a file instead of `4f8c2.js:1:88214`. Note that
+ * uploading a source map uploads THE SOURCE of this private repo to Sentry —
+ * that is the deliberate trade the token represents.
+ *
+ * IT IS A HARD PREREQUISITE OF THIS JOB, not an optional extra. Declarative
+ * Pipeline resolves everything in `environment {}` before the first stage runs,
+ * so a missing or wrongly-scoped `osogdata-sentry-auth-token` aborts the build
+ * with `Could not find credentials entry with ID` — and this job is the only
+ * way a prod frontend image gets made. That is deliberate (a prod image with no
+ * maps is the thing this job exists to stop shipping), but it means the
+ * credential must exist in this job's folder scope BEFORE this file is used.
+ * `next.config.ts` gates on the token in every other context; here it does not
+ * get the chance.
+ *
+ * The build context is the REPO ROOT: next-app is a member of the root pnpm
+ * workspace and imports @theta/api-client from packages/. The Containerfile's
+ * default NEXT_PUBLIC_API_URL points at the Fastify backend Service
+ * (theta-backend), so an image from this branch serves the port, not Discourse.
+ * The old spelling NEXT_PUBLIC_DISCOURSE_URL still resolves to the same host
+ * for any Deployment that has not been updated yet.
+ *
+ * Triggers: Manual only (run via "Build Now", or through the API by the prod
+ * deploy script in the private theta-kube-setup). `overrideIndexTriggers(false)`
+ * is what enforces that: without it a multibranch job builds every commit
+ * that branch indexing or a GitHub push
+ * event finds on `main`. It takes effect from the first build that reads it.
+ */
+
+pipeline {
+    agent any
+
+    environment {
+        // An image tag may not contain `/`; `port/api-v1` becomes `port-api-v1-<n>`.
+        TAG_BRANCH = "${env.BRANCH_NAME.replaceAll('[^A-Za-z0-9_.-]', '-')}"
+        DOCKER_TAG = "${TAG_BRANCH}-${env.BUILD_NUMBER}"
+        DOCKER_LATEST = "${TAG_BRANCH}-latest"
+        AZURE_CONTAINER_REGISTRY = credentials("azure-container-registry-workers")
+        // Source map upload. A Jenkins credential rather than a literal
+        // because `sh` runs under `set -x`: a --build-arg written out in the
+        // clear would print the token into a console log this job keeps for
+        // ten builds. Bound this way, Jenkins masks it as ****.
+        //
+        // If the credential does not exist the job fails to start, which is
+        // why it is the ONLY new required input — org and project below are
+        // plain literals.
+        SENTRY_AUTH_TOKEN = credentials("osogdata-sentry-auth-token")
+        // Neureal, the display face, is not in the repo (its licence does not
+        // allow redistributing it): fetched from osogdata/theta-internal with
+        // this read-only token after `git clean`, so it is in the build
+        // context. Username/password credential; the password is the token.
+        THETA_FONTS = credentials("osogdata-github-read-pat")
+    }
+
+    options {
+        timestamps()
+        buildDiscarder(logRotator(numToKeepStr: "10", artifactNumToKeepStr: "10"))
+        timeout(time: 30, unit: 'MINUTES')
+        overrideIndexTriggers(false)
+    }
+
+    stages {
+        stage("Build container image") {
+            steps {
+                retry(3) {
+                    sh '''/usr/bin/env bash
+                        set -xe
+
+                        # Per BRANCH and build: build numbers restart at 1 per branch, so a
+                        # directory keyed on the number alone is shared by every branch's
+                        # build #1 — and the `post` step's rm -rf of a finished build then
+                        # deletes the TMPDIR of one still running (seen on 2026-08-19, when
+                        # branch indexing queued ~45 builds at once).
+                        export TMPDIR=/home/jenkins/tmp/theta-next-${TAG_BRANCH}-${BUILD_NUMBER}
+                        mkdir -p $TMPDIR
+
+                        # The workspace is reused across builds and next-app/.next and
+                        # every node_modules are gitignored, so `git checkout -f` never
+                        # removes them. A stale .next (prerendered pages + standalone
+                        # output) would otherwise be swept into the image and shipped
+                        # as-is. The build context is the repo root now (the frontend
+                        # imports packages/api-client through the root pnpm workspace),
+                        # so clean the whole tree, as the theta-discourse job does.
+                        git clean -fdx .
+                        THETA_FONTS_TOKEN="${THETA_FONTS_PSW}" scripts/fetch-private-fonts.sh
+
+                        BUILD_COMMIT=$(git rev-parse --short HEAD)
+                        BUILD_DATE=$(date -u +'%Y-%m-%dT%H:%M:%SZ')
+
+                        # The registry is a Jenkins global property (Manage Jenkins → System →
+                        # Global properties), not a literal: the repo is public, the registry is ours.
+                        : "${THETA_REGISTRY:?set THETA_REGISTRY in Jenkins global properties}"
+                        buildah login -u ${AZURE_CONTAINER_REGISTRY_USR} -p ${AZURE_CONTAINER_REGISTRY_PSW} ${THETA_REGISTRY}
+
+                        buildah build \
+                            --pull-always \
+                            --no-cache \
+                            --force-rm \
+                            --build-arg NEXT_PUBLIC_IDURA_DOMAIN=id.theta.dk \
+                            --build-arg NEXT_PUBLIC_IDURA_CLIENT_ID=urn:my:application:identifier:619775 \
+                            --build-arg NEXT_PUBLIC_SENTRY_DSN=https://bb1b49cddf74c8a0a4970085b98f5167@o4511982962933760.ingest.de.sentry.io/4511982973091920 \
+                            --build-arg NEXT_PUBLIC_SENTRY_ENVIRONMENT=prod \
+                            --build-arg NEXT_PUBLIC_BUILD_ID=${BUILD_COMMIT} \
+                            --build-arg NEXT_PUBLIC_BUILD_DATE=${BUILD_DATE} \
+                            --build-arg SENTRY_ORG=os-data-fmba \
+                            --build-arg SENTRY_PROJECT=theta-app \
+                            --build-arg SENTRY_AUTH_TOKEN=${SENTRY_AUTH_TOKEN} \
+                            -f next-app/Containerfile \
+                            -t ${THETA_REGISTRY}/theta-next:${DOCKER_TAG} \
+                            -t ${THETA_REGISTRY}/theta-next:${DOCKER_LATEST} \
+                            .
+
+                        echo "=== Pushing images to registry ==="
+                        buildah push ${THETA_REGISTRY}/theta-next:${DOCKER_TAG}
+                        buildah push ${THETA_REGISTRY}/theta-next:${DOCKER_LATEST}
+
+                        echo "=== Build complete: ${THETA_REGISTRY}/theta-next:${DOCKER_TAG} ==="
+                    '''
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            sh '''
+                # NOT `buildah rm --all`: the agent is shared, and on 2026-08-24
+                # this job's global cleanup deleted the storage out from under a
+                # concurrently running build of the other image (ERR_PNPM_ENOENT
+                # storm mid-`pnpm install`). --force-rm above cleans this build's
+                # own containers, success or failure; nothing else is ours to rm.
+                rm -rf /home/jenkins/tmp/theta-next-${TAG_BRANCH}-${BUILD_NUMBER} || true
+            '''
+        }
+
+        failure {
+            slackSend message: "Build failed for ${env.JOB_NAME}: ${env.BUILD_URL}",
+                      channel: "#build-notifications",
+                      color: "danger"
+        }
+    }
+}

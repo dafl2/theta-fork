@@ -1,0 +1,51 @@
+import { NOT_READY_CLASS } from "./notReady";
+
+/**
+ * THE COLOUR HALF OF A HEADER ICON — normal, or ACTIVE: its dropdown is open
+ * (desktop), or it is the page you are on (mobile, where the icons are links).
+ * Active is the burger menu's active-row look ("Grupper"): the purple icon
+ * on its muted fill, in BOTH modes — dark mode once drew the icon alone, and
+ * a colour alone is no mark for a reader who cannot tell the colours apart
+ * (Thea, 2026-10-08; the app's dock does the same). Either way there is no hover change on top of it, so an
+ * open icon never looks merely hovered.
+ *
+ * `forced-colors`: high-contrast mode repaints the icon in the text colour,
+ * which would leave "active" invisible, so it gets an inset outline there.
+ *
+ * Size and padding stay on the element; this is only the state.
+ *
+ * THE FADE BELONGS TO HOVER ONLY. `transition-colors` sits in the unmarked
+ * branch, never the marked one: a marked icon switches instantly. With the
+ * fade on both, the colour eased grey → purple over 150ms, which read as the
+ * icon blinking rather than switching.
+ */
+export function headerIconClass(active: boolean): string {
+  return active
+    ? "text-primary bg-primary-muted forced-colors:outline forced-colors:outline-2 forced-colors:-outline-offset-2"
+    : "text-muted-foreground hover:text-foreground hover:bg-muted transition-colors";
+}
+
+/**
+ * THE PROFILE PICTURE'S TWO HALVES. A photo cannot be tinted like an icon, so
+ * active is a 2px purple ring lying tight against it instead — a shape, so it
+ * reads without colour vision too. The button loses its hover fill while
+ * active, as the icons do. `forced-colors`: the ring is a box-shadow, which
+ * high-contrast mode drops, so it becomes an outline there.
+ */
+export function headerAvatarButtonClass(active: boolean): string {
+  return active ? "rounded-full p-1" : "rounded-full p-1 hover:bg-muted transition-colors";
+}
+
+export function headerAvatarRingClass(active: boolean): string {
+  return active
+    ? "block rounded-full ring-2 ring-primary forced-colors:outline forced-colors:outline-2"
+    : "block rounded-full";
+}
+
+/**
+ * A HEADER ICON THAT CANNOT BE PRESSED YET — the loading placeholders, and the
+ * burger while the session is still on its way. Dimmed, no hover and a plain
+ * cursor, so nobody taps it expecting something to happen; it comes to full
+ * strength when it works. `GrayText` is high-contrast mode's own "disabled".
+ */
+export const HEADER_ICON_NOT_READY_CLASS = `text-muted-foreground ${NOT_READY_CLASS}`;

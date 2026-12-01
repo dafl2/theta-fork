@@ -1,0 +1,1259 @@
+import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { thetaVerifiedAtOf, USERS_ID } from "../db/verified.ts";
+import { ancestorIds } from "../db/tree.ts";
+import type { PgColumn } from "drizzle-orm/pg-core";
+import {
+  conversationParticipants,
+  conversations,
+  dmBlocks,
+  memberships,
+  userProfiles,
+  users,
+  type ProfileLinkRow,
+} from "../db/schema/index.ts";
+import { conversationVisible, groupVisible } from "../db/visibility.ts";
+import {
+  type CursorPosition,
+  packKey,
+  timestampKey,
+  unpackKey,
+} from "../http/cursor.ts";
+import { avatarObject } from "../http/serialize.ts";
+import { escapeLike } from "../modules/discovery/tsquery.ts";
+import { displayName } from "../modules/users/display-name.ts";
+import type { UserSummary } from "../schemas/user.ts";
+import type { DataContext } from "./context.ts";
+import type { Locale } from "../lib/i18n.ts";
+import type { Appearance } from "../lib/theme.ts";
+
+/**
+ * Identity reads. See src/data/README.md — this file is the documented
+ * exemption from the group-visibility predicate, because a user record is not
+ * group content and login has to run before a viewer exists.
+ */
+
+/** `Appearance`: Udseende as the account keeps it (`lib/theme.ts`). */
+export interface UserRecord extends Appearance {
+  id: number;
+  name: string | null;
+  /** The stored halves `name` is generated from (OSO-430). */
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+  active: boolean;
+  admin: boolean;
+  moderator: boolean;
+  avatarUploadId: number | null;
+  suspendedTill: Date | null;
+  /** The chosen UI language; `null` = never chosen (Danish). */
+  locale: Locale | null;
+}
+
+/** The password material, kept out of `UserRecord` so it is never serialized. */
+export interface LoginCandidate extends UserRecord {
+  passwordAlgorithm: "argon2id" | "pbkdf2_sha256" | null;
+  passwordHash: string | null;
+  legacyPasswordSalt: string | null;
+  legacyPasswordIterations: number | null;
+}
+
+const publicColumns = {
+  id: users.id,
+  name: users.name,
+  firstName: users.firstName,
+  lastName: users.lastName,
+  email: users.email,
+  active: users.active,
+  admin: users.admin,
+  moderator: users.moderator,
+  avatarUploadId: users.avatarUploadId,
+  suspendedTill: users.suspendedTill,
+  locale: users.locale,
+  theme: users.theme,
+  textSize: users.textSize,
+  boldText: users.boldText,
+  highContrast: users.highContrast,
+};
+
+/**
+ * Find an account by the `login` field the sign-in form sends. It is an EMAIL
+ * — the only credential there is (O-22) — matched case-insensitively against
+ * the `users_email_key` index on `lower(email)`.
+ */
+export async function findLoginCandidate(
+  ctx: DataContext,
+  login: string,
+): Promise<LoginCandidate | null> {
+  const needle = login.trim().toLowerCase();
+  if (needle === "") return null;
+
+  const rows = await ctx.tx
+    .select({
+      ...publicColumns,
+      passwordAlgorithm: users.passwordAlgorithm,
+      passwordHash: users.passwordHash,
+      legacyPasswordSalt: users.legacyPasswordSalt,
+      legacyPasswordIterations: users.legacyPasswordIterations,
+    })
+    .from(users)
+    .where(
+      and(
+        isNull(users.deletedAt),
+        /**
+         * EMAIL ONLY — ruling O-22.
+         *
+         * This used to be `usernameLower OR email`. `username` was an
+         * opaque number nobody was ever shown (signup minted sixteen random
+         * digits; migrated accounts carried the five-digit variant), so the
+         * username arm was an authentication path that no legitimate user
+         * could deliberately use and that no UI ever offered.
+         *
+         * It was reachable, though: anyone who learned a handle — from an old
+         * `/profil/<username>` link, a scraped page, a leaked export — could
+         * sign in with it as readily as with an email. Removing it cost
+         * nothing a real person could notice and closed a credential surface
+         * that existed only because Discourse put it there. The column itself
+         * is gone as of drizzle/0023, so this arm cannot come back.
+         */
+        sql`lower(${users.email}) = ${needle}`,
+      ),
+    )
+    .limit(1);
+
+  // LEFT JOIN, so a user with no profile row reads as a user with an empty
+  // one: every profile column here is nullable and comes back null. The
+  // presence of the row is not observable from outside.
+  return rows[0] ?? null;
+}
+
+export async function findUserById(
+  ctx: DataContext,
+  id: number,
+): Promise<UserRecord | null> {
+  const rows = await ctx.tx
+    .select(publicColumns)
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/** `users.review_account` (drizzle/0112): the app-store review account. */
+export async function isReviewAccount(ctx: DataContext, id: number): Promise<boolean> {
+  const rows = await ctx.tx
+    .select({ reviewAccount: users.reviewAccount })
+    .from(users)
+    .where(eq(users.id, id))
+    .limit(1);
+  return rows[0]?.reviewAccount ?? false;
+}
+
+/** "Må ikke skrive til fremmede" (OSO-1341): staff revoked their stranger DMs. */
+export async function isDmStrangersRevoked(ctx: DataContext, id: number): Promise<boolean> {
+  return (await dmStrangersRevokedAmong(ctx, [id])).has(id);
+}
+
+/** Which of these people staff revoked stranger DMs for, in one read. */
+export async function dmStrangersRevokedAmong(ctx: DataContext, ids: number[]): Promise<Set<number>> {
+  if (ids.length === 0) return new Set();
+  const rows = await ctx.tx
+    .select({ id: users.id })
+    .from(users)
+    .where(and(inArray(users.id, [...new Set(ids)]), eq(users.dmStrangersRevoked, true)));
+  return new Set(rows.map((r) => r.id));
+}
+
+export async function setDmStrangersRevoked(ctx: DataContext, id: number, revoked: boolean): Promise<void> {
+  await ctx.tx.update(users).set({ dmStrangersRevoked: revoked }).where(eq(users.id, id));
+}
+
+/**
+ * Where a report to Theta's staff is announced (OSO-1341): every live site
+ * admin (`users.admin`, the `requireSiteAdmin` rule), in their own language.
+ */
+export async function siteAdminContacts(
+  ctx: DataContext,
+): Promise<{ id: number; email: string; locale: Locale | null }[]> {
+  return ctx.tx
+    .select({ id: users.id, email: users.email, locale: users.locale })
+    .from(users)
+    .where(and(eq(users.admin, true), eq(users.active, true), isNull(users.deletedAt)));
+}
+
+/**
+ * On also WITHDRAWS its pending applications: a moderator approving one filed
+ * before the switch would let the account into a group outside its own.
+ */
+export async function setReviewAccount(ctx: DataContext, id: number, on: boolean): Promise<void> {
+  await ctx.tx.update(users).set({ reviewAccount: on }).where(eq(users.id, id));
+  if (on) {
+    await ctx.tx
+      .delete(memberships)
+      .where(and(eq(memberships.userId, id), eq(memberships.status, "pending")));
+  }
+}
+
+/**
+ * An account by email, case-insensitively, for a site admin looking somebody
+ * up (`GET /admin/users/lookup`). `findLoginCandidate` answers the same
+ * question but carries the password material, which an admin screen has no
+ * business holding.
+ */
+export async function findUserByEmail(
+  ctx: DataContext,
+  email: string,
+): Promise<UserRecord | null> {
+  const needle = email.trim().toLowerCase();
+  if (needle === "") return null;
+  const rows = await ctx.tx
+    .select(publicColumns)
+    .from(users)
+    .where(and(sql`lower(${users.email}) = ${needle}`, isNull(users.deletedAt)))
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/**
+ * Promote a legacy PBKDF2 credential to argon2id after a successful login and
+ * drop the legacy columns, so the account never takes the old path again.
+ * The `users_password_algorithm_shape` CHECK constraint enforces that the
+ * three legacy columns go together, which is why they are nulled in one write.
+ */
+export async function upgradePasswordHash(
+  ctx: DataContext,
+  userId: number,
+  argon2Hash: string,
+): Promise<void> {
+  await ctx.tx
+    .update(users)
+    .set({
+      passwordAlgorithm: "argon2id",
+      passwordHash: argon2Hash,
+      legacyPasswordSalt: null,
+      legacyPasswordIterations: null,
+    })
+    .where(eq(users.id, userId));
+}
+
+export async function touchLastSeen(
+  ctx: DataContext,
+  userId: number,
+): Promise<void> {
+  await ctx.tx
+    .update(users)
+    .set({ lastSeenAt: new Date() })
+    .where(eq(users.id, userId));
+}
+
+/**
+ * IDENTITY, BATCHED — the ONE reader every other domain uses
+ *
+ * `UserRecord` above carries `email`, `admin`, `moderator` and `suspendedTill`.
+ * None of them may ever reach a `UserSummary`, and the way they do is that four
+ * domains each write their own "give me these users" helper and each one
+ * `select()`s a column too many. Moderation wants `flaggedBy`/`reviewedBy`,
+ * Notifications wants the actor avatar stack, DMs wants participants,
+ * Discovery wants search hits — four helpers, four chances.
+ *
+ * So there is one, here, and it returns the WIRE SHAPE rather than a row: the
+ * function's return type is `UserSummary`, so a column that is not on the
+ * summary cannot be smuggled out through it even by a caller who wanted it.
+ * `avatarObject` is called here for the same reason it is called in
+ * `data/dms.ts` and `data/reactions.ts` — the avatar is derived from
+ * `avatarUploadId` and the label, and deriving it in four serializers is how
+ * three of them come to disagree about the sizes (§1.11).
+ *
+ * STATUS: A FORWARD CONTRACT, NOT AN INTEGRATION. Moderation, Notifications,
+ * DMs and Discovery are all specified to read identity through this and none
+ * of them exists yet — the four "callers" are a promise about the batches to
+ * come, not something already wired up. `test/api-v1-users.test.ts` covers it
+ * directly for that reason: four domains are about to build on a function that
+ * would otherwise ship with no caller and no test.
+ *
+ * THERE IS NO HANDLE LEFT TO SELECT (O-22). `username` used to be read here
+ * and never returned — `avatarObject` derived the letter avatar from it and
+ * `?q=` searched it — and both of those now work off `name`, which is the only
+ * label the row has.
+ */
+const summaryColumns = {
+  id: users.id,
+  name: users.name,
+  avatarUploadId: users.avatarUploadId,
+  isBot: users.isBot,
+};
+
+/** A row shaped exactly like the summary, before the avatar is built. */
+interface SummaryRow {
+  id: number;
+  name: string | null;
+  avatarUploadId: number | null;
+  isBot: boolean;
+}
+
+/**
+ * Not exported: `test/chokepoint.test.ts` requires every exported function in
+ * this layer to take a `DataContext` first — that is what makes "forgetting
+ * the viewer" unrepresentable — and this one is a pure mapper with no viewer
+ * to forget. A caller outside the repository that wants a summary asks
+ * `userSummariesByIds` for it, which is the point of having one reader.
+ */
+function toUserSummary(row: SummaryRow): UserSummary {
+  return {
+    id: row.id,
+    /**
+     * `displayName`, NOT `row.name`. O-21 took `username` off the wire and
+     * O-22 deleted the column, so a row whose `name` is NULL would leave the
+     * client with no label for a person at all — see
+     * src/modules/users/display-name.ts.
+     */
+    name: displayName(row),
+    // The label, not the row: O-21 makes the letter avatar the first letter of
+    // what the person is CALLED, where it used to be the first digit of an
+    // opaque handle (every migrated account's letter avatar said "1").
+    avatar: avatarObject({ name: displayName(row), avatarUploadId: row.avatarUploadId }),
+    isBot: row.isBot,
+  };
+}
+
+/**
+ * `ids -> UserSummary`, in ONE query.
+ *
+ * Missing from the map means: no such user, or soft-deleted. A caller that
+ * needs a placeholder decides what to render — this function does not invent
+ * one, because "deleted account" and "anonymous author" are different facts
+ * and only the caller knows which it is looking at.
+ */
+export async function userSummariesByIds(
+  ctx: DataContext,
+  ids: number[],
+): Promise<Map<number, UserSummary>> {
+  const unique = [...new Set(ids)].filter((id) => Number.isInteger(id) && id > 0);
+  if (unique.length === 0) return new Map();
+
+  const rows = await ctx.tx
+    .select(summaryColumns)
+    .from(users)
+    .where(and(inArray(users.id, unique), isNull(users.deletedAt)));
+
+  return new Map(rows.map((row) => [row.id, toUserSummary(row)]));
+}
+
+/**
+ * One user, as a summary.
+ *
+ * `findUserById` returns a `UserRecord` and is the LOGIN read; this is the
+ * identity read. `GET /users/{id}/messaging`, `PUT /me/blocks/{userId}` and
+ * `DELETE /me/blocks/{userId}` all address a person by id and none of them may
+ * see an email address to do it.
+ *
+ * DELETED IS ABSENT; STAGED AND DEACTIVATED ARE NOT. DS13's "excluded from
+ * search" is not an existence rule — a staged invite placeholder is not
+ * suggestible (see `searchUsersPage`) but its id still resolves, which is what
+ * an invite flow and a stored mention anchor need. Only `deleted_at` makes a
+ * user unknowable.
+ */
+export async function findUserSummaryById(
+  ctx: DataContext,
+  id: number,
+): Promise<UserSummary | null> {
+  const rows = await ctx.tx
+    .select(summaryColumns)
+    .from(users)
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
+  const row = rows[0];
+  return row ? toUserSummary(row) : null;
+}
+
+/**
+ * THE PROFILE, READ WITHOUT WRITING
+ *
+ * The legacy profile read INNER JOINed `user_profiles`, so a user who had
+ * never opened their settings had no row and no profile — which is why
+ * `GET /theta/users/:username/profile` called `ensureProfile()` first.
+ * §1.6: "There is no GET with side effects anywhere in the surface." So this
+ * LEFT JOINs and defaults instead, and the row is materialised by the WRITE
+ * paths (`PATCH /me`, MitID verification) that actually need one.
+ *
+ * `mitidCprHash` and `mitidUuid` are NEVER selected here. They are the salted
+ * identity binding; `verifiedAt` is the only part of it that is public.
+ */
+export interface UserProfileRow {
+  id: number;
+  name: string | null;
+  /** The stored halves `name` is generated from (OSO-430). */
+  firstName: string | null;
+  lastName: string | null;
+  avatarUploadId: number | null;
+  /**
+   * THE ACCOUNT'S STATE, REPORTED RATHER THAN FILTERED ON.
+   *
+   * `staged` is an invite placeholder — a row created FROM SOMEBODY ELSE'S
+   * invite, for an address that has never signed in. `active` is false for a
+   * deactivated or never-confirmed account. Only `deleted_at` is filtered
+   * here, because who may RESOLVE which kind of account is a route rule
+   * (§1.4) and the callers want different answers: `GET /users/{id}`
+   * refuses a staged placeholder outright and hides a deactivated account
+   * from the anonymous existence check (OSO-695), an invitation refuses a
+   * deactivated account too, while `buildMeProfile` is reading the viewer's
+   * OWN row and must not be able to 404 it.
+   */
+  staged: boolean;
+  active: boolean;
+  createdAt: Date;
+  bioText: string | null;
+  coverImageId: number | null;
+  baseLocation: string | null;
+  /** `[]` for a user with no profile row yet, as the column's own default. */
+  links: ProfileLinkRow[];
+  mitIdVerifiedAt: Date | null;
+  /** The live "Verificeret af Theta" grant's time (OSO-1577), or null. */
+  thetaVerifiedAt: Date | null;
+  isBot: boolean;
+}
+
+export async function findUserProfileById(
+  ctx: DataContext,
+  id: number,
+): Promise<UserProfileRow | null> {
+  const rows = await ctx.tx
+    .select({
+      id: users.id,
+      name: users.name,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      avatarUploadId: users.avatarUploadId,
+      staged: users.staged,
+      active: users.active,
+      createdAt: users.createdAt,
+      bioText: userProfiles.bioText,
+      coverImageId: userProfiles.coverImageId,
+      baseLocation: userProfiles.baseLocation,
+      links: userProfiles.links,
+      mitIdVerifiedAt: userProfiles.verifiedAt,
+      thetaVerifiedAt: thetaVerifiedAtOf(USERS_ID),
+      isBot: users.isBot,
+    })
+    .from(users)
+    .leftJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .where(and(eq(users.id, id), isNull(users.deletedAt)))
+    .limit(1);
+
+  const row = rows[0];
+  return row ? { ...row, links: row.links ?? [] } : null;
+}
+
+/** "Hvem kan skrive til dig" for one person (OSO-1341); `false`, the default, without a profile row. */
+export async function findDmSharedGroupsOnly(ctx: DataContext, userId: number): Promise<boolean> {
+  const rows = await ctx.tx
+    .select({ only: userProfiles.dmSharedGroupsOnly })
+    .from(userProfiles)
+    .where(eq(userProfiles.userId, userId))
+    .limit(1);
+  return rows[0]?.only ?? false;
+}
+
+/**
+ * What a 1:1 with somebody the viewer shares no group with turns on
+ * (OSO-1341, `messagingVerdict`), in one read of the two rows:
+ *
+ *   subjectWritable           an account somebody can write to — not deleted,
+ *                             deactivated or staged, and not a bot: what
+ *                             `GET /users?messageableBy=me` and
+ *                             `postParticipantIds` leave out. A group's bot
+ *                             answers with its group's feed and members, so a
+ *                             stranger must not reach one.
+ *   subjectDmSharedGroupsOnly the subject's "Hvem kan skrive til dig".
+ *   viewerIsReviewAccount /   the shared app-store login (drizzle/0112), which
+ *   subjectIsReviewAccount    stays inside its own groups
+ *                             (`modules/users/review-account.ts`), as the
+ *                             sender and as the recipient.
+ *   viewerStrangersRevoked    staff revoked the sender's stranger DMs ("Må
+ *                             ikke skrive til fremmede", drizzle/0131).
+ */
+export async function findMessagingFacts(
+  ctx: DataContext,
+  viewerId: number,
+  subjectId: number,
+): Promise<MessagingFacts> {
+  return (await messagingFactsFor(ctx, viewerId, [subjectId])).get(subjectId)!;
+}
+
+export interface MessagingFacts {
+  subjectWritable: boolean;
+  subjectDmSharedGroupsOnly: boolean;
+  viewerIsReviewAccount: boolean;
+  subjectIsReviewAccount: boolean;
+  viewerStrangersRevoked: boolean;
+}
+
+/**
+ * `findMessagingFacts` for a page of subjects in one read: an event's request
+ * rows, whose "Skriv" follows the same verdict (OSO-1340). Every id asked for
+ * is in the map; one with no row is not writable.
+ */
+export async function messagingFactsFor(
+  ctx: DataContext,
+  viewerId: number,
+  subjectIds: readonly number[],
+): Promise<Map<number, MessagingFacts>> {
+  const rows = await ctx.tx
+    .select({
+      id: users.id,
+      writable: sql<boolean>`(${users.deletedAt} IS NULL AND ${users.active} AND NOT ${users.staged} AND NOT ${users.isBot})`,
+      reviewAccount: users.reviewAccount,
+      dmStrangersRevoked: users.dmStrangersRevoked,
+      dmSharedGroupsOnly: userProfiles.dmSharedGroupsOnly,
+    })
+    .from(users)
+    .leftJoin(userProfiles, eq(userProfiles.userId, users.id))
+    .where(inArray(users.id, [viewerId, ...subjectIds]));
+  const viewer = rows.find((r) => r.id === viewerId);
+  return new Map(
+    subjectIds.map((subjectId) => {
+      const subject = rows.find((r) => r.id === subjectId);
+      return [
+        subjectId,
+        {
+          subjectWritable: subject?.writable === true,
+          subjectDmSharedGroupsOnly: subject?.dmSharedGroupsOnly ?? false,
+          viewerIsReviewAccount: viewer?.reviewAccount === true,
+          subjectIsReviewAccount: subject?.reviewAccount === true,
+          // "Må ikke skrive til fremmede" (OSO-1341), the staff's switch.
+          viewerStrangersRevoked: viewer?.dmStrangersRevoked === true,
+        },
+      ];
+    }),
+  );
+}
+
+/**
+ * RANKED USER SEARCH, CURSOR-PAGED — the ONE user search (§2.2 #121/#122/#101)
+ *
+ * Merges three legacy reads that disagreed with each other:
+ *
+ *   discovery.searchUsers                the header search and the mention picker
+ *   discovery.listGroupMembersForMentions the preloaded roster (300-row cutoff)
+ *   dms.searchRecipients                 the DM recipient picker
+ *
+ * None of the three was cursor-paged (D4). Two of the three violated DS13 —
+ * `listGroupMembersForMentions` and `searchRecipients` filtered only
+ * `deleted_at`, so both offered staged invite placeholders and deactivated
+ * accounts. The filter here is DS13's, once: `active AND NOT staged AND
+ * deleted_at IS NULL`. All three are deleted now: they matched
+ * `users.username`, which O-22 dropped.
+ *
+ * The sort is (rank, lower(name), id), and that is why `packKey` exists.
+ * `rank` is the relevance tier — a prefix hit on the display name beats a
+ * substring hit anywhere; the legacy middle tier ranked a prefix hit on the
+ * HANDLE and went with the column (O-22) — and it ties constantly, so the id
+ * tiebreak alone is not the sort order and a keyset over
+ * `rank` alone would repeat or skip whole tiers. `CursorPosition` carries ONE
+ * text key, so the two leading components are packed into it with
+ * `packKey`/`unpackKey` (src/http/cursor.ts) — the one convention, with the
+ * separator escaped rather than assumed absent.
+ *
+ * The keyset predicate is a ROW-VALUE comparison, `(rank, lower(name), id) >
+ * (…)`, which is the only form that is correct for a composite ascending sort;
+ * an `OR`-chain of per-column comparisons is the version that silently drops a
+ * row on a tie. The `rank` expression is inlined on BOTH sides because a
+ * SELECT-list alias is not visible in WHERE.
+ */
+/**
+ * THE SHARED-GROUP RULE, AS ONE PREDICATE — D11
+ *
+ * "May these two people write to each other" is asked in three places, and
+ * before this it was answered by three different pieces of SQL:
+ *
+ *   `can.message` on `UserProfile`      via dmsRepo.sharedGroupsFor
+ *   `GET /users/{id}/messaging`         via dmsRepo.sharedGroupsFor
+ *   `GET /users?messageableBy=me`       an inline EXISTS, written here
+ *
+ * The inline one joined `memberships` alone and never touched `groups`, so it
+ * omitted `groups.deleted_at IS NULL`. The consequence was exactly the dead
+ * button D11 exists to forbid: after a group admin soft-deletes a group (the
+ * membership rows are untouched and still `active`), the DM recipient picker
+ * still OFFERED the person, while their own profile said `can.message: false`
+ * and `GET /users/{id}/messaging` answered `no_shared_group`.
+ *
+ * So the rule is written once, here, and it is `sharedGroupsFor`'s WHERE
+ * clause verbatim: an ACTIVE membership on both seats, a group that is not
+ * soft-deleted, and `groupVisible` — which is redundant given an active
+ * membership and applied anyway, so that a future tightening of the visibility
+ * predicate reaches this read instead of quietly missing it.
+ *
+ * THE `groups` ALIAS IS `shared_g`, NOT `g`, DELIBERATELY. `groupVisible`
+ * expands to `EXISTS (SELECT 1 FROM groups g WHERE g.id = <column> …)`; naming
+ * the outer join `g` too would let the inner alias SHADOW it, turning the
+ * inner predicate into `g.id = g.id` — always true, and silently.
+ *
+ * EXPORTED so `dmsRepo.sharedGroupsFor` can be switched onto it as well and
+ * the third copy disappears with it (that file belongs to the DM domain; the
+ * diff is in the handover). It takes `ctx` first like every other export in
+ * this layer — the viewer is read off it, so a caller cannot pass a different
+ * one than the transaction is pinned to.
+ */
+export function sharesActiveGroupWith(
+  ctx: DataContext,
+  otherUserIdColumn: PgColumn | SQL,
+): SQL {
+  const viewer = ctx.viewer.id;
+  // The anonymous viewer shares a group with nobody. `FALSE`, not an absent
+  // condition: leaving the predicate off silently widens the set to everybody.
+  if (viewer == null) return sql`false`;
+
+  return sql`EXISTS (
+    SELECT 1
+      FROM memberships shared_peer
+      JOIN groups shared_g ON shared_g.id = shared_peer.group_id
+     WHERE shared_peer.user_id = ${otherUserIdColumn}
+       AND shared_peer.status = 'active'
+       AND shared_g.deleted_at IS NULL
+       AND ${groupVisible(sql`shared_g.id`, viewer)}
+       AND EXISTS (
+             SELECT 1 FROM memberships shared_mine
+              WHERE shared_mine.group_id = shared_peer.group_id
+                AND shared_mine.user_id = ${viewer}
+                AND shared_mine.status = 'active'
+           )
+  )`;
+}
+
+/**
+ * THE GROUPS THE VIEWER SHARES WITH EACH OF `userIds` — the first `named` of
+ * them and how many there are in all, for the recipient picker's "Fælles: …"
+ * line (OSO-1232). Absent from the map: shares none (or is the viewer).
+ *
+ * The same rule as `sharesActiveGroupWith` above, written as a join because it
+ * has to return the groups rather than test for one: an ACTIVE membership on
+ * both seats, a group not soft-deleted, `groupVisible` for the viewer. So
+ * every group named is one the viewer is an active member of.
+ *
+ * ONE STATEMENT FOR THE WHOLE PAGE, and it stays small at any size: it starts
+ * from the page's people (≤ 100) on `memberships(user_id)`, keeps the rows
+ * whose group the viewer is in too, and cuts each person's list in SQL, so a
+ * person in two hundred groups still sends `named` rows. Nothing is counted
+ * per group.
+ *
+ * THE ORDER IS THE VIEWER'S OWN, the side menu's (`?sort=personal` in
+ * `groups.ts`): their saved position, then favourites, then the order they
+ * joined. It costs nothing (the viewer's own membership row is already in the
+ * join), and the groups somebody keeps at the top of their menu are the ones
+ * they would name a person by. Smallest-first was the alternative, and it
+ * needs a live member count of every shared group on every keystroke.
+ */
+export async function sharedGroupsPreview(
+  ctx: DataContext,
+  userIds: number[],
+  named: number,
+): Promise<Map<number, { groups: { id: number; name: string }[]; total: number }>> {
+  const viewer = ctx.viewer.id;
+  const out = new Map<number, { groups: { id: number; name: string }[]; total: number }>();
+  const others = [...new Set(userIds)].filter((id) => id !== viewer);
+  if (viewer == null || others.length === 0) return out;
+
+  const joinedMillis = sql`COALESCE(
+    floor(extract(epoch FROM COALESCE(shared_mine.joined_at, shared_mine.created_at)) * 1000),
+    0
+  )::bigint`;
+  const rows = (await ctx.tx.execute(sql`
+    SELECT user_id, group_id, group_name, total
+      FROM (
+        SELECT shared_peer.user_id,
+               shared_g.id AS group_id,
+               shared_g.name AS group_name,
+               count(*) OVER (PARTITION BY shared_peer.user_id) AS total,
+               row_number() OVER (
+                 PARTITION BY shared_peer.user_id
+                 -- \`personalKey\` in groups.ts, term for term, and its \`id DESC\`
+                 -- tiebreak: ties must name the groups the side menu puts first.
+                 ORDER BY (CASE
+                            WHEN shared_mine.menu_position IS NOT NULL
+                              THEN 6000000000000000 - shared_mine.menu_position
+                            WHEN shared_mine.is_favourite
+                              THEN 4000000000000000 - ${joinedMillis}
+                            ELSE 2000000000000000 - ${joinedMillis}
+                          END)::bigint DESC,
+                          shared_g.id DESC
+               ) AS rank
+          FROM memberships shared_peer
+          JOIN memberships shared_mine
+            ON shared_mine.group_id = shared_peer.group_id
+           AND shared_mine.user_id = ${viewer}
+           AND shared_mine.status = 'active'
+          JOIN groups shared_g ON shared_g.id = shared_peer.group_id
+         WHERE shared_peer.user_id IN (${sql.join(others.map((id) => sql`${id}`), sql`, `)})
+           AND shared_peer.status = 'active'
+           AND shared_g.deleted_at IS NULL
+           AND ${groupVisible(sql`shared_g.id`, viewer)}
+      ) shared
+     WHERE rank <= ${named}
+     ORDER BY user_id, rank
+  `)) as unknown as Array<{
+    user_id: string | number;
+    group_id: string | number;
+    group_name: string;
+    total: string | number;
+  }>;
+
+  for (const row of rows) {
+    const userId = Number(row.user_id);
+    const entry = out.get(userId) ?? { groups: [], total: Number(row.total) };
+    entry.groups.push({ id: Number(row.group_id), name: row.group_name });
+    out.set(userId, entry);
+  }
+  return out;
+}
+
+export interface UserSearchPage {
+  rows: UserSummary[];
+  hasMore: boolean;
+  last: CursorPosition | null;
+}
+
+export interface UserSearchOptions {
+  /** The single full-text filter (§1.4). Absent means "everybody in scope". */
+  q?: string | undefined;
+  /** Restrict to one group's ACTIVE members. The caller has already applied the content rule. */
+  groupId?: number | undefined;
+  /**
+   * Restrict to people the viewer may DM, not the viewer — `messagingVerdict`'s
+   * rule (OSO-1576): those the viewer shares an active group with, and, once
+   * something is TYPED, anybody else the verdict lets them write to
+   * (`writableStranger`). Shared groups rank first.
+   */
+  messageableByViewer?: boolean | undefined;
+  /**
+   * With `messageableByViewer`: shared groups only, the rule before OSO-1341.
+   * A group invitation by name (`POST /groups/{ref}/invites`'s `userId` arm)
+   * still needs one, and its picker must not offer anybody it would refuse.
+   */
+  sharedGroupsOnly?: boolean | undefined;
+  /**
+   * With `messageableByViewer`: the viewer too, ranked like anyone else — a
+   * note to yourself, offered by "Ny besked" only.
+   */
+  includeSelf?: boolean | undefined;
+  limit: number;
+  after: CursorPosition | null;
+}
+
+/**
+ * MAY THE VIEWER WRITE TO THIS PERSON WITHOUT A SHARED GROUP — `messagingVerdict`'s
+ * "no shared group" arms (`modules/users/capabilities.ts`), in SQL, for a whole
+ * search at once (OSO-1576). The two MUST stay in step: a person offered here
+ * and refused there is the dead button D11 forbids, and one refused here and
+ * allowed there is somebody who cannot be found. `test/api-v1-users.test.ts`
+ * compares them on the same fixtures.
+ *
+ *   subjectWritable          a bot is not (deleted/deactivated/staged are the
+ *                            search's own DS13 filter already)
+ *   review accounts          neither side the app-store login
+ *   viewerStrangersRevoked   staff have not taken the sender's stranger DMs away
+ *   subjectDmSharedGroupsOnly the person takes messages from strangers
+ */
+export function writableStranger(ctx: DataContext, userIdColumn: PgColumn | SQL): SQL {
+  const viewer = ctx.viewer.id;
+  if (viewer == null) return sql`false`;
+  return sql`(
+    NOT ${users.isBot}
+    AND NOT ${users.reviewAccount}
+    AND NOT EXISTS (
+      SELECT 1 FROM users msg_viewer
+       WHERE msg_viewer.id = ${viewer}
+         AND (msg_viewer.review_account OR msg_viewer.dm_strangers_revoked)
+    )
+    AND NOT EXISTS (
+      SELECT 1 FROM user_profiles msg_profile
+       WHERE msg_profile.user_id = ${userIdColumn}
+         AND msg_profile.dm_shared_groups_only
+    )
+  )`;
+}
+
+export async function searchUsersPage(
+  ctx: DataContext,
+  opts: UserSearchOptions,
+): Promise<UserSearchPage> {
+  const viewer = ctx.viewer.id;
+  const term = (opts.q ?? "").trim();
+
+  /**
+   * STRANGERS ONLY FOR A TYPED NAME (OSO-1576). Without a term the list is the
+   * people one shares a group with, as before: the picker is a way to find a
+   * person by name, not a way to browse everybody on Theta.
+   */
+  const strangers =
+    opts.messageableByViewer === true && !opts.sharedGroupsOnly && term !== "" && viewer != null;
+  const sharesGroup = sharesActiveGroupWith(ctx, users.id);
+
+  /**
+   * The relevance tier, from `search_controller.rb:98-101` minus its handle
+   * arm (O-22). With no `?q=` every row is tier 0 and the sort collapses to
+   * `lower(name), id`, which is the roster order the mention preload wants.
+   */
+  const nameRankExpr: SQL<number> =
+    term === ""
+      // `0::int` AND NOT `0`. A bare integer constant in `ORDER BY` is a
+      // POSITIONAL reference in Postgres, so `ORDER BY 0` is the error
+      // "ORDER BY position 0 is not in select list" rather than a constant
+      // sort key. The cast makes it an expression, which is what it has to be.
+      ? sql<number>`0::int`
+      /**
+         * NAME ONLY — ruling O-22. The middle arm used to rank a `username`
+         * prefix match second. Searching a handle nobody is shown cannot help
+         * a person find anybody, and ranking by it put an opaque-number match
+         * above a substring match on a real name.
+         */
+      : sql<number>`CASE
+            WHEN ${users.name} ILIKE ${`${escapeLike(term)}%`} THEN 0
+            ELSE 1
+          END`;
+  /**
+   * WITH STRANGERS IN THE LIST, THE PEOPLE ONE SHARES A GROUP WITH COME FIRST
+   * (OSO-1576) — and the viewer with them — then the name tier inside each:
+   * 0/1 shared, 2/3 not. One integer, so the keyset's first component (and
+   * `packKey`'s) is unchanged in shape.
+   */
+  const rankExpr: SQL<number> = strangers
+    ? sql<number>`((CASE WHEN ${users.id} = ${viewer} OR ${sharesGroup} THEN 0 ELSE 2 END) + ${nameRankExpr})`
+    : nameRankExpr;
+
+  const conditions: SQL[] = [
+    isNull(users.deletedAt)!,
+    // DS13, in one place. `active` excludes an account that never confirmed
+    // its address or was deactivated; `staged` excludes an invite placeholder
+    // that has never signed in. Neither is a person who can be reached.
+    eq(users.active, true)!,
+    eq(users.staged, false)!,
+  ];
+
+  if (term !== "") {
+    const contains = `%${escapeLike(term)}%`;
+    conditions.push(
+      // O-22: `name` is the only thing a searcher can have seen.
+      sql`${users.name} ILIKE ${contains}`,
+    );
+  }
+
+  if (opts.groupId !== undefined) {
+    conditions.push(sql`EXISTS (
+      SELECT 1 FROM memberships m
+      WHERE m.user_id = ${users.id}
+        AND m.group_id = ${opts.groupId}
+        AND m.status = 'active'
+    )`);
+  }
+
+  if (opts.messageableByViewer) {
+    // Anonymous can message nobody, so the scope is empty rather than
+    // unfiltered — the alternative silently widens the picker to everybody.
+    if (viewer == null) return { rows: [], hasMore: false, last: null };
+    // NO STAFF EXEMPTION, deliberately — the same rule `dms.searchRecipients`
+    // states: an admin is bound by the rule like anyone else (OSO-357). THE
+    // ONE PREDICATE, not a second copy of it: see the note on
+    // `sharesActiveGroupWith` for what the second copy got wrong — and
+    // `writableStranger` for the rest of `messagingVerdict` (OSO-1576).
+    const reachable = strangers ? or(sharesGroup, writableStranger(ctx, users.id))! : sharesGroup;
+    conditions.push(
+      opts.includeSelf
+        // Yourself whether or not you are in any group: the rule protects a
+        // recipient, and a note to yourself has none (`messagingVerdict`).
+        ? or(eq(users.id, viewer), reachable)!
+        : and(ne(users.id, viewer), reachable)!,
+    );
+  }
+
+  if (opts.after) {
+    const [rankKey, nameKey] = unpackKey(opts.after.key, 2);
+    conditions.push(
+      sql`(${rankExpr}, lower(coalesce(${users.name}, '')), ${users.id}) > (${Number(rankKey) || 0}::int, ${nameKey ?? ""}::text, ${opts.after.id}::bigint)`,
+    );
+  }
+
+  // `limit + 1` is how `hasMore` is answered without a second COUNT (§1.3).
+  const fetch = opts.limit + 1;
+  const rows = await ctx.tx
+    .select({
+      ...summaryColumns,
+      rank: rankExpr.as("theta_rank"),
+      // The keyset's second component. `coalesce` because `users.name` is
+      // nullable and a NULL sort key cannot be compared or packed (O-22).
+      nameLower: sql<string>`lower(coalesce(${users.name}, ''))`,
+    })
+    .from(users)
+    .where(and(...conditions))
+    .orderBy(rankExpr, sql`lower(coalesce(${users.name}, ''))`, asc(users.id))
+    .limit(fetch);
+
+  const hasMore = rows.length >= fetch;
+  const page = rows.slice(0, opts.limit);
+  const lastRow = page[page.length - 1];
+
+  return {
+    rows: page.map(toUserSummary),
+    hasMore,
+    last:
+      lastRow == null
+        ? null
+        : {
+            unpinned: true,
+            key: packKey([Number(lastRow.rank), lastRow.nameLower]),
+            id: lastRow.id,
+          },
+  };
+}
+
+/**
+ * BLOCKS — `dm_blocks` has exactly two writers and they are both here (R3)
+ *
+ * `dms.addBlock` is `onConflictDoNothing` returning void, so a caller cannot
+ * tell a fresh block from a repeat; `dms.listBlockedUsers` returns every row
+ * with no cursor and never returns `created_at`, which is both the keyset
+ * column and a rendered field. Both are left alone — the DM domain and this
+ * one are built concurrently — and the write path lives here instead, so
+ * `POST /conversations/{id}/reports {block: true}` and
+ * `PUT /me/blocks/{userId}` cannot leave different state (§2.10 #97/#98).
+ */
+export interface BlockRow {
+  /** The `dm_blocks` row id — the cursor tiebreak, not a public identifier. */
+  blockId: number;
+  user: UserSummary;
+  createdAt: Date;
+}
+
+export interface BlocksPage {
+  rows: BlockRow[];
+  hasMore: boolean;
+  last: CursorPosition | null;
+}
+
+/**
+ * The viewer's blocks, newest first — the legacy order, now paged (D4).
+ *
+ * A blocked account that has since been DELETED is dropped, exactly as every
+ * other identity read in this file drops it. The block row survives (the
+ * unique key is on ids, not on the join) and `DELETE /me/blocks/{userId}`
+ * still removes it, so nothing becomes unremovable — it simply stops being
+ * rendered as a person.
+ */
+export async function listBlocksPage(
+  ctx: DataContext,
+  opts: { limit: number; after: CursorPosition | null },
+): Promise<BlocksPage> {
+  const viewer = ctx.viewer.id;
+  if (viewer == null) return { rows: [], hasMore: false, last: null };
+
+  const conditions: SQL[] = [
+    eq(dmBlocks.userId, viewer)!,
+    isNull(users.deletedAt)!,
+  ];
+  if (opts.after) {
+    // DESC on both columns, so the keyset is `<`. One row-value comparison,
+    // for the same reason the search above uses one.
+    conditions.push(
+      sql`(${dmBlocks.createdAt}, ${dmBlocks.id}) < (${opts.after.key}::timestamptz, ${opts.after.id}::bigint)`,
+    );
+  }
+
+  const fetch = opts.limit + 1;
+  const rows = await ctx.tx
+    .select({
+      blockId: dmBlocks.id,
+      createdAt: dmBlocks.createdAt,
+      /**
+       * THE SORT KEY, AS TEXT, AT THE COLUMN'S PRECISION.
+       *
+       * `dm_blocks.created_at` is `timestamptz` — Postgres stores
+       * MICROSECONDS — and Drizzle's query builder maps it to a JS `Date`,
+       * which is milliseconds. A keyset bound rendered from that `Date`
+       * truncates, and `(created_at, id) < ('…123Z', id)` is FALSE for a
+       * sibling row at `…123400`: that row is then returned by no page at
+       * all. `created_at` above is what gets RENDERED; this is what gets
+       * PAGED, and `timestampKey` is the chokepoint that makes passing the
+       * `Date` here loud instead of silent (src/http/cursor.ts).
+       *
+       * Blocks are the collection where the tie is not hypothetical: the DM
+       * report dialog and the profile menu both write through `putBlock`, and
+       * a backfill writing several rows under one `now()` gives them all the
+       * same microsecond, let alone the same millisecond.
+       */
+      createdAtKey: sql<string>`${dmBlocks.createdAt}::text`,
+      ...summaryColumns,
+    })
+    .from(dmBlocks)
+    .innerJoin(users, eq(users.id, dmBlocks.blockedUserId))
+    .where(and(...conditions))
+    .orderBy(desc(dmBlocks.createdAt), desc(dmBlocks.id))
+    .limit(fetch);
+
+  const hasMore = rows.length >= fetch;
+  const page = rows.slice(0, opts.limit);
+  const lastRow = page[page.length - 1];
+
+  return {
+    rows: page.map((row) => ({
+      blockId: row.blockId,
+      createdAt: row.createdAt,
+      user: toUserSummary(row),
+    })),
+    hasMore,
+    last:
+      lastRow == null
+        ? null
+        : {
+            unpinned: true,
+            key: timestampKey(lastRow.createdAtKey),
+            id: lastRow.blockId,
+          },
+  };
+}
+
+/** Is `blockedUserId` currently blocked by `userId`? Drives `can.unblock`. */
+export async function findBlock(
+  ctx: DataContext,
+  userId: number,
+  blockedUserId: number,
+): Promise<{ blockId: number; createdAt: Date } | null> {
+  const rows = await ctx.tx
+    .select({ blockId: dmBlocks.id, createdAt: dmBlocks.createdAt })
+    .from(dmBlocks)
+    .where(
+      and(eq(dmBlocks.userId, userId), eq(dmBlocks.blockedUserId, blockedUserId)),
+    )
+    .limit(1);
+  return rows[0] ?? null;
+}
+
+/**
+ * Block somebody, idempotently, and SAY whether the row is new.
+ *
+ * §2.2 #98 writes "200/201", so the route needs to know. `RETURNING` on an
+ * `ON CONFLICT DO NOTHING` gives back nothing when the row already existed,
+ * which is the fact itself — the follow-up SELECT runs only on the repeat.
+ *
+ * SELF IS REFUSED HERE TOO. The route answers 422 before calling this, because
+ * that is where a Danish message belongs; this guard exists so that a future
+ * caller which forgets cannot make `dm_blocks_not_self` raise and turn a
+ * user error into a 500.
+ */
+export async function putBlock(
+  ctx: DataContext,
+  userId: number,
+  blockedUserId: number,
+): Promise<{ created: boolean; blockId: number; createdAt: Date }> {
+  if (userId === blockedUserId) {
+    throw new Error("putBlock: a user cannot block themselves");
+  }
+
+  const inserted = await ctx.tx
+    .insert(dmBlocks)
+    .values({ userId, blockedUserId })
+    .onConflictDoNothing({ target: [dmBlocks.userId, dmBlocks.blockedUserId] })
+    .returning({ blockId: dmBlocks.id, createdAt: dmBlocks.createdAt });
+
+  const fresh = inserted[0];
+  if (fresh) return { created: true, ...fresh };
+
+  const existing = await findBlock(ctx, userId, blockedUserId);
+  if (!existing) {
+    // The conflict target matched and the row is gone: a concurrent unblock.
+    // Retrying once is wrong (it would resurrect a block the user just
+    // removed); reporting it as "not created" is honest.
+    throw new Error("putBlock: block row vanished between insert and read");
+  }
+  return { created: false, ...existing };
+}
+
+/**
+ * Unblock. `true` when a row was actually removed, which is what `can.unblock`
+ * promised — the route answers 204 either way (§2.2 #100: idempotent).
+ *
+ * ASYMMETRY KEPT ON PURPOSE (data/dms.ts:379): unblocking does NOT undo a
+ * decline. Conversations declined while the block was up stay gone.
+ */
+export async function removeBlock(
+  ctx: DataContext,
+  userId: number,
+  blockedUserId: number,
+): Promise<boolean> {
+  const removed = await ctx.tx
+    .delete(dmBlocks)
+    .where(
+      and(eq(dmBlocks.userId, userId), eq(dmBlocks.blockedUserId, blockedUserId)),
+    )
+    .returning({ id: dmBlocks.id });
+  return removed.length > 0;
+}
+
+/**
+ * EVERY live 1:1 thread between the viewer and `targetId`.
+ *
+ * `dms.findDirectConversationId` returns only the NEWEST one, which is right
+ * for "open the conversation with this person" and wrong for blocking:
+ * `PUT /me/blocks/{userId}` has no conversation in its URL and must decline
+ * all of them, or a user with two threads keeps one visible after blocking —
+ * and the same act performed through `POST /conversations/{id}/reports
+ * {block: true}` would leave different state.
+ *
+ * Every seat counted, left ones too, and two of them: the same definition of
+ * "a 1:1" that `findDirectConversationId` uses. The viewer's own seat is live
+ * — a declined thread is already gone and is not re-declined.
+ */
+export async function listDirectConversationIdsWith(
+  ctx: DataContext,
+  targetId: number,
+): Promise<number[]> {
+  const viewer = ctx.viewer.id;
+  if (viewer == null || viewer === targetId) return [];
+
+  const rows = await ctx.tx
+    .select({ id: conversations.id })
+    .from(conversations)
+    .innerJoin(
+      conversationParticipants,
+      and(
+        eq(conversationParticipants.conversationId, conversations.id),
+        eq(conversationParticipants.userId, viewer),
+      ),
+    )
+    .where(
+      and(
+        inArray(conversationParticipants.state, ["pending", "accepted"]),
+        conversationVisible(conversations.id, viewer),
+        // A two-member group's chat is not the pair's DM (OSO-1017): blocking
+        // one of them must not decline the group's chat for the other.
+        isNull(conversations.groupId),
+        // The other one may have LEFT it: it is still their 1:1, and they can
+        // come back to it (`rejoinConversation`), so the block reaches it too.
+        sql`EXISTS (
+          SELECT 1 FROM conversation_participants other
+          WHERE other.conversation_id = ${conversations.id}
+            AND other.user_id = ${targetId}
+        )`,
+        sql`(
+          SELECT count(*) FROM conversation_participants seat
+          WHERE seat.conversation_id = ${conversations.id}
+        ) = 2`,
+      ),
+    );
+
+  return rows.map((r) => r.id);
+}
+
+/* account deletion — OSO-692 */
+
+export interface AccountDeletionPreview {
+  posts: number;
+  messages: number;
+  documents: number;
+  events: number;
+  /** Groups the account is the only admin of — each one blocks the deletion. */
+  soleAdminGroups: { id: number; name: string }[];
+  /** The account is the platform's last `users.admin` — also blocks it. */
+  lastSiteAdmin: boolean;
+}
+
+/**
+ * What `DELETE /me` would take, and what stops it.
+ *
+ * THE COUNTS RUN UNDER RLS, so they are what the account can still see: a
+ * post in a group it has left is deleted (`app_delete_account` is SECURITY
+ * DEFINER) but not counted here. The dialog is a warning about what the
+ * member will recognise, not an inventory.
+ *
+ * THE SOLE-ADMIN RULE IS THE LAST-ADMIN GUARD'S (G11, `DELETE
+ * /groups/{ref}/membership`), for every group at once: the membership cascade
+ * would bypass that guard, so the route asks it here first. Another active
+ * admin of the group keeps it administrable, and so does an admin of its
+ * parent group — the `parentAdmin` arm of the same guard, asked about somebody
+ * OTHER than this account, since it is leaving the parent too. A parent whose
+ * members this account cannot see reads as having no other admin, which
+ * refuses rather than strands.
+ */
+export async function accountDeletionPreview(
+  ctx: DataContext,
+  userId: number,
+): Promise<AccountDeletionPreview> {
+  const counts = await ctx.tx.execute<{
+    posts: number;
+    messages: number;
+    documents: number;
+    events: number;
+    last_site_admin: boolean;
+  }>(sql`
+    WITH kept_events AS (
+      -- app_delete_account's predicate (0122): an event a live group
+      -- organizes outlives its creator, and so do its feed cards.
+      SELECT e.id FROM events e
+       WHERE e.author_id = ${userId}
+         AND EXISTS (SELECT 1 FROM groups hg
+                      WHERE hg.id = e.host_group_id AND hg.deleted_at IS NULL))
+    SELECT
+      (SELECT count(*)::int FROM posts
+        WHERE author_id = ${userId} AND deleted_at IS NULL
+          AND (event_id IS NULL OR event_id NOT IN (SELECT id FROM kept_events))) AS posts,
+      (SELECT count(*)::int FROM messages
+        WHERE author_id = ${userId} AND deleted_at IS NULL
+          AND kind = 'regular') AS messages,
+      -- app_delete_account's predicate (0109): their filings, and their files
+      -- somebody else filed.
+      (SELECT count(*)::int FROM documents
+        WHERE uploaded_by_id = ${userId}
+           OR upload_id IN (SELECT id FROM uploads WHERE user_id = ${userId})) AS documents,
+      (SELECT count(*)::int FROM events
+        WHERE author_id = ${userId} AND deleted_at IS NULL
+          AND id NOT IN (SELECT id FROM kept_events)) AS events,
+      EXISTS (SELECT 1 FROM users WHERE id = ${userId} AND admin)
+        AND NOT EXISTS (
+          SELECT 1 FROM users
+           WHERE admin AND active AND deleted_at IS NULL AND id <> ${userId}
+        ) AS last_site_admin`);
+  const row = [...counts][0]!;
+
+  const groupRows = await ctx.tx.execute<{ id: number; name: string }>(sql`
+    SELECT g.id, g.name
+      FROM memberships m
+      JOIN groups g ON g.id = m.group_id
+     WHERE m.user_id = ${userId}
+       AND m.role = 'admin' AND m.status = 'active'
+       AND g.deleted_at IS NULL
+       AND NOT EXISTS (
+         SELECT 1 FROM memberships o
+          -- OSO-1375 (D6): another admin of the group or of ANY ancestor.
+          WHERE (o.group_id = g.id OR o.group_id IN ${ancestorIds(sql`g.id`)})
+            AND o.user_id <> ${userId}
+            AND o.role = 'admin' AND o.status = 'active')
+     ORDER BY lower(g.name), g.id`);
+
+  return {
+    posts: row.posts,
+    messages: row.messages,
+    documents: row.documents,
+    events: row.events,
+    soleAdminGroups: [...groupRows].map((g) => ({ id: Number(g.id), name: g.name })),
+    lastSiteAdmin: row.last_site_admin,
+  };
+}
+
+/**
+ * Serialise account deletions against each other. Two co-admins deleting
+ * their accounts at the same instant would each see the other as the
+ * remaining admin and strand the group; this makes the second wait, then see
+ * the truth. Deletions are rare enough that one global lock costs nothing.
+ * Call it FIRST, before `accountDeletionPreview` decides. It serialises
+ * deletions against EACH OTHER only — leaving a group or being demoted does
+ * not take it, a race accepted at this scale.
+ */
+export async function lockAccountDeletions(ctx: DataContext): Promise<void> {
+  await ctx.tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('account_deletion'))`);
+}
+
+/**
+ * Delete the viewer's account, in this transaction — `app_delete_account`
+ * (drizzle/0060; crypto-shredding since 0093) says everything it does, and refuses any id but the
+ * transaction's own viewer.
+ */
+export async function deleteAccount(ctx: DataContext, userId: number): Promise<void> {
+  await ctx.tx.execute(sql`SELECT app_delete_account(${userId})`);
+}

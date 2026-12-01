@@ -1,0 +1,64 @@
+appId: dk.theta.app
+name: Thread — menu, reactions, emoji search, swipe to reply, send
+---
+- launchApp:
+    clearState: true
+- tapOn: ".*Anna Holm.*"
+- assertVisible: ".*Nye beskeder.*"
+- takeScreenshot: 02-thread
+# Long-press → on iOS (this flow's simulator) Signal's menu: the screen
+# blurred, the bar over the message, the actions in a list under it (OSO-1434).
+- longPressOn: ".*Perfekt. Kan du også.*"
+- assertVisible: ".*Svar"
+- assertVisible: ".*Markér som ulæst herfra.*"
+- takeScreenshot: 02-menu-theirs
+- tapOn: "Flere emoji"
+- assertVisible: ".*Ofte brugt.*"
+- takeScreenshot: 02-emoji-picker
+- tapOn:
+    text: ".*Søg emoji.*"
+- inputText: "kaffe"
+- takeScreenshot: 02-emoji-search
+- eraseText
+- hideKeyboard
+- swipe:
+    direction: DOWN
+- takeScreenshot: 02-picker-closed
+# React from the quick bar instead: its labels are "Reagér med ❤️" etc.
+- longPressOn: ".*Perfekt. Kan du også.*"
+- tapOn:
+    text: "Reagér med.*"
+    index: 0
+- takeScreenshot: 02-reacted
+# My own message: Redigér and Slet are offered.
+- longPressOn: ".*Selvfølgelig! Vi ses.*"
+- assertVisible: ".*Redigér"
+- assertVisible: ".*Slet"
+- takeScreenshot: 02-menu-mine
+# A tap beside the menu only closes it.
+- tapOn:
+    point: "50%,30%"
+# Swipe toward the middle to reply, then send.
+- swipe:
+    from:
+      text: ".*Perfekt. Kan du også.*"
+    direction: RIGHT
+# The swipe already put the cursor in the field.
+- assertVisible: ".*Svarer Anna.*"
+- inputText: "Det var så lidt!"
+- takeScreenshot: 02-replying
+- tapOn: "Send"  # the send button's own label, no icon merged in
+- assertVisible: ".*Det var så lidt!.*"
+# OSO-1103: the field keeps focus after a send, so the next one types straight in.
+- inputText: "Og tak for i går"
+- assertVisible: ".*Og tak for i går.*"
+# Held with the keyboard up: iOS puts it away for the menu, and a tap beside
+# brings it back (Signal, OSO-1434).
+- longPressOn: ".*Det var så lidt!.*"
+- assertVisible: ".*Kopiér"
+- takeScreenshot: 02-menu-keyboard
+- tapOn:
+    point: "50%,15%"
+- takeScreenshot: 02-keyboard-back
+# No hideKeyboard: it cannot dismiss the app's field (Maestro gives up).
+- takeScreenshot: 02-sent

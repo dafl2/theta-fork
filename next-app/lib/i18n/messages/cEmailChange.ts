@@ -1,0 +1,57 @@
+import { defineMessages } from "../core";
+
+/** `EmailChangeModal`: changing your address (OSO-902). */
+export default defineMessages({
+  da: {
+    title: "Skift e-mailadresse",
+    intro: "Vi sender en kode til den nye adresse. Adressen skiftes først, når du skriver koden her.",
+    newEmail: "Ny e-mailadresse",
+    sendCode: "Send kode",
+    sending: "Sender...",
+    codeSent: (email: string) => `Vi har sendt en kode til ${email}.`,
+    code: "Kode",
+    confirm: "Skift adresse",
+    confirming: "Skifter...",
+    changed: "Din e-mailadresse er skiftet.",
+    failed: "Det lykkedes ikke. Prøv igen.",
+    password: "Din adgangskode",
+    proofIntro: (email: string) => `Bekræft først, at det er dig, med en kode til din nuværende adresse, ${email}.`,
+    sendProofCode: "Send kode til min nuværende adresse",
+  },
+  en: {
+    title: "Change email address",
+    intro: "We'll send a code to the new address. The address only changes once you enter the code here.",
+    newEmail: "New email address",
+    sendCode: "Send code",
+    sending: "Sending...",
+    codeSent: (email) => `We've sent a code to ${email}.`,
+    code: "Code",
+    confirm: "Change address",
+    confirming: "Changing...",
+    changed: "Your email address has been changed.",
+    failed: "That didn't work. Please try again.",
+    password: "Your password",
+    proofIntro: (email) => `First confirm that it's you with a code to your current address, ${email}.`,
+    sendProofCode: "Send a code to my current address",
+  },
+  kl: {
+    title: "Najukkanni e-mailit taarseruk",
+    intro: "Kodimik najukkamut nutaamut nassiussivugut. Kodi maani allakkukku najugaq taarserneqassaaq.",
+    newEmail: "Najukkami e-maili nutaaq",
+    sendCode: "Kodi nassiuguk",
+    sending: "Nassiunneqarpoq...",
+    codeSent: (email) => `Kodi ${email}-mut nassiupparput.`,
+    code: "Kodi",
+    confirm: "Najugaq taarseruk",
+    confirming: "Taarserneqarpoq...",
+    changed: "Najukkanni e-mailit taarserneqarpoq",
+    failed: "Iluatsinngilaq. Misileeqqigit.",
+    password: "Isissutissat",
+    proofIntro: (email) => `Siullermik kodi najukkannut maannakkut atukkannut, ${email}, atorlugu illit tassaanerit uppernarsaruk.`,
+    sendProofCode: "Kodi najukkannut maannakkut atukkannut nassiuguk",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "password", "proofIntro", "sendProofCode",
+  ],
+});

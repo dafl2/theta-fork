@@ -1,0 +1,21 @@
+appId: dk.theta.app
+name: Afgørelse — "Dit opslag er skjult" opens the native decision page
+---
+- launchApp:
+    clearState: true
+- openLink: "theta://notifikationer"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: ".*Dit opslag er skjult.*"
+    direction: DOWN
+- tapOn: ".*Dit opslag er skjult.*"
+- assertVisible: "Dit opslag er skjult"
+- assertVisible: ".*Sælger 3 sække kompost.*"
+- assertVisible: "Regel 2 — Ingen salg"
+- assertVisible: ".*Brug Markedspladsen til salg.*"
+- takeScreenshot: 45-decision
+# Hidden, so still the author's to read: the post's own page.
+- tapOn: "Se opslaget i tråden"
+- assertVisible: ".*Bedene er klar.*"

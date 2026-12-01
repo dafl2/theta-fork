@@ -1,0 +1,296 @@
+{
+  "expo": {
+    "name": "Theta",
+    "slug": "theta",
+    "version": "1.0.13",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "icon": "./assets/icon.icon",
+      "supportsTablet": false,
+      "bundleIdentifier": "dk.theta.app",
+      "associatedDomains": [
+        "applinks:app.theta.dk",
+        "webcredentials:app.theta.dk"
+      ],
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSUserActivityTypes": [
+          "INSendMessageIntent"
+        ],
+        "UISupportedInterfaceOrientations": [
+          "UIInterfaceOrientationPortrait",
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      },
+      "entitlements": {
+        "com.apple.developer.usernotifications.communication": true
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#ffffff",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "dk.theta.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "path": "/"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/feed"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/notifikationer"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/beskeder"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/grupper"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/opslag"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/begivenheder"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/profil"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/afgoerelser"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/indstillinger"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/invitationer"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/soeg"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/inviter"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/gruppe-kanal"
+            },
+            {
+              "scheme": "https",
+              "host": "app.theta.dk",
+              "pathPrefix": "/admin"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ],
+      "googleServicesFile": "./google-services.json",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ],
+      "blockedPermissions": [
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_MEDIA_IMAGES",
+        "android.permission.READ_MEDIA_VIDEO",
+        "android.permission.READ_MEDIA_AUDIO",
+        "android.permission.READ_MEDIA_VISUAL_USER_SELECTED",
+        "android.permission.ACCESS_MEDIA_LOCATION",
+        "android.permission.READ_CALENDAR",
+        "android.permission.WRITE_CALENDAR"
+      ]
+    },
+    "plugins": [
+      "expo-image",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#4f46e5",
+          "defaultChannel": "default"
+        }
+      ],
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Inter-Light.ttf",
+            "./assets/fonts/Inter-LightItalic.ttf",
+            "./assets/fonts/Inter-Regular.ttf",
+            "./assets/fonts/Inter-Italic.ttf",
+            "./assets/fonts/Inter-Medium.ttf",
+            "./assets/fonts/Inter-MediumItalic.ttf",
+            "./assets/fonts/Inter-SemiBold.ttf",
+            "./assets/fonts/Inter-SemiBoldItalic.ttf",
+            "./assets/fonts/Inter-Bold.ttf",
+            "./assets/fonts/Inter-BoldItalic.ttf",
+            "./assets/fonts/Neureal-Regular.otf"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 110,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff",
+          "dark": {
+            "image": "./assets/splash-icon-dark.png",
+            "backgroundColor": "#030712"
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Theta bruger dine billeder, når du vil sende et billede eller en video i en besked.",
+          "cameraPermission": "Theta bruger kameraet, når du vil tage et billede og sende det i en besked.",
+          "microphonePermission": "Theta bruger mikrofonen, når du indtaler feedback eller optager en video."
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      "expo-web-browser",
+      "expo-router",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": "Theta bruger dine billeder, når du vil sende et billede eller en video i en besked.",
+          "savePhotosPermission": false,
+          "isAccessMediaLocationEnabled": false,
+          "granularPermissions": [
+            "photo"
+          ]
+        }
+      ],
+      "expo-video",
+      [
+        "@sentry/react-native",
+        {
+          "organization": "os-data-fmba",
+          "project": "theta-mobile",
+          "url": "https://de.sentry.io/"
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Theta bruger mikrofonen, når du indtaler feedback eller optager en video.",
+          "enableBackgroundPlayback": false
+        }
+      ],
+      [
+        "./plugins/withShareInto.js",
+        {
+          "ios": {
+            "enabled": true,
+            "activationRule": {
+              "supportsImageWithMaxCount": 10,
+              "supportsMovieWithMaxCount": 10
+            }
+          },
+          "android": {
+            "enabled": true,
+            "singleShareMimeTypes": [
+              "image/*",
+              "video/*"
+            ],
+            "multipleShareMimeTypes": [
+              "image/*",
+              "video/*"
+            ]
+          }
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "writeOnlyAccess": true,
+          "writeOnlyCalendarPermission": "Theta føjer en begivenhed til din kalender, når du beder om det.",
+          "calendarPermission": "Theta føjer en begivenhed til din kalender, når du beder om det.",
+          "remindersPermission": "Theta bruger kun dine påmindelser, hvis du selv beder om det."
+        }
+      ],
+      [
+        "expo-screen-orientation",
+        {
+          "initialOrientation": "PORTRAIT_UP"
+        }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "enforceContrast": false
+        }
+      ],
+      "@bacons/apple-targets",
+      "./modules/theta-notify/app.plugin.js",
+      "./plugins/withNoAutofillHighlight.js",
+      "./plugins/withAssetStatements.js"
+    ],
+    "scheme": "theta",
+    "extra": {
+      "thetaUrl": "https://app.theta.dk",
+      "eas": {
+        "projectId": "868fad15-418b-4951-9c54-5c186a5467d7"
+      }
+    },
+    "owner": "os-and-data-fmba",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/868fad15-418b-4951-9c54-5c186a5467d7",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0
+    }
+  }
+}

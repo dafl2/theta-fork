@@ -1,0 +1,89 @@
+# The pnpm workspace.
+#
+# It exists for one reason: `packages/api-client` — the generated client that
+# `next-app` (and later the Expo app) import — has to resolve by NAME
+# (`@theta/api-client`) rather than by a relative path into a sibling
+# directory, and it has to be installable without being published.
+#
+# WHAT IS IN IT, AND WHY `backend` IS NOT
+# ---------------------------------------
+# Members: `next-app` and `packages/*`. They share one node_modules store and
+# one `pnpm-lock.yaml` (this directory's), so
+# `import type { Me } from "@theta/api-client"` resolves with no build step and
+# an edit to the client is visible immediately.
+#
+# `backend` deliberately keeps its OWN workspace (`backend/pnpm-workspace.yaml`)
+# and its own lockfile. It was a member for exactly one install, and that
+# install broke `next-app`'s typecheck: a pnpm workspace has ONE virtual store,
+# `@testing-library/jest-dom` declares no peer on vitest and finds it purely by
+# hoisting, and with the backend's vitest 3 and the frontend's vitest 4 both in
+# the store the hoisted copy was vitest 3 — so jest-dom augmented the wrong
+# `vitest` module and every `toBeInTheDocument()` became a type error. The two
+# projects share no source; what they share is `backend/openapi.json`, a
+# committed file. Nothing is gained by sharing a store, and that is what is
+# lost.
+#
+# THE TRAP THIS FILE SETS FOR A NEW PROJECT
+# -----------------------------------------
+# Once a pnpm-workspace.yaml exists at the root, `pnpm install` run in ANY
+# subdirectory beneath it operates on the WORKSPACE. A project directory that
+# is neither listed below nor its own workspace root is therefore not installed
+# independently — it is not installed at all: pnpm 10.30 installs the members,
+# writes the root lockfile, and leaves the stray project without a node_modules
+# (verified before this file was written). A new project must either be added
+# here or be given its own pnpm-workspace.yaml, the way `backend` is.
+packages:
+  - next-app
+  - packages/*
+
+# INSTALL SCRIPTS: NONE RUN (OSO-1616 #6)
+# ---------------------------------------
+# This used to say `dangerouslyAllowAllBuilds: true`, because an early pnpm 11
+# ignored `onlyBuiltDependencies` on a fresh `--frozen-lockfile` install. On
+# the pinned pnpm 10.30.1 that is no longer so: with an empty store and no
+# node_modules, both `onlyBuiltDependencies` and `allowBuilds` ran exactly the
+# listed package's script. `allowBuilds` is the one pnpm 11 keeps.
+#
+# Four packages in the lockfile have an install script. None is needed on a
+# platform that gets its prebuilt optional dependency (linux and macOS, x64 and
+# arm64), so each is refused, with what its script would have done:
+# - @sentry/cli: fetches the sentry-cli binary only when the platform package
+#   (@sentry/cli-linux-x64 …) is missing. It is installed, and the source map
+#   upload in `next build` finds it there.
+# - esbuild: checks its platform binary (@esbuild/linux-x64 …) and swaps the
+#   `esbuild` bin shim for it. Vite and vitest call the JS API, which loads the
+#   binary straight from the platform package.
+# - msw: copies mockServiceWorker.js into a `msw.workerDirectory`. We set none;
+#   the tests use msw/node.
+# - unrs-resolver (eslint's import resolver): the same check-or-download as
+#   esbuild, for @unrs/resolver-binding-*.
+#
+# `strictDepBuilds` makes an install FAIL (ERR_PNPM_IGNORED_BUILDS) when a
+# package with an install script is not listed here, instead of warning. So a
+# new or upgraded dependency that wants to run code stops CI's first step, and
+# whoever adds it decides true or false here, with a line saying why. The
+# error says to run `pnpm approve-builds`: do not. On 10.30.1 it is interactive
+# and writes a different list (`onlyBuiltDependencies`); add `name: true` or
+# `name: false` under `allowBuilds` below instead.
+#
+# It applies to this workspace only. `backend` has its own root and its own
+# `pnpm.onlyBuiltDependencies` list (argon2, esbuild); `mobile` likewise.
+strictDepBuilds: true
+allowBuilds:
+  "@sentry/cli": false
+  esbuild: false
+  msw: false
+  unrs-resolver: false
+
+# Release cooldown (OSO-1616 #5): a version must have been on the registry for
+# three days (the value is minutes) before `pnpm add`/`update`/a lockfile
+# re-resolve may pick it, so a malicious release has time to be reported and
+# pulled before it can enter the lockfile. It guards RESOLUTION only: a
+# `--frozen-lockfile` install on pnpm 10 does not re-check versions already
+# locked. For an urgent security bump inside the window, add the package AND
+# its platform packages to `minimumReleaseAgeExclude` (their age is checked
+# too: `next` needs `@next/*`, esbuild needs `@esbuild/*`), and remove them
+# once the three days have passed. Not sooner: with the exclude gone and the
+# version still too young, the next `pnpm add` or `pnpm update` fails for
+# everyone (frozen and plain installs keep working).
+minimumReleaseAge: 4320

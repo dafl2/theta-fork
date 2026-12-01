@@ -1,0 +1,1718 @@
+@import "tailwindcss";
+
+/* A page's frame under the 57px header (`h-14` + its 1px line): the screen
+   less what stands above the page, so a page that fits on the screen does not
+   scroll by its height. Where the header is hidden (a pushed native
+   screen) the frame is shorter than the screen, which is harmless. */
+@utility min-h-below-header {
+  min-height: calc(100dvh - 3.5625rem);
+}
+@utility h-below-header {
+  height: calc(100dvh - 3.5625rem);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+/* Høj kontrast (OSO-1245): the root's `.high-contrast`. */
+@custom-variant high-contrast (&:where(.high-contrast, .high-contrast *));
+
+/* THE PAGE'S COLUMNS (OSO-1008, `components/pageColumns.ts`). `lg` brings the
+   side menu; `aside` (1180px, a landscape iPad) the right-hand column too, with
+   both side columns at 288px so the page between them keeps ~540px; `roomy`
+   (1360px) widens both to 320px. Named here so every page turns at the same
+   width instead of each repeating a number. */
+@theme {
+  --breakpoint-aside: 73.75rem;
+  --breakpoint-roomy: 85rem;
+
+  /* THE OS & DATA PALETTE, AS TAILWIND SCALES. Deep Violet is the brand and
+     Havgrøn (#66CBAD, the green of the Os & Data decks) its complement; the
+     indigo/purple/pink of Tailwind's defaults read as Meta's gradient. Each
+     step is matched in luminance to the Tailwind step it replaced
+     (violet ← indigo, havgroen ← pink), so every contrast note in this file
+     still holds; the brand's own colours are pinned exactly at violet-400
+     (Violet Light #A783FF), violet-600 (Deep Violet #6E31FF), violet-800
+     (Violet Dark #3C04C8) and havgroen-300 (#66CBAD). */
+  --color-violet-50: #f1f1fe;
+  --color-violet-100: #e6e5ff;
+  --color-violet-200: #d1cffe;
+  --color-violet-300: #b4affe;
+  --color-violet-400: #a783ff;
+  --color-violet-500: #7b59fe;
+  --color-violet-600: #6e31ff;
+  --color-violet-700: #5d17e0;
+  --color-violet-800: #3c04c8;
+  --color-violet-900: #40189d;
+  --color-violet-950: #27046a;
+
+  --color-havgroen-50: #e7f9f2;
+  --color-havgroen-100: #d3f4e8;
+  --color-havgroen-200: #afe7d3;
+  --color-havgroen-300: #66cbad;
+  --color-havgroen-400: #4ab194;
+  --color-havgroen-500: #2d997d;
+  --color-havgroen-600: #2b7e65;
+  --color-havgroen-700: #067059;
+  --color-havgroen-800: #025c49;
+  --color-havgroen-900: #014e3d;
+  --color-havgroen-950: #002d22;
+}
+
+/* INSIDE THE NATIVE APP (OSO-747). The Expo shell (`mobile/`) injects
+   `data-native-shell` on <html> before the page's own scripts run, and draws
+   a native tab dock over the bottom of the WebView. `native:` is for what that
+   changes: header items the dock duplicates, and fixed-bottom UI that has to
+   clear it. The dock's height arrives as `--native-dock-space` — 0px on routes
+   where the shell hides the dock — so `bottom-(--native-dock-space)` is always
+   right. Outside the app the variant never matches and nothing changes. */
+@custom-variant native (&:where([data-native-shell], [data-native-shell] *));
+
+/* A shell new enough to draw the long-press menu (`lib/nativeMenu.ts`) says so
+   with `data-native-menus`. Only there is the browser's own long-press
+   switched off — an older shell keeps text selection and the link preview. */
+@custom-variant native-menus (&:where([data-native-menus] *));
+
+/* The app's composer frame (`data-native-caps` contains `composer`, see
+   `lib/nativeBridge.ts`) draws its own title and ✕, so a composer route it
+   opened (`?ramme=1` — the page adds the class only then) hides its own.
+   `~=` matches one whole token of the list. */
+@custom-variant native-composer (&:where([data-native-caps~="composer"] *));
+
+/* A page the app pushed under its own header and back button (`WebScreen`,
+   OSO-821) — `data-native-screen="pushed"` — drops its own header: the native
+   one carries the back button and, from `document.title`, the page's name. A
+   tab's root page (Grupper, Profil) has no native header and keeps it. */
+@custom-variant native-pushed (&:where([data-native-screen="pushed"] *));
+
+/* A page the app draws INSIDE one of its own screens, under its own tab row
+   (a group's Statistik, Massepost and Bot — mobile/src/admin/AdminWebTab.tsx):
+   `data-native-embedded`, set by the app alone. The page drops its own way
+   back and its own tab row; the app's are right above it. */
+@custom-variant native-embedded (&:where([data-native-embedded] *));
+
+/* A SHORT SCREEN: a phone on its side in the browser, whose own bars leave
+   ~300px of page (WCAG 1.3.4, OSO-1339), or a window zoomed until it is that
+   short. Popups become a page that scrolls whole, and a conversation drops the
+   site header, so what is being written is not squeezed to a line. */
+@custom-variant short (@media (max-height: 32rem));
+
+@layer components {
+  /* The ident's prism channels and risen ink blend WITH EACH OTHER — not with
+     the page: the svg sets `isolation: isolate`, so the blend never reaches
+     the ground behind it (see LogoIdent.tsx). The mode still has to flip with
+     the theme, because multiply and screen composite towards opposite ends,
+     so it comes from a token — and it lives here rather than inline because
+     var() is not assignable to React's MixBlendMode type. */
+  .ident-blend {
+    mix-blend-mode: var(--ident-blend);
+  }
+}
+
+@layer base {
+  @font-face {
+    font-family: "Neureal";
+    src: url("/fonts/neureal-regular.woff2") format("woff2");
+    font-weight: 400;
+    font-style: normal;
+    /* NEVER SWAPPED IN MID-PAGE. With `swap` every title was drawn in the
+       fallback face and redrawn in Neureal a moment later — "Beskeder"
+       visibly changed font after load. `optional` uses the face only if it
+       is there for the first paint (it is preloaded in app/layout.tsx), and
+       otherwise keeps the fallback for that page load; it is cached by the
+       next one. */
+    font-display: optional;
+  }
+}
+
+/* ==================================================================
+   Theta Design System — semantic tokens
+   ------------------------------------------------------------------
+   The de-facto palette (gray neutrals + Deep Violet brand) codified into
+   named roles. Light values live in :root, dark values in .dark, and
+   they are mapped to Tailwind color utilities in @theme inline below
+   so e.g. `bg-surface` / `text-muted-foreground` / `border-border`
+   theme automatically — no hand-written `dark:` colour variants.
+
+   Underlying scale: gray-{50..950} neutrals, violet brand, red/green/
+   amber feedback. Edit a token here to retune the whole app.
+   ================================================================== */
+:root {
+  /* Surfaces */
+  --background: #ffffff;          /* page background        (white)     */
+  --ground: #f3f4f6;              /* a page under cards     (gray-100)  */
+  --surface: #ffffff;             /* cards / raised panels  (white)     */
+  --surface-2: #f9fafb;           /* secondary raised       (gray-50)   */
+  --muted: #f3f4f6;               /* subtle fills / hover   (gray-100)  */
+  --border: #e5e7eb;              /* default hairline       (gray-200)  */
+  --border-strong: #d1d5db;       /* emphasised border      (gray-300)  */
+  /* A home feed card with a group tab, on a phone (Native's feedEdge): its
+     edge darker than a plain card's, so the card stands off the page (Thea,
+     2026-11-05, option J). */
+  --feed-edge: #c0c4cc;
+
+  /* Text */
+  --foreground: #111827;          /* primary text           (gray-900)  */
+  /* SECONDARY TEXT PASSES AA BY DEFAULT (OSO-636). These two carry every
+     timestamp, byline, member count, hint and counter in the app, and they
+     used to be gray-500/gray-400 — 4.83:1 and 2.54:1 on white. The second is
+     below WCAG's 3:1 floor for anything at all. See the note above @theme. */
+  --muted-foreground: #374151;    /* secondary text         (gray-700)  */
+  --subtle-foreground: #4b5563;   /* tertiary / hints       (gray-600)  */
+
+  /* Brand / primary (Deep Violet) */
+  --primary: #6e31ff;             /* violet-600 */
+  --primary-hover: #5d17e0;       /* violet-700 */
+  --primary-foreground: #ffffff;
+  --primary-muted: #f1f1fe;       /* violet-50  */
+  --primary-muted-foreground: #5d17e0; /* violet-700 */
+
+  /* Accent (havgrøn): the sign-in pages' pitch headline (Figma "Theta —
+     Opslagskort", Login, 2026-11-27). Large text, past 5:1 on --muted. */
+  --accent: #067059;
+
+  /* Destructive (red) */
+  /* Red TEXT: errors, error boxes on --destructive-muted, menu items over a
+     red hover. red-600 was 4.4:1 on its own pale ground. */
+  --destructive: #b91c1c;         /* red-700 */
+  /* A red FILL under --destructive-foreground (buttons, badges), apart from
+     the text red: dark mode's text red is too light to carry white. */
+  --destructive-solid: #dc2626;   /* red-600 */
+  --destructive-foreground: #ffffff;
+  --destructive-muted: #fef2f2;   /* red-50  */
+  --destructive-muted-foreground: #b91c1c; /* red-700 */
+
+  /* Success (havgrøn) */
+  --success: #2b7e65; /* havgroen-600: white on it 4.9:1 */
+  --success-foreground: #ffffff;
+  --success-muted: #e7f9f2;
+  --success-muted-foreground: #067059;
+
+  /* Warning (amber) */
+  --warning: #d97706;             /* amber-600 */
+  /* A comment or reply that is new to the reader (CommentItem): sky in both
+     schemes, the tint alone, no bar (Thea, 2026-10-30). `--highlight` is
+     only the peak of its one-time flash. */
+  --highlight-muted: #e0f2fe;     /* sky-100 */
+  --highlight: #abdaf9;           /* Thea's pick, 2026-11-05 */
+  --warning-foreground: #ffffff;
+  --warning-muted: #fffbeb;       /* amber-50  */
+  --warning-muted-foreground: #b45309; /* amber-700 */
+
+  /* Focus ring */
+  --ring: #7b59fe;                /* violet-500 */
+
+  /* Animated logo ident (components/LogoIdent.tsx). --ident-ink is what makes
+     the mark read in both themes; --ident-blend only composites the mark's own
+     overlapping parts, inside the isolated svg. */
+  --ident-ink: #0b1017;
+  --ident-blend: multiply;
+
+  /* Radii */
+  --radius-control: 0.5rem;       /* buttons, inputs, badges (rounded-lg) */
+  --radius-card: 0.75rem;         /* cards, panels           (rounded-xl) */
+
+  /* Content */
+  --content-font-size: 0.9375rem; /* base size for post/comment body text —
+                                      the single knob for a future per-user
+                                      text-size preference. Phone-first: the
+                                      1rem it used to be is restored at `sm`
+                                      below (OSO-584 §4).
+
+                                      READ BY THE COMPOSERS TOO (OSO-629). They
+                                      used to hardcode `text-sm` (comments,
+                                      14px) and `text-base` (posts), so what you
+                                      typed was a different size from what you
+                                      posted — two pixels on desktop, and a
+                                      future text-size preference would have
+                                      moved the body without moving the field
+                                      you write it in. */
+  --card-gutter: 0.75rem;         /* the inset from a card's edge to its
+                                      content. The post card, its comment
+                                      thread, its action row and its composer
+                                      all sit on it, so their rules line up —
+                                      and the image gallery bleeds back out by
+                                      exactly it. Exposed to Tailwind as
+                                      `--spacing-gutter`, so `px-gutter` /
+                                      `mx-gutter` / `-mx-gutter` are the way to
+                                      spend it (OSO-584 §2) */
+}
+
+/*
+ * THE PHONE IS THE NARROW CASE, NOT THE EXCEPTION.
+ *
+ * Both variables are declared phone-first above and widened here, which is
+ * the direction every Tailwind class in this app already reads. Two knobs
+ * cover the whole density pass because everything that draws a body or a card
+ * edge goes through them: nothing below is a per-component override.
+ *
+ * A future per-user text size still wins — it would be set on the element
+ * itself, and an inline style beats any rule in this sheet.
+ */
+@media (min-width: 40rem) {
+  :root {
+    --content-font-size: 1rem;
+    --card-gutter: 1rem;
+  }
+}
+
+.dark {
+  /* Surfaces */
+  --background: #030712;          /* gray-950 */
+  --ground: #030712;              /* gray-950 */
+  --surface: #111827;             /* gray-900 */
+  --surface-2: #1f2937;           /* gray-800 */
+  --muted: #1f2937;               /* gray-800 */
+  --border: #374151;              /* gray-700 */
+  --border-strong: #4b5563;       /* gray-600 */
+  --feed-edge: #4b5563;           /* gray-600 */
+
+  /* Text */
+  --foreground: #f3f4f6;          /* gray-100 */
+  --muted-foreground: #d1d5db;    /* gray-300 */
+  --subtle-foreground: #9ca3af;   /* gray-400 */
+
+  /* Brand / primary.
+
+     THE PAIR IS FLIPPED RELATIVE TO LIGHT MODE (OSO-636), and it has to be:
+     one token cannot be both a readable ink and a readable ground. Indigo-500
+     as TEXT was 3.97:1 on --surface and 3.58:1 on --primary-muted, and white
+     as text ON violet-500 was 4.47:1 — three failures pulling in opposite
+     directions, because darkening the token for the white-on-fill case is
+     exactly what makes the text case worse.
+
+     So the fill goes bright and the ink on it goes dark: violet-400 reads at
+     5.95:1 on --surface and 5.36:1 on --primary-muted, and gray-950 on
+     violet-400 is 6.75:1. Hover brightens further rather than darkening,
+     which is the dark-mode reading of light mode's "stronger on hover".
+
+     Safe as a token-only change because all four `text-primary-foreground`
+     call sites sit on a `bg-primary`, and the only other primary fills are
+     dots, toggles and radios that carry no text at all. */
+  --primary: #a783ff;             /* violet-400 */
+  --primary-hover: #b4affe;       /* violet-300 */
+  --primary-foreground: #030712;  /* gray-950 */
+  --primary-muted: #27046a;       /* violet-950 */
+  --primary-muted-foreground: #b4affe; /* violet-300 */
+  --accent: #4ab194;              /* havgroen-400: 5.5:1 on --muted */
+
+  /* Destructive */
+  --destructive: #f87171;         /* red-400: 5.8:1 on --destructive-muted */
+  --destructive-solid: #b91c1c;   /* red-700: white on it is 6.5:1 */
+  --destructive-foreground: #ffffff;
+  --destructive-muted: #450a0a;   /* red-950 */
+  --destructive-muted-foreground: #f87171; /* red-400 */
+
+  /* Success */
+  --success: #4ab194;
+  --success-foreground: #030712;  /* gray-950: 7.5:1 on havgroen-400; white was 2.6:1 */
+  --success-muted: #002d22;
+  --success-muted-foreground: #66cbad;
+
+  /* Warning */
+  --warning: #f59e0b;             /* amber-500 */
+  /* Sky, as in light mode, at the step off the card that reads as light
+     mode's (Thea's pick C, 2026-10-30): 1.47:1 on the card, text 10.9:1.
+     Native's dark `highlight` (mobile/src/ui/theme.ts) is the same. */
+  --highlight-muted: #0a2856;     /* a deep blue: links (4.9:1) and grey text pass on it; #193951 was 4:1 */
+  --highlight: #235f8d;           /* Thea's pick, 2026-11-05 */
+  --warning-foreground: #ffffff;
+  --warning-muted: #451a03;       /* amber-950 */
+  --warning-muted-foreground: #fbbf24; /* amber-400 */
+
+  /* Focus ring */
+  --ring: #a783ff;                /* violet-400 */
+
+  /* Logo ident */
+  --ident-ink: #f3f4f6;           /* gray-100, as --foreground */
+  --ident-blend: screen;
+}
+
+/* ==================================================================
+   HØJ KONTRAST (OSO-1245) — Udseende's switch, or the browser's own
+   `prefers-contrast: more`; the root gets `.high-contrast` either way
+   (`lib/appearance.ts`, the boot script in app/layout.tsx). It works
+   WITH the theme, so there is a block for each.
+
+   The defaults pass AA (the note below); this goes past AAA. All text
+   is the one ink, pure black on light and pure white on dark, grey
+   text included, and the body is 400, not 300 (OSO-1300). A
+   placeholder alone stays grey (AA), or it would read as typed text;
+   borders
+   become a line you can see (3:1 or more); the pale
+   grounds that carry a state go one step stronger, and their ink
+   with them. `app/__tests__/contrastTokens.test.ts` holds the 7:1.
+   Only what goes through a token is restyled: a raw `text-gray-500`
+   stays as it is (the `mutedGreyMax` ratchet counts those).
+   ================================================================== */
+.high-contrast:not(.dark) {
+  --muted: #e5e7eb;               /* gray-200 */
+  --border: #6b7280;              /* gray-500 */
+  --feed-edge: #6b7280;           /* the border's, never weaker */
+  --border-strong: #4b5563;       /* gray-600 */
+  --foreground: #000000;
+  --muted-foreground: #000000;
+  --subtle-foreground: #000000;
+  --placeholder-foreground: #4b5563; /* gray-600: AA, and not what was typed */
+  --primary: #3c04c8;             /* violet-800 */
+  --primary-hover: #40189d;       /* violet-900 */
+  --primary-muted: #e6e5ff;       /* violet-100 */
+  --primary-muted-foreground: #3c04c8; /* violet-800 */
+  --accent: #014e3d;              /* havgroen-900: 7.7:1 on --muted */
+  --destructive: #7f1d1d;         /* red-900: error text past 7:1, on its box too */
+  --destructive-muted: #fee2e2;   /* red-100 */
+  --destructive-muted-foreground: #7f1d1d; /* red-900 */
+  --success-muted: #d3f4e8;
+  --success-muted-foreground: #014e3d;
+  --warning-muted: #fef3c7;       /* amber-100 */
+  --warning-muted-foreground: #78350f; /* amber-900 */
+  --highlight-muted: #bae6fd;     /* sky-200 */
+  --highlight: #4584ad;           /* Thea's pick, 2026-11-05 */
+}
+
+.dark.high-contrast {
+  --border: #9ca3af;              /* gray-400 */
+  --feed-edge: #9ca3af;           /* the border's, never weaker */
+  --border-strong: #d1d5db;       /* gray-300 */
+  --foreground: #ffffff;
+  --muted-foreground: #ffffff;
+  --subtle-foreground: #ffffff;
+  --placeholder-foreground: #9ca3af; /* gray-400: AA, and not what was typed */
+  --primary: #b4affe;             /* violet-300 */
+  --primary-hover: #d1cffe;       /* violet-200 */
+  --primary-muted: #40189d;       /* violet-900 */
+  --primary-muted-foreground: #e6e5ff; /* violet-100 */
+  --accent: #66cbad;              /* havgroen-300: 8:1 on --muted */
+  --destructive: #fee2e2;         /* red-100: error text past 7:1, on its box too */
+  --destructive-muted: #7f1d1d;   /* red-900 */
+  --destructive-muted-foreground: #fee2e2; /* red-100 */
+  --success-muted: #014e3d;
+  --success-muted-foreground: #d3f4e8;
+  --warning-muted: #78350f;       /* amber-900 */
+  --warning-muted-foreground: #fef3c7; /* amber-100 */
+  --highlight-muted: #0c4a6e;     /* sky-900 */
+  --highlight: #3f87be;           /* Thea's pick, 2026-11-05 */
+}
+
+/* The body one step heavier (OSO-1300), as Ekstra tydelig tekst's below. */
+.high-contrast body {
+  font-weight: 400;
+}
+
+/* A link in a post body (`.prose`, `[data-cooked]`) is underlined in
+   every look, not told apart by colour alone (WCAG 1.4.1). A mention keeps
+   its pill; a hashtag is plain text (below).
+   A link drawn as a box (a flex/block/rounded link) or holding a picture
+   is a button, not running text, and is left alone, as in the paragraph
+   rule below; the picture's in a rule of its own, for `:has()`, which
+   outweighs the first by its `:not(.mention)` (and loses to high
+   contrast's, which underlines it). */
+:is(.prose, [data-cooked]) a:not(.mention, .hashtag-cooked, .flex, .inline-flex, .block, .inline-block, [class*="rounded"]) {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}
+:is(.prose, [data-cooked]) a:not(.mention):has(img, svg) {
+  text-decoration-line: none;
+}
+
+/* Under high contrast every link in running text is underlined: in a post
+   body and a link inside any paragraph ("lære mere om
+   Theta her" on /login). A link drawn as a box or a picture inside a
+   paragraph (a flex/block/rounded link, one holding an svg or img) is a
+   button, not running text, so it is left alone. Two rules, not one list:
+   a browser without `:has()` (iOS before 15.4) drops a whole rule it
+   cannot parse, and would lose the post bodies' underline with the
+   paragraphs'. */
+.high-contrast :is(.prose, [data-cooked]) a:not(.mention, .hashtag-cooked) {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}
+.high-contrast p a:not(.mention, .flex, .inline-flex, .block, .inline-block, [class*="rounded"]):not(:has(svg, img)) {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}
+
+/* A placeholder ("Skriv en kommentar…", a field's hint) under high
+   contrast: its own grey, AA but not the ink of what was typed (OSO-1300).
+   `:root` so it outranks the composer's `.dark` rule further down and a
+   field's `placeholder:text-subtle-foreground`. */
+:root.high-contrast ::placeholder,
+:root.high-contrast .theta-rich-text-input[data-empty="true"]::before {
+  color: var(--placeholder-foreground);
+}
+
+/* A pale ground that carries a state — a chip, the new comment, the
+   chosen RSVP answer, an unread row — gets an edge in its own ink, so
+   the state does not rest on a tint. A box that already has a border
+   (`.border`, or `.hc-edge` where the ground is a raw palette colour)
+   gets that border in its ink instead; an unread row a bar. */
+.high-contrast :is(.bg-primary-muted, .bg-success-muted, .bg-warning-muted, .bg-destructive-muted, .bg-highlight-muted):not(.border) {
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.high-contrast :is(.bg-primary-muted, .bg-success-muted, .bg-warning-muted, .bg-destructive-muted, .bg-highlight-muted).border,
+.high-contrast .hc-edge {
+  border-color: currentColor;
+}
+.high-contrast .unread-row {
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+/* Windows high contrast drops the tint and the shadow edge, so the new
+   comment gets a frame in the text colour (not `Highlight`, which there
+   means "selected"). */
+@media (forced-colors: active) {
+  .bg-highlight-muted {
+    outline: 2px solid CanvasText;
+    outline-offset: -2px;
+  }
+}
+
+/* ==================================================================
+   EKSTRA TYDELIG TEKST (OSO-1244) — every weight one step heavier:
+   the body's 300 to 400, and Tailwind's weight utilities through the
+   theme variables they read (`font-medium` is `var(--font-weight-
+   medium)`). 700 stays 700, the heaviest Inter this page loads
+   (app/layout.tsx). This page's own rules below name the variables
+   too, so they move with it. Browsers have no system signal for bold
+   text, so only the switch turns it on.
+   ================================================================== */
+.bold-text {
+  --font-weight-extralight: 300;
+  --font-weight-light: 400;
+  --font-weight-normal: 500;
+  --font-weight-medium: 600;
+  --font-weight-semibold: 700;
+}
+.bold-text body {
+  font-weight: 400;
+}
+
+/* ==================================================================
+   SECONDARY TEXT, AND WHY IT IS NOT A SETTING — OSO-304, then OSO-636
+   ------------------------------------------------------------------
+   "Synes fonten er lidt utydelig. Kan jeg ændre det?" (OSO-304). The
+   reporter was right, and the numbers said where. Measured against the
+   page background, before and after:
+
+                        was                 now
+     light  muted-fg    4.83  (gray-500)   10.31  (gray-700)
+     light  subtle-fg   2.54  (gray-400)    7.56  (gray-600)
+     dark   muted-fg    7.93  (gray-400)   13.66  (gray-300)
+     dark   subtle-fg   4.16  (gray-500)    7.93  (gray-400)
+
+   2.54:1 is below WCAG's 3:1 floor for anything at all, and those two
+   greys carry every timestamp, byline, hint and counter in the app.
+
+   THE FIX SHIPPED FIRST AS AN OPT-IN, `.contrast-high`, and the
+   accessibility review (OSO-636, docs/a11y/2026-09-08-audit.md §2.4)
+   is what retired it. Measured across eight pages in four states, the
+   opt-in was not a preference at all — it was the only passing state:
+   342 failing nodes in light and 346 in dark with it off, 0 and 8 with
+   it on. A default that fails and a setting that passes puts the cost
+   of reading on the reader who can least afford it, and she has to
+   find /indstillinger/udseende to pay it — through a control drawn in
+   the very grey she cannot read.
+
+   So these values ARE the defaults now, above, and the setting is
+   gone: its class, its localStorage key, its boot-script branch and
+   its card on the Udseende page. Nobody loses anything — everyone
+   gets what the opt-in gave.
+
+   ONLY THESE TWO TEXT TOKENS MOVED, then as now. Not the borders, not
+   the fills: a retune that also restyles every hairline is a different
+   and much larger change, and these two are where the ratio failed.
+   (`--primary` moved too, in dark mode only, for a different reason —
+   see the note on it in `.dark` above.)
+
+   THE RATIOS ARE NOW ENFORCED, not just recorded:
+   `app/__tests__/contrastTokens.test.ts` reads this file and checks
+   every text token against every surface it can land on. The numbers
+   above are the ones it computes.
+
+   A STALE `theta-contrast` KEY MAY STILL SIT IN localStorage for
+   anyone who set it. Nothing reads it, and it is two dozen bytes; it
+   is deliberately not migrated or cleared, because a one-shot cleanup
+   would be more code than the thing it removes.
+   ================================================================== */
+
+@theme inline {
+  /* Surfaces */
+  --color-background: var(--background);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-feed-edge: var(--feed-edge);
+
+  /* Text */
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+
+  /* Brand / primary */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-muted: var(--primary-muted);
+  --color-primary-muted-foreground: var(--primary-muted-foreground);
+  --color-accent: var(--accent);
+
+  /* Destructive */
+  --color-destructive: var(--destructive);
+  --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-muted: var(--destructive-muted);
+  --color-destructive-muted-foreground: var(--destructive-muted-foreground);
+
+  /* Success */
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-muted: var(--success-muted);
+  --color-success-muted-foreground: var(--success-muted-foreground);
+
+  /* Warning */
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted: var(--warning-muted);
+  --color-highlight-muted: var(--highlight-muted);
+  --color-highlight: var(--highlight);
+  --color-warning-muted-foreground: var(--warning-muted-foreground);
+
+  /* Focus ring */
+  --color-ring: var(--ring);
+
+  /* Radii */
+  --radius-control: var(--radius-control);
+  --radius-card: var(--radius-card);
+
+  /* Card gutter — `px-gutter`, `mx-gutter`, `-mx-gutter`. `inline` keeps the
+     var() reference in the utility, which is what lets the media query above
+     retune every one of them at once. */
+  --spacing-gutter: var(--card-gutter);
+
+  /* Body-text size — `text-content`. The composers and the rendered bodies
+     both wear it (OSO-629: what you type is the size of what you post), so
+     the long-hand `text-[length:var(--content-font-size)]` never needs
+     spelling out again. `inline` keeps the var() reference in the utility,
+     which is what lets the media query above retune every one of them at
+     once. Font-size ONLY: line-height stays each surface's own, matched to
+     what its destination renders. */
+  --text-content: var(--content-font-size);
+
+  /* Display font */
+  --font-display: "Neureal", var(--font-inter), sans-serif;
+}
+
+/* Safelist the semantic token utilities so they always ship in the compiled
+   CSS — even before a component uses one. This keeps the full design-system
+   vocabulary available everywhere (and to the claude.ai/design agent, whose
+   rendered designs consume only the static stylesheet). */
+@source inline("{bg,text,border}-{background,surface,surface-2,muted,foreground,muted-foreground,subtle-foreground,border,border-strong}");
+@source inline("{bg,text,border}-{primary,primary-hover,primary-foreground,primary-muted,primary-muted-foreground}");
+@source inline("text-accent");
+@source inline("{bg,text,border}-{destructive,destructive-solid,destructive-foreground,destructive-muted,destructive-muted-foreground}");
+@source inline("{bg,text,border}-{success,success-foreground,success-muted,success-muted-foreground}");
+@source inline("{bg,text,border}-{warning,warning-foreground,warning-muted,warning-muted-foreground}");
+@source inline("ring-ring rounded-control rounded-card");
+
+/* Prevent iOS auto-zoom on input focus (triggers at <16px). `max` so a
+   field still grows with Udseende's text size (the root's font size,
+   OSO-1243) while never dropping under the 16px floor. */
+@media screen and (max-width: 767px) {
+  input,
+  textarea,
+  select,
+  [contenteditable="true"] {
+    font-size: max(16px, 1rem) !important;
+  }
+}
+
+/* No yellow or blue field after the browser fills in a saved login: its own
+   autofill background is put off for a week, so the field keeps its colours.
+   Two rules: a browser that does not know one of the selectors drops a rule
+   naming both. */
+input:autofill {
+  transition:
+    background-color 0s 604800s,
+    color 0s 604800s;
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+}
+input:-webkit-autofill {
+  transition:
+    background-color 0s 604800s,
+    color 0s 604800s;
+  -webkit-text-fill-color: var(--foreground);
+  caret-color: var(--foreground);
+}
+/* High contrast (Windows): the system's field text, as on any field. */
+@media (forced-colors: active) {
+  input:autofill {
+    -webkit-text-fill-color: FieldText;
+    caret-color: FieldText;
+  }
+  input:-webkit-autofill {
+    -webkit-text-fill-color: FieldText;
+    caret-color: FieldText;
+  }
+}
+
+button,
+[role="button"] {
+  cursor: pointer;
+}
+
+a {
+  cursor: pointer;
+}
+
+/* NOTHING WIDENS THE PAGE SIDEWAYS. On Android Chrome one element wider than
+   the screen made the whole page wider: zooming out showed an empty band at
+   the right, and the fixed header, drawer and install banner were placed
+   against that wider page, half off the screen. `clip`, not `hidden`: it makes
+   no scroll container, so the sticky header and side menu keep sticking. */
+html,
+body {
+  overflow-x: clip;
+}
+
+/* A MAP NEVER DRAWS OVER A DIALOG (OSO-1491). Leaflet stacks its panes at
+   z-index 400 and its controls at 1000, above the dialogs (z-50): the event
+   page's map lay over "Ret kun denne dato eller alle kommende?". Every map
+   is its own stacking context, so those numbers count only inside it. A map
+   inside a dialog is drawn inside the dialog, as before. */
+.leaflet-container {
+  isolation: isolate;
+}
+
+/* THE PAGE NEVER JUMPS SIDEWAYS ON LOAD. While a page loads it can be, for a
+   moment, exactly one screen tall (/grupper, /begivenheder, /beskeder: taller
+   skeleton → one screen → the real list), so the 12px scrollbar came, went
+   and came back, and everything centred shifted 6px each time. The gutter is
+   kept whether or not there is anything to scroll; its track is clear, so a
+   short page shows nothing there. It also holds while a dialog freezes the
+   page (`overflow: hidden` on <html>, useBodyScrollLock), so nothing slides
+   into the scrollbar's room then either. Overlay scrollbars (phones, the
+   app) take no room and are unaffected. */
+html {
+  scrollbar-gutter: stable;
+  /* The canvas is the page's ground. A fast scroll outruns what the browser
+     has drawn (Firefox most of all), and until it catches up it shows this
+     colour: as the header's surface it flashed white bars beside the feed's
+     columns. The cost (OSO-1070 had chosen the surface): the scrollbar
+     track is transparent, so the gutter shows this colour on every page and
+     no longer reads as an edge beside the ground, in either theme; beside
+     the header it is a grey strip past the header's edge line. A white page
+     (the privacy policy) now flashes grey instead, rarer than the reverse. */
+  background-color: var(--ground);
+}
+/* That colour is also the canvas below the body, so the body reaches at least
+   the screen's bottom: a short page (a login, an empty list) keeps its own
+   colour there instead of a band of the canvas's. `svh`, the
+   screen with a phone's toolbars showing, so this alone never makes a short
+   page scroll. */
+body {
+  min-height: 100svh;
+}
+
+/* The header's right edge, where the kept gutter starts: a line like its
+   bottom border. 100vw - 100% is the gutter's width, so the line is 1px when
+   there is a gutter and 0px when scrollbars overlay the page. */
+.header-gutter-edge::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: -1px;
+  width: clamp(0px, calc((100vw - 100%) * 100), 1px);
+  background: var(--border);
+  pointer-events: none;
+}
+/* High contrast forces backgrounds to Canvas, which would erase the line;
+   it takes the text colour, as the header's bottom border does. */
+@media (forced-colors: active) {
+  .header-gutter-edge::after {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-inter), sans-serif;
+  font-weight: 300;
+}
+
+/* Page headings are set in the display face — but LAYERED, so a heading that
+   says otherwise can say it (OSO-576). Unlayered, this rule beat every
+   font-family utility in `@layer utilities` no matter how specific, which is
+   how a post title on the detail page kept rendering in Neureal while the same
+   title in a feed rendered in Inter: `PostCard`'s `[font-family:…]` override
+   had been dead since it was written. In `@layer base` the utility wins, and
+   an h1 with no font-family class still gets Neureal exactly as before. */
+@layer base {
+  h1 {
+    font-family: "Neureal", var(--font-inter), sans-serif;
+  }
+}
+
+/* The mobile menu drawer slides in from off-screen left and back out the
+   same way. `forwards` on the way out holds it off-screen for the frames
+   between the animation ending and the drawer unmounting. The out duration
+   must match DRAWER_EXIT_MS in SiteHeader. */
+@keyframes slide-in-left {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slide-out-left {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.animate-slide-out-left {
+  animation: slide-out-left 0.2s ease-in forwards;
+}
+
+.animate-fade-in {
+  animation: fade-in 0.15s ease-out;
+}
+
+/* A SIGN-IN STEP SLIDES IN FROM THE RIGHT ON A PHONE, AND BACK OUT (/login's form after
+   "Log ind", Opret konto after "Ny på Theta?"; the designer, 2026-11-27).
+   An element that goes from display:none to shown plays it again, so /login
+   needs no state for it. Desktop, and reduced motion: simply there. */
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes slide-out-right {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@media (max-width: 63.99rem) and (prefers-reduced-motion: no-preference) {
+  .animate-auth-step-in {
+    animation: slide-in-right 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  /* Back: out the way it came. `forwards` holds it off-screen until the
+     page behind is shown (the step's own Back waits for animationend, or a timer). */
+  .animate-auth-step-out {
+    animation: slide-out-right 0.25s ease-in forwards;
+  }
+}
+
+/* THE PHONE'S ONE DRAWER (components/ui/Drawer.tsx) comes up from the bottom
+   and goes back down. The next drawer waits for the way down to END
+   (animationend), so nothing here has a twin in a timer. With reduced motion
+   it is simply there, or gone: no animation runs, and the host sees none. */
+@keyframes drawer-in {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+/* No `from`: it starts wherever the panel is — at rest, or where a swipe on
+   the handle let go of it. */
+@keyframes drawer-out {
+  to { transform: translateY(100%); }
+}
+
+.animate-drawer-in {
+  animation: drawer-in 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.animate-drawer-out {
+  animation: drawer-out 0.2s ease-in forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-drawer-in,
+  .animate-drawer-out {
+    animation: none;
+  }
+}
+
+/* CONTENT ARRIVING AFTER A WAIT fades into the page (`components/ui/Loading.tsx`);
+   with reduced motion it is simply there. */
+.animate-arrive {
+  animation: fade-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-arrive {
+    animation: none;
+  }
+}
+
+.animate-fade-out {
+  animation: fade-out 0.2s ease-in forwards;
+}
+
+/* A REACTION PILL ARRIVING OR LEAVING (OSO-1242): a short fade, so the row is
+   seen to change rather than jump (Niels: fade only, no grow or shrink). The way out must match
+   PILL_LEAVE_MS in components/ReactionChips.tsx, which keeps the leaving pill
+   drawn that long. With reduced motion a pill is simply there, or gone. */
+.animate-pill-in {
+  animation: fade-in 0.16s ease-in-out;
+}
+
+.animate-pill-out {
+  animation: fade-out 0.14s ease-in-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pill-in {
+    animation: none;
+  }
+  .animate-pill-out {
+    animation: none;
+    visibility: hidden;
+  }
+}
+
+/* A control arriving in place of its dimmed loading placeholder — see
+   components/ui/notReady.ts. Starts at the placeholder's 40%. */
+@keyframes ready-in {
+  from { opacity: 0.4; }
+  to { opacity: 1; }
+}
+
+.animate-ready-in {
+  animation: ready-in 0.15s ease-out;
+}
+
+/* The side menu's inner column (`SideMenu`): its 288px card less the border and
+   padding, 320px from `roomy`. One variable, because the fold animations below
+   roll to and from the same width — a fixed one left the unfolded column 32px
+   wider than its card under `roomy`. */
+:root {
+  --side-menu-inner: 17.125rem;
+  @variant roomy {
+    --side-menu-inner: 19.125rem;
+  }
+}
+
+/* The side menu folding for a group's admin pages and unfolding again
+   (components/SideMenu.tsx). The menu's column narrows to its pictures and
+   back — they stay where they are, only what lies right of them is rolled in
+   or out — and the admin menu slides out from behind it after it, or back
+   behind it first. Played only on the change itself, never on an ordinary page load.
+   `--side-menu-inner` and 3.5rem are the column's two widths in SideMenu. */
+@keyframes side-menu-roll-in {
+  from { width: var(--side-menu-inner); }
+  to { width: 3.5rem; }
+}
+
+@keyframes side-menu-roll-out {
+  from { width: 3.5rem; }
+  to { width: var(--side-menu-inner); }
+}
+
+/* The admin menu lives BEHIND the folded column: opening, it slides out from
+   under it to the right once the column has narrowed; closing, it slides back
+   under it to the left before the column widens again. The panel itself does
+   not fade — it is a thing that moves, not a thing that appears. The line at
+   its left edge does not move: it fades in while the panel slides out (fully
+   in as the panel settles) and out while it slides back. */
+@keyframes side-menu-panel-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+/* The duration must match FOLD_IN_MS in SideMenu. */
+@keyframes side-menu-panel-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
+}
+
+.animate-side-menu-roll-in {
+  animation: side-menu-roll-in 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+.animate-side-menu-roll-out {
+  animation: side-menu-roll-out 0.26s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+/* A `to` left out is the element's own value: the line fades to its colour. */
+@keyframes side-menu-rule-in {
+  from { border-left-color: transparent; }
+}
+
+@keyframes side-menu-rule-out {
+  to { border-left-color: transparent; }
+}
+
+/* The separator lines, on and off together with the fold. */
+@keyframes side-menu-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes side-menu-fade-out {
+  to { opacity: 0; }
+}
+
+.animate-side-menu-panel-in {
+  animation: side-menu-panel-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) 0.2s both;
+}
+
+.animate-side-menu-panel-out {
+  animation: side-menu-panel-out 0.22s cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+/* Same timing as the panel's, so the line is fully in exactly when it lands. */
+.animate-side-menu-rule-in {
+  animation: side-menu-rule-in 0.28s ease-out 0.2s both;
+}
+
+.animate-side-menu-rule-out {
+  animation: side-menu-rule-out 0.22s ease-in both;
+}
+
+.animate-side-menu-fade-in {
+  animation: side-menu-fade-in 0.26s ease-out both;
+}
+
+.animate-side-menu-fade-out {
+  animation: side-menu-fade-out 0.22s ease-in both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-in-left,
+  .animate-slide-out-left {
+    animation-duration: 0.01s;
+  }
+  /* The menu still changes; it just does not move to do it (WCAG 2.3.3). */
+  .animate-side-menu-roll-in,
+  .animate-side-menu-roll-out,
+  .animate-side-menu-panel-in,
+  .animate-side-menu-panel-out,
+  .animate-side-menu-fade-in,
+  .animate-side-menu-fade-out,
+  .animate-side-menu-rule-in,
+  .animate-side-menu-rule-out {
+    animation: none;
+  }
+}
+
+/* A COMMENT OR REPLY A "VIS FLERE" CLICK REVEALS OPENS, FAST (2026-10-16):
+   its row grows from nothing as it fades in, in 150ms, so the thread visibly
+   makes room instead of jumping. Grid rows 0fr → 1fr, because that animates
+   to the content's own height, whatever it is. The clip is only on while it
+   plays, so menus and hover cards inside a comment are never cut off after.
+   Only revealed rows get it (components/ui/RevealIn.tsx) — never a page load. */
+@keyframes reveal-rows {
+  from { grid-template-rows: 0fr; opacity: 0; }
+  to { grid-template-rows: 1fr; opacity: 1; }
+}
+@keyframes reveal-clip {
+  from { overflow: hidden; }
+  to { overflow: hidden; }
+}
+.animate-reveal-rows {
+  display: grid;
+  animation: reveal-rows 0.15s ease-out;
+}
+.animate-reveal-rows > * {
+  min-height: 0;
+  animation: reveal-clip 0.15s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-reveal-rows,
+  .animate-reveal-rows > * {
+    animation: none;
+  }
+}
+
+/* THREAD LINES (OSO-1107), the app's shape (mobile/src/comments/ThreadLine.tsx):
+   a trunk down from the comment's avatar, a branch to each reply's avatar or
+   "Vis svar" button, and an elbow into the last one. `.thread-replies` is
+   CommentItem's replies block; the trunk hangs off the comment's own row, its
+   sibling before it. Borders, not backgrounds, so forced colours keep them;
+   rem, so they stay on the avatars at a larger font size. The avatars are
+   2rem with their middle 1rem in, the block sits 2.5rem in (`ml-10`, `mt-3`)
+   and its rows 1rem apart (`space-y-4`). The pieces never overlap, as the
+   app's do not. */
+:has(+ .thread-replies) {
+  position: relative;
+}
+:has(+ .thread-replies)::before {
+  content: "";
+  position: absolute;
+  left: calc(1rem - 1px);
+  top: 2.25rem;
+  bottom: -0.75rem;
+  border-left: 2px solid var(--color-border);
+  pointer-events: none;
+}
+.thread-replies > * {
+  position: relative;
+}
+.thread-replies > *::before,
+.thread-replies > *::after {
+  content: "";
+  position: absolute;
+  left: calc(-1.5rem - 1px);
+  border: 0 solid var(--color-border);
+  pointer-events: none;
+}
+/* Past a reply with more below it, across the gap to the next. */
+.thread-replies > :not(:last-child)::before {
+  top: 0;
+  bottom: -1rem;
+  border-left-width: 2px;
+}
+/* Its branch, to the middle of the avatar. */
+.thread-replies > :not(:last-child)::after {
+  top: calc(1rem - 1px);
+  left: calc(-1.5rem + 1px);
+  width: calc(1.5rem - 1px);
+  border-top-width: 2px;
+}
+/* The last one turns in. */
+.thread-replies > :last-child::before {
+  top: 0;
+  width: calc(1.5rem + 1px);
+  height: calc(1rem + 1px);
+  border-left-width: 2px;
+  border-bottom-width: 2px;
+  border-bottom-left-radius: 8px;
+}
+/* A "Vis svar" button is met at its middle. */
+.thread-replies > button:not(:last-child)::after {
+  top: calc(50% - 1px);
+}
+.thread-replies > button:last-child::before {
+  height: calc(50% + 1px);
+}
+
+/* ------------------------------------------------------------------
+   YouTube / video embed styling
+   ------------------------------------------------------------------ */
+.youtube-embed {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%; /* 16:9 */
+  margin: 0.75rem 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #000;
+}
+
+.youtube-embed iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* The click-to-play facade that stands in for the iframe until it is pressed
+   (OSO-770). It fills the same 16:9 box, so pressing it swaps one for the
+   other without the post reflowing. */
+.youtube-facade {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: #000;
+  cursor: pointer;
+}
+
+/* `cover`, because hqdefault is 4:3 and the box is 16:9 — the crop takes off
+   the letterbox bars rather than adding more of them. */
+.youtube-facade img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.youtube-facade-play {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+/* YouTube's own player button: a rounded rectangle that turns red. */
+.youtube-facade-play svg {
+  border-radius: 0.875rem;
+  background: rgb(0 0 0 / 0.55);
+  padding: 0.625rem 1.25rem;
+  box-sizing: content-box;
+  transition: background-color 150ms ease;
+}
+
+.youtube-facade:hover .youtube-facade-play svg,
+.youtube-facade:focus-visible .youtube-facade-play svg {
+  background: #f00;
+}
+
+/* YouTube's mark, then title and channel, along the top as YouTube's own
+   embed has them (OSO-899). White on black 0.53 whatever the theme — it sits
+   on a picture; over a white one that is 4.4:1, just under AA for the channel
+   line. The scrim fades out over the 5rem below the text. */
+.youtube-facade-meta {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.75rem 1rem 5rem;
+  background: linear-gradient(#0008 calc(100% - 5rem), #0000);
+  color: #fff;
+  font-size: 0.8125rem;
+  line-height: 1.3;
+  text-align: left;
+}
+
+.youtube-facade-meta svg {
+  flex: none;
+}
+
+.youtube-facade-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.youtube-facade-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.youtube-facade-title {
+  font-size: 0.9375rem;
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+/* Discourse video oneboxes */
+.video-container,
+.onebox.video-onebox {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%;
+  margin: 0.75rem 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #000;
+}
+
+.video-container iframe,
+.onebox.video-onebox iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* Discourse lazyYT / lazy-video placeholder → handled by JS processCooked */
+.lazyYT,
+.lazy-video-container {
+  position: relative;
+  width: 100%;
+  padding-bottom: 56.25%;
+  margin: 0.75rem 0;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: #000;
+  cursor: pointer;
+}
+
+.lazyYT img,
+.lazy-video-container img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Make any iframe inside cooked HTML responsive */
+.prose iframe,
+[data-cooked] iframe {
+  max-width: 100%;
+  border-radius: 0.75rem;
+}
+
+/* Block spacing inside cooked post bodies.
+   `prose`/`prose-sm` are inert here — this project does not ship
+   @tailwindcss/typography — and Tailwind's preflight zeroes every margin and
+   strips list markers. So a post rendered as three <p> elements looked exactly
+   like one paragraph with two line breaks, and bulleted lists lost their
+   bullets entirely. Put the block styling back (OSO-324). */
+.prose :is(p, ul, ol, blockquote, pre),
+[data-cooked] :is(p, ul, ol, blockquote, pre) {
+  margin-block: 0.75em;
+}
+/* A long code block scrolls inside itself (OSO-858). `overflow-x: auto` alone
+   is not enough: the block's unbroken line still counts toward the width of
+   every flex column it sits in, so the card grew past the screen and the
+   page's `overflow-x: clip` cut it off. `contain: inline-size` stops the line
+   counting, so the block takes the body's width and scrolls. A comment is
+   `.prose` too (`CommentItem`); a message does it in its bubble's classes. */
+.prose pre {
+  overflow-x: auto;
+  contain: inline-size;
+}
+.prose > :first-child,
+[data-cooked] > :first-child {
+  margin-block-start: 0;
+}
+.prose > :last-child,
+[data-cooked] > :last-child {
+  margin-block-end: 0;
+}
+
+.prose :is(ul, ol),
+[data-cooked] :is(ul, ol) {
+  padding-inline-start: 1.5em;
+}
+.prose ul,
+[data-cooked] ul {
+  list-style: disc;
+}
+.prose ol,
+[data-cooked] ol {
+  list-style: decimal;
+}
+.prose li,
+[data-cooked] li {
+  margin-block: 0.25em;
+}
+/* A nested list belongs to its parent item, not to the block flow. */
+.prose li > :is(ul, ol),
+[data-cooked] li > :is(ul, ol) {
+  margin-block: 0.25em;
+}
+
+.prose blockquote,
+[data-cooked] blockquote {
+  padding-inline-start: 0.875em;
+  border-inline-start: 3px solid rgb(209 213 219); /* gray-300 */
+  color: rgb(107 114 128); /* gray-500 */
+}
+.dark .prose blockquote,
+.dark [data-cooked] blockquote {
+  border-inline-start-color: rgb(75 85 99); /* gray-600 */
+  color: rgb(156 163 175); /* gray-400 */
+}
+
+.prose :is(h1, h2, h3, h4),
+[data-cooked] :is(h1, h2, h3, h4) {
+  font-weight: var(--font-weight-semibold, 600);
+  margin-block: 1em 0.4em;
+  line-height: 1.3;
+}
+.prose h1,
+[data-cooked] h1 {
+  font-size: 1.35em;
+}
+.prose h2,
+[data-cooked] h2 {
+  font-size: 1.2em;
+}
+.prose :is(h3, h4),
+[data-cooked] :is(h3, h4) {
+  font-size: 1.05em;
+}
+
+/* Hashtags — only in posts brought over from Discourse, which wrapped #word
+   in .hashtag-raw and linked it as .hashtag-cooked. Theta has no page for a
+   tag, so they are plain text: the link is taken off (`unlinkHashtags`,
+   PostHtml.tsx) and they look like the words around them, not like a link
+   that leads nowhere (WCAG 1.4.1, OSO-1339). */
+.hashtag-raw,
+.hashtag-cooked,
+a.hashtag-cooked,
+.theta-hashtag {
+  color: inherit;
+  font-weight: inherit;
+  text-decoration: none;
+  cursor: inherit;
+}
+
+/* Rich text contenteditable input */
+.theta-rich-text-input {
+  outline: none;
+  white-space: pre-wrap;
+  /* `anywhere`, not `break-word`: a word with no break in it ("fksdflksdj…")
+     then also stops counting toward the box's minimum width, so the field —
+     and the send button inside it — stays in the card instead of growing past
+     it. The form around it is `min-w-0` for the same reason. */
+  overflow-wrap: anywhere;
+  min-width: 0;
+  cursor: text;
+  min-height: 1.5em;
+}
+/* "Skriv en kommentar…", "Skriv en besked…", "Hvad vil du dele med gruppen?":
+   WCAG 1.4.3 (OSO-1339), as Facebook's. The field keeps its grey fill and no
+   edge; its words say where it is. Light 5.2:1 on the grey field (#f3f4f6),
+   dark 5.8:1 on #1f2937. They were gray-400 / gray-500: 2.3:1 and 3.0:1. */
+.theta-rich-text-input[data-empty="true"]::before {
+  content: attr(data-placeholder);
+  color: #65676b;
+  pointer-events: none;
+  display: block;
+}
+.dark .theta-rich-text-input[data-empty="true"]::before {
+  color: rgb(156 163 175); /* gray-400 */
+}
+/* Headings and lists in the editor (OSO-1226), drawn as the page draws them
+   (`[data-cooked]` above) so the box shows what will be posted. */
+.theta-rich-text-input h2 {
+  font-size: 1.2em;
+  font-weight: var(--font-weight-semibold, 600);
+  line-height: 1.3;
+  margin-block: 0.5em 0.25em;
+}
+.theta-rich-text-input :is(ul, ol) {
+  padding-inline-start: 1.5em;
+  margin-block: 0.25em;
+}
+.theta-rich-text-input ul {
+  list-style: disc;
+}
+.theta-rich-text-input ol {
+  list-style: decimal;
+}
+
+/* ==========================================================================
+   EMOJI — ONE SIZE, SET IN `em`, WHEREVER ONE IS DRAWN
+   ==========================================================================
+
+   A standard emoji is a CHARACTER: it is text, it inherits the surrounding
+   font-size, and nothing has to size it. A custom emoji is an <img> of an
+   upload that can be any number of pixels across, and OSO-431 started putting
+   those in post bodies without giving them a size — so a 128px picture landed
+   in a paragraph at 128px (OSO-450). Where a size was set at all it was set
+   per call site, three times, at three different values.
+
+   It lives here, once, in `em`, so "the same size as a normal emoji" stays
+   true at every font-size the app renders content at — including the double
+   size below, which the images follow for free. */
+:root {
+  --theta-emoji-size: 1.4em;
+}
+
+/* EVERY custom-emoji image, wherever it is drawn: in the contenteditable while
+   you type it, and in the rendered body afterwards.
+
+   These were two rules with five identical declarations, and they had drifted
+   in the one that was missing: the composer's set width and height but no
+   `object-fit`, so a non-square emoji was SQUASHED while you typed and then
+   corrected itself once you posted. One rule cannot disagree with itself.
+
+   `emoji` is the migrated Discourse form, `theta-emoji` the one this app's
+   renderer writes. */
+.theta-inline-emoji,
+.theta-emoji-scale :is(img.emoji, img.theta-emoji) {
+  display: inline-block;
+  vertical-align: -0.2em;
+  width: var(--theta-emoji-size);
+  height: var(--theta-emoji-size);
+  margin: 0 0.05em;
+  object-fit: contain;
+}
+
+/* The composer's copy alone is selected as one unit, so a backspace takes the
+   whole emoji rather than half of an image nobody can see the halves of. */
+.theta-inline-emoji {
+  user-select: all;
+}
+
+/* A body that is NOTHING BUT emoji is drawn at double size, the convention
+   every chat app shares. Doubling a font-size rather than the images does it
+   in one place: a standard emoji is text and doubles because it is text, and
+   the images above are sized in `em` so they follow.
+
+   ON THE CHILDREN, NOT THE CONTAINER, and the difference is not cosmetic. The
+   container carries the caller's own size — `text-sm` in a chat bubble,
+   `text-content` in a post — and these rules are
+   unlayered, so `font-size: 2em` there would OVERRIDE that utility and resolve
+   against whatever is outside it: an emoji-only DM came out at 32px instead of
+   2 x 14, and an emoji-only post ignored `--content-font-size` entirely. On the
+   children it MULTIPLIES the caller's size, which is what "double" means.
+
+   `> *` rather than `> p` because the renderer's wrapper is its business; a
+   body with no element wrapper has no text to double either way. */
+.theta-emoji-scale.theta-emoji-only > * {
+  font-size: 2em;
+  line-height: 1.25;
+}
+
+/* Comment highlight when navigated to via notification link */
+/* Glow on a comment/reply that's new since the viewer's last visit, or that
+   a notification link points at (OSO-622/OSO-646) — once, when the look is
+   applied, never repeating. */
+@keyframes unread-flash {
+  0%,
+  15% {
+    background-color: var(--highlight-muted);
+  }
+  30% {
+    background-color: var(--highlight);
+  }
+  100% {
+    background-color: var(--highlight-muted);
+  }
+}
+.unread-flash {
+  animation: unread-flash 900ms ease-in-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .unread-flash {
+    animation: none;
+  }
+}
+
+/* Mention pill inside the contenteditable */
+.theta-mention {
+  color: #5d17e0;
+  background: #f1f1fe;
+  padding: 0.05em 0.35em;
+  border-radius: 0.25rem;
+  font-weight: var(--font-weight-medium, 500);
+  user-select: all;
+}
+.dark .theta-mention {
+  color: #d1cffe;
+  background: #40189d;
+}
+
+/*
+ * A mention whose account is gone (OSO-620). `PostHtml` strips the href when
+ * the hover-card lookup comes back 404, and this is what stops it still LOOKING
+ * like a link afterwards: the name stays — the author wrote it — but it reads
+ * as text rather than as a promise of a page.
+ */
+a.mention.mention-gone,
+a.mention.mention-gone:hover {
+  /*
+   * The pill goes with the link. Colour alone was not enough: the violet fill,
+   * the padding, the rounding and the hover tint are applied to `.mention` by
+   * the post body's own utilities, so a de-linked mention still looked and
+   * reacted exactly like one.
+   */
+  color: var(--muted-foreground);
+  background: transparent;
+  cursor: default;
+}
+/*
+ * "Kære <navn>" lit up inside the DM composer (RichTextInput highlightLeading,
+ * lib/botAddress.ts): the brand violet, in bold. Solid, not a gradient — Theta
+ * has no brand gradients (the indigo→pink one read as Meta's).
+ */
+.theta-bot-address {
+  font-weight: var(--font-weight-semibold, 600);
+  color: var(--primary);
+}
+/* The same greeting in the sender's own bubble, which is solid violet — the
+   violet would vanish into it. Amber-200 is what stays legible there, as in
+   the app (mobile theme `mineBotAddress`). */
+.theta-message-mine .theta-bot-address {
+  color: #fde68a;
+}
+/* The one-shot sparkle beside the greeting, removed when its animation ends. */
+.theta-bot-address-sparkle {
+  position: absolute;
+  top: -0.6rem;
+  left: 0.25rem;
+  pointer-events: none;
+  font-size: 1.1rem;
+  line-height: 1;
+  animation: theta-bot-address-sparkle 1s ease-out forwards;
+}
+@keyframes theta-bot-address-sparkle {
+  0% {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.4) rotate(-20deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-0.2rem) scale(1.35) rotate(10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.2rem) scale(0.9) rotate(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .theta-bot-address-sparkle {
+    animation-duration: 0.01s;
+  }
+}
+.theta-url,
+.theta-rich-text-input a {
+  color: rgb(37 99 235); /* blue-600 */
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.dark .theta-url,
+.dark .theta-rich-text-input a {
+  color: rgb(96 165 250); /* blue-400 */
+}
+
+@keyframes audioWave {
+  from { transform: scaleY(0.4); }
+  to   { transform: scaleY(1.0); }
+}
+
+/* A page that is only a dialog (/feedback), opened by the app as a
+   see-through modal over its own screen: no ground of its own there. */
+html[data-native-shell]:has([data-see-through-page]),
+html[data-native-shell]:has([data-see-through-page]) body {
+  background: transparent !important;
+}
+/* …and its dialog is there at once: the app has already faded in its own
+   picture of it, so a second fade-in read as the dialog opening twice. */
+html[data-native-shell]:has([data-see-through-page]) .animate-fade-in {
+  animation: none;
+}
+
+/* THE SITE'S ONE SCROLLBAR (Thea, 2026-10-06: "make default"): every native
+   scrollbar — the page's own, a dialog's, a menu's, a list's — wears the
+   OverlayScrollArea handle (components/ui/OverlayScrollArea.tsx): a 6px
+   rounded grey handle on a clear track, darker under the pointer, CanvasText
+   in high contrast. Where a row's tint must run under the handle (the
+   notification and message dropdowns, the side menu, the pickers), the
+   component itself is used; everywhere else this look is the default.
+   WebKit/Blink take the pseudo-elements (a 12px gutter, 3px transparent
+   border = the 6px handle); Firefox only knows the standard properties. */
+::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: var(--color-border-strong);
+  background-clip: content-box;
+  border: 3px solid transparent;
+  border-radius: 9999px;
+  min-height: 24px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-subtle-foreground);
+}
+@supports (-moz-appearance: none) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-border-strong) transparent;
+  }
+}
+@media (forced-colors: active) {
+  ::-webkit-scrollbar-thumb {
+    background-color: CanvasText;
+  }
+}
+
+/* Scrolls, but shows no scrollbar — for the message thread, where a permanent
+   track down the side of the bubbles is just noise. Firefox and IE get the
+   standard property; WebKit needs the pseudo-element. */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* WINDOWS HIGH CONTRAST (forced colors) — the rules every element shares.
+   Layered `base`, so an element's own utilities still say otherwise. */
+@layer base {
+  @media (forced-colors: active) {
+    /* ONE FOCUS RING, everywhere: high contrast drops box-shadows, so every
+       `focus-visible:ring-*` vanished and a keyboard user lost their place.
+       The outline is kept, in the system's own focus colour. A tab row draws
+       it inside its tabs (`tabClass`), where the scrolling row cannot cut it. */
+    :focus-visible {
+      outline: 2px solid Highlight !important;
+      outline-offset: 2px;
+    }
+    /* LOADING PLACEHOLDERS keep their shape: their grey fill is dropped to the
+       page's Canvas, so each block gets a GrayText edge instead — the pulsing
+       ones by where they stand, a still one by `placeholder-edge`. */
+    .animate-pulse.bg-muted,
+    .animate-pulse .bg-muted,
+    .placeholder-edge {
+      border: 1px solid GrayText;
+    }
+  }
+}
+
+/* KREARUMMET (components/krea/KreaDialog.tsx). A piece sliding in off the
+   cutting mat or out of the kopimaskine; a glued piece shaking its head when
+   pushed; the purple glue drying clear. The transforms are in the karton's
+   own units (they sit on SVG groups). With reduced motion a piece is simply
+   there, and the glue is dry at once. */
+@keyframes krea-arrive {
+  from {
+    transform: translate(70px, -14px);
+    opacity: 0;
+  }
+}
+@keyframes krea-wiggle {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}
+@keyframes krea-dry {
+  from {
+    opacity: 0.6;
+  }
+}
+.krea-arrive {
+  animation: krea-arrive 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.krea-wiggle {
+  animation: krea-wiggle 0.26s ease-in-out;
+}
+.krea-dry {
+  opacity: 0;
+  animation: krea-dry 1.8s ease-in;
+}
+@media (prefers-reduced-motion: reduce) {
+  .krea-arrive,
+  .krea-wiggle,
+  .krea-dry {
+    animation: none;
+  }
+}
+/* The tool in hand, as the pointer: the saks on the cutting mat, the limstift on the karton. */
+.krea-saks {
+  cursor: crosshair;
+}
+.krea-limstift {
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Cg transform='rotate(-40 14 14)'%3E%3Crect x='10' y='9' width='8' height='16' rx='2' fill='%23F4C430' stroke='%231F2937' stroke-width='1.5'/%3E%3Crect x='11' y='3' width='6' height='6' rx='1.5' fill='%23A78BEB' stroke='%231F2937' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E") 6 6, pointer;
+}

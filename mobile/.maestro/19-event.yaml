@@ -1,0 +1,52 @@
+appId: dk.theta.app
+name: The event page — RSVP sheet on a full event, calendar/share row, Detaljer; the events list
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///begivenheder/502"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Fællesspisning i gården.*"
+- assertVisible: "Tilmeld / Interesseret, flere valg"
+- assertVisible: ".*Føj til kalender.*"
+- assertVisible: "Detaljer"
+- takeScreenshot: 19-event
+- tapOn: "Tilmeld / Interesseret, flere valg"
+- assertVisible: ".*Begivenheden er fuldt booket.*"
+- takeScreenshot: 19-event-rsvp-sheet
+# A sheet row reads "<icon glyph>, Interesseret" — iOS merges the icon in.
+- tapOn: ".*, Interesseret"
+- assertVisible: "Interesseret, flere valg"
+- takeScreenshot: 19-event-interested
+- scrollUntilVisible:
+    element: ".*Diskussion.*"
+- takeScreenshot: 19-event-attendees
+- openLink: "theta:///begivenheder"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Arbejdsdag i haven.*"
+- takeScreenshot: 19-events
+- tapOn: "Tidligere"
+- assertVisible: ".*Høstfest.*"
+# The tab opens on Alle (OSO-1214): the public Cykeltur til Amager, which the
+# reader has not answered, is listed; Mine leaves it out.
+- tapOn: "Kommende"
+- scrollUntilVisible:
+    element: ".*Cykeltur til Amager.*"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Mine"
+    direction: UP
+- tapOn: "Mine"
+- assertVisible: ".*Arbejdsdag i haven.*"
+# To the end of Mine's three rows, or Cykeltur could just be below the fold.
+- scrollUntilVisible:
+    element: ".*Fællesspisning i gården.*"
+    direction: DOWN
+- scroll
+- scroll
+- assertNotVisible: ".*Cykeltur til Amager.*"
+- takeScreenshot: 19-events-mine

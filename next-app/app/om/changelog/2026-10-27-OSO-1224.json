@@ -1,0 +1,6 @@
+{
+  "date": "2026-10-27",
+  "fikset": [
+    "**Ingen tom Undergrupper-side i en undergruppes administration** — en undergruppe kan ikke selv have undergrupper, så punktet er væk fra dens menu, og et gammelt link fører ikke længere til en tom side."
+  ]
+}

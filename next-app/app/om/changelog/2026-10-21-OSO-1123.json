@@ -1,0 +1,6 @@
+{
+  "date": "2026-10-21",
+  "fikset": [
+    "**Overskriften bliver under statuslinjen i appen** — når du scroller i en liste, glider overskriften væk uden at lægge sig oven på uret og batteriet øverst på skærmen."
+  ]
+}

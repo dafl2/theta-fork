@@ -1,0 +1,189 @@
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { createdAtOnly, fk, pk, publicPk, ts, nowDefault } from "./_shared.ts";
+import { privacyLevel } from "./enums.ts";
+import { groups } from "./groups.ts";
+import { users } from "./users.ts";
+
+/**
+ * MANDATORY VERIFICATION (OSO-1577, drizzle/0152).
+ *
+ * An account is VERIFIED when it has `user_profiles.verified_at` (MitID), a
+ * live row in `theta_verifications` ("Verificeret af Theta"), or is a bot.
+ * That rule is written once, in `src/db/verified.ts`.
+ * From `THETA_VERIFICATION_REQUIRED_FROM` on, an unverified account is
+ * read-only (`src/http/define-route.ts`).
+ *
+ * NO RLS on any of these, the `email_tokens` / `group_creation_requests`
+ * precedent: the session lookup reads `theta_verifications` before there is a
+ * viewer, an anonymous activation writes `held_joins` for the account it
+ * activates, and an admin writes the rest for somebody else. Only
+ * `src/data/identity-verification.ts` reads them, always by user id.
+ */
+
+/**
+ * "VERIFICERET AF THETA": a platform admin saw the person's photo ID in a
+ * video meeting, or vouches for an account that has no CPR number (a test
+ * account, an App Store review account, a member without a Danish CPR).
+ *
+ * `cpr_hash` is an HMAC of the CPR number under its OWN key
+ * (`THETA_VERIFICATION_CPR_HMAC_SECRET`), never the MitID one: the MitID hash
+ * is of the token's subject, so the two could not be compared anyway. The
+ * number itself is never stored. One CPR backs one live grant.
+ *
+ * Never expires. Revoked rows are kept: who granted, who revoked, and why is
+ * the audit trail. REVOKING CLEARS `cpr_hash`: the privacy policy promises
+ * that withdrawing consent removes what was stored, and the hash is the one
+ * thing here derived from the person's CPR number. That is why the CHECK
+ * lets a revoked row carry neither a hash nor a note.
+ */
+export const thetaVerifications = pgTable(
+  "theta_verifications",
+  {
+    id: pk(),
+    userId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    cprHash: text(),
+    note: text(),
+    grantedById: fk().references(() => users.id, { onDelete: "set null" }),
+    grantedAt: ts().notNull().default(nowDefault),
+    revokedById: fk().references(() => users.id, { onDelete: "set null" }),
+    revokedAt: ts(),
+  },
+  (t) => [
+    uniqueIndex("theta_verifications_live_user_key")
+      .on(t.userId)
+      .where(sql`${t.revokedAt} IS NULL`),
+    uniqueIndex("theta_verifications_live_cpr_hash_key")
+      .on(t.cprHash)
+      .where(sql`${t.revokedAt} IS NULL AND ${t.cprHash} IS NOT NULL`),
+    index("theta_verifications_user_id_idx").on(t.userId),
+    check(
+      "theta_verifications_cpr_or_note_check",
+      sql`${t.revokedAt} IS NOT NULL OR ${t.cprHash} IS NOT NULL OR btrim(coalesce(${t.note}, '')) <> ''`,
+    ),
+  ],
+);
+
+/**
+ * SOMEBODY WITHOUT MITID ASKING FOR THE MEETING. `consent_at` is when they
+ * agreed that Theta sees their CPR number in the meeting and stores a one-way
+ * code of it. One open request per account; `closed_reason` says how it ended.
+ */
+export const verificationRequests = pgTable(
+  "verification_requests",
+  {
+    id: publicPk("verification_requests"),
+    userId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    reason: text().notNull(),
+    consentAt: ts().notNull(),
+    ...createdAtOnly,
+    closedAt: ts(),
+    closedById: fk().references(() => users.id, { onDelete: "set null" }),
+    closedReason: text(),
+  },
+  (t) => [
+    uniqueIndex("verification_requests_open_user_key")
+      .on(t.userId)
+      .where(sql`${t.closedAt} IS NULL`),
+    index("verification_requests_user_id_idx").on(t.userId),
+    check(
+      "verification_requests_closed_reason_check",
+      sql`${t.closedReason} IS NULL OR ${t.closedReason} IN ('granted', 'verified', 'dismissed')`,
+    ),
+  ],
+);
+
+/**
+ * A JOIN AN UNVERIFIED PERSON ASKED FOR, kept until they are verified and
+ * then run through the ordinary join path (`modules/verification/held.ts`).
+ *
+ *   join         the join button; `application_answers` are what they wrote
+ *   invite_link  a group's open link; `token_hash` names it
+ *   invite       an e-mail invitation; `token_hash` names it
+ *   link_signup  an account made through an open link, whose `invited`
+ *                membership the activation mail would have turned on
+ *
+ * Never expires. A deleted group takes its rows along; a revoked link or
+ * invitation makes the join fail when it is run, and the row is dropped.
+ *
+ * ONE ROW PER (PERSON, GROUP), AND AN INVITATION OUTRANKS A PLAIN JOIN: a
+ * later press of the join button must not turn a kept link or invitation
+ * (straight in) into an application (the approval queue). See `holdJoin`.
+ */
+export const heldJoins = pgTable(
+  "held_joins",
+  {
+    id: pk(),
+    userId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    groupId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
+    kind: text().notNull(),
+    tokenHash: text(),
+    applicationAnswers: jsonb().$type<Record<string, string>>(),
+    /** Runs that failed for a reason that is not the group's refusal; the sweep stops at a few. */
+    attempts: integer().notNull().default(0),
+    ...createdAtOnly,
+  },
+  (t) => [
+    uniqueIndex("held_joins_user_group_key").on(t.userId, t.groupId),
+    index("held_joins_group_id_idx").on(t.groupId),
+    check(
+      "held_joins_kind_check",
+      sql`${t.kind} IN ('join', 'invite_link', 'invite', 'link_signup')`,
+    ),
+  ],
+);
+
+/**
+ * A GROUP THE LAUNCH PAGE (`/opret-faellesskab`) WAS ASKED FOR by somebody
+ * unverified: created, as them, once they are verified.
+ */
+export const heldGroupCreations = pgTable(
+  "held_group_creations",
+  {
+    // On the wire (`DELETE /me/held-group-creations/{id}`), so not a sequence.
+    id: publicPk("held_group_creations"),
+    userId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    groupName: text().notNull(),
+    groupDescription: text(),
+    privacyLevel: privacyLevel().notNull(),
+    attempts: integer().notNull().default(0),
+    ...createdAtOnly,
+  },
+  (t) => [uniqueIndex("held_group_creations_user_name_key").on(t.userId, t.groupName)],
+);
+
+/**
+ * THE ANNOUNCEMENT MAIL WAS SENT. One row per announced date, so the admin's
+ * button cannot send twice for one date; moving the date allows one more.
+ */
+export const verificationAnnouncements = pgTable(
+  "verification_announcements",
+  {
+    id: pk(),
+    requiredFrom: date({ mode: "string" }).notNull(),
+    sentById: fk().references(() => users.id, { onDelete: "set null" }),
+    sentAt: ts().notNull().default(nowDefault),
+    recipientCount: integer().notNull(),
+  },
+  (t) => [uniqueIndex("verification_announcements_required_from_key").on(t.requiredFrom)],
+);

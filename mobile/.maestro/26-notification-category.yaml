@@ -1,0 +1,33 @@
+appId: dk.theta.app
+name: Indstillinger → Notifikationer — a category's switches, Stille timer
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/notifikationer"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Aktivitet på dine opslag.*"
+# The row's value sums up the two switches (src/settings/logic.ts categorySummary).
+- assertVisible: ".*Nyt indhold i dine grupper, Push.*"
+- assertVisible: ".*Stille timer, Fra.*"
+- takeScreenshot: 26-notifications
+- tapOn: ".*Omtaler.*"
+- assertVisible: ".*Når nogen nævner dig.*"
+- tapOn: "E-mail"
+- takeScreenshot: 26-category
+- launchApp:
+    clearState: true
+- openLink: "theta:///indstillinger/notifikationer"
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: ".*Stille timer.*"
+- tapOn: "Aktivér stille timer"
+- assertVisible: ".*kl. 22:00.*"
+- assertVisible: ".*kl. 07:00.*"
+- takeScreenshot: 26-quiet-hours
+- tapOn: ".*Fra, kl. 22:00.*"
+- tapOn: "kl. 03:00"
+- assertVisible: ".*03:00.*"
+- takeScreenshot: 26-hour-list

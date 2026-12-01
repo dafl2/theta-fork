@@ -1,0 +1,16 @@
+appId: dk.theta.app
+name: Group Undergrupper — the parent's sub-groups as rows that open the group
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/groenne-nabofaellesskaber/undergrupper"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Fælleshaven.*"
+- assertVisible: ".*Cykelværkstedet.*"
+- assertVisible: ".*Lastcykellauget.*"
+- takeScreenshot: 17-group-subgroups
+- tapOn: ".*Lastcykellauget.*"
+- assertVisible: ".*Privat gruppe.*"

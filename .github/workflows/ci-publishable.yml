@@ -1,0 +1,65 @@
+# Publishability guard (open-source plan, 1i): is the tracked tree fit to be
+# public? Runs scripts/check-publishable.sh — no internal-only docs paths, no
+# Neureal font files, and gitleaks (default secret rules + internal IPs/hosts,
+# staff mail domains, customer names; see .gitleaks.toml).
+#
+# BLOCKING since 2026-12-01: main was clean after the 1d/1f/1g clean-up PRs.
+# PUBLISHABLE_STRICT "0" below turns it back into report-only.
+#
+# Its own workflow, not a step in the Frontend/Backend gates: every PR needs
+# it regardless of which paths changed, and it must not slow either gate.
+# gitleaks/gitleaks-action is not used — it needs a paid licence for an org;
+# the release binary is pinned and checksum-verified instead.
+
+name: CI Publishable
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-publishable-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  publishable:
+    name: Publishability
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      PUBLISHABLE_STRICT: "1"
+      GITLEAKS_VERSION: "8.30.1"
+      GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install gitleaks (pinned, checksum-verified)
+        run: |
+          tarball="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfL -o "$tarball" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/${tarball}"
+          echo "${GITLEAKS_SHA256}  ${tarball}" | sha256sum -c -
+          tar -xzf "$tarball" gitleaks
+          sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
+          gitleaks version
+
+      - name: Check the tracked tree
+        run: scripts/check-publishable.sh | tee publishable.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo '## Publishability'
+            echo
+            if [ "$PUBLISHABLE_STRICT" = 1 ]; then echo 'Mode: **blocking**'; else echo 'Mode: report-only'; fi
+            echo
+            echo '```'
+            cat publishable.txt 2>/dev/null || echo '(no output)'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

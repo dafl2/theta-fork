@@ -1,0 +1,17 @@
+appId: dk.theta.app
+name: Faner — five switches and the footer
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/faner"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Faner"
+- assertVisible: ".*Begivenheder.*"
+- assertVisible: ".*Galleri.*"
+- assertVisible: ".*Undergrupper.*"
+- assertVisible: "Skjulte faner vises ikke for nogen. Opslag kan ikke skjules."
+- takeScreenshot: 37-tabs

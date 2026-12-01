@@ -1,0 +1,11 @@
+{
+  "date": "2026-10-28",
+  "tilfoejet": [
+    "**Redaktører på en begivenhed** — den, der har oprettet begivenheden, og gruppens administratorer kan give andre medlemmer lov til at rette den og se, hvem der kommer.",
+    "**En gruppe som arrangør** — en administrator kan vælge gruppen som arrangør, så begivenheden står som gruppens i stedet for en persons.",
+    "**Slå notifikationer fra for en begivenhed** — i begivenhedens menu kan du slå notifikationer om den fra, men du får stadig besked, hvis den bliver aflyst."
+  ],
+  "aendret": [
+    "**Arrangeret af** — en begivenhed viser nu alle, der arrangerer den, eller den gruppe, der står som arrangør."
+  ]
+}

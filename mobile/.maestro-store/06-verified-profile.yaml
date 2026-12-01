@@ -1,0 +1,14 @@
+appId: dk.theta.app
+name: "Store screenshot — a MitID-verified member"
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///profil/2"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Anna Holm"
+- assertVisible: "Verificeret med MitID"
+- waitForAnimationToEnd
+- takeScreenshot: 06-verified-profile

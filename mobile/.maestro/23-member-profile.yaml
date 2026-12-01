@@ -1,0 +1,37 @@
+appId: dk.theta.app
+name: Another member's profile — groups, block and unblock, Send besked
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///profil/2"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Anna Holm"
+- assertVisible: "Verificeret med MitID"
+# Buttons with an icon read as "<glyph>, label": matched with ".*".
+- assertVisible: ".*Send besked.*"
+- assertVisible: ".*Fælleshaven, Admin.*"
+- takeScreenshot: 23-member-profile
+- tapOn: "Flere handlinger"
+- assertVisible: "Kopiér link"
+- takeScreenshot: 23-more-menu
+- tapOn: "Bloker"
+- assertVisible: 'Bloker Anna Holm\?'
+- takeScreenshot: 23-block-confirm
+- tapOn: "Bloker"
+- assertNotVisible: ".*Send besked.*"
+- takeScreenshot: 23-blocked
+- tapOn: "Flere handlinger"
+- tapOn: "Fjern blokering"
+- assertVisible: 'Fjern blokering af Anna Holm\?'
+- tapOn: "Fjern blokering"
+- assertVisible: ".*Send besked.*"
+# She and Jakob already talk: the button opens that conversation.
+- tapOn: ".*Send besked.*"
+# The thread's header reads "Om samtalen" (the name is inside that button), so
+# the conversation is told by its last message — Anna's (src/dm/fixtures.ts).
+- assertVisible: ".*Kan du også tage lidt ekstra stole med.*"
+- takeScreenshot: 23-conversation

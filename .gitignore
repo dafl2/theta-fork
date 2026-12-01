@@ -1,0 +1,90 @@
+# Dependencies
+node_modules/
+
+# Next.js — bare patterns, not next-app/-prefixed: expo-app/ was committed as
+# nothing but .next/ build artifacts (11 files, zero source) because the old
+# prefixed rule didn't match it.
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env*.local
+# A DSN pasted at the repo root on the way to an env file. Not a secret in the
+# way a password is — it only permits WRITING events — but it belongs in the
+# deployment's config, not in a commit. See theta-internal/runbooks/error-tracking.md.
+.sentry-dsn
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Claude Code. Everything in .claude/ stays local except launch.json, which
+# tells the Claude desktop app how to start the backend and the site
+# (docs/design/figma.md).
+**/.claude/*
+!/.claude/launch.json
+
+# The Linear CLI lives outside this repo (/home/theta/linear-tools/) but still
+# reads its API key from this repository root as its documented fallback, so
+# this line outlives the pipeline that introduced it. Do not remove it.
+.linear-api-key
+
+# Test artifacts
+test-results/
+playwright-report/
+next-app/playwright-report/
+next-app/test-results/
+# Playwright HTML report for the port stage suite (playwright.port.config.ts).
+next-app/playwright-report-port/
+kube-setup
+# The new cluster's repo (ogtal/theta-kube-setup), symlinked in the same way.
+theta-kube-setup
+
+# Group import
+data/import/
+# GNF source spreadsheet — contains member/contact PII. Only the derived,
+# de-identified group list was ever committed, and that lived in the Discourse
+# plugin; the spreadsheet stays ignored regardless.
+Grønne Nabofællesskaber*.xlsx
+*medlemmer og følgere*.xlsx
+
+# Build stamp — written per-deploy by redeploy-port-stage.sh, read by
+# platform-info.ts for GET /theta/info. Per-stage, never committed.
+backend/build_info.json
+
+# Python bytecode. `pipeline/__pycache__/linear_helpers.cpython-312.pyc` was
+# committed by accident and then showed up as a modified file on every poller
+# run, so a dirty tree stopped meaning anything.
+__pycache__/
+*.py[cod]
+
+# Issue worktrees (AGENTS.md → "Working an issue"). They are full checkouts,
+# node_modules and all, so they must never be picked up as untracked files.
+.worktrees/
+
+# next-app is a pnpm workspace; an `npm install` there would bring back a stale
+# npm lockfile that dependency scanners read (OSO-1193).
+next-app/package-lock.json
+
+# Plans and specs live in the private theta-internal repo; this repo is going public.
+theta-internal/plans/superpowers/
+
+# CodeGraph index — local to each machine.
+.codegraph/
+
+# Customer demo material lives outside this repo.
+/*.pdf
+
+# Neureal (display face): licence does not allow redistribution. Our builds
+# fetch it with scripts/fetch-private-fonts.sh.
+mobile/assets/fonts/Neureal-Regular.otf
+next-app/public/fonts/neureal-regular.woff
+next-app/public/fonts/neureal-regular.woff2

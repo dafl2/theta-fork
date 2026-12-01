@@ -1,0 +1,24 @@
+appId: dk.theta.app
+name: Ny besked, one person with a thread shows it in place; "+" picks several (OSO-1113, OSO-1563)
+---
+- launchApp:
+    clearState: true
+# The inbox's "Ny besked" is the "Til:" screen itself, not a sheet (OSO-1563).
+- tapOn: "Ny besked"
+- assertVisible: ".*Til:.*"
+- inputText: "An"
+- tapOn: ".*Anna Holm.*"
+# The suggestions go and the 1:1 with Anna shows, newest message at the bottom.
+- assertNotVisible: "Seneste"
+- assertVisible: ".*ekstra stole.*"
+- takeScreenshot: 44-existing-thread
+# "+" brings the picker back; two more in a row, without tapping "+" again.
+- tapOn: "Tilføj deltagere"
+- inputText: "Ka"
+- tapOn: ".*Karen Dahl.*"
+- inputText: "Pe"
+- tapOn: ".*Peter Vang.*"
+- assertVisible: ".*Fjern Karen Dahl.*"
+- assertVisible: ".*Fjern Peter Vang.*"
+- assertNotVisible: ".*ekstra stole.*"
+- takeScreenshot: 44-adding

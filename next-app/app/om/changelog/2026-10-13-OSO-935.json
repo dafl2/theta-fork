@@ -1,0 +1,1 @@
+{"date": "2026-10-13", "aendret": ["**Dine beskeder er krypteret** — beskeder, samtalenavne og notifikationsuddrag gemmes nu krypteret i databasen og i vores backups, med en nøgle for hver samtale, og hver gang en nøgle bliver hentet, bliver det logget. Fra den 13. november 2026 er de sidste backups fra før krypteringen slettet."]}

@@ -1,0 +1,9 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["ThetaNotifyModule"]
+  },
+  "android": {
+    "modules": ["dk.theta.notify.ThetaNotifyModule"]
+  }
+}

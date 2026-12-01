@@ -1,0 +1,6 @@
+{
+  "date": "2026-10-30",
+  "fikset": [
+    "**Tilmeldingslinket til en begivenhed virker, selvom du har appen** — før åbnede linket i appen, som bad dig logge ind, og det kunne du ikke, hvis du ikke havde en bruger endnu. Nu sender appen dig videre til tilmeldingen i browseren, hvor du kan tilmelde dig og få din bruger."
+  ]
+}

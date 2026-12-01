@@ -1,0 +1,96 @@
+# Next.js frontend image (standalone output) for Kubernetes.
+#
+# BUILD CONTEXT IS THE REPO ROOT, not next-app/. `next-app` is a member of the
+# root pnpm workspace and imports `@theta/api-client` from `packages/`, which
+# resolves by name only through that workspace — so the image needs the root
+# package.json / pnpm-lock.yaml / pnpm-workspace.yaml, `packages/` and
+# `next-app/`, and nothing else (see the root .containerignore). `backend/` is
+# its own pnpm root and is deliberately NOT in this image.
+#
+# NEXT_PUBLIC_* are inlined at build (client-visible); the Idura values are
+# public. NEXT_PUBLIC_API_URL is the server-side rewrite target — the Fastify
+# backend's in-cluster Service — and is ALSO set at runtime in the Deployment;
+# both must name the same host. The default below is the port's backend, not
+# Discourse: this Containerfile is the one on port/api-v1.
+#
+# NEXT_PUBLIC_DISCOURSE_URL is the old spelling of the same thing, still
+# accepted so a Deployment that has not been updated keeps working —
+# `lib/backend-url.ts` prefers the new name and falls back to the old. Drop the
+# deprecated ARG once nothing sets it.
+
+FROM docker.io/library/node:22-bookworm-slim AS builder
+# CA certificates for sentry-cli (the source map upload below). The slim image
+# has none: Node carries its own list, sentry-cli reads the system store and
+# without it fails every request with curl [60] (OSO-1626). The build still
+# succeeds then, so the only sign is "SOURCE MAP UPLOAD FAILED" in its log.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates \
+ && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/api-client/package.json ./packages/api-client/
+COPY next-app/package.json ./next-app/
+RUN pnpm install --frozen-lockfile
+COPY packages ./packages
+COPY next-app ./next-app
+WORKDIR /app/next-app
+# NO TYPECHECK, TESTS OR RATCHETS HERE (2026-10-27). They used to run in this
+# stage, and so did `next build`'s own typecheck: about 2.5 of the build's 3.5
+# minutes, on commits that CI Frontend had already passed — and the slowest
+# tests timed out on the shared Jenkins agent and failed whole deploys
+# (theta-next #229–#231). `Frontend gate` (.github/workflows/ci-frontend.yml) is
+# a required check on main, so nothing reaches this build without them.
+# NEXT_SKIP_TYPECHECK is read by next.config.ts.
+ARG NEXT_PUBLIC_API_URL=http://theta-backend.theta.svc.cluster.local
+# Deprecated spelling. Same default, so an un-updated manifest builds the same
+# image; `lib/backend-url.ts` prefers NEXT_PUBLIC_API_URL when both are set.
+ARG NEXT_PUBLIC_DISCOURSE_URL=http://theta-backend.theta.svc.cluster.local
+ARG NEXT_PUBLIC_IDURA_DOMAIN
+ARG NEXT_PUBLIC_IDURA_CLIENT_ID
+ARG NEXT_PUBLIC_BUILD_ID
+ARG NEXT_PUBLIC_BUILD_DATE
+# Error tracking. INLINED AT BUILD, not read from the running container: a DSN
+# set only in the Deployment reaches the server bundle and never the browser
+# one, which then reports nothing while looking configured. Empty = off.
+ARG NEXT_PUBLIC_SENTRY_DSN
+ARG NEXT_PUBLIC_SENTRY_ENVIRONMENT
+# SOURCE MAP UPLOAD — the half that makes a browser stack trace readable.
+#
+# Without these, a frontend event names `4f8c2.js:1:88214` and nothing else;
+# next.config.ts gates the upload on SENTRY_AUTH_TOKEN being non-empty, so
+# leaving them unset is a working build that simply uploads nothing.
+#
+# The org and project are not secret. The TOKEN is, and it is deliberately NOT
+# promoted to ENV below: an ENV line is a layer instruction, and the value
+# would sit in this stage's image metadata for anyone with the image. It is
+# passed on the `pnpm run build` command line instead, so it lives only for
+# that process. The final `runner` stage is a separate FROM and copies only
+# build OUTPUT, so nothing here reaches the pushed image either way.
+ARG SENTRY_ORG
+ARG SENTRY_PROJECT
+ARG SENTRY_AUTH_TOKEN
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    NEXT_PUBLIC_DISCOURSE_URL=$NEXT_PUBLIC_DISCOURSE_URL \
+    NEXT_PUBLIC_IDURA_DOMAIN=$NEXT_PUBLIC_IDURA_DOMAIN \
+    NEXT_PUBLIC_IDURA_CLIENT_ID=$NEXT_PUBLIC_IDURA_CLIENT_ID \
+    NEXT_PUBLIC_BUILD_ID=$NEXT_PUBLIC_BUILD_ID \
+    NEXT_PUBLIC_BUILD_DATE=$NEXT_PUBLIC_BUILD_DATE \
+    NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN \
+    NEXT_PUBLIC_SENTRY_ENVIRONMENT=$NEXT_PUBLIC_SENTRY_ENVIRONMENT \
+    SENTRY_ORG=$SENTRY_ORG \
+    SENTRY_PROJECT=$SENTRY_PROJECT
+RUN SENTRY_AUTH_TOKEN="$SENTRY_AUTH_TOKEN" NEXT_SKIP_TYPECHECK=1 pnpm run build
+
+FROM docker.io/library/node:22-bookworm-slim AS runner
+WORKDIR /app
+ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
+# With outputFileTracingRoot at the repo root, standalone output mirrors the
+# workspace: server.js lives at next-app/server.js next to a pruned root
+# node_modules. static/ and public/ are not traced and are copied by hand, at
+# the paths the server expects relative to itself.
+COPY --from=builder /app/next-app/.next/standalone ./
+COPY --from=builder /app/next-app/.next/static ./next-app/.next/static
+COPY --from=builder /app/next-app/public ./next-app/public
+EXPOSE 3000
+CMD ["node", "next-app/server.js"]

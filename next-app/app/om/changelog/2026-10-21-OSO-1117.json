@@ -1,0 +1,8 @@
+{
+  "date": "2026-10-21",
+  "aendret": [
+    "**Hurtigere søgning på ét eller to bogstaver** — søgningen læser de nyeste opslag først og stopper, når der er nok; er bogstaverne sjældne, slår den op i søgeindekset i stedet.",
+    "**Søgningen giver ikke op** — tager den mere end et sekund, står der »Søger…«, til svaret er der.",
+    "**En søgning, der ikke blev færdig, siger det** — i stedet for »Ingen resultater« står der, hvad der skete, og du kan prøve igen. »Ingen resultater« står der kun, når intet passer."
+  ]
+}

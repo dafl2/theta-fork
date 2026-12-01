@@ -1,0 +1,12 @@
+-- ===========================================================================
+-- EXTERNAL VERIFICATION: WHEN THE STORED CLAIMS WERE TRUE
+-- ===========================================================================
+--
+-- A provider's events can arrive out of order: its retry loop may deliver an
+-- older `member.updated` after a newer `member.deleted`, and applying it would
+-- join a resigned member again. `claims_at` is the time of the statement the
+-- stored claims come from — the event's own `time`, or the moment of the
+-- verification callback (the provider's answer is then current) — and an
+-- event older than it is dropped (src/modules/interop/verification/events.ts).
+-- NULL for rows from before this column: the next event applies.
+ALTER TABLE user_verifications ADD COLUMN IF NOT EXISTS claims_at timestamptz;

@@ -1,0 +1,45 @@
+appId: dk.theta.app
+name: Post screen — the thread, a comment with a mention, a reply
+---
+- launchApp:
+    clearState: true
+- openLink: theta://feed
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+# 3000: the first fixture post, "Tak til alle…" with a four-comment thread (src/post/fixtures.ts).
+- openLink: theta://opslag/3000
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+# The thread: on the post screen VoiceOver walks into each comment, so its text is its own element.
+- assertVisible: ".*Det var en skøn dag.*"
+- assertVisible: ".*Ja, tag bare!.*"
+- takeScreenshot: 08-thread
+# A comment with an @-mention picked from the group's members.
+- tapOn: ".*Skriv en kommentar.*"
+- inputText: "Tak @Ka"
+- tapOn: "Nævn Karen Dahl"
+- inputText: "for i går!"
+- takeScreenshot: 08-typed
+- tapOn: "Send kommentar"
+- assertVisible: ".*for i går!.*"
+- takeScreenshot: 08-sent
+# "Svar" answers the comment and tags its author: Maja's, the thread's first.
+- scrollUntilVisible:
+    element:
+      text: ".*Det var en skøn dag.*"
+    direction: UP
+- tapOn:
+    text: "Svar"
+    index: 0
+- assertVisible: ".*Svarer Maja Lund.*"
+- inputText: "Enig!"
+- tapOn: "Send svar"
+- assertVisible: ".*Enig!.*"
+# No hideKeyboard: the comment box is a custom input Maestro cannot dismiss.
+- takeScreenshot: 08-replied

@@ -1,0 +1,16 @@
+-- ===========================================================================
+-- "HVEM KAN SKRIVE TIL DIG" (OSO-1341)
+-- ===========================================================================
+--
+-- OSO-1341 lets anybody start a 1:1 with anybody, behind the message-request
+-- gate. This is the recipient's way out of that: `true` keeps the old rule
+-- for them (only people they share an active group with may start a 1:1), and
+-- `messagingVerdict` (src/modules/users/capabilities.ts) refuses everybody
+-- else with `recipient_setting`. Default `false` = "Alle", the decision.
+--
+-- On `user_profiles` because it is a fact about the person that other people's
+-- requests read (`loadRelationship`), and that table's RLS already lets any
+-- reader see it; the data export carries it with the rest of the row.
+--
+-- Expand-only: a column with a default the previous build never reads.
+ALTER TABLE user_profiles ADD COLUMN IF NOT EXISTS dm_shared_groups_only boolean NOT NULL DEFAULT false;

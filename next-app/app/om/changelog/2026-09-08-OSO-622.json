@@ -1,0 +1,12 @@
+{
+  "date": "2026-09-08",
+  "tilfoejet": [
+    "**Nye kommentarer fremhæves i feedet** — opslag i dit feed viser, hvor mange kommentarer der er kommet siden dit sidste besøg, og de nye er markeret med farve."
+  ],
+  "aendret": [
+    "**Roligere opslag uden nyt** — opslag, hvor du har set det hele, viser kun de seneste kommentarer, og resten er ét klik væk."
+  ],
+  "fikset": [
+    "**Feedet hopper ikke længere, mens du læser** — opslag bliver stående, hvor de er, og nye opslag venter bag en knap øverst, til du selv henter dem."
+  ]
+}

@@ -1,0 +1,361 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { PRIVACY_CONTACT_EMAIL } from "@/lib/privacy";
+
+/**
+ * THETA'S PRIVACY POLICY (OSO-698) — art. 13 GDPR, in plain Danish.
+ *
+ * Every sentence here is a claim about how the code behaves, and several were
+ * only made true to be able to write them: people lists need a login
+ * (OSO-695), an author's delete removes the text (OSO-696), ended login
+ * sessions are purged after 30 days (OSO-697), a report's copy is purged 90
+ * days after it is handled — and 90 days after it was filed if it never is
+ * (OSO-699) — and Bunny's pull zone serves from EU edges only. A member
+ * deletes their own account (OSO-692), and the files nothing uses any more
+ * are reaped 30 days on — the next night for a deleted account's (OSO-701).
+ * Bot logs (`group_bot_traces`) are purged 90 days after they were written
+ * (BOT_TRACE_RETENTION_DAYS, OSO-701).
+ * A login keeps its IP truncated to the /24 (/48) and its user agent cut to
+ * "Browser / OS" (src/auth/ip.ts, user-agent.ts); closed feedback is purged
+ * 180 days after it was closed (FEEDBACK_RETENTION_DAYS, drizzle/0065) — in
+ * Theta only; the Linear issue built from it is not purged by this code.
+ * Backups: CNPG base backup + WAL, uploads and OpenBao — 30 days at Hetzner,
+ * encrypted before they leave the cluster (new-cluster infra plan, Tasks 10/15).
+ * Change the behaviour and this page is wrong
+ * — so a change to retention, processors, cookies or visibility updates it in
+ * the same PR, and moves UPDATED.
+ *
+ * The processor list is also the sub-processor register the Bunny rollout
+ * runbook points at (theta-internal/port/bunny-rollout.md).
+ */
+const UPDATED = "23. november 2026";
+
+export const metadata: Metadata = {
+  title: "Privatlivspolitik",
+  description: "Hvordan Theta behandler dine oplysninger.",
+};
+
+export default function PrivatlivspolitikPage() {
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Danish only, whatever language Theta is shown in (WCAG 3.1.1). */}
+      <article lang="da" className="max-w-3xl mx-auto px-4 py-8 space-y-6">
+        <header>
+          <h1 className="text-2xl font-bold text-foreground">Privatlivspolitik for Theta</h1>
+          <p className="text-sm text-muted-foreground mt-1">Senest opdateret {UPDATED}</p>
+        </header>
+
+        <Section title="Hvem er ansvarlig">
+          <p>
+            Theta drives af Os &amp; Data FMBA (CVR 45327809), Thoravej 29 2., 2400 København
+            NV, som er dataansvarlig for dine oplysninger. Har du spørgsmål, eller vil du
+            bruge dine rettigheder, så skriv til <Mail />.
+          </p>
+        </Section>
+
+        <Section title="Hvad vi behandler, og hvorfor">
+          <ul className="space-y-3">
+            <Item title="Din konto" basis="aftale (art. 6, stk. 1, litra b)">
+              Navn, e-mail, adgangskode (gemt som et hash, vi ikke kan læse), profil- og
+              coverbillede, beskrivelse, og det område du bor i, hvis du selv udfylder det. Så
+              du kan logge ind og være med.
+            </Item>
+            <Item title="Det du deler" basis="aftale">
+              Opslag, kommentarer, beskeder, reaktioner, afstemninger, tilmeldinger til
+              begivenheder, billeder, videoer og filer, og dine svar, når du søger om at blive
+              medlem af en gruppe.
+            </Item>
+            <Item title="MitID-verificering" basis="samtykke (litra a)">
+              Du vælger selv, om du vil verificere dig. Når verificering er et krav for at
+              deltage på Theta, skal du være verificeret for at skrive opslag, kommentere,
+              reagere, blive medlem af grupper og sende beskeder. Du kan altid læse med uden.
+              Vi får ikke dit CPR-nummer. Vi gemmer det id, MitID-tjenesten giver dig, en
+              envejs-kode (hash) af det, så samme person ikke kan verificere flere konti, og
+              hvornår du blev verificeret. Du kan selv fjerne det under Indstillinger →
+              Verificering.
+            </Item>
+            <Item title="Verificering uden MitID (møde med Theta)" basis="samtykke (litra a og databeskyttelseslovens § 11)">
+              Har du ikke MitID, kan du bede om at blive verificeret i et videomøde med os. Vi
+              gemmer din anmodning og din begrundelse. I mødet viser du et pas eller kørekort med
+              billede og CPR-nummer. Vi optager ikke mødet og gemmer ikke et billede af dit ID. Vi
+              gemmer ikke dit CPR-nummer, kun en envejs-kode (hash) af det, så samme CPR-nummer
+              ikke kan verificere flere konti, og hvem der verificerede dig og hvornår. Du giver
+              samtykket, når du sender anmodningen, og kan trække det tilbage ved at skrive til{" "}
+              <Mail />. Så fjerner vi verificeringen.
+            </Item>
+            <Item title="Invitationer" basis="legitim interesse (litra f)">
+              Inviterer et medlem dig på e-mail, gemmer vi din e-mailadresse og hvem der
+              inviterede dig, så invitationen virker.
+            </Item>
+            <Item title="Login og sikkerhed" basis="legitim interesse">
+              IP-adresse uden det sidste led (fx 203.0.113.0) og browsertype og styresystem
+              (fx &quot;Firefox / Linux&quot;) for hver login, og serverlogs med IP-adresse. For
+              at beskytte din konto og Theta og finde fejl.
+            </Item>
+            <Item title="Fejlrapporter" basis="legitim interesse">
+              Går noget galt, sendes en rapport til vores fejlsporingstjeneste med tekniske
+              oplysninger om fejlen og din browser. Tjenesten er sat op til ikke at få din
+              IP-adresse, og tekst og billeder på skærmen sløres.
+            </Item>
+            <Item title="E-mails og notifikationer" basis="aftale">
+              Vi sender mails om din konto og, efter dine indstillinger, om aktivitet i dine
+              grupper med korte uddrag. Slår du push til i din browser, sendes beskederne
+              krypteret gennem browserens push-tjeneste (fx Google eller Apple), som ikke kan
+              læse dem. Bruger du Theta-appen, sendes notifikationens titel og tekst i stedet
+              gennem Expos push-tjeneste, som kan læse dem.
+            </Item>
+            <Item title="Feedback" basis="legitim interesse">
+              Det du sender via feedback-knappen, også lydbeskeder og billeder. Lydbeskeder kan
+              blive skrevet ud til tekst på vores egne servere.
+            </Item>
+            <Item title="Gruppebots" basis="legitim interesse">
+              I grupper, hvor administratoren har slået en bot til, sendes tråde og beskeder,
+              som botten skal svare på, til en AI-tjeneste for at lave svaret. Vi gemmer en log
+              over hver samtale med botten i 90 dage. Alle, der kan læse botsvaret, kan se loggen;
+              en privat samtale med botten kan kun deltagerne se.
+            </Item>
+          </ul>
+        </Section>
+
+        <Section title="Hvem kan se hvad">
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <strong>Offentlige grupper:</strong> opslag og kommentarer kan læses af alle, også
+              uden login, med forfatterens navn og billede, og kan findes af søgemaskiner.
+            </li>
+            <li>
+              <strong>Private grupper:</strong> kun medlemmer ser indholdet. Navn og beskrivelse
+              er synlige.
+            </li>
+            <li>
+              <strong>Skjulte grupper:</strong> kun medlemmer ved, at de findes.
+            </li>
+            <li>
+              <strong>Din profil og medlemslister:</strong> kun for personer, der er logget ind
+              på Theta.
+            </li>
+            <li>
+              <strong>Beskeder:</strong> kun deltagerne i samtalen. Beskeder, samtalenavne og
+              uddragene i notifikationer er krypteret i databasen og i vores backups med en nøgle
+              for hver samtale. Nøglerne ligger i et separat nøglesystem på vores servere i
+              Danmark, som logger, hver gang en nøgle bliver hentet. Det gælder fuldt ud fra den
+              13. november 2026, når de sidste backups fra før krypteringen er slettet. Theta skal
+              stadig kunne læse beskederne for at vise dem, sende notifikationer (de første 100
+              tegn står i mails og push-beskeder) og — skriver du til en bot — sende samtalen til
+              botten.
+            </li>
+            <li>
+              <strong>Anmeldt indhold:</strong> anmelder nogen et opslag, en kommentar eller en
+              besked, gemmer vi en kopi, som moderatorerne og Thetas administratorer kan se —
+              også hvis det bagefter bliver slettet.
+            </li>
+            <li>
+              <strong>Anonyme opslag:</strong> dit navn vises ikke, men Theta gemmer, hvem der
+              skrev det, så vi kan håndtere misbrug.
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="Følsomme oplysninger">
+          <p>
+            Theta beder ikke om oplysninger om fx helbred, politisk eller religiøs overbevisning.
+            Deler du den slags selv, eller afslører dit medlemskab af en gruppe det, behandler vi
+            det kun for at vise det til dem, du har valgt at dele det med. Grundlaget er dit
+            udtrykkelige samtykke (art. 9, stk. 2, litra a), og du trækker det tilbage ved at
+            forlade gruppen eller slette indholdet.
+          </p>
+        </Section>
+
+        <Section title="Hvem hjælper os (databehandlere)">
+          <p>Alle er bundet af en databehandleraftale med os.</p>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <strong>Servere og database:</strong> DTU Computerome, i Danmark.
+            </li>
+            <li>
+              <strong>Backup:</strong> Hetzner, i Tyskland. Vores backups krypteres, før de
+              sendes, så Hetzner ikke kan læse dem.
+            </li>
+            <li>
+              <strong>Video:</strong> BunnyWay d.o.o. (Slovenien). Videoer gemmes i Frankfurt og
+              leveres kun fra servere i EU.
+            </li>
+            <li>
+              <strong>Fejlrapporter:</strong> Sentry, i Tyskland.
+            </li>
+            <li>
+              <strong>E-mail:</strong> Resend, i EU.
+            </li>
+            <li>
+              <strong>MitID:</strong> Idura, i Danmark.
+            </li>
+            <li>
+              <strong>Gruppebots:</strong> Berget AI, i Sverige.
+            </li>
+            <li>
+              <strong>Push-notifikationer i Theta-appen:</strong> Expo (USA).
+            </li>
+            <li>
+              <strong>Feedback, som vi sender videre til vores udviklingsværktøj:</strong> Linear,
+              i EU.
+            </li>
+          </ul>
+          <p>
+            Nogle af dem er amerikanske virksomheder. De fleste opbevarer vores data i EU;
+            Expo behandler push-notifikationer i USA. Overførsler til USA sker under EU-US
+            Data Privacy Framework eller EU&apos;s standardkontraktbestemmelser.
+          </p>
+        </Section>
+
+        <Section title="Indhold fra andre">
+          <p>
+            <strong>YouTube-videoer starter først, når du klikker.</strong> Indtil da er der
+            kun et billede, som vi selv henter. Trykker du på afspil, hentes videoen fra
+            YouTube (Google, USA), og de får din IP-adresse og kan gemme data i din browser.
+          </p>
+          <p>
+            <strong>Billeder på linkkort og i Nyheder henter vi for dig.</strong> Når et opslag
+            viser et link med billede, eller Nyheder viser en artikel, kommer billedet og
+            mediets ikon fra theta.dk. Det website, der linkes til, får altså ikke din
+            IP-adresse, bare fordi du ruller forbi. Klikker du på linket, er du naturligvis
+            ovre hos dem.
+          </p>
+          <p>
+            <strong>Gruppekortet</strong> henter stadig korttegningerne direkte fra
+            OpenStreetMap (Storbritannien). De får din IP-adresse.
+          </p>
+        </Section>
+
+        <Section title="Hvor længe vi gemmer">
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>
+              <strong>Konto, profil og indhold:</strong> indtil du sletter det. Du kan selv
+              slette hele din konto under{" "}
+              <Link href="/indstillinger/konto" className="text-primary hover:underline">
+                Indstillinger → Konto
+              </Link>
+              . Det sker med det samme: din profil forsvinder, dine opslag, kommentarer og
+              beskeder bliver erstattet af &quot;slettet&quot; (andres svar bliver stående), og
+              dine dokumenter og begivenheder slettes helt.
+            </li>
+            <li>
+              <strong>Opslag, kommentarer og beskeder, du selv sletter:</strong> teksten fjernes
+              med det samme. Billeder og filer i dem kan derefter ikke ses af andre, og selve
+              filerne slettes 30 dage efter. Sletter du hele din konto, er dine filer væk inden
+              for et døgn. Fjerner en moderator dit indhold, gemmer vi det som dokumentation for
+              afgørelsen, indtil du sletter din konto.
+            </li>
+            <li>
+              <strong>Logs over samtaler med gruppebots:</strong> 90 dage, derefter slettes de
+              automatisk.
+            </li>
+            <li>
+              <strong>Kopier af anmeldt indhold:</strong> 90 dage efter anmeldelsen er behandlet
+              — og senest 90 dage efter anmeldelsen, hvis sagen aldrig afgøres.
+            </li>
+            <li>
+              <strong>Feedback:</strong> 180 dage efter vi har behandlet den, med lydbeskeder og
+              billeder. Feedback, vi ikke har behandlet endnu, gemmes, til den er behandlet. Har
+              vi sendt den videre til Linear, ligger den dér, til vi lukker sagen og sletter den.
+            </li>
+            <li>
+              <strong>MitID-oplysninger:</strong> indtil du fjerner verificeringen.
+            </li>
+            <li>
+              <strong>Verificering uden MitID:</strong> anmodningen, til den er behandlet. Koden
+              af dit CPR-nummer, og hvem der verificerede dig, indtil verificeringen fjernes,
+              eller du sletter din konto.
+            </li>
+            <li>
+              <strong>Login-sessioner (IP og browser):</strong> 30 dage efter du logger ud, eller
+              sessionen udløber.
+            </li>
+            <li>
+              <strong>Serverlogs:</strong> kort tid — fristen styres af vores driftsopsætning.
+            </li>
+            <li>
+              <strong>Fejlrapporter:</strong> 90 dage.
+            </li>
+            <li>
+              <strong>Backups:</strong> 30 dage hos Hetzner, hvorefter
+              sletninger også er ude af backup.
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="Cookies">
+          <p>
+            Theta bruger én cookie: login-cookien <code>_t</code>, som er nødvendig, for at du kan
+            være logget ind. Ingen statistik, reklame eller sporing. Nogle ting gemmes kun i din
+            egen browser, fx lyst/mørkt tema og kladder, du ikke har sendt.
+          </p>
+        </Section>
+
+        <Section title="Dine rettigheder">
+          <p>
+            Du har ret til at få indsigt i dine oplysninger og få dem udleveret, få forkerte
+            oplysninger rettet, få dem slettet, begrænse eller gøre indsigelse mod behandlingen,
+            og trække et samtykke tilbage. Skriv til <Mail />, så svarer vi inden for en måned.
+            Din konto kan du selv slette under Indstillinger → Konto, og dine data kan du selv
+            hente som en zip-fil under Indstillinger → Privatliv.
+          </p>
+          <p>
+            Vil du klage, kan du kontakte Datatilsynet, Carl Jacobsens Vej 35, 2500 Valby,{" "}
+            <a href="https://www.datatilsynet.dk" className="text-primary hover:underline">
+              datatilsynet.dk
+            </a>
+            .
+          </p>
+        </Section>
+
+        <Section title="Ændringer">
+          <p>
+            Ændrer vi politikken væsentligt, fortæller vi det på Theta. Datoen øverst viser
+            seneste version. Se også <Link href="/om" className="text-primary hover:underline">Om Theta</Link>{" "}
+            og vores{" "}
+            <Link href="/boernesikkerhed" className="text-primary hover:underline">
+              standarder for børnesikkerhed
+            </Link>
+            .
+          </p>
+        </Section>
+      </article>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="bg-surface rounded-card border border-border p-6">
+      <h2 className="text-lg font-bold text-foreground">{title}</h2>
+      <div className="mt-3 space-y-3 text-sm text-foreground leading-relaxed">{children}</div>
+    </section>
+  );
+}
+
+/** One kind of data: what it is and why, then the legal basis on its own line. */
+function Item({
+  title,
+  basis,
+  children,
+}: {
+  title: string;
+  basis: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <li>
+      <p className="font-semibold">{title}</p>
+      <p>{children}</p>
+      <p className="text-xs text-muted-foreground mt-0.5">Grundlag: {basis}</p>
+    </li>
+  );
+}
+
+function Mail() {
+  return (
+    <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} className="text-primary hover:underline">
+      {PRIVACY_CONTACT_EMAIL}
+    </a>
+  );
+}

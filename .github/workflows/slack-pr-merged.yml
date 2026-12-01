@@ -1,0 +1,54 @@
+# Posts each PR merged into main to the team Slack channel: title, the first
+# paragraph of the description, who opened and who merged it, and a link.
+#
+# The webhook is the SLACK_DEPLOY_WEBHOOK_URL repo secret — the same channel
+# redeploy-stage.sh and Uptime Kuma post to. With no secret set, the job skips.
+#
+# PR text reaches the script only through env vars and jq, never by ${{ }}
+# interpolation into the shell, so a PR title cannot inject commands.
+
+name: Slack PR merged
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  notify:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Post to Slack
+        env:
+          WEBHOOK: ${{ secrets.SLACK_DEPLOY_WEBHOOK_URL }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          NUMBER: ${{ github.event.pull_request.number }}
+          URL: ${{ github.event.pull_request.html_url }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          MERGED_BY: ${{ github.event.pull_request.merged_by.login }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "SLACK_DEPLOY_WEBHOOK_URL is not set — nothing posted."
+            exit 0
+          fi
+          # Slack mrkdwn needs &, < and > escaped.
+          esc() { sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+          # Short description: first paragraph of the body, minus HTML comments
+          # (PR templates) and markdown headings, capped at 300 characters.
+          desc=$(printf '%s' "$BODY" | tr -d '\r' | sed -e '/<!--/,/-->/d' -e '/^#/d' \
+            | awk 'NF {found=1; print; next} found {exit}' | tr '\n' ' ' | sed 's/ *$//')
+          [ "${#desc}" -gt 300 ] && desc="${desc:0:297}…"
+          who="$AUTHOR"
+          [ -n "$MERGED_BY" ] && [ "$MERGED_BY" != "$AUTHOR" ] && who="$AUTHOR, merged by $MERGED_BY"
+          text="*Merged:* <$URL|#$NUMBER $(printf '%s' "$TITLE" | esc)>"$'\n'"_by ${who}_"
+          [ -n "$desc" ] && text="$text"$'\n'"$(printf '%s' "$desc" | esc)"
+          code=$(jq -n --arg text "$text" '{text: $text}' \
+            | curl -sS -o /dev/null -w '%{http_code}' -H 'Content-Type: application/json' \
+                --data @- "$WEBHOOK")
+          echo "Slack answered HTTP $code"
+          [ "$code" = 200 ]

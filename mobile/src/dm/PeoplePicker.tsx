@@ -1,0 +1,235 @@
+import { useQueries, useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+
+import { Avatar } from "../ui/Avatar";
+import { useApi, useConversations } from "./hooks";
+import { ApiError } from "./transport";
+import { useTheme } from "../ui/theme";
+import type { UserSearchResult, UserSummary } from "./types";
+import { useDebounced } from "../group/ui";
+import { Text, TextInput } from "../ui/Text";
+import { useT } from "../i18n";
+import common from "../i18n/messages/common";
+import m from "../i18n/messages/dm";
+import rowMessages from "../../../next-app/lib/i18n/messages/cSearch";
+import { recentPeople } from "../../../next-app/lib/recentPeople";
+import { Ionicons } from "../ui/icons";
+
+/*
+ * The participant picker's two halves (the web's app/beskeder/ParticipantPicker):
+ * the search over everyone the reader may write to (`GET /users?messageableBy=me`
+ * — the shared-group scope itself), the chip field and a person's row. "Ny
+ * besked", "Tilføj deltagere" and a group's Invitationer pick people with them.
+ */
+
+/** The server's cap on one conversation, the sender included (`MAX_PARTICIPANTS`, backend/src/data/dms.ts). */
+export const MAX_PARTICIPANTS = 100;
+
+/** Why a people search failed, as the person can act on it (OSO-1172) — the web's `SearchFailure`. */
+export type SearchFailure = "offline" | "signedOut" | "noAccess" | "theta";
+
+/**
+ * No answer at all is the connection (`apiFetch` says status 0 when the
+ * request never got one); 401 signed out; 403/404 for a group, no longer in
+ * it; anything else — a 5xx, or our own code throwing — Theta's.
+ */
+function failureOf(error: unknown, inGroup: string | undefined): SearchFailure {
+  if (!(error instanceof ApiError)) return "theta";
+  if (error.status === 0) return "offline";
+  if (error.status === 401) return "signedOut";
+  if (inGroup && (error.status === 403 || error.status === 404)) return "noAccess";
+  return "theta";
+}
+
+/**
+ * `query` as typed; the search runs on it debounced. `inGroup` (a slug) narrows it to that group's members.
+ * A typed name finds anybody the reader may write to, shared groups first (OSO-1576); `sharedGroupsOnly`
+ * keeps it to shared groups — a group invitation by name, which refuses anybody else.
+ */
+export function useRecipientSearch(query: string, inGroup?: string, includeSelf = false, sharedGroupsOnly = false) {
+  const api = useApi();
+  const debounced = useDebounced(query.trim(), 220);
+  const { data: results, error, isFetching, isError, isPaused } = useQuery({
+    queryKey: ["dm", "recipients", debounced, inGroup ?? "", includeSelf, sharedGroupsOnly],
+    queryFn: async () => (await api.searchRecipients(debounced, inGroup, includeSelf, sharedGroupsOnly)).data,
+    enabled: debounced.length > 0,
+    // As the web's search: a refusal says the same again, and the person is waiting.
+    retry: (n, e) => !(e instanceof ApiError && e.status >= 400 && e.status < 500) && n < 2,
+  });
+  /** Why the search failed, or cannot go out (offline) — never "nobody" (OSO-1172). */
+  const failed: SearchFailure | null =
+    query.trim() === debounced && !results && ((isError && !isFetching) || isPaused)
+      ? isPaused
+        ? "offline"
+        : failureOf(error, inGroup)
+      : null;
+  return { debounced, results, isFetching, failed };
+}
+
+/**
+ * Of `users`, those a first message reaches as a request (OSO-1576): no prior
+ * contact with the reader. Also who an add by the reader seats as a request,
+ * since the adder's contact decides that (OSO-1630). One `GET /users/{id}/messaging` each, under the 1:1 lookup's own
+ * key (`["dm", "messaging", id]`, NewConversationScreen), so the two warm each
+ * other; named only once each has answered. The web's `useUsersMessaging`.
+ */
+export function useRequestedOf(users: readonly UserSummary[]): UserSummary[] {
+  const api = useApi();
+  const answers = useQueries({
+    queries: users.map((u) => ({
+      queryKey: ["dm", "messaging", u.id],
+      queryFn: async () => (await api.messaging(u.id)).data,
+    })),
+  });
+  return users.filter((_, i) => answers[i]?.data?.firstMessageIsRequest === true);
+}
+
+/**
+ * Every member of a group the reader may write to, in one page of ≤ 100
+ * (`hasMore` past that) — what "Vælg alle" picks from (OSO-890, OSO-917).
+ * Leaves out the reader and every deleted, deactivated or staged account.
+ */
+export function useGroupRecipients(slug: string | undefined) {
+  const api = useApi();
+  return useQuery({
+    queryKey: ["dm", "recipients", "", slug],
+    queryFn: async () => {
+      const r = await api.searchRecipients("", slug);
+      return { items: r.data, hasMore: !!r.page?.hasMore };
+    },
+    enabled: !!slug,
+  }).data;
+}
+
+/**
+ * People you have 1:1 threads with, most recent first: the likely next message
+ * (Ny besked's "Seneste"). Your notes to yourself count as one, in their own
+ * place, when `offerSelf`.
+ */
+export function useRecentPeople(offerSelf: boolean): UserSummary[] {
+  // Subscribed, not read once: the sheet mounts with the inbox, before a cold
+  // start's list has arrived. Not focused, so it adds no poll of its own.
+  const { data: convs } = useConversations(false);
+  return useMemo(() => (convs ? recentPeople(convs, offerSelf) : []), [convs, offerSelf]);
+}
+
+/**
+ * The "Til:" field: picks as chips (tap one to drop it), then the search
+ * input; Backspace in an empty input drops the last chip. `onAdd` puts a "+"
+ * after the chips (Ny besked, once it has settled on one person).
+ */
+export function RecipientField({
+  picked,
+  onUnpick,
+  query,
+  onQuery,
+  inputRef,
+  autoFocus,
+  onAdd,
+  selfId,
+}: {
+  picked: UserSummary[];
+  onUnpick: (u: UserSummary) => void;
+  query: string;
+  onQuery: (q: string) => void;
+  inputRef: React.RefObject<TextInput | null>;
+  autoFocus?: boolean;
+  onAdd?: () => void;
+  /** The reader: their chip reads "<name> (dig)". */
+  selfId?: number;
+}) {
+  const t = useTheme();
+  const tc = useT(common);
+  const tm = useT(m);
+  return (
+    <View style={[styles.to, { borderBottomColor: t.border }]}>
+      <Text style={[styles.toLabel, { color: t.muted }]}>{tm.to}</Text>
+      <View style={styles.chips}>
+        {picked.map((u) => (
+          <Pressable key={u.id} onPress={() => onUnpick(u)} accessibilityRole="button" style={[styles.chip, { backgroundColor: t.primaryMuted }]} accessibilityLabel={tc.remove(personLabel(u, selfId, tm, tc))}>
+            <Text style={{ color: t.primary, fontWeight: "600" }}>{personLabel(u, selfId, tm, tc)}</Text>
+            <Ionicons name="close" size={14} color={t.primary} />
+          </Pressable>
+        ))}
+        {onAdd && picked.length > 0 && (
+          <Pressable onPress={onAdd} accessibilityRole="button" accessibilityLabel={tm.addParticipants} hitSlop={7} style={[styles.chip, styles.addChip, { backgroundColor: t.primaryMuted }]}>
+            <Ionicons name="add" size={18} color={t.primary} />
+          </Pressable>
+        )}
+        <TextInput
+          ref={inputRef}
+          value={query}
+          onChangeText={onQuery}
+          onKeyPress={(e) => {
+            if (e.nativeEvent.key === "Backspace" && !query && picked.length) onUnpick(picked[picked.length - 1]);
+          }}
+          placeholder={picked.length ? "" : tm.typeName}
+          autoFocus={autoFocus}
+          autoCorrect={false}
+          style={[styles.toInput, { color: t.text }]}
+          accessibilityLabel={tm.typeName}
+        />
+      </View>
+    </View>
+  );
+}
+
+/** A person's name, or yours as "<name> (dig)" — a note to yourself. */
+function personLabel(u: UserSummary, selfId: number | undefined, tm: { yourselfTitle: (name: string) => string }, tc: { unknown: string }): string {
+  const name = u.name ?? tc.unknown;
+  return u.id === selfId ? tm.yourselfTitle(name) : name;
+}
+
+/**
+ * A search result: the face, the name and — from the search, not from a
+ * chip — the groups the reader shares with them (OSO-1232), as a muted second
+ * line that is part of the row's name: "2 fælles grupper · Dagens Fugl,
+ * Hestebønner", the search's own words (OSO-1427, OSO-1310).
+ */
+export function PersonRow({ user, onPress, selfId }: { user: UserSummary & Partial<Pick<UserSearchResult, "sharedGroups">>; onPress: () => void; selfId?: number }) {
+  const t = useTheme();
+  const tc = useT(common);
+  const tm = useT(m);
+  const tr = useT(rowMessages);
+  const name = personLabel(user, selfId, tm, tc);
+  // Before the names, not in them: the names give way on a narrow screen, the count stays.
+  const count = user.sharedGroups ? `${tr.sharedGroups(user.sharedGroups.total)} · ` : "";
+  const shared = user.sharedGroups ? user.sharedGroups.groups.map((g) => g.name).join(", ") : null;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={shared ? `${name}, ${count}${shared}` : name}
+      style={({ pressed }) => [styles.row, pressed && { backgroundColor: t.surface }]}
+    >
+      <Avatar user={user} size={44} />
+      <View style={styles.lines}>
+        <Text style={[styles.name, { color: t.text }]}>{name}</Text>
+        {shared && (
+          <View style={styles.sharedLine}>
+            <Text style={[styles.shared, { color: t.muted }]}>{count}</Text>
+            <Text style={[styles.shared, styles.sharedNames, { color: t.muted }]} numberOfLines={1}>{shared}</Text>
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  to: { flexDirection: "row", alignItems: "flex-start", paddingHorizontal: 16, paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth },
+  // "Til:" in the same 34px line as the field beside it, centred the same way,
+  // so the label and the placeholder share their line (Thea, 2026-10-07).
+  toLabel: { fontSize: 16, height: 34, lineHeight: 34, includeFontPadding: false, textAlignVertical: "center", marginRight: 8 },
+  chips: { flex: 1, flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 6 },
+  chip: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, height: 30, borderRadius: 15 },
+  addChip: { width: 30, paddingHorizontal: 0, justifyContent: "center" },
+  toInput: { flexGrow: 1, minWidth: 100, fontSize: 16, height: 34, lineHeight: 20 },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 16, paddingVertical: 8 },
+  lines: { flex: 1, minWidth: 0 },
+  name: { fontSize: 16 },
+  sharedLine: { flexDirection: "row", marginTop: 1 },
+  sharedNames: { flexShrink: 1 },
+  shared: { fontSize: 13 },
+});

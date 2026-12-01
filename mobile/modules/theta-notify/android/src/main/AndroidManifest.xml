@@ -1,0 +1,31 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!--
+      Receives every push in place of expo-notifications' own service, whose
+      entry the config plugin (../app.plugin.js) removes from the app's
+      manifest. It hands everything but a message with a `comm` block back to
+      Expo. Expo's entry has priority -1, so this one (0) would win even if the
+      removal failed.
+    -->
+    <service
+      android:name="dk.theta.notify.ThetaMessagingService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="com.google.firebase.MESSAGING_EVENT" />
+      </intent-filter>
+    </service>
+    <!--
+      Draws every notification Expo presents, with a face and a cover added
+      (OSO-1028, ActivityPictures.kt). Expo sends its own broadcasts to the
+      highest-priority receiver for this action; its entry has -1. Only the
+      one action: the boot and update actions stay with Expo's receiver.
+    -->
+    <receiver
+      android:name="dk.theta.notify.ThetaNotificationsService"
+      android:exported="false">
+      <intent-filter>
+        <action android:name="expo.modules.notifications.NOTIFICATION_EVENT" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

@@ -1,0 +1,15 @@
+-- ===========================================================================
+-- A GROUP'S OWN SIDEBAR CARDS (OSO-594)
+-- ===========================================================================
+--
+-- Free cards an admin adds under "Om" ("Nyttige links", "FAQ"): an ordered
+-- list of `{title, body, bodyHtml, bodyBlocks}` on the group itself. A jsonb
+-- column and not a table, on an event FAQ's grounds (drizzle/0120): the list
+-- is only ever read with its group and written whole by the same PATCH, and on
+-- the row it is seen by exactly whoever may see the group's description.
+--
+-- `bodyHtml` / `bodyBlocks` are rendered at write time (routes/v1/groups.ts),
+-- so a directory page of fifty groups parses nothing.
+--
+-- Expand-only: a column with a default the previous build never reads.
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS sidebar_cards jsonb NOT NULL DEFAULT '[]'::jsonb;

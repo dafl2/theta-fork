@@ -1,0 +1,163 @@
+import { z } from "zod";
+import { entityId, timestamp } from "./common.ts";
+import { GroupSummarySchema } from "./groups.ts";
+
+export { MeVerificationSchema, VerificationPolicySchema } from "./verification-policy.ts";
+
+/**
+ * MANDATORY VERIFICATION (OSO-1577): the rule, a person's own standing under
+ * it, the meeting request, and what was kept for them meanwhile.
+ */
+
+const requiredFrom = () => z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable();
+
+export const VerificationRequestSchema = z
+  .object({
+    id: entityId("verificationRequest"),
+    reason: z.string(),
+    createdAt: timestamp(),
+  })
+  .meta({ id: "VerificationRequest" });
+
+export const CreateVerificationRequestBodySchema = z
+  .strictObject({
+    /** Why MitID is not an option, in the person's own words. */
+    reason: z.string().trim().min(1).max(1000),
+    /**
+     * The consent, and it must be given: Theta sees the CPR number in the
+     * meeting and stores only a one-way code of it.
+     */
+    consent: z.literal(true),
+  })
+  .meta({ id: "CreateVerificationRequestBody" });
+
+export const HeldJoinSchema = z
+  .object({
+    group: GroupSummarySchema,
+    createdAt: timestamp(),
+  })
+  .meta({ id: "HeldJoin" });
+
+/** What being verified set in motion: the joins and the launch-page groups that were kept. */
+export const VerificationCompletedSchema = z
+  .object({
+    joins: z.array(
+      z.object({
+        group: GroupSummarySchema,
+        /** `pending`: the group approves its members, and the request has now been sent. */
+        status: z.enum(["active", "pending"]),
+      }),
+    ),
+    createdGroups: z.array(GroupSummarySchema),
+  })
+  .meta({ id: "VerificationCompleted" });
+
+/** `GET /me/verification`: everything the verification sheet shows. */
+export const MyIdentityVerificationSchema = z
+  .object({
+    isVerified: z.boolean(),
+    method: z.enum(["mitid", "theta"]).nullable(),
+    requiredFrom: requiredFrom(),
+    enforced: z.boolean(),
+    mitIdVerifiedAt: timestamp().nullable(),
+    thetaVerifiedAt: timestamp().nullable(),
+    /** The person's open request for the meeting, if any. */
+    request: VerificationRequestSchema.nullable(),
+    /** "Du bliver medlem, når du er verificeret." */
+    heldJoins: z.array(HeldJoinSchema),
+    /** The launch page's groups that are made once the person is verified. */
+    heldGroupCreations: z.array(
+      z.object({
+        /** For `DELETE /me/held-group-creations/{id}`. */
+        id: entityId("heldGroupCreation"),
+        groupName: z.string(),
+      }),
+    ),
+  })
+  .meta({ id: "MyIdentityVerification" });
+
+// The admin's side
+
+const AdminPersonSchema = z.object({
+  id: entityId("user"),
+  name: z.string(),
+  email: z.string(),
+});
+
+export const AdminVerificationRequestSchema = z
+  .object({
+    id: entityId("verificationRequest"),
+    user: AdminPersonSchema,
+    reason: z.string(),
+    consentAt: timestamp(),
+    createdAt: timestamp(),
+  })
+  .meta({ id: "AdminVerificationRequest" });
+
+export const AdminVerificationStatusSchema = z
+  .object({
+    requiredFrom: requiredFrom(),
+    enforced: z.boolean(),
+    /** `THETA_VERIFICATION_CPR_HMAC_SECRET` is set: a grant may carry a CPR number. */
+    cprConfigured: z.boolean(),
+    /** People the rule binds (or will): live, activated, not verified. */
+    unverifiedCount: z.number().int().nonnegative(),
+    /**
+     * How many people the announcement would be mailed to if sent NOW: the
+     * job's own recipient selection, counted. What the confirm step quotes.
+     */
+    announcementRecipientCount: z.number().int().nonnegative(),
+    /** The announcement mail for the CURRENT `requiredFrom`, once sent. */
+    announcement: z
+      .object({
+        requiredFrom: z.string(),
+        sentAt: timestamp(),
+        recipientCount: z.number().int().nonnegative(),
+      })
+      .nullable(),
+  })
+  .meta({ id: "AdminVerificationStatus" });
+
+export const GrantThetaVerificationBodySchema = z
+  .strictObject({
+    /**
+     * The CPR number as read off the photo ID, with or without the dash.
+     * Hashed at once and never stored or logged. Deliberately not
+     * pattern-checked here: a schema refusal would echo the value.
+     */
+    cpr: z.string().max(32).optional(),
+    /**
+     * Required when there is no CPR number; always kept with the grant. Stored
+     * as written, so a note that contains something shaped like a CPR number
+     * is refused (`422`): the number goes in `cpr`, where it is hashed.
+     */
+    note: z.string().trim().max(1000).optional(),
+  })
+  .meta({ id: "GrantThetaVerificationBody" });
+
+/** The `verification` stanza of the admin's person card. */
+export const AdminUserVerificationSchema = z
+  .object({
+    mitIdVerifiedAt: timestamp().nullable(),
+    theta: z
+      .object({
+        grantedAt: timestamp(),
+        /** `null` once that admin's account is deleted. */
+        grantedBy: AdminPersonSchema.pick({ id: true, name: true }).nullable(),
+        note: z.string().nullable(),
+        /** Whether the grant is backed by a CPR number (its hash) or by the note alone. */
+        hasCpr: z.boolean(),
+      })
+      .nullable(),
+    /** Their open request for the meeting, if any. */
+    request: VerificationRequestSchema.nullable(),
+  })
+  .meta({ id: "AdminUserVerification" });
+
+export const VerificationAnnouncementSchema = z
+  .object({
+    requiredFrom: z.string(),
+    sentAt: timestamp(),
+    recipientCount: z.number().int().nonnegative(),
+  })
+  .meta({ id: "VerificationAnnouncement" });

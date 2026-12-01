@@ -1,0 +1,170 @@
+import { defineMessages } from "../core";
+// Relative, not `@/`: the app imports this file too, and has no `@/` alias.
+import type { ColourKey } from "../../perler/board";
+
+/**
+ * The perleplade (OSO-1413): `PerlerDialog` and the "Lav med perler" buttons in
+ * the two add-emoji forms.
+ *
+ * The Greenlandic is a first draft (2026-11-04) waiting for the translator's
+ * review round, like every new string: *sapangaq* is the dictionary's bead,
+ * the colour words are the common ones, and the iron and baking-paper wording
+ * are judgement calls (docs/i18n/glossary-kl.md, "anything the table does not
+ * cover is a judgement call for the next review").
+ */
+const COLOURS_DA: Record<ColourKey, string> = {
+  white: "Hvid",
+  cream: "Creme",
+  yellow: "Gul",
+  orange: "Orange",
+  red: "Rød",
+  pink: "Pink",
+  rose: "Lyserød",
+  purple: "Lilla",
+  lavender: "Lavendel",
+  navy: "Mørkeblå",
+  blue: "Blå",
+  skyblue: "Lyseblå",
+  teal: "Turkis",
+  darkgreen: "Mørkegrøn",
+  green: "Grøn",
+  lime: "Lysegrøn",
+  brown: "Brun",
+  tan: "Lysebrun",
+  grey: "Grå",
+  black: "Sort",
+};
+const COLOURS_EN: Record<ColourKey, string> = {
+  white: "White",
+  cream: "Cream",
+  yellow: "Yellow",
+  orange: "Orange",
+  red: "Red",
+  pink: "Pink",
+  rose: "Light pink",
+  purple: "Purple",
+  lavender: "Lavender",
+  navy: "Dark blue",
+  blue: "Blue",
+  skyblue: "Light blue",
+  teal: "Turquoise",
+  darkgreen: "Dark green",
+  green: "Green",
+  lime: "Light green",
+  brown: "Brown",
+  tan: "Light brown",
+  grey: "Grey",
+  black: "Black",
+};
+const COLOURS_KL: Record<ColourKey, string> = {
+  white: "Qaqortoq",
+  cream: "Qaqortuaannangajaq",
+  yellow: "Sungaartoq",
+  orange: "Orangesaaq",
+  red: "Aappaluttoq",
+  pink: "Aappalaartuaraq",
+  rose: "Aappaluttuaraq qalipaaminnguaq",
+  purple: "Violetti",
+  lavender: "Violetti qalipaaminnguaq",
+  navy: "Tungujortoq taartoq",
+  blue: "Tungujortoq",
+  skyblue: "Tungujortuaraq",
+  teal: "Turkisi",
+  darkgreen: "Qorsuk taartoq",
+  green: "Qorsuk",
+  lime: "Qorsuaraq",
+  brown: "Kajortoq",
+  tan: "Kajortuaraq",
+  grey: "Qasertoq",
+  black: "Qernertoq",
+};
+
+export default defineMessages({
+  da: {
+    makeWithBeads: "Lav med perler",
+    title: "Lav med perler",
+    colour: (key: ColourKey) => COLOURS_DA[key],
+    palette: "Perlefarver",
+    board: "Perleplade, 16 gange 16 pinde",
+    boardHelp:
+      "Piletasterne flytter markøren. Mellemrum sætter en perle, eller fjerner en i samme farve. I stryger feltet, når strygejernet er tændt.",
+    cell: (row: number, col: number, colour: string | null, ironed: boolean) =>
+      `Række ${row}, kolonne ${col}: ${colour === null ? "tom pind" : `${colour.toLowerCase()} perle${ironed ? ", strøget" : ""}`}`,
+    undo: "Fortryd",
+    clear: "Tøm pladen",
+    paperOn: "Læg bagepapir på",
+    paperOff: "Tag bagepapiret af",
+    ironOn: "Tænd strygejernet",
+    ironOff: "Sluk strygejernet",
+    start: "Sæt perler på pladen. Tryk på en perle i samme farve for at pille den af.",
+    heating: "Strygejernet varmer op …",
+    hot: "Strygejernet er varmt. Hold det nede og træk det hen over pladen.",
+    stuck: "Av! Perlerne sidder fast i strygejernet. Læg bagepapir på først.",
+    paperInTheWay: "Tag bagepapiret af for at sætte perler.",
+    ironFirst: "Tænd strygejernet først.",
+    use: "Brug som emoji",
+    cancel: "Annullér",
+    making: "Laver emoji …",
+    failed: "Billedet kunne ikke laves. Prøv igen.",
+  },
+  en: {
+    makeWithBeads: "Make with beads",
+    title: "Make with beads",
+    colour: (key) => COLOURS_EN[key],
+    palette: "Bead colours",
+    board: "Pegboard, 16 by 16 pegs",
+    boardHelp:
+      "Arrow keys move the cursor. Space places a bead, or removes one of the same colour. I irons the spot while the iron is on.",
+    cell: (row: number, col: number, colour: string | null, ironed: boolean) =>
+      `Row ${row}, column ${col}: ${colour === null ? "empty peg" : `${colour.toLowerCase()} bead${ironed ? ", ironed" : ""}`}`,
+    undo: "Undo",
+    clear: "Empty the board",
+    paperOn: "Put baking paper on",
+    paperOff: "Take the baking paper off",
+    ironOn: "Turn the iron on",
+    ironOff: "Turn the iron off",
+    start: "Put beads on the board. Tap a bead of the same colour to pick it off.",
+    heating: "The iron is heating up …",
+    hot: "The iron is hot. Hold it down and drag it across the board.",
+    stuck: "Ouch! The beads are stuck to the iron. Put baking paper on first.",
+    paperInTheWay: "Take the baking paper off to place beads.",
+    ironFirst: "Turn the iron on first.",
+    use: "Use as emoji",
+    cancel: "Cancel",
+    making: "Making the emoji …",
+    failed: "Couldn't make the picture. Please try again.",
+  },
+  kl: {
+    makeWithBeads: "Sapangarnik sanaaqqigit",
+    title: "Sapangarnik sanaaqqigit",
+    colour: (key) => COLOURS_KL[key],
+    palette: "Sapangat qalipaataat",
+    board: "Sapangaliorfik, 16-it 16-inik",
+    boardHelp:
+      "Pilit tasterii nikisitsisarput. Space-tasti sapangamik ilisisarpoq peersitsisarlunilu. I-p sumiiffik ingerlaarutimik nanertarpaa, ingerlaarut ikitsimmat.",
+    cell: (row: number, col: number, colour: string | null, ironed: boolean) =>
+      `Titarneq ${row}, tukimut ${col}: ${colour === null ? "imaqanngitsoq" : `sapangaq ${colour.toLowerCase()}${ironed ? ", nanerneqarsimasoq" : ""}`}`,
+    undo: "Peqqissimigit",
+    clear: "Sapangaliorfik imaarsiuk",
+    paperOn: "Pappiaramik qallerit",
+    paperOff: "Pappiaraq peeruk",
+    ironOn: "Ingerlaarut ikiguk",
+    ironOff: "Ingerlaarut qamiguk",
+    start: "Sapangat sapangaliorfimmut ilikkit. Sapangaq qalipaatimisut peerniarukku tooruk.",
+    heating: "Ingerlaarut kissarsarpoq …",
+    hot: "Ingerlaarut kissavoq. Naqillugu sapangaliorfiup qaavatigut ingerlaakkiuk.",
+    stuck: "Aa! Sapangat ingerlaarummut nipissimapput. Siullermik pappiaramik qallerit.",
+    paperInTheWay: "Sapangat ilinniarukkit pappiaraq peeruk.",
+    ironFirst: "Siullermik ingerlaarut ikiguk.",
+    use: "Emoji-tut atoruk",
+    cancel: "Unitsiguk",
+    making: "Emoji sanaarneqarpoq …",
+    failed: "Assiliaq sanaarneqarsinnaanngilaq. Misileeqqigit.",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "board", "boardHelp", "cell", "clear", "colour", "failed", "heating", "hot", "ironFirst",
+    "ironOff", "ironOn", "makeWithBeads", "making", "palette", "paperInTheWay", "paperOff",
+    "paperOn", "start", "stuck", "title", "use",
+  ],
+});

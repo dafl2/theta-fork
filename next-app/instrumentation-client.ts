@@ -1,0 +1,51 @@
+import * as Sentry from "@sentry/nextjs";
+
+import { dropBrowserNoise } from "./lib/sentry-noise";
+import { redactBreadcrumb, redactReplayEvent } from "./lib/sentry-redact";
+import { SENTRY_TUNNEL, sharedOptions } from "./lib/sentry-shared";
+
+/**
+ * THE BROWSER HALF — the only place a member's own screen is involved
+ *
+ * Next runs this file before any app code in the browser (the successor to
+ * `sentry.client.config.ts`). It is also where `onRouterTransitionStart` comes
+ * from, which is the App Router's navigation hook — without the export at the
+ * bottom, an error after a client-side navigation is attributed to the page
+ * the member ARRIVED FROM.
+ *
+ * SESSION REPLAY, AND THE TWO SETTINGS THAT MAKE IT ACCEPTABLE HERE
+ * A replay is a recording of somebody else's screen. On a site holding private
+ * messages and group membership that is not a debugging convenience to switch
+ * on casually, so both of the settings that bound it are stated here rather
+ * than left to a default that a future SDK version may change:
+ *
+ *   MASKED. `maskAllText` and `blockAllMedia` mean the replay carries LAYOUT
+ *   and INTERACTION — which element was clicked, what the DOM did — with every
+ *   string and every image replaced. Enough to see that a button did nothing;
+ *   not enough to read a member's inbox.
+ *
+ *   ON ERRORS ONLY. `replaysSessionSampleRate: 0` records nobody's ordinary
+ *   browsing. `replaysOnErrorSampleRate: 1` keeps the buffered seconds BEFORE
+ *   an error that actually happened. That is the whole feature: the errors we
+ *   cannot reproduce come with the clicks that produced them.
+ *
+ * `beforeSend` IS WHERE THE BROWSER'S OWN NOISE STOPS. It is set here and not
+ * in `sharedOptions` because both rules in `lib/sentry-noise.ts` are about
+ * things only a browser does — an in-app WebView injecting a script into our
+ * page, and a fetch cancelled by navigation. Read that file before adding to
+ * it; the second rule is only correct while no client code aborts on a timer.
+ */
+Sentry.init({
+  ...sharedOptions,
+  beforeSend: dropBrowserNoise,
+  // A position travels in a query (`/groups/near?lat=&lng=`): no URL a breadcrumb or the replay records keeps it (OSO-1344).
+  beforeBreadcrumb: redactBreadcrumb,
+  tunnel: SENTRY_TUNNEL,
+  replaysSessionSampleRate: 0,
+  replaysOnErrorSampleRate: 1,
+  integrations: [
+    Sentry.replayIntegration({ maskAllText: true, blockAllMedia: true, beforeAddRecordingEvent: redactReplayEvent }),
+  ],
+});
+
+export const onRouterTransitionStart = Sentry.captureRouterTransitionStart;

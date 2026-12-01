@@ -1,0 +1,80 @@
+-- ===========================================================================
+-- THE GREETING IS THE DESCRIPTION, AND NOTHING ELSE — OSO-561
+-- ===========================================================================
+--
+-- drizzle/0035 gave a group two ways to greet a new member: a written
+-- `welcome_text`, and — for the groups that wrote nothing — its own
+-- `description`. The product owner's ruling is that the written override does
+-- not earn a field in Gruppeindstillinger: a group already says what it is in
+-- its description, and saying it twice is a second thing to keep up to date.
+--
+-- So the override goes, and the fallback that was always underneath it becomes
+-- the whole feature. `welcomeGreetingExpr` in src/data/groups.ts collapses from
+-- `COALESCE(welcome_text, nullif(btrim(description), ''))` to its second arm.
+-- This is a deliberate breaking wire change; `Group.welcomeText` and the
+-- `welcomeText` field on both write bodies leave /api/v1 in the same commit.
+--
+-- ---------------------------------------------------------------------------
+-- WHY `welcome_text_set_at` GOES TOO, WHICH IS THE ONLY QUESTION HERE
+-- ---------------------------------------------------------------------------
+-- It is not a mirror of `welcome_text`. It is the CUTOFF in `showWelcomeExpr`:
+--
+--     joined_at >= COALESCE(welcome_text_set_at, created_at)
+--
+-- and it exists so that the day an admin of a 200-member group finally writes
+-- a greeting, 200 people who have been there a year are not told "welcome".
+--
+-- With no written greeting there is no such day. 0035 already settled what the
+-- default's date is, and settled it as a fact rather than a convenience: "THE
+-- DEFAULT GREETING'S DATE IS THE GROUP'S OWN `created_at`, which is the honest
+-- answer: the description has been the group's self-description for as long as
+-- the group has existed." Once the description is the only greeting, the
+-- COALESCE has exactly one arm left, and a column that can only ever hold the
+-- date of a text that no longer exists is dead weight that still has to be
+-- kept in step with a CHECK constraint.
+--
+-- NOBODY IS RE-GREETED BY THIS, and that is the part worth checking rather
+-- than assuming. Widening the cutoff from `welcome_text_set_at` to the earlier
+-- `created_at` can only ADD members to the greeted set. The members it could
+-- add are those who joined before the group's greeting was written — and every
+-- membership that was active when 0035 ran carries
+-- `welcome_dismissed_at = now()` from that migration's backfill, which fails
+-- the "has not closed it" clause regardless of the cutoff. What remains is the
+-- handful of people who joined in the day between 0035 and this migration, in
+-- a group whose admin wrote a greeting after they arrived: they are genuinely
+-- new members who have not been greeted yet, and they now get the group's
+-- description. That is the feature working, not a regression.
+--
+-- The frontend cannot even observe it today: `GroupWelcomeCard` draws the
+-- greeting at the end of the feed for everybody who can read the group and
+-- reads no `showWelcome` at all (OSO-347's second cut). `showWelcome` and the
+-- dismissal write stay on the API, correct, for the surface that reads them
+-- next.
+--
+-- ---------------------------------------------------------------------------
+-- WHAT STAYS
+-- ---------------------------------------------------------------------------
+-- `memberships.welcome_dismissed_at` STAYS. It is the other half of
+-- `showWelcomeExpr`, it is the only per-member fact in it, and 0035's backfill
+-- lives in it — dropping it would re-greet every member of every group, which
+-- is the exact bad day 0035 spent a column preventing.
+--
+-- The `joined_at >= created_at` comparison STAYS in `showWelcomeExpr` too. It
+-- looks tautological — a membership cannot pre-date its group — but `joined_at`
+-- is NULLable, and a NULL there folds the whole predicate to false. It is the
+-- clause that keeps a row with no arrival date out of the greeted set.
+--
+-- ---------------------------------------------------------------------------
+-- THE CONSTRAINTS COME OFF FIRST, EXPLICITLY
+-- ---------------------------------------------------------------------------
+-- `DROP COLUMN` would take both CHECKs with it, since each names only these
+-- columns. They are dropped by name anyway so that this file says out loud
+-- which invariants stop existing: nothing else in the schema depends on them,
+-- and a reader looking for `groups_welcome_stamped` finds where it went.
+-- ===========================================================================
+
+ALTER TABLE groups DROP CONSTRAINT IF EXISTS groups_welcome_stamped;--> statement-breakpoint
+ALTER TABLE groups DROP CONSTRAINT IF EXISTS groups_welcome_text_shape;--> statement-breakpoint
+
+ALTER TABLE groups DROP COLUMN IF EXISTS welcome_text_set_at;--> statement-breakpoint
+ALTER TABLE groups DROP COLUMN IF EXISTS welcome_text;

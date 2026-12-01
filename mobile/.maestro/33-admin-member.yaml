@@ -1,0 +1,37 @@
+appId: dk.theta.app
+name: Group admin — Medlemmer og roller, a member's screen, role and Bortvis
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/admin/medlemmer"
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Jonas Friis.*Medlem.*"
+- assertVisible: ".*Anna Holm.*Moderator.*"
+# "Udelukkede og bortviste" is the last section, below the fold.
+- scrollUntilVisible:
+    element: ".*Tobias Winther.*Suspenderet.*"
+    direction: DOWN
+- takeScreenshot: 33-members
+- scrollUntilVisible:
+    element: ".*Jonas Friis.*Medlem.*"
+    direction: UP
+- tapOn: ".*Jonas Friis.*"
+- assertVisible: "Suspender midlertidigt"
+- assertVisible: "Bortvis"
+- assertVisible: "Udeluk permanent"
+- takeScreenshot: 33-member
+# Promoting to Admin asks first.
+- tapOn: "Admin"
+- assertVisible: 'Gør Jonas Friis til admin\?'
+- takeScreenshot: 33-promote-confirm
+- tapOn: "Annullér"
+- tapOn: "Bortvis"
+- assertVisible: ".*Jonas Friis fjernes fra gruppen, men kan anmode om at blive optaget igen.*"
+- takeScreenshot: 33-expel-form
+# The reason field has the focus when the form opens.
+- inputText: "Gentagne personangreb"
+- tapOn: "Bortvis"
+- assertVisible: ".*Status.*Bortvist.*"
+- takeScreenshot: 33-expelled

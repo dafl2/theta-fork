@@ -1,0 +1,103 @@
+import { defineMessages, klCase } from "../core";
+
+/**
+ * The search screen (src/search) and the magnifier at the top of the feed that
+ * opens it — the web's `/soeg` and `SearchResultRow`. `pill`/`pillHint` are
+ * named for OSO-973's first design (a "Søg i Theta" pill); they now label the
+ * magnifier and fill the search field, and keep their ids so the Greenlandic
+ * review's records still match.
+ */
+export default defineMessages({
+  da: {
+    title: "Søg",
+    pill: "Søg i Theta",
+    pillHint: "Åbner søgningen",
+    recent: "Seneste søgninger",
+    removeRecent: (term: string) => `Fjern “${term}” fra seneste søgninger`,
+    explore: "Udforsk grupper",
+    filterAll: "Alle",
+    filterGroups: "Grupper",
+    filterPosts: "Opslag",
+    filterEvents: "Begivenheder",
+    group: "Gruppe",
+    event: "Begivenhed",
+    private: "Privat",
+    anonymous: "Anonym",
+    inGroup: (group: string) => `i ${group}`,
+    postInGroup: (group: string) => `Opslag i ${group}`,
+    searching: "Søger…",
+    failed: "Noget gik galt, og vi ved ikke hvorfor. Vi beklager.",
+    resultsFor: (term: string) => `Resultater for “${term}”`,
+    noResults: (query: string) => `Ingen resultater for “${query}”`,
+    results: (n: number) => (n === 1 ? "1 resultat" : `${n} resultater`),
+    showMore: "Vis flere resultater",
+    showResults: "Vis resultater",
+    // "Søg i {gruppe}" (OSO-1282): the web's pill, its ×, and the group card's magnifier.
+    scopedTo: (group: string) => `Søg i ${group}`,
+    removeScope: (group: string) => `Fjern afgrænsningen til ${group}`,
+    searchGroup: "Søg i gruppen",
+  },
+  en: {
+    title: "Search",
+    pill: "Search Theta",
+    pillHint: "Opens search",
+    recent: "Recent searches",
+    removeRecent: (term) => `Remove “${term}” from recent searches`,
+    explore: "Explore groups",
+    filterAll: "All",
+    filterGroups: "Groups",
+    filterPosts: "Posts",
+    filterEvents: "Events",
+    group: "Group",
+    event: "Event",
+    private: "Private",
+    anonymous: "Anonymous",
+    inGroup: (group) => `in ${group}`,
+    postInGroup: (group) => `Post in ${group}`,
+    searching: "Searching…",
+    failed: "Something went wrong, and we don't know why. We're sorry.",
+    resultsFor: (term) => `Results for “${term}”`,
+    noResults: (query) => `No results for “${query}”`,
+    results: (n) => (n === 1 ? "1 result" : `${n} results`),
+    showMore: "Show more results",
+    showResults: "Show results",
+    scopedTo: (group) => `Search in ${group}`,
+    removeScope: (group) => `Stop searching only in ${group}`,
+    searchGroup: "Search this group",
+  },
+  kl: {
+    title: "Ujaasigit",
+    pill: "Theta-mi ujaasigit",
+    pillHint: "Ujaasineq ammarpaa",
+    recent: "Ujaasinerit kingulliit",
+    removeRecent: (term) => `“${term}” kingullermik ujaasinernit peeruk`,
+    explore: "Eqimattat misissukkit",
+    filterAll: "Tamarmik",
+    filterGroups: "Eqimattat",
+    filterPosts: "Allagarsiussat",
+    filterEvents: "Pisussat",
+    group: "Eqimattaq",
+    event: "Pisussaq",
+    private: "Matoqqasoq",
+    anonymous: "Ateqanngitsoq",
+    inGroup: (group) => `${klCase(group, "-mi", "-imi")}`,
+    // Unreviewed Greenlandic: "opslag" is the glossary's allagarsiussaq (the web's cSearch).
+    postInGroup: (group) => `Allagarsiussaq ${klCase(group, "-mi", "-imi")}`,
+    searching: "Utaqqilaarit…",
+    // Unreviewed Greenlandic (OSO-1117).
+    failed: "Ajutoorpoq, sooq taamaannersoq naluarput. Utoqqatserpugut.",
+    resultsFor: (term) => `“${term}”: inernerit`,
+    noResults: (query) => `“${query}” ujarlerfigalugu nassaartoqanngilaq`,
+    results: (n) => (n === 1 ? "inerneq 1" : `inernerit ${n}`),
+    showMore: "Inernerit arlaqarnerusut takutikkit",
+    showResults: "Inernerit takutikkit", // Unreviewed Greenlandic (OSO-1339)
+    // Unreviewed Greenlandic (OSO-1282).
+    scopedTo: (group) => `${klCase(group, "-mi", "-imi")} ujarlerit`,
+    removeScope: (group) => `Killilersuineq peeruk: ${group}`,
+    searchGroup: "Eqimattami ujarlerit",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "failed", "postInGroup", "removeScope", "resultsFor", "scopedTo", "searchGroup", "showResults",
+  ],
+});

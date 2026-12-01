@@ -1,0 +1,22 @@
+appId: dk.theta.app
+name: Group Galleri — the grid, and the lightbox with who shared it and Gå til opslag
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven/medier"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*billeder og videoer, der er delt.*"
+- takeScreenshot: 15-group-gallery
+- tapOn: "Billede 1 af .*"
+# The button reads "Gå til opslag, <icon glyph>" — iOS merges the icon in.
+- assertVisible: "Gå til opslag.*"
+- takeScreenshot: 15-group-gallery-lightbox
+- tapOn: "Luk"
+- scrollUntilVisible:
+    element: "Video .*"
+- tapOn: "Video .*"
+- assertVisible: "Gå til opslag.*"
+- takeScreenshot: 15-group-gallery-video

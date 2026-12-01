@@ -1,0 +1,43 @@
+appId: dk.theta.app
+name: Own profile — the Profil root, Redigér profil, Placering, the MitID return
+---
+# Fixture mode's signed-in user is Jakob (id 1): his profile is the Profil
+# tab's root, which his own /profil link opens.
+- launchApp:
+    clearState: true
+- openLink: "theta:///profil/1"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: "Jakob Ørum"
+- assertVisible: ".*Kompost-nørd.*"
+# Buttons with an icon read as "<glyph>, label": matched with ".*".
+- assertVisible: ".*Skift cover.*"
+# Not verified: the MitID box, the feed card's.
+- assertVisible: "Bekræft, at du er dig, med MitID"
+- takeScreenshot: 22-own-profile
+- tapOn: ".*Redigér profil.*"
+- assertVisible: 'Fornavn\(e\)'
+- takeScreenshot: 22-edit-profile
+- tapOn: ".*Placering.*"
+# The search field has the keyboard (autoFocus).
+- inputText: "Aarhus"
+- takeScreenshot: 22-place-search
+- tapOn: ".*Aarhus Kommune.*"
+- assertVisible: ".*Placering.*Aarhus Kommune.*"
+- tapOn: "Gem"
+- assertVisible: "Aarhus Kommune"
+- takeScreenshot: 22-profile-saved
+- scrollUntilVisible:
+    element: ".*Haveudvalget, Medlem.*"
+    direction: DOWN
+- takeScreenshot: 22-own-groups
+# Where the MitID web flow ends: the root with `?mitid=verified`.
+# No optional "Open" tap here: iOS asks "Open in “Theta”?" once per simulator
+# boot, which this flow's first link has already dealt with, and a tap that
+# finds nothing waits ~7 s — longer than the 2.4 s toast asserted next.
+- openLink: "theta:///profil/1?mitid=verified"
+- assertVisible: "Din identitet er bekræftet med MitID."
+- takeScreenshot: 22-mitid-verified

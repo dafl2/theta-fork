@@ -1,0 +1,216 @@
+import { useQueryClient } from "@tanstack/react-query";
+import * as Haptics from "../ui/haptics";
+import { useNavigation, useRouter } from "expo-router";
+import type { NativeStackNavigationOptions } from "expo-router/native-stack";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+
+import { otherUsers } from "./format";
+import { conversationsKey, useApi, useConversation, usePatchConversation } from "./hooks";
+import { MAX_PARTICIPANTS, PersonRow, RecipientField, useGroupRecipients, useRecipientSearch, useRequestedOf } from "./PeoplePicker";
+import { useTheme } from "../ui/theme";
+import type { Conversation, GroupSummary, UserSummary } from "./types";
+import { Text, TextInput } from "../ui/Text";
+import { Loader, LoadingScreen } from "../ui/Loading";
+import { useT } from "../i18n";
+import m from "../i18n/messages/dm";
+import peopleSearch from "../i18n/messages/peopleSearch";
+import common from "../i18n/messages/common";
+import { HeaderEnd } from "../ui/HeaderButtons";
+import { useConfirm } from "../ui/confirm";
+import { usePageColor } from "../shell/sides";
+
+/**
+ * "Tilføj deltagere" (the web's ⋮ → Tilføj deltagere, ConversationMenu.tsx):
+ * the chip field and search of "Ny besked", minus everyone already in the
+ * room, and "Vælg alle fra <gruppe>" for each group the whole room shares
+ * (OSO-910; since OSO-1576 a choice of groups to offer, not the add's rule —
+ * the route decides each newcomer as a recipient of the adder). Anyone whose
+ * seat is accepted gets here (`can.addParticipants`, OSO-1630), and the
+ * request question below is theirs: `useRequestedOf` asks about the reader.
+ */
+export function AddParticipantsScreen({ id }: { id: number }) {
+  const router = useRouter();
+  const { data: c, isError } = useConversation(id);
+  // Reached without the right (a link, a stale sheet) or a conversation that
+  // will not load: out of the picker — to whatever is under it, the thread
+  // from the sheet, the inbox from a link — rather than a picker whose every
+  // submit the server refuses, or a spinner with no end.
+  // A failed read backs out too: `c` may be the inbox's row (useConversation), not the server's answer.
+  const refused = isError || (!!c && !c.can.addParticipants);
+  useEffect(() => {
+    if (refused) router.canGoBack() ? router.back() : router.replace(`/beskeder/${id}`);
+  }, [refused, router, id]);
+  if (!c || refused) return <LoadingScreen />;
+  return <AddForm c={c} />;
+}
+
+function AddForm({ c }: { c: Conversation }) {
+  const id = c.id;
+  const router = useRouter();
+  const navigation = useNavigation<{ setOptions: (o: Partial<NativeStackNavigationOptions>) => void; isFocused: () => boolean }>();
+  const t = useTheme();
+  // A white page: the side strips sideways are white too (src/shell/sides.tsx).
+  usePageColor(t.bg);
+  const tm = useT(m);
+  const tc = useT(common);
+  const api = useApi();
+  const qc = useQueryClient();
+  const patchConversation = usePatchConversation();
+  const confirm = useConfirm();
+  const input = useRef<TextInput>(null);
+  const [query, setQuery] = useState("");
+  const { debounced, results, isFetching, failed } = useRecipientSearch(query);
+  const tp = useT(peopleSearch);
+  const [picked, setPicked] = useState<UserSummary[]>([]);
+  /** Asked as they are picked, so the question below has its answer (OSO-1576). */
+  const requested = useRequestedOf(picked);
+  const requestedKey = requested.map((u) => u.id).join(",");
+  const [adding, setAdding] = useState(false);
+  // A double tap lands before the re-render that hides the button.
+  const inFlight = useRef(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const others = otherUsers(c);
+  const excluded = new Set([...c.participants.map((p) => p.user.id), ...picked.map((u) => u.id)]);
+  const room = MAX_PARTICIPANTS - c.participantCount - picked.length;
+  const list = debounced ? (results ?? []).filter((u) => !excluded.has(u.id)) : [];
+
+  const pick = (u: UserSummary) => {
+    if (room <= 0) return setError(tm.tooMany);
+    Haptics.selectionAsync().catch(() => {});
+    setPicked((p) => [...p, u]);
+    setQuery("");
+    input.current?.focus();
+  };
+  const unpick = (u: UserSummary) => {
+    setError(null);
+    setPicked((p) => p.filter((x) => x.id !== u.id));
+  };
+
+  const add = async () => {
+    if (!picked.length || inFlight.current) return;
+    inFlight.current = true;
+    setAdding(true);
+    setError(null);
+    try {
+      patchConversation(id, (await api.addParticipants(id, picked.map((u) => u.id))).data);
+      qc.invalidateQueries({ queryKey: conversationsKey });
+      // A 1:1 that just became a group is no longer "your thread with" anyone (Besked, Ny besked).
+      qc.invalidateQueries({ queryKey: ["dm", "messaging"] });
+      // Cancelled while the add was on its way: the modal is gone already, and a second back would leave the thread.
+      if (navigation.isFocused()) router.back();
+    } catch {
+      setError(tm.addFailed);
+      inFlight.current = false;
+      setAdding(false);
+    }
+  };
+
+  /**
+   * "Tilføj" asks first (OSO-1563): whoever is added sees every earlier
+   * message, so the alert names them and offers a new group chat instead —
+   * Ny besked with everyone here and them (`toUserIds`), where a conversation
+   * that has exactly them already is shown in place.
+   */
+  const confirmAdd = () => {
+    if (!picked.length || inFlight.current) return;
+    const names = (users: UserSummary[]) => users.map((u) => u.name ?? tc.unknown);
+    // Newcomers with no prior contact get it as a request (OSO-1576), said after the history.
+    const message = [tm.addSeesHistory(names(picked)), requested.length > 0 ? tm.addAsRequest(names(requested)) : null]
+      .filter(Boolean)
+      .join(" ");
+    confirm.choose(tm.addParticipants, message, [
+      { text: tm.addAnyway, onPress: () => void add() },
+      { text: tm.newGroupChatInstead, onPress: () => router.replace(`/beskeder/ny?toUserIds=${[...others.filter((u) => !u.isBot), ...picked].map((u) => u.id).join(",")}`) },
+    ]);
+  };
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <HeaderEnd>
+          {adding ? (
+            <ActivityIndicator color={t.primary} accessibilityLabel={tm.adding} />
+          ) : (
+            <Pressable onPress={confirmAdd} disabled={!picked.length} hitSlop={10} accessibilityRole="button" accessibilityState={{ disabled: !picked.length }}>
+              <Text style={{ color: picked.length ? t.primary : t.subtle, fontSize: 17, fontWeight: "600" }}>{tc.add}</Text>
+            </Pressable>
+          )}
+        </HeaderEnd>
+      ),
+    });
+    // `confirmAdd` reads `picked`, the room (`c`, whose roster a poll can
+    // change: `others` for "Opret ny gruppechat i stedet") and who of them get
+    // it as a request (by id: the array is new each render); nothing else it
+    // closes over changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [navigation, adding, picked, c, requestedKey, t, tm, tc]);
+
+  return (
+    <View style={[styles.root, { backgroundColor: t.bg }]}>
+      <RecipientField picked={picked} onUnpick={unpick} query={query} onQuery={setQuery} inputRef={input} autoFocus />
+      {error && <Text style={[styles.error, { color: t.danger }]} accessibilityRole="alert">{error}</Text>}
+      <FlatList
+        data={list}
+        keyExtractor={(u) => String(u.id)}
+        keyboardShouldPersistTaps="handled"
+        ListHeaderComponent={
+          debounced ? (
+            <Text accessibilityRole="header" style={[styles.section, { color: t.muted }]}>{tm.peopleHeader}</Text>
+          ) : (
+            <View style={styles.groups}>
+              {c.sharedGroups
+                .filter((g) => g.members.length === others.length)
+                .map(({ group }) => (
+                  <PickGroup key={group.id} group={group} excluded={excluded} room={room} onPick={(users) => setPicked((p) => [...p, ...users])} />
+                ))}
+            </View>
+          )
+        }
+        ListEmptyComponent={
+          debounced && !isFetching ? (
+            <Text style={[styles.empty, { color: t.muted }]}>{failed ? tp.failed(failed) : tm.noRecipients(debounced)}</Text>
+          ) : isFetching ? (
+            <Loader />
+          ) : null
+        }
+        renderItem={({ item }) => <PersonRow user={item} onPress={() => pick(item)} />}
+      />
+    </View>
+  );
+}
+
+/**
+ * "Vælg alle fra <gruppe>": its members not in the room or picked yet, bots
+ * left out. Hidden when that is nobody, the group passed one page, or it
+ * would break the cap — the web's PickGroup, same rule.
+ */
+function PickGroup({ group, excluded, room, onPick }: { group: GroupSummary; excluded: Set<number>; room: number; onPick: (users: UserSummary[]) => void }) {
+  const t = useTheme();
+  const tm = useT(m);
+  const everyone = useGroupRecipients(group.slug);
+  const addable = everyone && !everyone.hasMore ? everyone.items.filter((u) => !u.isBot && !excluded.has(u.id)) : [];
+  if (addable.length === 0 || addable.length > room) return null;
+  return (
+    <Pressable
+      onPress={() => {
+        Haptics.selectionAsync().catch(() => {});
+        onPick(addable);
+      }}
+      accessibilityRole="button"
+      style={[styles.pickGroup, { backgroundColor: t.primaryMuted }]}
+    >
+      <Text style={{ color: t.primary, fontWeight: "600" }}>{tm.selectAllFrom(group.name)}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  groups: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, paddingTop: 14 },
+  pickGroup: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
+  section: { fontSize: 13, fontWeight: "600", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },
+  empty: { textAlign: "center", padding: 24, lineHeight: 20 },
+  error: { textAlign: "center", paddingTop: 10 },
+});

@@ -1,0 +1,39 @@
+-- ===========================================================================
+-- THE INDEX THE POLL READS — the `?ifChanged=` comment marks
+-- ===========================================================================
+--
+-- `GET /feed` and `GET /groups/{ref}/posts` answer a poll by hashing ~two
+-- dozen marks into one token (`homeFeedFingerprint` / `groupFeedFingerprint`,
+-- src/data/content.ts). Three of those marks are built from `commentRowSql`:
+--
+--     max(hidden_at), count(*) FILTER (hidden_at IS NOT NULL), max(deleted_at)
+--
+-- They exist to see a comment LEAVE the rendered page — hidden by a moderator,
+-- or deleted — which is exactly why they are the one selection in either
+-- fingerprint that cannot carry `deleted_at IS NULL`. A predicate that filtered
+-- deleted rows out could not see the moment a row became one.
+--
+-- EVERY OTHER INDEX ON `posts` THAT LEADS WITH `group_id` IS PARTIAL ON
+-- `deleted_at IS NULL` (0001, and `posts_feed_group_*` in 0007), and Postgres
+-- uses a partial index only when the query implies its predicate. So these
+-- three marks had nothing to read and the planner did the only thing left:
+--
+--     Seq Scan on posts  (actual time=0.333..29.143 rows=4628 loops=6)
+--
+-- once per group the viewer belongs to. Measured on stage (7,669 posts, viewer
+-- in six groups): 177 ms for the three marks, 315 ms for the whole fingerprint,
+-- against 5 ms for the feed's actual ranking query. In production, where the
+-- corpus is smaller but a viewer is in more groups, the same shape cost ~200 ms
+-- of a ~550 ms feed response — and it was paid on EVERY poll, at 10 s on the
+-- home feed and 1 s on a group page, not just on the first load.
+--
+-- With this index the same three marks are an index-only scan at 0.9 ms.
+--
+-- The column order is the one the query asks for: `group_id` is the equality
+-- key (the IN over the viewer's groups), and `hidden_at` / `deleted_at` are
+-- carried so the aggregates never touch the heap. `container_type = 'group'`
+-- is in the predicate rather than the key because `feedContainerSql` states it
+-- as a constant on every one of these reads — a feed renders group containers
+-- and nothing else.
+CREATE INDEX "posts_comment_marks_idx" ON "posts" ("group_id", "hidden_at", "deleted_at")
+  WHERE "parent_id" IS NOT NULL AND "container_type" = 'group';

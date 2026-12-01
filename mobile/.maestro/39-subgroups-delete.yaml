@@ -1,0 +1,43 @@
+appId: dk.theta.app
+name: Undergrupper, Opret undergruppe, and Slet gruppe refused (without deleting)
+---
+# Klimagruppen Vesterbro: a top-level group Jakob runs, with two sub-groups
+# (src/admin/settings/fixtures.ts).
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/klimagruppen/admin/undergrupper"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator;
+# left up, that system dialog blocks this flow and every flow after it.
+- tapOn:
+    text: "Open"
+    optional: true
+- assertVisible: ".*Fælleshaven.*"
+- assertVisible: ".*Cykelværkstedet.*"
+- takeScreenshot: 39-subgroups
+- tapOn: ".*Opret undergruppe.*"
+# One question in place of Synlighed (D17): the answers, the parent named.
+- assertVisible: "Hvem kan finde og blive medlem?"
+- assertVisible: ".*Medlemmer af Klimagruppen Vesterbro.*"
+- assertVisible: ".*Kun inviterede.*"
+- takeScreenshot: 39-subgroup-create
+- openLink: "theta:///grupper/klimagruppen/admin/indstillinger"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: ".*Slet gruppe.*"
+    direction: DOWN
+- tapOn: ".*Slet gruppe.*"
+- assertVisible: "Skriv gruppens navn for at bekræfte:"
+# The field has no autofocus: tap it by its placeholder (the group's name),
+# or the text goes nowhere and Slet gruppe stays disabled.
+- tapOn: "Klimagruppen Vesterbro"
+- inputText: "Klimagruppen Vesterbro"
+- takeScreenshot: 39-delete-typed
+# It has sub-groups: the server's 422 reason, and the group stays. (The
+# screen's title says "Slet gruppe" too: the button is the one below the field.)
+- tapOn:
+    text: ".*Slet gruppe.*"
+    below: "Skriv gruppens navn for at bekræfte:"
+- assertVisible: ".*Slet eller flyt gruppens undergrupper.*"
+- takeScreenshot: 39-delete-refused

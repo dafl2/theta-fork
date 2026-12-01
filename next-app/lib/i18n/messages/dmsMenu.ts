@@ -1,0 +1,184 @@
+import { defineMessages, klCase } from "../core";
+import { joinList } from "../../joinList";
+
+/** The ⋮ menu on a conversation (`app/beskeder/ConversationMenu.tsx`). */
+export default defineMessages({
+  da: {
+    menuLabel: "Samtaleindstillinger",
+    aboutConversation: "Om samtalen",
+    muteFailed: "Indstillingen kunne ikke gemmes. Prøv igen.",
+    unblockFailed: "Blokeringen kunne ikke fjernes. Prøv igen.",
+    leaveFailed: "Samtalen kunne ikke forlades. Prøv igen.",
+    blockFailed: "Personen kunne ikke blokeres. Prøv igen.",
+    renameFailed: "Navnet kunne ikke gemmes. Prøv igen.",
+    addFailed: "Deltagerne kunne ikke tilføjes. Prøv igen.",
+
+    whomToReport: "Hvem vil du anmelde?",
+    /** OSO-1640: "Slå lyd fra" leads to the four `MUTE_CHOICES`, in every menu that has it. */
+    unmute: "Slå lyd til",
+    mute: "Slå lyd fra",
+    /** A timed mute: its end, with the weekday when it is not today. */
+    unmuteUntil: (time: string, weekday: string | null) =>
+      `Slå lyd til (slået fra til ${weekday ? `${weekday} ` : ""}${time})`,
+    /** One of `MUTE_CHOICES`: hours, or `null` for until turned back on. */
+    muteFor: (hours: number | null) =>
+      hours === null ? "Indtil jeg slår den til" : hours === 1 ? "I 1 time" : `I ${hours} timer`,
+    /** An inbox row's ⋯ (OSO-1640), named by the conversation. */
+    rowActions: (title: string) => `Handlinger for samtalen: ${title}`,
+    postCardPush: "Notifikationer om nye opslag",
+    rename: "Ret samtalens navn",
+    giveName: "Giv samtalen et navn",
+    addParticipants: "Tilføj deltagere",
+    unblock: "Fjern blokering",
+    blockUser: "Bloker bruger",
+    reportParticipant: "Anmeld en deltager",
+    reportSpam: "Anmeld for spam",
+    leaveConversation: "Forlad samtalen",
+
+    nameDialog: "Navngiv samtalen",
+    nameIntro: "Alle i samtalen ser navnet. Lad feltet stå tomt for at bruge deltagernes navne igen.",
+    nameField: "Samtalens navn",
+    adding: "Tilføjer…",
+    selectAllFrom: (group: string) => `Vælg alle fra ${group}`,
+    /** OSO-1563: asked after "Tilføj", naming who is about to be added. */
+    addSeesHistory: (names: string[]) => `${joinList(names, "og")} kan se alle tidligere beskeder i samtalen.`,
+    addAnyway: "Tilføj alligevel",
+    newGroupChatInstead: "Opret ny gruppechat i stedet",
+    /** OSO-1576: after the history sentence, naming the newcomers who get it as a request. */
+    addAsRequest: (names: string[]) =>
+      `${joinList(names, "og")} får samtalen som en anmodning, fordi I ikke har skrevet sammen før.`,
+
+    /** `name` is null when there is nobody to name. */
+    blockTitle: (name: string | null) => `Bloker ${name ?? "personen"}?`,
+    blockBody: (name: string | null) =>
+      `${name ?? "personen"} kan ikke længere sende dig beskeder, og samtalen forsvinder fra din indbakke. Du kan fjerne blokeringen igen fra denne menu.`,
+    leaveTitle: "Forlad samtalen?",
+    leaveBody:
+      "Samtalen forsvinder fra dine beskeder, og du får ingen notifikationer fra den. Vil du skrive til de samme personer på ny, vender du tilbage til samtalen.",
+    /** A 1:1: "Ny besked" to the same person offers it back. */
+    leaveBodyDirect:
+      "Samtalen forsvinder fra dine beskeder, og du får ingen notifikationer fra den. Vil du skrive til personen på ny, vender du tilbage til samtalen.",
+    block: "Bloker",
+    leave: "Forlad",
+    blocking: "Blokerer…",
+    leaving: "Forlader…",
+  },
+  en: {
+    menuLabel: "Conversation settings",
+    aboutConversation: "About the conversation",
+    muteFailed: "Couldn't save the setting. Please try again.",
+    unblockFailed: "Couldn't unblock. Please try again.",
+    leaveFailed: "Couldn't leave the conversation. Please try again.",
+    blockFailed: "Couldn't block this person. Please try again.",
+    renameFailed: "Couldn't save the name. Please try again.",
+    addFailed: "Couldn't add the participants. Please try again.",
+
+    whomToReport: "Who do you want to report?",
+    unmute: "Unmute",
+    mute: "Mute",
+    unmuteUntil: (time, weekday) => `Unmute (muted until ${weekday ? `${weekday} ` : ""}${time})`,
+    muteFor: (hours) =>
+      hours === null ? "Until I turn it back on" : hours === 1 ? "For 1 hour" : `For ${hours} hours`,
+    rowActions: (title) => `Actions for the conversation: ${title}`,
+    postCardPush: "Notifications about new posts",
+    rename: "Rename the conversation",
+    giveName: "Name the conversation",
+    addParticipants: "Add participants",
+    unblock: "Unblock",
+    blockUser: "Block user",
+    reportParticipant: "Report a participant",
+    reportSpam: "Report as spam",
+    leaveConversation: "Leave the conversation",
+
+    nameDialog: "Name the conversation",
+    nameIntro: "Everyone in the conversation sees the name. Leave it empty to use the participants' names again.",
+    nameField: "Conversation name",
+    adding: "Adding…",
+    selectAllFrom: (group) => `Select everyone from ${group}`,
+    addSeesHistory: (names) => `${joinList(names, "and")} can see every earlier message in the conversation.`,
+    addAnyway: "Add anyway",
+    newGroupChatInstead: "Start a new group chat instead",
+    addAsRequest: (names) =>
+      `${joinList(names, "and")} ${names.length === 1 ? "gets" : "get"} the conversation as a request, because you haven't written together before.`,
+
+    blockTitle: (name) => `Block ${name ?? "this person"}?`,
+    blockBody: (name) =>
+      `${name ?? "This person"} can no longer send you messages, and the conversation disappears from your inbox. You can unblock them again from this menu.`,
+    leaveTitle: "Leave the conversation?",
+    leaveBody:
+      "The conversation disappears from your messages, and you get no notifications from it. If you want to write to the same people again, you return to the conversation.",
+    leaveBodyDirect:
+      "The conversation disappears from your messages, and you get no notifications from it. If you want to write to this person again, you return to the conversation.",
+    block: "Block",
+    leave: "Leave",
+    blocking: "Blocking…",
+    leaving: "Leaving…",
+  },
+  kl: {
+    menuLabel: "Oqaloqatigiinnernut inissiiffiit",
+    aboutConversation: "Oqaloqatigiinneq pillugu",
+    muteFailed: "Inissiiffik toqqorneqarsinnaanngilaq. Misileeqqigit.",
+    unblockFailed: "Assersuineq peerneqarsinnaanngilaq. Misileeqqigit.",
+    leaveFailed: "Oqaloqatigiinneq qimanneqarsinnaanngilaq. Misileeqqigit.",
+    blockFailed: "Inuk mattusimaneqarsinnaanngilaq. Misileeqqigit.",
+    renameFailed: "Ateq toqqorneqarsinnaanngilaq. Misileeqqigit.",
+    addFailed: "Peqataasut ilanngunneqarsinnaanngillat. Misileeqqigit.",
+
+    whomToReport: "Kina nalunaarutiginiarpiuk?",
+    // Unreviewed Greenlandic (2026-11-30, OSO-1640): "lyd" is the glossary's nipi.
+    unmute: "Nipaa ikiguk",
+    mute: "Nipaa qamiguk",
+    unmuteUntil: (time, weekday) => `Nipaa ikiguk (${weekday ? `${weekday} ` : ""}${time} tikillugu qaminngavoq)`,
+    muteFor: (hours) =>
+      hours === null
+        ? "Nammineq ikinnissaata tungaanut"
+        : hours === 1
+          ? "Nalunaaquttap akunnerani ataatsimi"
+          : `Nalunaaquttap akunnerini ${hours}-ni`,
+    rowActions: (title) => `Oqaloqatigiinnermut iliuutsit: ${title}`,
+    // Unreviewed Greenlandic (OSO-1612).
+    postCardPush: "Allagarsiussat nutaat pillugit nalunaarutit",
+    rename: "Oqaloqatigiinnerup aqqa allanngortiguk",
+    giveName: "Oqaloqatigiinneq atseruk",
+    addParticipants: "Peqataasunik ilanngussigit",
+    unblock: "Assersimajunnaarsiguk",
+    blockUser: "Atuisoq assersoruk",
+    reportParticipant: "Peqataasoq nalunaarutigiuk",
+    reportSpam: "Spam pillugu nalunaarutigiuk",
+    leaveConversation: "Oqaloqatigiinneq qimaguk",
+
+    nameDialog: "Oqaloqatigiinneq atseruk",
+    nameIntro: "Oqaloqatigiinnermi tamarmik ateq takusinnaavaat. Peqataasut atii atoqqinniarlugit immikkoortoq imaqartinnagu qimaguk.",
+    nameField: "Oqaloqatigiinnerup aqqa",
+    adding: "Ilanngunneqarpoq…",
+    selectAllFrom: (group) => `${group}: ilaasortat tamaasa toqqakkit`,
+    // Unreviewed Greenlandic (2026-11-23).
+    addSeesHistory: (names) =>
+      `${joinList(names, "aamma")} oqaloqatigiinnermi oqariartuutit siusinnerusut tamaasa takusinnaavaat.`,
+    addAnyway: "Taamaattoq ilanngussigit",
+    newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
+    // Unreviewed Greenlandic (OSO-1576).
+    addAsRequest: (names) =>
+      `${joinList(names, "aamma")} oqaloqatigiinneq qinnuteqaatitut tigussavaat, siornatigut allaffigeqatigiinnginnassi.`,
+
+    blockTitle: (name) => `${name ?? "Inuk"} assersorniarpiuk?`,
+    blockBody: (name) =>
+      `${name ? klCase(name, "-p", "-ip") : "Inuup"} oqariartuutinik nassissinnaajunnaarpaatit oqaloqatigiinnerlu oqariartuutinit peerneqassaaq. Mattusimaneqarneq ugguuna iluarsisinnaavat.`,
+    leaveTitle: "Oqaloqatigiinneq qimanniarpiuk?",
+    // Unreviewed Greenlandic (2026-10-21).
+    leaveBody:
+      "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq, nalunaarutinillu tassannga pissarsissanngilatit. Inuit taakku allaffigeqqikkukkit, oqaloqatigiinnermut uteqqissaatit.",
+    // Unreviewed Greenlandic (2026-10-21).
+    leaveBodyDirect:
+      "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq, nalunaarutinillu tassannga pissarsissanngilatit. Inuk taanna allaffigeqqikkukku, oqaloqatigiinnermut uteqqissaatit.",
+    block: "Assersoruk",
+    leave: "Qimaguk",
+    blocking: "Assersorneqarpoq…",
+    leaving: "Qimanneqarpoq…",
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "addAnyway", "addAsRequest", "addSeesHistory", "leaveBody", "leaveBodyDirect", "mute",
+    "muteFor", "newGroupChatInstead", "postCardPush", "rowActions", "unmute", "unmuteUntil",
+  ],
+});

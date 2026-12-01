@@ -1,0 +1,128 @@
+/**
+ * Personal settings' pure half (src/settings/logic.ts): the row summaries, the
+ * group switches' arithmetic (a copy of next-app/components/GroupNotificationSettings.tsx)
+ * and the data export's state. Plain asserts; run from mobile/:
+ *
+ *   node scripts/check-settings.cjs
+ */
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const assert = require("assert");
+const ts = require(path.resolve("node_modules/typescript"));
+const out = fs.mkdtempSync(path.join(os.tmpdir(), "check-settings-"));
+const js = ts.transpileModule(fs.readFileSync("src/settings/logic.ts", "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+fs.writeFileSync(path.join(out, "logic.js"), js);
+const L = require(path.join(out, "logic.js"));
+const eq = assert.deepStrictEqual;
+
+// Category summaries: which channels are on.
+const prefs = {
+  pushActivity: true, emailActivity: true, pushReactions: true, emailReactions: false, pushMentions: true, emailMentions: false,
+  pushMessages: false, emailMessages: true, pushPosts: false, emailPosts: false, pushInvites: true, emailInvites: false,
+  pushGroups: true, emailGroups: true, pushEvents: true, emailEvents: true, pushModeration: true, emailModeration: true,
+  inAppActivity: true, inAppReactions: false, inAppMentions: false, inAppPosts: false, inAppInvites: true,
+  inAppGroups: true, inAppEvents: true, inAppModeration: false,
+  dailyDigest: true, digestHour: 7, quietHoursStart: null, quietHoursEnd: null, groupOverrides: [],
+};
+const cat = (id) => L.CATEGORIES.find((c) => c.id === id);
+eq(L.categorySummary(prefs, cat("aktivitet")), "Push, e-mail og i appen");
+// OSO-1298: "Fra" only when all three are off; the bell alone still counts.
+eq(L.categorySummary({ ...prefs, pushPosts: false, emailPosts: false, inAppPosts: true }, cat("opslag")), "I appen");
+eq(L.categorySummary(prefs, cat("moderering")), "Push og e-mail");
+eq(L.inAppFieldOf(cat("beskeder")), null);
+eq(L.categorySummary(prefs, cat("reaktioner")), "Push");
+eq(L.categorySummary(prefs, cat("omtaler")), "Push");
+eq(L.categorySummary(prefs, cat("beskeder")), "E-mail");
+eq(L.categorySummary(prefs, cat("invitationer")), "Push og i appen");
+eq(L.categorySummary(prefs, cat("opslag")), "Fra");
+eq(L.CATEGORIES.length, 9);
+// Every category names two real fields.
+for (const c of L.CATEGORIES) for (const ch of ["push", "email"]) assert.ok(L.fieldOf(c, ch) in prefs, L.fieldOf(c, ch));
+
+// Hours.
+eq(L.hourLabel(7), "kl. 07:00");
+eq(L.HOURS.length, 24);
+eq(L.quietSummary(prefs), "Fra");
+eq(L.quietSummary({ quietHoursStart: 22, quietHoursEnd: 7 }), "22–07");
+eq(L.digestSummary(prefs), "kl. 07:00");
+eq(L.digestSummary({ dailyDigest: false, digestHour: 7 }), "Fra");
+
+// The switches against the account's defaults (posts off here: pushPosts || emailPosts).
+const def = L.accountDefaults(prefs);
+eq(def, { posts: false, comments: false, events: false, digest: true });
+eq(L.summaryOf(L.INHERIT, def), "mig"); // only "Når det angår mig" on
+eq(L.summaryOf({ ...L.INHERIT, aboutMeOverride: false }, def), "lydloes"); // all four off
+eq(L.summaryOf({ ...L.INHERIT, commentsOverride: true }, def), "tilpasset");
+const loud = L.accountDefaults({ ...prefs, pushPosts: true });
+eq(L.summaryOf(L.INHERIT, loud), "tilpasset");
+// An old muted row reads as everything off and out of the e-mail, and the first switch rewrites it.
+eq(L.resolve({ ...L.INHERIT, muted: true }, def), { posts: false, comments: false, events: false, digest: false, aboutMe: false });
+eq(L.withSwitch({ ...L.INHERIT, muted: true }, "eventsOverride", true), { ...L.INHERIT, postsOverride: false, commentsOverride: false, eventsOverride: true, digestOverride: false, aboutMeOverride: false });
+// "Når det angår mig" only ever says no.
+eq(L.withSwitch(L.INHERIT, "aboutMeOverride", false).aboutMeOverride, false);
+eq(L.withSwitch({ ...L.INHERIT, aboutMeOverride: false }, "aboutMeOverride", true).aboutMeOverride, null);
+
+// A row that says nothing is cleared, not stored; a channel choice alone is something.
+assert.ok(L.saysNothing(L.INHERIT));
+assert.ok(!L.saysNothing({ ...L.INHERIT, pushOverride: false }));
+assert.ok(!L.saysNothing({ ...L.INHERIT, aboutMeOverride: false }));
+eq(L.presetLabel({ ...L.INHERIT, muted: true }, prefs), "Lydløs");
+eq(L.presetLabel({ ...L.INHERIT, commentsOverride: true }, prefs), "Tilpasset");
+
+// Password: ten characters, matching, a current one.
+assert.ok(L.passwordReady("gammel", "1234567890", "1234567890"));
+assert.ok(!L.passwordReady("", "1234567890", "1234567890"));
+assert.ok(!L.passwordReady("gammel", "123456789", "123456789"));
+assert.ok(!L.passwordReady("gammel", "1234567890", "1234567891"));
+
+// Data export: the newest says what is happening; the newest unexpired ready one downloads.
+const now = new Date("2026-09-25T12:00:00Z");
+const ready = { id: 2, status: "ready", expiresAt: "2026-10-01T00:00:00Z" };
+const expired = { id: 1, status: "ready", expiresAt: "2026-09-20T00:00:00Z" };
+eq(L.exportState([{ id: 3, status: "pending" }, ready], now).pending, true);
+eq(L.exportState([{ id: 3, status: "pending" }, ready], now).ready, ready); // a running one does not hide the file
+eq(L.exportState([{ id: 3, status: "failed" }, expired], now).ready, null);
+eq(L.exportState([{ id: 3, status: "failed" }, expired], now).failed, true);
+eq(L.exportState(undefined, now).pending, false);
+eq(L.exportSize(null), "");
+eq(L.exportSize(500_000), " (under 1 MB)");
+eq(L.exportSize(48_300_000), " (46 MB)");
+eq(L.exportSize(5_000_000), " (4,8 MB)");
+
+// MitID's return (OSO-846): the auth session's URL, and what each refusal says.
+eq(L.mitidReturn("theta://verificer?code=abc&state=app.k1.x-Y_z"), { code: "abc", state: "app.k1.x-Y_z" });
+eq(L.mitidReturn("theta://verificer?state=app.1.2&code=a%2Bb#_"), { code: "a+b", state: "app.1.2" });
+eq(L.mitidReturn("theta://verificer?error=access_denied&error_description=user_aborted&state=app.1.2"), { reason: "user_aborted", detail: "user_aborted", state: "app.1.2" });
+eq(L.mitidReturn("theta://verificer?error=user_aborted").reason, "user_aborted");
+eq(L.mitidReturn("theta://verificer?error=server_error&error_description=Noget+gik+galt"), { reason: "server_error", detail: "Noget gik galt", state: undefined });
+eq(L.mitidReturn("theta://verificer?code=abc"), { reason: "noCode", detail: undefined, state: undefined });
+eq(L.mitidReturn("theta://verificer?state=s"), { reason: "noCode", detail: undefined, state: "s" });
+eq(L.mitidReturn("theta://verificer?code=%E0%A4&state=s"), { reason: "noCode", detail: undefined, state: "s" });
+eq(L.mitidFailure("user_aborted"), null);
+eq(L.mitidFailure("cprAlreadyBound").report, false);
+for (const quiet of ["offline", "browser_locked", "rateLimited", "unauthenticated"]) eq(L.mitidFailure(quiet).report, false, quiet);
+for (const loud of ["noCode", "internalError", "complete_http500", "browser_threw"]) eq(L.mitidFailure(loud).report, true, loud);
+eq(L.mitidFailure("complete_offline"), { message: "offline", report: true });
+eq(L.mitidFailure("validationFailed"), { message: "notConfirmed", report: true });
+eq(L.mitidFailure("toString").message, "unexpected");
+eq(L.mitidFailure("integrationNotConfigured"), { message: "unexpected", report: true });
+eq(L.mitidFailure("browser_locked"), { message: "windowFailed", report: false });
+// Only this member's flow, under 15 minutes old, takes a return link.
+const at = 1_790_000_000_000;
+const rec = { state: "app.x.y", userId: 1, startedAt: at - 60_000 };
+eq(L.mitidRefusal(rec, "app.x.y", 1, at), null);
+eq(L.mitidRefusal(null, "app.x.y", 1, at), "flowExpired");
+eq(L.mitidRefusal(rec, "app.x.z", 1, at), "stateMismatch");
+eq(L.mitidRefusal(rec, undefined, 1, at), "stateMismatch");
+eq(L.mitidRefusal(rec, "app.x.y", 2, at), "flowExpired");
+eq(L.mitidRefusal(rec, "app.x.y", undefined, at), "flowExpired");
+eq(L.mitidRefusal({ ...rec, startedAt: at - 15 * 60_000 }, "app.x.y", 1, at), "flowExpired");
+eq(L.mitidRefusal({ ...rec, startedAt: at + 60_000 }, "app.x.y", 1, at), "flowExpired");
+eq(L.mitidFailure("flowExpired"), { message: "flowExpired", report: false });
+eq(L.mitidFailure("stateMismatch"), { message: "flowExpired", report: true });
+// MitID's own client did not load: "try again", still reported (OSO-1265).
+eq(L.mitidFailure("server_error"), { message: "mitidUnavailable", report: true });
+eq(L.mitidFailure("temporarily_unavailable"), { message: "mitidUnavailable", report: true });
+
+console.log("check-settings: ok");

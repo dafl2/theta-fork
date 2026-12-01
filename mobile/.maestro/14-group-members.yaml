@@ -1,0 +1,19 @@
+appId: dk.theta.app
+name: Group Medlemmer — the facepile opens the tab; search, roles, AI and affiliation chips
+---
+- launchApp:
+    clearState: true
+- openLink: "theta:///grupper/faelleshaven"
+# iOS asks "Open in “Theta”?" for a custom-scheme link on the simulator.
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn: "Medlemmer: .*"
+- assertVisible: ".*Lars Brandt.*"
+- assertVisible: ".*Havebotten.*AI.*"
+- takeScreenshot: 14-group-members
+- tapOn: "Søg efter medlemmer"
+- inputText: "Maja"
+- assertVisible: ".*Maja Lund.*"
+- assertNotVisible: ".*Jonas Friis.*"
+- takeScreenshot: 14-group-members-search

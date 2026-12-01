@@ -1,0 +1,35 @@
+{
+  "darkVariantMax": 338,
+  "mutedGreyMax": 0,
+  "windowConfirmMax": 0,
+  "rawInputMax": 0,
+  "createPortalAllowlist": [
+    "components/EmojiSuggestionDropdown.tsx",
+    "components/HiddenChip.tsx",
+    "components/ImageLightbox.tsx",
+    "components/MentionDropdown.tsx",
+    "components/PostComposer.tsx",
+    "components/PostEditor.tsx",
+    "components/PostHtml.tsx",
+    "components/ProfileHoverCard.tsx",
+    "components/ui/Drawer.tsx",
+    "components/perler/PerlerDialog.tsx",
+    "components/BodyPortal.tsx"
+  ],
+  "rawFetchAllowlist": [
+    "components/AudioPlayer.tsx"
+  ],
+  "legacySurfaceAllowlist": [],
+  "i18nIgnoreFiles": [
+    "lib/changelog.ts",
+    "app/login/backdropGroups.ts",
+    "lib/changelogCategories.ts",
+    "app/privatlivspolitik/page.tsx",
+    "app/boernesikkerhed/page.tsx",
+    "app/tilgaengelighed/page.tsx",
+    "app/tilgaengelighed/FeedbackDoor.tsx",
+    "app/tilgaengelighed/wcagStatus.ts",
+    "experiments/messenger-import/lib/facebook.ts"
+  ],
+  "i18nLiteralMax": 0
+}
