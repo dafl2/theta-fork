@@ -564,10 +564,12 @@ describe("the database is configured the way the design assumes", () => {
   });
 
   /**
-   * OSO-1676: `posts_all` now trusts two set functions (drizzle/0167).
-   * Replacing either one's body is the same as rewriting the policy, so the unprivileged role must not be able to, and each must pin
-   * its own `search_path` — a SECURITY DEFINER function that resolves names
-   * through the caller's path runs whatever the caller put first on it.
+   * OSO-1676: `posts_all` and `reactions_all` now trust two set functions
+   * (drizzle/0167, 0168). Replacing either one's body is the same as
+   * rewriting those policies, so the unprivileged role must not be able to,
+   * and each must pin its own `search_path` — a SECURITY DEFINER function
+   * that resolves names through the caller's path runs whatever the caller
+   * put first on it.
    */
   it("cannot replace the viewer-set functions the posts policy trusts", async () => {
     const appSql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });

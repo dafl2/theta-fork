@@ -9,8 +9,13 @@ import postgres from "postgres";
  * for every (viewer, group) and (viewer, event) in a fixture that exercises
  * every arm, membership in the set must equal the per-row answer.
  *
+ * `reactions_all` and `reactions_public_select` (drizzle/0168) follow the
+ * reaction's post by reference instead of calling `app_can_see_post` /
+ * `app_is_public_post` per row, so the same matrix pins them: what a viewer
+ * may READ and DELETE among the reactions must match the per-row functions.
+ *
  * Same shape as rls-coverage's "fast membership predicate" test. If this
- * fails, fix the set function; do not relax the test.
+ * fails, fix the set function or the policy; do not relax the test.
  */
 const ADMIN_URL =
   process.env.DATABASE_ADMIN_URL ??
@@ -67,10 +72,29 @@ const EVENTS = [
   PRIVATE_EVENT, MEMBERS_EVENT, OPEN_EVENT, CHILD_EVENT, INVITE_EVENT, AUTHORED_EVENT,
   PRIVATE_PUBLIC_EVENT, PRIVATE_FLAG_PUBLIC_EVENT, OPEN_EVENT_2, ORPHAN_EVENT,
 ];
+// One reaction on each of these posts — every policy arm, plus deleted rows.
+const POSTS: { id: number; group: number; event?: number; parent?: number; isPublic?: boolean; deleted?: boolean }[] = [
+  { id: 9167200, group: PUBLIC_G },
+  { id: 9167201, group: PRIVATE_G },
+  { id: 9167202, group: PRIVATE_G, parent: 9167201 },
+  { id: 9167203, group: PRIVATE_G, deleted: true },
+  { id: 9167204, group: SECRET_G },
+  { id: 9167205, group: CHILD_MEMBERS },
+  { id: 9167206, group: PRIVATE_SHOWS_PUBLIC, isPublic: true }, // a public post
+  { id: 9167207, group: PRIVATE_SHOWS_PUBLIC, isPublic: true, deleted: true },
+  { id: 9167208, group: PRIVATE_SHOWS_PUBLIC, parent: 9167206 }, // its comment is not public
+  { id: 9167209, group: PRIVATE_G, isPublic: true }, // group does not allow public posts
+  { id: 9167210, group: PRIVATE_G, event: PRIVATE_EVENT },
+  { id: 9167211, group: PUBLIC_G, event: OPEN_EVENT },
+  { id: 9167212, group: PRIVATE_SHOWS_PUBLIC, event: PRIVATE_PUBLIC_EVENT },
+  { id: 9167213, group: SECRET_G, event: INVITE_EVENT },
+];
 const USERS = [MEMBER, PENDING, PARENT_ONLY, INVITEE, RSVPER, AUTHOR, STAGED, OUTSIDER];
 
 async function cleanup(): Promise<void> {
   await admin.begin(async (tx) => {
+    await tx`DELETE FROM posts WHERE id IN ${tx(POSTS.filter((p) => p.parent != null).map((p) => p.id))}`;
+    await tx`DELETE FROM posts WHERE id IN ${tx(POSTS.map((p) => p.id))}`;
     await tx`DELETE FROM events WHERE id IN ${tx(EVENTS)}`;
     await tx`DELETE FROM groups WHERE id IN ${tx([CHILD_OPEN, CHILD_MEMBERS])}`;
     await tx`DELETE FROM groups WHERE id IN ${tx(GROUPS)}`;
@@ -137,6 +161,14 @@ beforeAll(async () => {
       (${PRIVATE_PUBLIC_EVENT},      ${RSVPER}, 'interested'),
       (${PRIVATE_FLAG_PUBLIC_EVENT}, ${RSVPER}, 'going'),
       (${OPEN_EVENT_2},              ${RSVPER}, 'not_going')`;
+
+    // Comments after their roots, so the parent exists.
+    for (const p of [...POSTS].sort((a, b) => Number(a.parent != null) - Number(b.parent != null))) {
+      await tx`INSERT INTO posts (id, container_type, container_id, group_id, parent_id, author_id, body_raw, body_html, is_public, deleted_at)
+               VALUES (${p.id}, ${p.event ? "event" : "group"}, ${p.event ?? p.group}, ${p.group}, ${p.parent ?? null},
+                       ${MEMBER}, 'set', '<p>set</p>', ${p.isPublic ?? false}, ${p.deleted ? new Date() : null})`;
+      await tx`INSERT INTO reactions (post_id, user_id, emoji) VALUES (${p.id}, ${MEMBER}, '👍')`;
+    }
   });
 });
 
@@ -196,5 +228,47 @@ describe("the posts_all viewer sets match the per-row functions they restate", (
     expect(admitted).toContain(`${RSVPER}:${PRIVATE_PUBLIC_EVENT}`); // public event, RSVP'd
     expect(admitted).not.toContain(`${RSVPER}:${PRIVATE_FLAG_PUBLIC_EVENT}`); // private wins
     expect(admitted).not.toContain(`${RSVPER}:${OPEN_EVENT_2}`); // not_going
+  });
+
+  it("reactions: what a viewer may read and delete matches app_can_see_post / app_is_public_post", async () => {
+    const postIds = POSTS.map((p) => p.id);
+    const disagreements: string[] = [];
+    const readable = new Set<string>();
+    for (const viewer of VIEWERS) {
+      // The per-row answer, from the functions the policies used to call.
+      const expected = await asViewer(viewer, (tx) => tx<{ id: string; read: boolean; write: boolean }[]>`
+        SELECT p.id::text AS id,
+               (app_can_see_post(p.id) OR app_is_public_post(p.id)) AS read,
+               app_can_see_post(p.id) AS write
+        FROM unnest(${postIds}::bigint[]) AS p(id)`);
+      const read = new Set(
+        (await asViewer(viewer, (tx) => tx<{ id: string }[]>`
+          SELECT post_id::text AS id FROM reactions WHERE post_id IN ${tx(postIds)}`)).map((r) => r.id),
+      );
+      // DELETE is decided by reactions_all alone; roll it back.
+      let deletable = new Set<string>();
+      await asViewer(viewer, async (tx) => {
+        deletable = new Set(
+          (await tx<{ id: string }[]>`DELETE FROM reactions WHERE post_id IN ${tx(postIds)} RETURNING post_id::text AS id`)
+            .map((r) => r.id),
+        );
+        throw new Error("rollback");
+      }).catch((e: Error) => {
+        if (e.message !== "rollback") throw e;
+      });
+      for (const e of expected) {
+        if (e.read) readable.add(`${viewer ?? "anon"}:${e.id}`);
+        if (read.has(e.id) !== e.read) disagreements.push(`viewer=${viewer ?? "anon"} post=${e.id}: read=${read.has(e.id)} fn=${e.read}`);
+        if (deletable.has(e.id) !== e.write) disagreements.push(`viewer=${viewer ?? "anon"} post=${e.id}: delete=${deletable.has(e.id)} fn=${e.write}`);
+      }
+    }
+    expect(disagreements).toEqual([]);
+    // The arms the matrix must reach.
+    expect(readable).toContain(`${OUTSIDER}:9167206`); // public post, outsider reads
+    expect(readable).not.toContain(`${OUTSIDER}:9167208`); // its comment stays members-only
+    expect(readable).not.toContain(`${MEMBER}:9167203`); // deleted post
+    expect(readable).toContain(`${MEMBER}:9167202`); // comment, member
+    expect(readable).toContain(`${INVITEE}:9167213`); // event post, invitee
+    expect(readable).not.toContain(`${OUTSIDER}:9167210`); // private event post
   });
 });

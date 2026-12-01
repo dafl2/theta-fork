@@ -1177,6 +1177,13 @@
       "when": 1796157300000,
       "tag": "0167_posts_rls_viewer_sets",
       "breakpoints": true
+    },
+    {
+      "idx": 168,
+      "version": "7",
+      "when": 1796157400000,
+      "tag": "0168_reactions_rls_follow_post",
+      "breakpoints": true
     }
   ]
 }
