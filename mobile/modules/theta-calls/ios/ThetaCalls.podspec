@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = 'The native half of Theta calls on iOS (OSO-1657)'
   s.author         = 'Theta'
   s.homepage       = 'https://theta.dk'
-  s.license        = { :type => 'UNLICENSED' }
+  s.license        = { :type => 'AGPL-3.0-or-later' }
   s.platforms      = { :ios => '16.4' }
   s.swift_version  = '5.9'
   s.source         = { git: '' }
