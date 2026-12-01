@@ -207,7 +207,7 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
 
     func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
         let deleted = error?.type == .roomDeleted
-        forward { deleted ? .roomDeleted : .disconnected(byUser: false) }
+        forward { deleted ? Event.roomDeleted : Event.disconnected(byUser: false) }
     }
 
     /// A signal on `theta.call`: `{"type": "busy" | "declined" | "expired" | "cancelled"}`.
