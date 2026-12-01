@@ -3,8 +3,9 @@ import { useApi } from "../../dm/hooks";
 import { useT } from "../../i18n";
 import m from "../../i18n/messages/calls";
 import { useShell } from "../../shell/Shell";
-import { SwitchRow } from "../../ui/List";
-import { callsOn } from "./available";
+import { ButtonRow, SwitchRow } from "../../ui/List";
+import ThetaCalls from "../../../modules/theta-calls";
+import { callsOn, debugToolsOn } from "./available";
 
 /**
  * "Opkald" in Indstillinger → Konto → Eksperimentelt: the person's own switch, saved on the server
@@ -17,14 +18,17 @@ export function CallsSwitch() {
   const api = useApi();
   const tm = useT(m);
   return (
-    <SwitchRow
-      label={tm.cardTitle}
-      hint={tm.cardIntro}
-      value={callsOn(me)}
-      onChange={async (on) => {
-        await api.setExperiment("calls", on);
-        await auth?.refreshMe();
-      }}
-    />
+    <>
+      <SwitchRow
+        label={tm.cardTitle}
+        hint={tm.cardIntro}
+        value={callsOn(me)}
+        onChange={async (on) => {
+          await api.setExperiment("calls", on);
+          await auth?.refreshMe();
+        }}
+      />
+      {debugToolsOn() && <ButtonRow label="Debug: dræb processen" destructive onPress={() => ThetaCalls?.debugKill?.()} />}
+    </>
   );
 }

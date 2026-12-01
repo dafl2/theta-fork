@@ -1,8 +1,8 @@
 import { requireOptionalNativeModule } from "expo";
 
 /**
- * Calls (OSO-1657): CallKit, PushKit and LiveKit on iOS, the same surface on
- * Android later (OSO-1658). The native side keeps its own copy of the session
+ * Calls (OSO-1657): CallKit, PushKit and LiveKit on iOS; FCM, a foreground
+ * service and LiveKit on Android (OSO-1658), the same surface (A3). The native side keeps its own copy of the session
  * (R1) so a VoIP push can answer on a locked phone.
  *
  * Null where there is no native side: the web, Expo Go and a binary from
@@ -33,6 +33,15 @@ type ThetaCallsModule = {
   callCapabilities(): string[]; // ["calls"]
   currentCall(): CallStateEvent | null; // what is live now (JS reloads, OTA)
   currentVoipToken(): VoipTokenEvent | null; // a token that came before any listener
+  // Android only (A3, A11); absent on iOS and on builds from before them.
+  /** What keeps the ring from showing: app notifications off, the `calls` channel not high, or no full-screen intent. */
+  callHealth?(): "notifications" | "channel" | "fullScreenIntent" | null;
+  /** Opens the system screen for a `callHealth` problem. */
+  openCallSettings?(what: "notifications" | "channel" | "fullScreenIntent"): void;
+  /** true only in a debug APK: the spike's tools (android-lockscreen-spike §5). */
+  debugTools?: boolean;
+  /** Debug APKs: kills this process (not Force stop, so FCM still reaches it: spike T3). */
+  debugKill?(): void;
   addListener(e: "callState", f: (e: CallStateEvent) => void): { remove(): void };
   addListener(e: "voipToken", f: (e: VoipTokenEvent) => void): { remove(): void };
   addListener(e: "openConversation", f: (e: { conversationId: number }) => void): { remove(): void };

@@ -48,7 +48,7 @@ function test(name, fn) {
   else done();
 }
 
-const { callsAvailable, callsOn } = load("src/experiments/calls/available.ts", {
+const { callsAvailable, callsOn, debugToolsOn } = load("src/experiments/calls/available.ts", {
   "../../../modules/theta-calls": { default: null },
 });
 const me = (enabled) => ({ enabledExperiments: enabled });
@@ -361,6 +361,16 @@ test("gen-call-tones --check writes nothing on either platform", () => {
   assert.match(r.stderr, /stale call tones/);
   assert.match(r.stderr, /android/, "the Android tones are checked too");
   assert.strictEqual(fs.existsSync(path.join(root, "modules")), false);
+});
+
+test("CallsSwitch shows the debug row only with debugTools", () => {
+  // `debugTools` is true only in a debug APK (A3): the spike's Kill process (T3), never Force stop.
+  assert.strictEqual(debugToolsOn(null), false);
+  assert.strictEqual(debugToolsOn({}), false);
+  assert.strictEqual(debugToolsOn({ debugTools: false }), false);
+  assert.strictEqual(debugToolsOn({ debugTools: true }), true);
+  const src = fs.readFileSync("src/experiments/calls/CallsSwitch.tsx", "utf8");
+  assert.match(src, /debugToolsOn\(\)\s*&&\s*\(?\s*<ButtonRow[^>]*label="Debug: dræb processen"[^\n]*ThetaCalls\?\.debugKill\?\.\(\)/s);
 });
 
 // ---- Task 7: the RN touch points (call items, the header, the inbox line, buildRows) ----
