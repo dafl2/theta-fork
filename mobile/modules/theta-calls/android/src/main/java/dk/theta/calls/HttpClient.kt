@@ -13,16 +13,18 @@ import java.util.concurrent.Executors
 import org.json.JSONObject
 
 /**
- * Sends `CallApi` requests, one at a time on one background thread: 10 s to connect and 10 s to read, then it
- * counts as a transport failure. The outcome is posted to the main thread.
+ * Sends `CallApi` requests: 10 s to connect and 10 s to read, then it counts as a transport failure. The
+ * outcome is posted to the main thread. Polls and the like go one at a time on one thread; [urgent] ones
+ * (answer, decline, cancel, hang-up) on a second, so they never wait behind a hung poll (A22's cap).
  */
 object HttpClient {
     private const val TIMEOUT_MS = 10_000
     private val executor = Executors.newSingleThreadExecutor { r -> Thread(r, "theta-calls-http").apply { isDaemon = true } }
+    private val urgentExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "theta-calls-http-urgent").apply { isDaemon = true } }
     private val main = Handler(Looper.getMainLooper())
 
-    fun <T> send(request: Request, parse: (JSONObject) -> T, done: (Outcome<T>) -> Unit) {
-        executor.execute {
+    fun <T> send(request: Request, parse: (JSONObject) -> T, urgent: Boolean = false, done: (Outcome<T>) -> Unit) {
+        (if (urgent) urgentExecutor else executor).execute {
             val o = perform(request, parse)
             main.post { done(o) }
         }

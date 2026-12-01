@@ -58,7 +58,13 @@ object SessionStore {
     fun session(ctx: Context): Session? = synchronized(lock) {
         if (loaded) return cached
         val stored = prefs(ctx).getString("session", null)
-        cached = stored?.let { decrypt(it) }?.let { Session.parse(it) }
+        if (stored != null) {
+            // A keystore that failed now may not later: not cached, the next read tries again.
+            val plain = decrypt(stored) ?: return null
+            cached = Session.parse(plain)
+        } else {
+            cached = null
+        }
         loaded = true
         cached
     }

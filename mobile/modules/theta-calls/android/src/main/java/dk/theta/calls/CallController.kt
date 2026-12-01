@@ -58,6 +58,9 @@ class CallController(
     var answeredOutside = false
     var closed = false
         private set
+    /** The server's `call_cancel` came for this ring (also before it was posted). */
+    var cancelled = false
+        private set
 
     /** What the screen draws; Compose recomposes on every change. */
     var state: CallState by mutableStateOf(machine.state)
@@ -74,7 +77,7 @@ class CallController(
 
     init {
         // A push wakes the app in the background: a remote end there closes at once, without a hold.
-        machine.handle(Event.AppActive(CallCenter.appResumed), System.currentTimeMillis())
+        handle(Event.AppActive(CallCenter.appResumed))
     }
 
     fun handle(e: Event) {
@@ -85,6 +88,12 @@ class CallController(
     }
 
     // The ring
+
+    /** D5 (A7): the cancel push; before the ring is posted it stops the post (CallCenter). */
+    fun ringCancelled() {
+        cancelled = true
+        handle(Event.RingCancelled)
+    }
 
     /**
      * Posts the ring (its avatar already fetched, A20) and starts the machine's ring. A ring the system
@@ -131,7 +140,7 @@ class CallController(
 
     /**
      * A21: the power button silences the ring: the same notification again, quiet and not insistent.
-     * SCREEN_OFF is a protected broadcast only the system sends; it cannot be declared in the manifest.
+     * SCREEN_OFF is a system broadcast that cannot be declared in the manifest; not exported, only the system reaches it.
      */
     private fun listenForPowerButton(picture: Bitmap?) {
         val r = object : BroadcastReceiver() {
@@ -143,7 +152,7 @@ class CallController(
             }
         }
         try {
-            ContextCompat.registerReceiver(ctx, r, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_EXPORTED)
+            ContextCompat.registerReceiver(ctx, r, IntentFilter(Intent.ACTION_SCREEN_OFF), ContextCompat.RECEIVER_NOT_EXPORTED)
             powerButton = r
         } catch (e: Exception) {
             Log.w(TAG, "no power-button silencing", e)
@@ -193,7 +202,7 @@ class CallController(
             is Effect.Vibrate -> if (session.haptics) vibrate(f.ms)
             // Task 5 on: LiveKit, CallService, tones, permissions and the lobby.
             is Effect.Connect, Effect.Disconnect, is Effect.PublishMic, is Effect.PublishCamera, is Effect.PlayTone,
-            is Effect.RequestPermission, is Effect.PermissionSheet, is Effect.LobbyFailed -> Log.d(TAG, "not yet: $f")
+            is Effect.RequestPermission, is Effect.PermissionSheet, is Effect.LobbyFailed -> Unit
         }
     }
 
@@ -202,7 +211,7 @@ class CallController(
             is OsReport.Ended -> stopRinging()
             // Task 5: CallService and its notification.
             OsReport.StartOutgoing, OsReport.OutgoingConnecting, OsReport.OutgoingConnected,
-            OsReport.AnswerFulfilled, OsReport.AnswerFailed -> Log.d(TAG, "not yet: $r")
+            OsReport.AnswerFulfilled, OsReport.AnswerFailed -> Unit
         }
     }
 
@@ -212,7 +221,7 @@ class CallController(
         val request = api.request(ep)
         when (call) {
             is ApiCall.Create, ApiCall.Join, ApiCall.Answer ->
-                HttpClient.send(request, { CallJoin.from(it) }) { o -> handle(call.event(o)) }
+                HttpClient.send(request, { CallJoin.from(it) }, urgent = call == ApiCall.Answer) { o -> handle(call.event(o)) }
             ApiCall.Get -> HttpClient.send(request, { Call.from(it) }) { o ->
                 if (o is Outcome.Ok) pollState = o.state
                 handle(polled(o))
