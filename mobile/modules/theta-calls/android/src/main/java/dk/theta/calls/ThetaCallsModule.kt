@@ -1,7 +1,9 @@
 package dk.theta.calls
 
 import android.content.Context
+import android.os.Build
 import android.os.Process
+import dk.theta.calls.core.Capabilities
 import dk.theta.calls.core.Media
 import expo.modules.kotlin.exception.CodedException
 import expo.modules.kotlin.functions.Queues
@@ -55,8 +57,8 @@ class ThetaCallsModule : Module() {
         // System PiP is Task 7: nothing until then.
         AsyncFunction("minimise") { -> Unit }
 
-        // Capabilities.forSdk(Build.VERSION.SDK_INT) from Task 5 on: until then the server rings no Android build.
-        Function("callCapabilities") { emptyList<String>() }
+        // A15: ["calls"] from API 26. Sent with the push registration, so the server rings this build from now on.
+        Function("callCapabilities") { Capabilities.forSdk(Build.VERSION.SDK_INT) }
 
         Function("currentCall") { CallCenter.currentCall() }
 
