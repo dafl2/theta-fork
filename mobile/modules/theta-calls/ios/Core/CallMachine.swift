@@ -284,7 +284,8 @@ struct CallMachine {
             if state.phase == .ringing { becomeActive(now: now) }
 
         case let .remoteLeft(userId):
-            guard live else { return }
+            // A full reconnect drops every remote and brings them back: the other person has not left.
+            guard live, state.isGroup || state.phase != .reconnecting else { return }
             state.remotes.removeAll { $0 == userId }
             if !state.isGroup && wasActive { finishHeld(.ended, sound: true) }
 

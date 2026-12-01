@@ -574,6 +574,19 @@ final class CallMachineTests: XCTestCase {
         XCTAssertNil(m.state.status)
     }
 
+    /// A full reconnect drops every remote and brings them back (LiveKit's `cleanUp(isFullReconnect:)`):
+    /// a 1:1 call goes on.
+    func testRemoteLeftWhileReconnectingDoesNotEndAOneToOneCall() {
+        var m = activeCaller()
+        _ = m.handle(.reconnecting, now: t0)
+        XCTAssertEqual(m.handle(.remoteLeft(userId: 12), now: t0), [])
+        XCTAssertEqual(m.state.phase, .reconnecting)
+        _ = m.handle(.remoteJoined(userId: 12), now: t0)
+        XCTAssertEqual(m.handle(.reconnected, now: t0), [])
+        XCTAssertEqual(m.state.phase, .active)
+        XCTAssertEqual(m.state.remotes, [12])
+    }
+
     func testAnswerDuringReconnectActivates() {
         var m = ringingCaller()
         _ = m.handle(.reconnecting, now: t0)

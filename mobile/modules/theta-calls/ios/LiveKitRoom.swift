@@ -152,8 +152,12 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
         forward { Self.userId(participant).map { .remoteJoined(userId: $0) } }
     }
 
+    /// Only someone leaving a connected room: a full reconnect (`cleanUp(isFullReconnect:)`) drops every
+    /// remote while `.reconnecting` and brings them back, and a disconnect drops them all too.
     func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) {
-        forward { Self.userId(participant).map { .remoteLeft(userId: $0) } }
+        if room.connectionState == .connected {
+            forward { Self.userId(participant).map { .remoteLeft(userId: $0) } }
+        }
         videoChanged()
     }
 
