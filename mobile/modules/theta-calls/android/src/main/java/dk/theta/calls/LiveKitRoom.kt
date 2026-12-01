@@ -4,7 +4,6 @@ import android.content.Context
 import android.util.Log
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.Event
-import dk.theta.calls.core.Media
 import dk.theta.calls.core.str
 import io.livekit.android.LiveKit
 import io.livekit.android.events.DisconnectReason
@@ -26,7 +25,7 @@ import org.json.JSONObject
  */
 class LiveKitRoom(
     ctx: Context,
-    private val media: Media,
+    private val video: Boolean,
     private val sink: (Event) -> Unit,
     private val remoteVideo: (Boolean) -> Unit,
     audio: (AudioOutputs) -> Unit,
@@ -39,7 +38,7 @@ class LiveKitRoom(
 
     /** Remotes already in the room join first, then `RoomConnected`; a failure is a lost connection. */
     fun connect(url: String, token: String) {
-        CallAudio.applyDefault(room, media)
+        CallAudio.applyDefault(room, video)
         // Launched first: subscribed before the connect below starts.
         scope.launch { room.events.collect { onEvent(it) } }
         scope.launch {

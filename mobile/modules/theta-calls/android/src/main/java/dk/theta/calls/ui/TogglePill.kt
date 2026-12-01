@@ -17,6 +17,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dk.theta.calls.Pill
 import dk.theta.calls.core.CallConstants
@@ -46,7 +49,12 @@ fun TogglePill(pill: Pill?, expired: (Pill) -> Unit, modifier: Modifier = Modifi
         label = "pill",
     ) { p ->
         if (p != null) {
-            Box(Modifier.background(CallColors.Pill, CircleShape).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Box(
+                Modifier
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .background(CallColors.Pill, CircleShape)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
                 Text(p.text, style = MaterialTheme.typography.bodyMedium, color = Color.Black)
             }
         }

@@ -237,6 +237,7 @@ object CallCenter {
     fun recoverAnswer(ctx: Context, callId: Long, withVideo: Boolean, path: String, done: (Boolean) -> Unit) {
         observeApp()
         val app = ctx.applicationContext
+        dropOwnerlessSheet()
         CallNotifications.cancelRing(app, callId)
         if (controller?.closed == false) return done(false) // another call is live here: this one cannot be answered
         val locked = DebugLine.locked(app)
@@ -336,6 +337,11 @@ object CallCenter {
 
     fun showPermissionSheet(r: PermissionRequest) {
         sheet = r
+    }
+
+    /** A sheet that outlived its call, left behind by a screen that went (or a new answer): it goes. */
+    fun dropOwnerlessSheet() {
+        if (sheet?.owner == null) sheet = null
     }
 
     /** Luk, or "Prøv igen" (which runs after the sheet went). No live call left: the screen goes with it. */

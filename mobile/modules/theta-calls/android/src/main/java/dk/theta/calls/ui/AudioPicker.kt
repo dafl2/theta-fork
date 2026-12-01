@@ -37,9 +37,6 @@ import dk.theta.calls.core.AudioRoute.Output
 import dk.theta.calls.core.CallStrings
 import kotlinx.coroutines.launch
 
-/** Before the room's audio handler reports, the phone's usual pair. */
-private val assumed = setOf(Output.EARPIECE, Output.SPEAKER)
-
 private fun icon(o: Output): Int = when (o) {
     Output.EARPIECE -> R.drawable.ic_call_earpiece
     Output.SPEAKER -> R.drawable.ic_call_speaker
@@ -54,7 +51,7 @@ private fun icon(o: Output): Int = when (o) {
  */
 @Composable
 fun AudioButton(audio: AudioOutputs, strings: CallStrings, size: Dp, onCycle: () -> Unit, onPicker: () -> Unit) {
-    val outputs = audio.outputs.ifEmpty { assumed }
+    val outputs = audio.known
     val picker = AudioRoute.usesPicker(outputs)
     val current = audio.current
     val lit = !picker && current != null && current != Output.EARPIECE
@@ -65,6 +62,9 @@ fun AudioButton(audio: AudioOutputs, strings: CallStrings, size: Dp, onCycle: ()
         iconSize = 28.dp,
         container = if (lit) CallColors.ToggleOff else CallColors.ToggleOn,
         tint = if (lit) Color.Black else Color.White,
+        // Where the sound goes: the output's name with the picker, else whether the speaker is on.
+        state = if (picker) current?.let { c -> audio.devices.firstOrNull { it.output == c }?.let { name(it, strings) } }
+        else if (lit) strings("speakerOn") else strings("speakerOff"),
         badge = if (picker) {
             {
                 Box(Modifier.fillMaxSize().padding(end = 2.dp, bottom = 2.dp), contentAlignment = Alignment.BottomEnd) {

@@ -109,6 +109,11 @@ const da = {
   expandVideo: "Forstør din video",
   shrinkVideo: "Formindsk din video",
   callInfo: "Opkaldsinfo",
+  // TalkBack: the toggles' names and states
+  microphone: "Mikrofon",
+  camera: "Kamera",
+  stateOn: "Til",
+  stateOff: "Fra",
 };
 
 const en: typeof da = {
@@ -201,6 +206,10 @@ const en: typeof da = {
   expandVideo: "Enlarge your video",
   shrinkVideo: "Shrink your video",
   callInfo: "Call info",
+  microphone: "Microphone",
+  camera: "Camera",
+  stateOn: "On",
+  stateOff: "Off",
 };
 
 /** Every `da` key: Greenlandic is unreviewed, so all are pending. Add new keys here. */

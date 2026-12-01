@@ -242,8 +242,9 @@ class CallController(
 
     /** A16: a mic denied on answer declines; the sheet says why, and outlives the call (nothing to try again). */
     fun micDeniedOnAnswer() {
-        handle(Event.DeclineTapped)
+        // First: a decline that closes at once then finds the sheet, and leaves the screen up for it.
         CallCenter.showPermissionSheet(PermissionRequest(Device.MICROPHONE, strings, owner = null, retry = null))
+        handle(Event.DeclineTapped)
     }
 
     // The controls
@@ -256,20 +257,27 @@ class CallController(
 
     /**
      * The video button. Off is always allowed; on needs the camera permission, which the screen asked for
-     * ([granted]): a denial shows the sheet, whose "Prøv igen" asks again through [askAgain].
+     * ([granted]): a denial shows the sheet, whose "Prøv igen" is the video button again.
      */
-    fun cameraTapped(granted: Boolean, askAgain: () -> Unit) {
+    fun cameraTapped(granted: Boolean) {
         if (state.cameraOn) return handle(Event.CameraTapped)
-        if (!granted) return CallCenter.showPermissionSheet(PermissionRequest(Device.CAMERA, strings, owner = this, retry = askAgain))
+        if (!granted) return CallCenter.showPermissionSheet(cameraSheet())
         handle(Event.CameraTapped)
         // A9: the camera on while on the earpiece moves the call to the speaker.
         room?.let { CallAudio.cameraOn(it.room, audio) }
     }
 
     /** Answered with video and the camera denied (A16): the call goes on without it, and the sheet says why. */
-    fun cameraDeniedOnAnswer(askAgain: () -> Unit) {
-        CallCenter.showPermissionSheet(PermissionRequest(Device.CAMERA, strings, owner = this, retry = askAgain))
+    fun cameraDeniedOnAnswer() {
+        CallCenter.showPermissionSheet(cameraSheet())
     }
+
+    /**
+     * "Prøv igen" is the video button of the screen that is live when it is tapped, never a screen held from
+     * now: the sheet is process-wide and the screen may be recreated meanwhile.
+     */
+    private fun cameraSheet() =
+        PermissionRequest(Device.CAMERA, strings, owner = this, retry = { CallCenter.resumedScreen()?.toggleCamera() })
 
     /** A tap on the audio button without the picker: the next output, and the pill says where the sound went. */
     fun cycleOutput() {
@@ -351,7 +359,7 @@ class CallController(
                 s.phase == Phase.ACTIVE || s.phase == Phase.RECONNECTING
             )
         val video = s.cameraOn || remoteVideoOn
-        val output = audio.current ?: AudioRoute.default(s.media == Media.VIDEO, DEFAULT_OUTPUTS)
+        val output = audio.current ?: AudioRoute.default(s.media == Media.VIDEO, audio.known)
         val l = if (live) PhoneState.of(video, output) else null
         locks.apply(l)
         lock = l
@@ -482,7 +490,8 @@ class CallController(
             // Never logged: the token.
             is Effect.Connect -> {
                 room?.leave()
-                val r = LiveKitRoom(ctx, state.media, sink = { e -> handle(e) }, remoteVideo = ::remoteVideoChanged) { a ->
+                // A9: the default route follows the camera as it is now, not the call's kind.
+                val r = LiveKitRoom(ctx, video = machine.state.cameraOn, sink = { e -> handle(e) }, remoteVideo = ::remoteVideoChanged) { a ->
                     if (closed) return@LiveKitRoom
                     audio = a
                     updateLocks()
@@ -547,7 +556,7 @@ class CallController(
             PermissionRequest(d, strings, owner = null, retry = retry)
         } else if (d == Device.CAMERA) {
             // The group lobby (Task 9), camera off: "Prøv igen" is the video button again.
-            PermissionRequest(d, strings, owner = this, retry = { CallCenter.resumedScreen()?.toggleCamera() })
+            cameraSheet()
         } else {
             PermissionRequest(d, strings, owner = this, retry = { requestPermission(d) })
         }
@@ -641,7 +650,6 @@ class CallController(
 
     companion object {
         private const val TAG = "ThetaCalls"
-        private val DEFAULT_OUTPUTS = setOf(AudioRoute.Output.EARPIECE, AudioRoute.Output.SPEAKER)
     }
 }
 

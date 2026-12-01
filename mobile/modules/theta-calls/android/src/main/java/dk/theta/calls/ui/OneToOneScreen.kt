@@ -113,8 +113,7 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
     LaunchedEffect(immersive) { actions.immersive(immersive) }
 
     val size = CallLayout.buttonSize(LocalConfiguration.current.smallestScreenWidthDp).dp
-    val outputs = c.audio.outputs.ifEmpty { setOf(AudioRoute.Output.EARPIECE, AudioRoute.Output.SPEAKER) }
-    val controls = CallLayout.controls(AudioRoute.buttonVisible(s.cameraOn, outputs), lobby = false, ringToggle = false)
+    val controls = CallLayout.controls(AudioRoute.buttonVisible(s.cameraOn, c.audio.known), lobby = false, ringToggle = false)
     val status = statusText(c)
 
     ControlsSheet(
@@ -125,11 +124,11 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
                     CallLayout.Control.AUDIO -> AudioButton(c.audio, strings, size, onCycle = c::cycleOutput, onPicker = { picker = true })
                     CallLayout.Control.VIDEO -> Toggle(
                         on = s.cameraOn, onIcon = R.drawable.ic_call_video, offIcon = R.drawable.ic_call_video_off,
-                        label = if (s.cameraOn) strings("cameraOn") else strings("cameraOff"), size = size,
+                        label = strings("camera"), state = if (s.cameraOn) strings("stateOn") else strings("stateOff"), size = size,
                     ) { if (!over) actions.toggleCamera() }
                     CallLayout.Control.MIC -> Toggle(
                         on = s.micOn, onIcon = R.drawable.ic_call_mic, offIcon = R.drawable.ic_call_mic_off,
-                        label = if (s.micOn) strings("micOn") else strings("micOff"), size = size,
+                        label = strings("microphone"), state = if (s.micOn) strings("stateOn") else strings("stateOff"), size = size,
                     ) { if (!over) c.micTapped() }
                     CallLayout.Control.HANG_UP -> CallButton(
                         R.drawable.ic_call_hang_up, strings("hangUp"), size, 24.dp, CallColors.HangUp, Color.White,
@@ -163,7 +162,8 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
                     Avatar(c.avatar, c.peerName, 112.dp)
                     Debug(c)
                 }
-                AnimatedVisibility(!hidden, enter = fadeIn(), exit = fadeOut()) {
+                // The end status holds with it, also over video whose bar had auto-hidden.
+                AnimatedVisibility(!hidden || over, enter = fadeIn(), exit = fadeOut()) {
                     TopBar(c.peerName, status, strings("minimise"), actions::back)
                 }
             } else {
@@ -193,9 +193,10 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
 
 /** A toggle (appendix §3.4): 28 dp icon; dark while on, light while off. */
 @Composable
-private fun Toggle(on: Boolean, onIcon: Int, offIcon: Int, label: String, size: Dp, onClick: () -> Unit) {
+private fun Toggle(on: Boolean, onIcon: Int, offIcon: Int, label: String, state: String, size: Dp, onClick: () -> Unit) {
     CallButton(
         if (on) onIcon else offIcon, label, size, 28.dp,
+        state = state,
         container = if (on) CallColors.ToggleOn else CallColors.ToggleOff,
         tint = if (on) Color.White else Color.Black,
         onClick = onClick,

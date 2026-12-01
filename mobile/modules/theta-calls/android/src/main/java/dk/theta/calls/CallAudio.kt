@@ -4,7 +4,6 @@ import android.os.Handler
 import android.os.Looper
 import com.twilio.audioswitch.AudioDevice
 import dk.theta.calls.core.AudioRoute
-import dk.theta.calls.core.Media
 import io.livekit.android.room.Room
 
 /** One output the system offers now; [name] is a Bluetooth device's own (the picker shows it). */
@@ -13,6 +12,13 @@ class OutputDevice(val output: AudioRoute.Output, val name: String?, internal va
 /** What the audio button and the "Lydudgang" picker show: the outputs there are, and the one in use. */
 data class AudioOutputs(val devices: List<OutputDevice>, val current: AudioRoute.Output?) {
     val outputs: Set<AudioRoute.Output> get() = devices.mapTo(mutableSetOf()) { it.output }
+
+    /** The outputs; before the handler has reported any, the phone's usual pair. */
+    val known: Set<AudioRoute.Output> get() = outputs.ifEmpty { USUAL }
+
+    private companion object {
+        val USUAL = setOf(AudioRoute.Output.EARPIECE, AudioRoute.Output.SPEAKER)
+    }
 }
 
 /**
@@ -33,9 +39,9 @@ object CallAudio {
         AudioDevice.Speakerphone::class.java, AudioDevice.Earpiece::class.java,
     )
 
-    /** A9's default (`AudioRoute.default`), set before connect so it applies from the first sound. */
-    fun applyDefault(room: Room, media: Media) {
-        room.audioSwitchHandler?.preferredDeviceList = if (media == Media.VIDEO) videoOrder else voiceOrder
+    /** A9's default (`AudioRoute.default`) for the camera at connect, set before connect so it applies from the first sound. */
+    fun applyDefault(room: Room, video: Boolean) {
+        room.audioSwitchHandler?.preferredDeviceList = if (video) videoOrder else voiceOrder
     }
 
     /** The outputs and the one in use, on the main thread, from the handler's start on. Returns the unregister. */

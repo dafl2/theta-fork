@@ -65,12 +65,6 @@ object HttpClient {
     }
 
     /** `Theta-app/<version> (android <release>)`, as the JS side names itself in "Mine aktive logins". */
-    fun userAgent(ctx: Context): String = agent ?: run {
-        val version = try {
-            ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName ?: "0"
-        } catch (_: Exception) {
-            "0"
-        }
-        "Theta-app/$version (android ${Build.VERSION.RELEASE})".also { agent = it }
-    }
+    fun userAgent(ctx: Context): String =
+        agent ?: "Theta-app/${appVersion(ctx) ?: "0"} (android ${Build.VERSION.RELEASE})".also { agent = it }
 }

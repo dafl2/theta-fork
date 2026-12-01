@@ -21,6 +21,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -38,6 +42,7 @@ fun CallButton(
     container: Color,
     tint: Color,
     modifier: Modifier = Modifier,
+    state: String? = null,
     badge: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
@@ -51,10 +56,14 @@ fun CallButton(
                 indication = ripple(bounded = true, radius = size / 2),
                 role = Role.Button,
                 onClick = onClick,
-            ),
+            )
+            .semantics {
+                contentDescription = description
+                if (state != null) stateDescription = state
+            },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = description, tint = tint, modifier = Modifier.size(iconSize))
+        Icon(painterResource(icon), contentDescription = null, tint = tint, modifier = Modifier.size(iconSize))
         badge?.invoke()
     }
 }
@@ -65,6 +74,7 @@ fun LabeledCallButton(label: String, modifier: Modifier = Modifier, button: @Com
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(78.dp), contentAlignment = Alignment.Center) { button() }
         Spacer(Modifier.height(6.dp))
-        Text(label, style = MaterialTheme.typography.bodyMedium.onVideo(), textAlign = TextAlign.Center)
+        // The button already says it: TalkBack reads it once.
+        Text(label, style = MaterialTheme.typography.bodyMedium.onVideo(), textAlign = TextAlign.Center, modifier = Modifier.clearAndSetSemantics {})
     }
 }

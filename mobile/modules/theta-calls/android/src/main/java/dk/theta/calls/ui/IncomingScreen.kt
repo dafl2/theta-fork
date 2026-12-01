@@ -1,6 +1,7 @@
 package dk.theta.calls.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -56,7 +57,7 @@ fun IncomingScreen(
     Box(Modifier.fillMaxSize()) {
         if (vanity != null) {
             vanity()
-            BlurredAvatar(null, 0.dp, dim = 0.2f)
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.2f)))
         } else {
             BlurredAvatar(m.avatar, 25.dp, dim = if (m.video) 0.2f else 0.4f)
         }

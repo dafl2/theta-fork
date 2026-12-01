@@ -71,9 +71,9 @@ class CallActivity : ComponentActivity() {
             lostCallId?.let { CallCenter.micDeniedWithoutCall(this, it) } ?: finishAndRemoveTask()
             return@registerForActivityResult
         }
-        proceed(a.video, a.path)
-        // Answered without the camera it was asked for: the call goes on without video, the sheet says why.
-        if (a.askedCamera && !granted(Manifest.permission.CAMERA)) controller?.cameraDeniedOnAnswer(::toggleCamera)
+        // Answered without the camera it was asked for: the call goes on without video, the sheet says why (also
+        // for a ring rebuilt after the process died, once its controller exists).
+        proceed(a.video, a.path, cameraDenied = a.askedCamera && !granted(Manifest.permission.CAMERA))
     }
 
     private val effectPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
@@ -83,7 +83,7 @@ class CallActivity : ComponentActivity() {
     }
 
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        controller?.cameraTapped(ok, ::toggleCamera)
+        controller?.cameraTapped(ok)
     }
 
     private val actions = object : CallActions {
@@ -135,6 +135,8 @@ class CallActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        // A sheet that outlived its call goes with the screen that showed it.
+        if (isFinishing) CallCenter.dropOwnerlessSheet()
         CallCenter.detach(this)
         super.onDestroy()
     }
@@ -148,6 +150,9 @@ class CallActivity : ComponentActivity() {
     }
 
     private fun show(i: Intent) {
+        // The singleTask screen is reused: a new call starts without the last one's window flags.
+        @Suppress("DEPRECATION")
+        window.clearFlags(WindowManager.LayoutParams.FLAG_IGNORE_CHEEK_PRESSES or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val id = i.getLongExtra(EXTRA_CALL_ID, -1L)
         val c = CallCenter.controller?.takeIf { !it.closed && (id == -1L || it.state.callId == id) }
         val ring = i.action == ACTION_ANSWER || i.action == ACTION_SHOW_INCOMING
@@ -211,7 +216,11 @@ class CallActivity : ComponentActivity() {
         val connected = c.state.connectedAt != null
         LaunchedEffect(connected) {
             @Suppress("DEPRECATION")
-            if (connected) window.addFlags(WindowManager.LayoutParams.FLAG_IGNORE_CHEEK_PRESSES)
+            if (connected) {
+                window.addFlags(WindowManager.LayoutParams.FLAG_IGNORE_CHEEK_PRESSES)
+            } else {
+                window.clearFlags(WindowManager.LayoutParams.FLAG_IGNORE_CHEEK_PRESSES)
+            }
         }
     }
 
@@ -226,9 +235,9 @@ class CallActivity : ComponentActivity() {
     /** The video button, and the camera sheet's "Prøv igen": turning on asks for the camera first. */
     fun toggleCamera() {
         val c = controller ?: return
-        if (c.state.cameraOn) return c.cameraTapped(true, ::toggleCamera)
+        if (c.state.cameraOn) return c.cameraTapped(true)
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return
-        if (granted(Manifest.permission.CAMERA)) c.cameraTapped(true, ::toggleCamera) else cameraPermission.launch(Manifest.permission.CAMERA)
+        if (granted(Manifest.permission.CAMERA)) c.cameraTapped(true) else cameraPermission.launch(Manifest.permission.CAMERA)
     }
 
     private fun answerTapped(withVideo: Boolean, path: String) {
@@ -263,10 +272,14 @@ class CallActivity : ComponentActivity() {
     }
 
     /** Granted: CallService now, synchronously, in the tap (A2); for a lost ring, then the server is asked. */
-    private fun proceed(withVideo: Boolean, path: String) {
+    private fun proceed(withVideo: Boolean, path: String, cameraDenied: Boolean = false) {
         if (gone) return
         val c = controller
-        if (c != null) return c.answer(withVideo && granted(Manifest.permission.CAMERA), path)
+        if (c != null) {
+            c.answer(withVideo && granted(Manifest.permission.CAMERA), path)
+            if (cameraDenied) c.cameraDeniedOnAnswer()
+            return
+        }
         val id = lostCallId ?: return
         recovering = true
         CallCenter.recoverAnswer(this, id, withVideo, path) { answered ->
@@ -278,6 +291,7 @@ class CallActivity : ComponentActivity() {
             lostCallId = null
             controller = rebuilt
             setCall(rebuilt)
+            if (cameraDenied) rebuilt.cameraDeniedOnAnswer()
         }
     }
 
