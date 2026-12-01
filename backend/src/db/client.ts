@@ -54,6 +54,36 @@ const appSql = postgres(required("DATABASE_URL"), {
 export const db = drizzle(appSql, { schema, casing: "snake_case" });
 
 /**
+ * THE READ POOL — a streaming replica, for the handler bodies of GET and HEAD
+ * requests (src/data/context.ts `withReplicaData`, wired in
+ * src/auth/plugin.ts). Unset `DATABASE_READ_URL` and there is none: every
+ * request runs on the primary, exactly as before.
+ *
+ * Why: the 2026-12-01 launch load test saturated the primary's CPU on reads
+ * (polls, feeds, comment trees) while the replica CNPG keeps beside it sat
+ * idle. Postgres scales writes on one primary only; reads scale by replicas.
+ *
+ * `default_transaction_read_only`: a replica refuses writes anyway (SQLSTATE
+ * 25006); saying so here makes the pool refuse them the same way wherever it
+ * points — which is what lets the test suite run every GET through this path
+ * against an ordinary database (vitest.config.ts) and prove that a GET which
+ * writes falls back to the primary instead of failing.
+ *
+ * Same role, same RLS, same TLS and JIT setting as the primary pool above.
+ */
+const readUrl = process.env.DATABASE_READ_URL;
+const readSql = readUrl
+  ? postgres(readUrl, {
+      max: Number(process.env.DATABASE_READ_POOL_MAX ?? process.env.DATABASE_POOL_MAX ?? 10),
+      prepare: !transactionPooling,
+      connection: { jit: "off", default_transaction_read_only: true },
+      ssl,
+    })
+  : null;
+
+export const readDb = readSql ? drizzle(readSql, { schema, casing: "snake_case" }) : null;
+
+/**
  * The ADMIN connection: table owner, BYPASSRLS. For migrations, pg-boss and
  * offline jobs ONLY. Never give this to a request handler — nothing it reads
  * is filtered.
@@ -66,5 +96,5 @@ export function adminClient() {
   return { sql: sqlClient, db: drizzle(sqlClient, { schema, casing: "snake_case" }) };
 }
 
-export { appSql };
+export { appSql, readSql };
 export { schema };

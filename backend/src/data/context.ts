@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
-import { db } from "../db/client.ts";
+import { db, readDb } from "../db/client.ts";
 import { withViewer } from "../db/rls.ts";
+import { replicaTransactions } from "../lib/metrics.ts";
 
 /**
  * The handle every repository function takes as its FIRST, REQUIRED argument.
@@ -27,6 +28,8 @@ export const ANONYMOUS: Viewer = Object.freeze({ id: null, isStaff: false });
 export interface DataContext {
   readonly viewer: Viewer;
   readonly tx: Tx;
+  /** The transaction is on the read replica (`withReplicaData`). */
+  readonly onReplica?: boolean;
 }
 
 /**
@@ -43,6 +46,71 @@ export function withData<T>(
   fn: (ctx: DataContext) => Promise<T>,
 ): Promise<T> {
   return withViewer(viewer.id, (tx) => fn({ viewer, tx }));
+}
+
+/**
+ * A GET's HANDLER BODY, ON THE READ REPLICA when there is one.
+ *
+ * Postgres scales reads, not writes, across machines: the launch load test
+ * (2026-12-01) saturated the primary on polls, feeds and comment trees while
+ * the streaming replica beside it idled. So the body of a GET or HEAD runs
+ * here (src/auth/plugin.ts) — sessions are still resolved on the primary, in
+ * the onRequest hook, so a token minted a moment ago is never looked up on a
+ * replica that has not received it yet.
+ *
+ * THE FALLBACK IS THE SAFETY NET, not an inventory. Some GETs write (a
+ * last-seen mark, a lazily created row). Nobody has to find them: on the
+ * replica the write is refused (25006), the transaction is thrown away, and
+ * the whole body runs again on the primary. A body that CATCHES the refusal
+ * and carries on has left its transaction aborted, which `verify` turns into
+ * 25P02 before commit — same fallback. So does a hot-standby recovery
+ * conflict (40001) and a replica that is not there (connection errors). The
+ * body may therefore run twice; a GET's must be safe to (it is a GET).
+ *
+ * REPLICATION LAG: a reader can be a few milliseconds behind the primary. A
+ * poll that misses a just-committed write sees it on the next poll; the
+ * `?ifChanged=` tokens are built from what the replica returned, so they lag
+ * with it rather than lying.
+ */
+export async function withReplicaData<T>(
+  viewer: Viewer,
+  fn: (ctx: DataContext) => Promise<T>,
+): Promise<T> {
+  if (!readDb) return withData(viewer, fn);
+  try {
+    const result = await withViewer(viewer.id, (tx) => fn({ viewer, tx, onReplica: true }), {
+      database: readDb,
+      verify: true,
+    });
+    replicaTransactions.inc({ outcome: "replica" });
+    return result;
+  } catch (err) {
+    const reason = replicaFallbackReason(err);
+    if (!reason) throw err;
+    replicaTransactions.inc({ outcome: reason });
+    return withData(viewer, fn);
+  }
+}
+
+/** Why a replica transaction must be re-run on the primary, or null if it must not. */
+function replicaFallbackReason(err: unknown): "write" | "conflict" | "unavailable" | null {
+  for (let e: unknown = err, depth = 0; e != null && depth < 4; depth++) {
+    const code = (e as { code?: unknown }).code;
+    if (code === "25006" || code === "25P02") return "write";
+    // 40001: "canceling statement due to conflict with recovery" on a standby.
+    if (code === "40001") return "conflict";
+    if (
+      code === "57P01" || code === "57P02" || code === "57P03" ||
+      code === "ECONNREFUSED" || code === "ENOTFOUND" || code === "ECONNRESET" ||
+      code === "CONNECT_TIMEOUT" || code === "CONNECTION_CLOSED" ||
+      code === "CONNECTION_ENDED" || code === "CONNECTION_DESTROYED"
+    ) {
+      return "unavailable";
+    }
+    // drizzle wraps the driver's error (`DrizzleQueryError.cause`).
+    e = (e as { cause?: unknown }).cause;
+  }
+  return null;
 }
 
 /**
@@ -74,7 +142,8 @@ export async function cancellable<T>(
   const self = [...rows][0];
   const cancel = () => {
     if (self == null) return;
-    void db
+    // The cancel must go to the server the statement runs on.
+    void (ctx.onReplica && readDb ? readDb : db)
       .execute(
         sql`SELECT pg_cancel_backend(pid) FROM pg_stat_activity
              WHERE pid = ${self.pid} AND xact_start = ${self.started}::timestamptz`,
