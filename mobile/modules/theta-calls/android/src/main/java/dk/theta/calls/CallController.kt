@@ -206,9 +206,8 @@ class CallController(
             micGate.unblock(state.micOn, published)?.let(::perform)
         } else if (!micGate.blocked && state.micAvailable) {
             // (A phone with no mic is listen-only by the machine's choice: nothing to hold back, no notice.)
-            micGate.blocked = true
-            // Published already (spike T8): the track goes quiet until the service is back.
-            if (published && state.micOn) room?.setMicrophone(false)
+            // Published already (spike T8): the track is released; the retry publishes a fresh one.
+            if (micGate.block(state.micOn, published)) room?.releaseMicrophone()
             val tag = CallNotifications.tag(state.callId ?: 0L)
             noticeTag = tag
             CallNotifications.postCantHearYou(ctx, tag, peerName, strings, if (DebugLine.enabled) "fgs=$result" else null)

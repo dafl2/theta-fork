@@ -78,6 +78,22 @@ class LiveKitRoom(
         }
     }
 
+    /**
+     * The mic's capture died with a refused service (A2, Build A T8): unpublished and stopped, so the next
+     * `setMicrophone(true)` publishes a fresh track and the audio stack records again (an unmute would not).
+     */
+    fun releaseMicrophone() {
+        scope.launch {
+            try {
+                room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)?.track?.let { room.localParticipant.unpublishTrack(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "mic release: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
     fun setCamera(on: Boolean) {
         scope.launch {
             try {
