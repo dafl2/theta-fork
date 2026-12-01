@@ -55,6 +55,14 @@ const da = {
   // Eksperimentelt
   cardTitle: "Opkald",
   cardIntro: "Ring op med lyd eller video til dem, du skriver med. Begge skal have eksperimentet slået til.",
+  // Call health (Android, F13)
+  healthFsiTitle: "Slå fuldskærmsnotifikationer til?",
+  healthFsiBody: "Så kan Theta vise et opkald på hele skærmen, også når telefonen er låst.",
+  healthNotifTitle: "Slå notifikationer for opkald til?",
+  healthNotifBody: "Ellers ringer Theta ikke, når nogen ringer til dig.",
+  turnOn: "Slå til",
+  notNow: "Ikke nu",
+  healthLine: "Opkald kan ikke ringe på denne telefon. Tryk for at rette det.",
 };
 
 const en: typeof da = {
@@ -85,6 +93,13 @@ const en: typeof da = {
   unansweredPreview: "📞 Unanswered call",
   cardTitle: "Calls",
   cardIntro: "Call the people you write with, by voice or video. Both of you need the experiment switched on.",
+  healthFsiTitle: "Turn on full-screen notifications?",
+  healthFsiBody: "Then Theta can show a call on the whole screen, even when the phone is locked.",
+  healthNotifTitle: "Turn on notifications for calls?",
+  healthNotifBody: "Otherwise Theta will not ring when someone calls you.",
+  turnOn: "Turn on",
+  notNow: "Not now",
+  healthLine: "Calls can't ring on this phone. Tap to fix it.",
 };
 
 /** Every `da` key: Greenlandic is unreviewed, so all are pending. Add new keys here. */
@@ -93,6 +108,7 @@ const CALLS_KL_PENDING = [
   "outgoing", "incoming", "unanswered", "missed", "youDeclined", "groupEnded", "youStarted",
   "someoneStarted", "inCallItem", "callBack", "callAgain", "callBackTitle", "callBackBody",
   "call", "cancel", "returnToCall", "missedPreview", "unansweredPreview", "cardTitle", "cardIntro",
+  "healthFsiTitle", "healthFsiBody", "healthNotifTitle", "healthNotifBody", "turnOn", "notNow", "healthLine",
 ] as const;
 
 export default defineMessages({

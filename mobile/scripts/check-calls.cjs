@@ -501,6 +501,32 @@ test("systemLine: call_missed reads the preview with calls, the generic line wit
   assert.strictEqual(format.systemLine(m, "da"), "x");
 });
 
+// F13, Android: the inbox card (A11).
+const health = load("src/experiments/calls/callHealth.ts", {
+  "expo-secure-store": {},
+  "../../auth/AuthProvider": {},
+  "../../../modules/theta-calls": { default: null },
+  "./available": { callsAvailable },
+});
+const DAY = 24 * 60 * 60 * 1000;
+const healthMod = (problem) => ({ ...mod(["calls"]), callHealth: () => problem });
+test("healthCardState: hidden when the module has no callHealth (iOS)", () => {
+  assert.deepStrictEqual(health.healthCardState(mod(["calls"]), me(["calls"]), null, 0), { show: false });
+  assert.deepStrictEqual(health.healthCardState(null, me(["calls"]), null, 0), { show: false });
+});
+test("healthCardState: hidden without a problem", () => {
+  assert.deepStrictEqual(health.healthCardState(healthMod(null), me(["calls"]), null, 0), { show: false });
+  assert.deepStrictEqual(health.healthCardState(healthMod("fullScreenIntent"), me([]), null, 0), { show: false });
+});
+test("healthCardState: hidden for three days after Ikke nu", () => {
+  const at = 1_000_000;
+  assert.deepStrictEqual(health.healthCardState(healthMod("notifications"), me(["calls"]), at, at + 3 * DAY - 1), { show: false });
+  assert.deepStrictEqual(health.healthCardState(healthMod("notifications"), me(["calls"]), at, at + 3 * DAY), { show: true, problem: "notifications" });
+});
+test("healthCardState: shows the full-screen problem", () => {
+  assert.deepStrictEqual(health.healthCardState(healthMod("fullScreenIntent"), me(["calls"]), null, 0), { show: true, problem: "fullScreenIntent" });
+});
+
 Promise.all(pending).then(
   () => console.log(`${n} checks passed`),
   (e) => {

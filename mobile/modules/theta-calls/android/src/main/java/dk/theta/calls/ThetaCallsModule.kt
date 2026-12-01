@@ -65,6 +65,13 @@ class ThetaCallsModule : Module() {
         // No PushKit on Android (A3): the ring comes through FCM, so there is no VoIP token.
         Function("currentVoipToken") { null as Map<String, Any?>? }
 
+        // F13 (A11): what keeps a ring from showing, and the system screen that fixes it.
+        Function("callHealth") { appContext.reactContext?.applicationContext?.let { CallNotifications.health(it) } }
+
+        Function("openCallSettings") { what: String ->
+            appContext.reactContext?.applicationContext?.let { CallNotifications.openSettings(it, what) }
+        }
+
         Constant("debugTools") { BuildConfig.DEBUG }
 
         // Spike T3 (debug APKs): the process dies, and FCM still reaches it, unlike Force stop.

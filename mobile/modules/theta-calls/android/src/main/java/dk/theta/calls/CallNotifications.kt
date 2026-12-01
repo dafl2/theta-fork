@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -12,6 +13,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -19,6 +21,7 @@ import androidx.core.app.Person
 import androidx.core.graphics.drawable.IconCompat
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallStrings
+import dk.theta.calls.core.Health
 import dk.theta.calls.core.Media
 import dk.theta.calls.core.Phase
 import dk.theta.calls.core.RingPayload
@@ -53,6 +56,32 @@ object CallNotifications {
         if (Build.VERSION.SDK_INT < 26) return true
         val ch = NotificationManagerCompat.from(ctx).getNotificationChannel(CHANNEL_CALLS) ?: return true
         return ch.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    /** F13 (A11): what keeps a ring from showing, for `Health.problem`. No `calls` channel yet counts as fine: the first ring makes it. */
+    fun health(ctx: Context): String? {
+        val nm = NotificationManagerCompat.from(ctx)
+        val high = Build.VERSION.SDK_INT < 26 ||
+            (nm.getNotificationChannel(CHANNEL_CALLS)?.importance ?: NotificationManager.IMPORTANCE_HIGH) >= NotificationManager.IMPORTANCE_HIGH
+        val fsi = Build.VERSION.SDK_INT < 34 || ctx.getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+        return Health.problem(Build.VERSION.SDK_INT, nm.areNotificationsEnabled(), high, fsi)
+    }
+
+    /** The system screen that fixes a `health` problem (A11); the app's own notification page if that one is missing. */
+    fun openSettings(ctx: Context, what: String) {
+        val pkg = Uri.parse("package:${ctx.packageName}")
+        val intent = when {
+            what == "fullScreenIntent" && Build.VERSION.SDK_INT >= 34 -> Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, pkg)
+            what == "channel" && Build.VERSION.SDK_INT >= 26 ->
+                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).putExtra(Settings.EXTRA_CHANNEL_ID, CHANNEL_CALLS)
+            else -> Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+        }.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            ctx.startActivity(intent)
+        } catch (e: ActivityNotFoundException) {
+            Log.w(TAG, "settings: ${e.javaClass.simpleName}")
+            ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
     }
 
     /** A12: both channels, (re)made on every non-null `setSession` and before every ring, so their names follow the locale. */
