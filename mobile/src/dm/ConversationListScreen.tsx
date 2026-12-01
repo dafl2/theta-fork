@@ -156,8 +156,8 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
                 <SearchField value={query} onChangeText={setQuery} placeholder={tm.searchHint} maxLength={100} style={{ marginHorizontal: CARD_INSET }} />
               </View>
             )}
-            {/* F13: why a call would not ring (Android, calls on); nothing otherwise. */}
-            {!signedOut && <CallHealthCard />}
+            {/* F13: why a call would not ring (Android, calls on), on the inbox only; nothing otherwise. */}
+            {!requestsOnly && !signedOut && <CallHealthCard />}
             {/* Alle / Ulæste, on its own line under the search (`ui/UnreadSwitch`). */}
             {!requestsOnly && !signedOut && <UnreadSwitch unreadOnly={unreadOnly} onChange={setUnreadOnly} label={tm.showLabel} />}
             {gate.show && !requestsOnly && requests.length > 0 && (

@@ -80,7 +80,10 @@ object CallNotifications {
             ctx.startActivity(intent)
         } catch (e: ActivityNotFoundException) {
             Log.w(TAG, "settings: ${e.javaClass.simpleName}")
-            ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            // The app's notification page, else nothing: a phone without it must not crash the JS call.
+            runCatching {
+                ctx.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }.onFailure { Log.w(TAG, "settings fallback: ${it.javaClass.simpleName}") }
         }
     }
 
