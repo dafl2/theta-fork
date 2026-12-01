@@ -319,7 +319,7 @@ test("every native string the Kotlin asks for is in CallStrings.json", () => {
 // A Swift test not ported goes in SKIP with its reason. The list grows with the tasks.
 const PORTED = [
   "ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests",
-  "CallMachineTests", "EffectApiTests", "FormatTests",
+  "CallMachineTests", "EffectApiTests", "FormatTests", "AutoHideTests", "StatsSummaryTests",
 ];
 const SKIP = {};
 test("ported Swift Core tests all have a Kotlin twin", () => {
