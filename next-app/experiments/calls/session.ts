@@ -1,4 +1,4 @@
-import { DisconnectReason, Room, RoomEvent } from "livekit-client";
+import { ConnectionState, DisconnectReason, Room, RoomEvent } from "livekit-client";
 import { ThetaError } from "@theta/api-client";
 import * as callsApi from "./api";
 import type { Call, CallJoin } from "./api";
@@ -117,6 +117,7 @@ export interface RoomLike {
     trackPublications: Map<string, PublicationLike>;
   };
   remoteParticipants: Map<string, RemoteParticipantLike>;
+  state: ConnectionState;
 }
 
 export interface SessionDeps {
@@ -616,6 +617,10 @@ export class CallSession {
       if (this.snap.phase === "ringing") this.becomeActive();
     });
     on(RoomEvent.ParticipantDisconnected, (p: RemoteParticipantLike) => {
+      // livekit-client unwinds every remote while it restarts (and before a final
+      // `Disconnected`): not a hang-up. Keep the peer so no banner churns; the
+      // `Reconnected` handler prunes whoever really left.
+      if (room.state !== ConnectionState.Connected || this.snap.phase === "reconnecting") return;
       this.peers.delete(p.identity);
       this.publishPeers();
       if (!this.snap.isGroup && this.snap.connectedAt !== null) {
@@ -656,6 +661,12 @@ export class CallSession {
     on(RoomEvent.Reconnected, () => {
       if (this.snap.phase !== "reconnecting") return;
       const phase = this.beforeReconnect;
+      // Peers kept through the restart who are not back in the room left meanwhile.
+      let pruned = false;
+      for (const id of [...this.peers.keys()]) {
+        if (!room.remoteParticipants.has(id)) pruned = this.peers.delete(id) || pruned;
+      }
+      if (pruned) this.publishPeers();
       // Answered while we were reconnecting: the join came in under `reconnecting`.
       if (phase === "ringing" && this.peers.size > 0) return this.becomeActive();
       this.set({ phase, status: phase === "ringing" ? "ringing" : null });
