@@ -187,6 +187,17 @@ test("call tones are up to date", () => {
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
 });
 
+test("gen-call-tones --check writes nothing, not even the Sounds folder", () => {
+  // A copy of the script with no module beside it: everything is stale, and nothing is made.
+  const root = fs.mkdtempSync(path.join(out, "tones-"));
+  fs.mkdirSync(path.join(root, "scripts"));
+  fs.copyFileSync("scripts/gen-call-tones.cjs", path.join(root, "scripts/gen-call-tones.cjs"));
+  const r = require("child_process").spawnSync(process.execPath, [path.join(root, "scripts/gen-call-tones.cjs"), "--check"], { encoding: "utf8" });
+  assert.strictEqual(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /stale call tones/);
+  assert.strictEqual(fs.existsSync(path.join(root, "modules")), false);
+});
+
 // ---- Task 7: the RN touch points (call items, the header, the inbox line, buildRows) ----
 const { default: callsMessages } = load("src/i18n/messages/calls.ts", { "../core": { defineMessages: (m) => m } });
 const T = callsMessages.da;

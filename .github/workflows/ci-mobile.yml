@@ -30,6 +30,9 @@ on:
       - 'scripts/check-back-arrow.mjs'
       # The server's list of writes open to an unverified account, which the app copies (check-verification).
       - 'backend/test/verification-required.test.ts'
+      # The web's ringback and its loop points, which the app's call tones copy (check-calls: gen-call-tones --check).
+      - 'next-app/public/sounds/ringback.flac'
+      - 'next-app/experiments/calls/ringbackFile.ts'
   pull_request:
     paths:
       - 'mobile/**'
@@ -41,6 +44,9 @@ on:
       - 'scripts/check-back-arrow.mjs'
       # The server's list of writes open to an unverified account, which the app copies (check-verification).
       - 'backend/test/verification-required.test.ts'
+      # The web's ringback and its loop points, which the app's call tones copy (check-calls: gen-call-tones --check).
+      - 'next-app/public/sounds/ringback.flac'
+      - 'next-app/experiments/calls/ringbackFile.ts'
   workflow_dispatch:
 
 concurrency:

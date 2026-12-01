@@ -67,7 +67,7 @@ function wav(segments) {
 const dir = path.resolve(__dirname, "../modules/theta-calls/ios/Resources/Sounds");
 const check = process.argv.includes("--check");
 let stale = [];
-fs.mkdirSync(dir, { recursive: true });
+if (!check) fs.mkdirSync(dir, { recursive: true });
 for (const [name, segments] of Object.entries(TONES)) {
   const file = path.join(dir, `${name}.wav`);
   const bytes = wav(segments);
