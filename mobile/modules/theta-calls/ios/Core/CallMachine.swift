@@ -172,8 +172,9 @@ struct CallMachine {
     }
 
     /// R8: a ring is turned away only while this phone has a call. An idle lobby (Start not pressed,
-    /// nothing in CallKit) is not one: the ring closes it.
-    var blocksRing: Bool { state.phase != .lobby }
+    /// nothing in CallKit) is not one, nor the end or busy hold (it only shows how a call ended): the
+    /// ring closes it.
+    var blocksRing: Bool { ![.lobby, .ending, .ended].contains(state.phase) }
 
     private var over: Bool { state.phase == .ending || state.phase == .ended }
     private var live: Bool { [.connecting, .ringing, .active, .reconnecting].contains(state.phase) }

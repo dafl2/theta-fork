@@ -46,8 +46,9 @@ final class CallCenter {
         let busy = controller?.blocksRing ?? false
         let decision = RingPayload.decide(payload, now: Date(), hasSession: session != nil, hasActiveCall: busy)
         if case let .ring(p) = decision, let session {
-            // An idle group lobby is not a call (R8): it closes, and the ring goes ahead.
-            if let lobby = controller, !busy { lobby.hangUpTapped() }
+            // An idle group lobby, or a call's end or busy hold, is not a call (R8): it closes now (CallKit
+            // hears of a held end before the new call), and the ring goes ahead.
+            if let idle = controller, !busy { idle.handle(.hangUpTapped) }
             let avatar = CallController.avatarURL(p.isGroup ? p.group?.avatar : p.caller.avatar, session: session)
             let c = CallController(uuid: uuid, machine: .incoming(p), session: session, peer: Peer(name: p.callKitName, avatar: avatar))
             controller = c

@@ -126,7 +126,7 @@ final class CallController {
         render()
     }
 
-    /// R8: an idle lobby lets a ring in (it closes for it); anything further on turns the ring away.
+    /// R8: an idle lobby or an end hold lets a ring in (it closes for it); anything else turns the ring away.
     var blocksRing: Bool { machine.blocksRing }
 
     /// Back in the lobby (a lost connection, a failed start): the camera is ours again, for the preview,

@@ -865,6 +865,24 @@ final class CallMachineTests: XCTestCase {
         XCTAssertTrue(m.blocksRing, "Start pressed: on its way to a call")
         XCTAssertTrue(CallMachine.outgoing(conversationId: 7, media: .audio, isGroup: false).blocksRing)
         XCTAssertTrue(ringingCallee().blocksRing)
+        XCTAssertTrue(activeCaller().blocksRing)
+    }
+
+    /// The end hold and the busy hold only show how a call ended: a ring closes them and rings (R8).
+    func testTheEndAndBusyHoldsLetARingIn() {
+        var ended = activeCaller()
+        _ = ended.handle(.remoteLeft(userId: 12), now: t0)
+        XCTAssertEqual(ended.state.phase, .ending)
+        XCTAssertFalse(ended.blocksRing)
+        // Closed for the ring: CallKit hears of the held end at once.
+        XCTAssertEqual(ended.handle(.hangUpTapped, now: t0), [
+            .tone(nil), .cancel(.hold), .callKit(.ended(.remoteEnded)), .close(immediately: true), .emit(state: "ended"),
+        ])
+
+        var busy = ringingCaller()
+        _ = busy.handle(.signal("busy"), now: t0)
+        XCTAssertEqual(busy.state.phase, .ending)
+        XCTAssertFalse(busy.blocksRing)
     }
 
     func testLobbyRetryWaitsForTheNewAudioSession() {
