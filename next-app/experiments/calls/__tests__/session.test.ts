@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { RoomEvent, DisconnectReason } from "livekit-client";
+import { ConnectionState, RoomEvent, DisconnectReason } from "livekit-client";
 import { ThetaError } from "@theta/api-client";
 import type * as apiModule from "../api";
 import type { Call, CallJoin } from "../api";
@@ -29,6 +29,7 @@ class FakeRoom implements RoomLike {
     trackPublications: new Map(),
   };
   remoteParticipants = new Map<string, RemoteParticipantLike>();
+  state: ConnectionState = ConnectionState.Connected;
   on(event: string, fn: Handler) {
     if (!this.handlers.has(event)) this.handlers.set(event, new Set());
     this.handlers.get(event)!.add(fn);
@@ -51,6 +52,18 @@ class FakeRoom implements RoomLike {
     this.remoteParticipants.set(p.identity, p);
     this.emit(RoomEvent.ParticipantConnected, p);
     return p;
+  }
+  /** What livekit-client does on a full restart: Reconnecting first, then every remote unwound and re-added. */
+  restart() {
+    this.state = ConnectionState.Reconnecting;
+    this.emit(RoomEvent.Reconnecting);
+    const all = [...this.remoteParticipants.values()];
+    for (const p of all) this.emit(RoomEvent.ParticipantDisconnected, p);
+    for (const p of all) this.emit(RoomEvent.ParticipantConnected, p);
+  }
+  reconnected() {
+    this.state = ConnectionState.Connected;
+    this.emit(RoomEvent.Reconnected);
   }
   leave(userId: number) {
     const p = this.remoteParticipants.get(String(userId))!;
@@ -795,6 +808,35 @@ describe("CallSession, connection and hang-up", () => {
     t.room.emit(RoomEvent.Reconnected);
     expect(s.snapshot().phase).toBe("active");
     expect(s.snapshot().status).toBeNull();
+  });
+
+  it("a restart that unwinds the remote does not end a 1:1 call", async () => {
+    const t = setup();
+    const s = CallSession.outgoing({ conversationId: 7, media: "audio", isGroup: false, deps: t.deps });
+    await s.start();
+    t.room.join(2);
+    t.room.restart();
+    expect(s.snapshot().phase).toBe("reconnecting");
+    expect(s.snapshot().remotes).toHaveLength(1);
+    t.room.reconnected();
+    expect(s.snapshot().phase).toBe("active");
+    expect(s.snapshot().remotes).toHaveLength(1);
+  });
+
+  it("a remote that left during a restart is pruned on Reconnected, and one still there keeps its slot", async () => {
+    const t = setup();
+    const s = CallSession.outgoing({ conversationId: 7, media: "audio", isGroup: true, deps: t.deps });
+    await s.start();
+    t.room.join(2);
+    t.room.join(3);
+    t.room.state = ConnectionState.Reconnecting;
+    t.room.emit(RoomEvent.Reconnecting);
+    t.room.emit(RoomEvent.ParticipantDisconnected, t.room.remoteParticipants.get("2"));
+    t.room.remoteParticipants.delete("3");
+    t.room.emit(RoomEvent.ParticipantDisconnected, { identity: "3" });
+    expect(s.snapshot().remotes).toHaveLength(2);
+    t.room.reconnected();
+    expect(s.snapshot().remotes.map((r) => r.userId)).toEqual([2]);
   });
 
   it("a Disconnected the user did not cause fails after the hold", async () => {
