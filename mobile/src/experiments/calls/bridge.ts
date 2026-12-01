@@ -21,3 +21,12 @@ export function voipBody(
 ): { kind: "voip"; deviceToken: string; env: "sandbox" | "production"; bundleId?: string } {
   return { kind: "voip", deviceToken: e.token, env: e.env, ...(bundleId ? { bundleId } : {}) };
 }
+
+/**
+ * Why `startCall`/`joinCall` said no, from the rejection's `code`: `alreadyInCall` while another
+ * conversation has the live call (the caller shows `alreadyInCall`); null for anything else.
+ */
+export function callRefusal(err: unknown): "alreadyInCall" | null {
+  const code = (err as { code?: unknown } | null)?.code;
+  return code === "alreadyInCall" ? "alreadyInCall" : null;
+}

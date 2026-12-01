@@ -21,10 +21,35 @@ public class ThetaCallsModule: Module {
       SessionStore.save(s.flatMap { SessionStore.Session($0) })
     }
 
+    // A 1:1 call through CallKit; the live call's own conversation brings it back; another one rejects
+    // with the code `alreadyInCall`.
+    AsyncFunction("startCall") { (opts: [String: Any]) async throws in
+      let conversationId = (opts["conversationId"] as? NSNumber)?.intValue ?? 0
+      let media: Media = (opts["media"] as? String) == "video" ? .video : .audio
+      let isGroup = (opts["isGroup"] as? Bool) ?? false
+      try await ThetaCallsModule.onMain { try CallCenter.shared.startCall(conversationId: conversationId, media: media, isGroup: isGroup) }
+    }
+
+    // "Tilbage" to the live call; group joins come with the group calls.
+    AsyncFunction("joinCall") { (opts: [String: Any]) async throws in
+      let callId = (opts["callId"] as? NSNumber)?.intValue ?? 0
+      let conversationId = (opts["conversationId"] as? NSNumber)?.intValue ?? 0
+      try await ThetaCallsModule.onMain { try CallCenter.shared.joinCall(callId: callId, conversationId: conversationId) }
+    }
+
     Function("callCapabilities") { () -> [String] in ["calls"] }
 
     Function("currentCall") { () -> [String: Any]? in JSBridge.shared.currentCall }
 
     Function("currentVoipToken") { () -> [String: Any]? in JSBridge.shared.voipToken }
+  }
+
+  /// Runs on the main actor; a `CallRefusal` reaches JS as a rejection with its `code`.
+  private static func onMain(_ work: @escaping @MainActor @Sendable () throws -> Void) async throws {
+    do {
+      try await MainActor.run { try work() }
+    } catch let r as CallRefusal {
+      throw Exception(name: r.rawValue, description: "ThetaCalls: \(r.rawValue)", code: r.rawValue)
+    }
   }
 }

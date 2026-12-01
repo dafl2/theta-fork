@@ -1,14 +1,22 @@
 /**
  * The call sounds (R11), generated, never copied: 16-bit mono 16 kHz WAVs with
  * the web's values (next-app/experiments/calls/tones.ts), sine at gain 0.15
- * with 5 ms fades. Each file is one cycle; the app loops ringback and busy.
- * From mobile/:
+ * with 5 ms fades. Each file is one cycle; the app loops busy. `ringback.wav`
+ * (425 Hz) is only the fallback, as on the web.
  *
- *   node scripts/gen-call-tones.cjs           # writes modules/theta-calls/ios/Resources/Sounds/*.wav
+ * The ringback is the web's rendered tune (Ruling D): next-app/public/sounds/ringback.flac
+ * as ALAC in `ringback.caf` (ffmpeg, lossless, sample-exact), with `ringback.json`
+ * beside it: the loop points of next-app/experiments/calls/ringbackFile.ts (the
+ * intro once, then the verse looped) and the hashes the check compares, so the
+ * check needs no ffmpeg. From mobile/:
+ *
+ *   node scripts/gen-call-tones.cjs           # writes modules/theta-calls/ios/Resources/Sounds/*
  *   node scripts/gen-call-tones.cjs --check   # fails when a committed file differs
  */
 const fs = require("fs");
 const path = require("path");
+const crypto = require("crypto");
+const { spawnSync } = require("child_process");
 
 const RATE = 16000;
 const GAIN = 0.15;
@@ -69,6 +77,70 @@ for (const [name, segments] of Object.entries(TONES)) {
     fs.writeFileSync(file, bytes);
   }
 }
+const repo = path.resolve(__dirname, "../..");
+const flac = path.join(repo, "next-app/public/sounds/ringback.flac");
+const sha = (bytes) => crypto.createHash("sha256").update(bytes).digest("hex");
+
+/** RINGBACK_LOOP_START and RINGBACK_LOOP_END, in seconds. */
+function loopPoints() {
+  const src = fs.readFileSync(path.join(repo, "next-app/experiments/calls/ringbackFile.ts"), "utf8");
+  const read = (name) => Number(new RegExp(`${name} = ([0-9.]+);`).exec(src)?.[1]);
+  return { loopStart: read("RINGBACK_LOOP_START"), loopEnd: read("RINGBACK_LOOP_END") };
+}
+
+/**
+ * ffmpeg's CAF leaves the last ALAC packet's padding in the packet table (`pakt`):
+ * Apple would decode a little silence past the end. Set the valid and remainder frames.
+ */
+function fixPacketTable(caf, frames) {
+  let i = 8;
+  while (i + 12 <= caf.length) {
+    const type = caf.toString("latin1", i, i + 4);
+    const size = Number(caf.readBigInt64BE(i + 4));
+    if (type === "pakt") {
+      const valid = Number(caf.readBigInt64BE(i + 20));
+      caf.writeBigInt64BE(BigInt(frames), i + 20);
+      caf.writeInt32BE(0, i + 28); // priming
+      caf.writeInt32BE(valid - frames, i + 32); // remainder
+      return caf;
+    }
+    if (size < 0) break;
+    i += 12 + size;
+  }
+  throw new Error("ringback.caf: no packet table");
+}
+
+function ringbackCaf() {
+  const ffmpeg = (args) => {
+    const r = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-i", flac, ...args], { maxBuffer: 64 << 20 });
+    if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.error ?? r.stderr}`);
+    return r.stdout;
+  };
+  const frames = ffmpeg(["-f", "s16le", "-"]).length / 2;
+  // CAF's packet table needs a seekable output.
+  const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "ringback-"));
+  try {
+    const out = path.join(tmp, "ringback.caf");
+    ffmpeg(["-y", "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "alac", out]);
+    return fixPacketTable(fs.readFileSync(out), frames);
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+const cafFile = path.join(dir, "ringback.caf");
+const jsonFile = path.join(dir, "ringback.json");
+const describe = (caf) =>
+  `${JSON.stringify({ ...loopPoints(), source: sha(fs.readFileSync(flac)), caf: sha(caf) }, null, 2)}\n`;
+if (check) {
+  const caf = fs.existsSync(cafFile) ? fs.readFileSync(cafFile) : null;
+  if (!caf || !fs.existsSync(jsonFile) || fs.readFileSync(jsonFile, "utf8") !== describe(caf)) stale.push("ringback");
+} else {
+  const caf = ringbackCaf();
+  fs.writeFileSync(cafFile, caf);
+  fs.writeFileSync(jsonFile, describe(caf));
+}
+
 if (stale.length > 0) {
   console.error(`stale call tones: ${stale.join(", ")}; run node scripts/gen-call-tones.cjs`);
   process.exit(1);

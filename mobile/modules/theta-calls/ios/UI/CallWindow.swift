@@ -6,6 +6,12 @@ import UIKit
 final class CallWindow {
     private var window: UIWindow?
     private weak var previousKey: UIWindow?
+    /// Over the app: the call at +2, the permission sheet at +3.
+    private let level: CGFloat
+
+    init(level: CGFloat = 2) { self.level = level }
+
+    var isShown: Bool { window != nil }
 
     func show(_ root: UIViewController) {
         guard window == nil,
@@ -14,7 +20,7 @@ final class CallWindow {
                 .first(where: { $0.activationState == .foregroundActive }) else { return }
         previousKey = scene.windows.first(where: { $0.isKeyWindow })
         let w = UIWindow(windowScene: scene)
-        w.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue + 2)
+        w.windowLevel = UIWindow.Level(rawValue: UIWindow.Level.normal.rawValue + level)
         w.rootViewController = root
         w.makeKeyAndVisible()
         window = w

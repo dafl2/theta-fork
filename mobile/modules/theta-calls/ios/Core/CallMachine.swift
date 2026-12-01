@@ -45,6 +45,8 @@ enum Event {
     /// An unchanged or failed poll is `apiFailed(.get, nil)`: the machine polls again.
     case polled(Call), timerFired(CallTimer), reconnecting, reconnected, disconnected(byUser: Bool)
     case micTapped, cameraTapped, appActive(Bool)
+    /// This phone has no microphone: the call goes ahead listen-only (F13, the web's `noMic`).
+    case microphoneMissing
 }
 
 struct CallState: Equatable {
@@ -60,6 +62,8 @@ struct CallState: Equatable {
     var micOn: Bool
     var cameraOn: Bool
     var micTouched: Bool
+    /// false: no microphone, listen-only; the mic stays off.
+    var micAvailable: Bool
     /// CallKit has activated the audio session.
     var audioActive: Bool
     /// User ids, by join order.
@@ -103,7 +107,7 @@ struct CallMachine {
         CallMachine(CallState(
             phase: isGroup ? .lobby : .preflight, status: isGroup ? nil : .connecting, role: .caller, callId: nil,
             conversationId: conversationId, media: media, isGroup: isGroup, connectedAt: nil, micOn: true,
-            cameraOn: isGroup || media == .video, micTouched: false, audioActive: false, remotes: []))
+            cameraOn: isGroup || media == .video, micTouched: false, micAvailable: true, audioActive: false, remotes: []))
     }
 
     /// A ring CallKit already shows; `handle(.incoming(p))` starts its timers.
@@ -111,7 +115,7 @@ struct CallMachine {
         var m = CallMachine(CallState(
             phase: .incoming, status: p.isGroup || p.media == .video ? .videoCallIncoming : .voiceCallIncoming,
             role: .callee, callId: p.callId, conversationId: p.conversationId, media: p.media, isGroup: p.isGroup,
-            connectedAt: nil, micOn: true, cameraOn: false, micTouched: false, audioActive: false, remotes: []))
+            connectedAt: nil, micOn: true, cameraOn: false, micTouched: false, micAvailable: true, audioActive: false, remotes: []))
         m.fromPush = true
         m.reportedToCallKit = true
         return m
@@ -122,7 +126,7 @@ struct CallMachine {
         var m = CallMachine(CallState(
             phase: .preflight, status: .connecting, role: .callee, callId: callId, conversationId: conversationId,
             media: .video, isGroup: true, connectedAt: nil, micOn: true, cameraOn: false, micTouched: false,
-            audioActive: false, remotes: []))
+            micAvailable: true, audioActive: false, remotes: []))
         m.joinCallId = callId
         return m
     }
@@ -151,7 +155,8 @@ struct CallMachine {
             ask(.microphone)
 
         case let .permissionResult(device, granted):
-            guard state.phase == .preflight, awaiting == device else { return }
+            if state.phase != .preflight { return micPermissionInCall(granted) }
+            guard awaiting == device else { return }
             awaiting = nil
             if !granted {
                 fx.append(.permissionSheet(device))
@@ -291,8 +296,17 @@ struct CallMachine {
                 finishHeld(.failed, sound: false)
             }
 
-        case .micTapped:
+        case .microphoneMissing:
             guard !over else { return }
+            state.micAvailable = false
+            muteForGood()
+            if state.phase == .preflight && awaiting == .microphone {
+                awaiting = nil
+                if state.cameraOn { ask(.camera) } else { dial() }
+            }
+
+        case .micTapped:
+            guard !over, state.micAvailable else { return }
             state.micOn.toggle()
             state.micTouched = true
             if published { fx.append(.publishMic(state.micOn)) }
@@ -375,6 +389,26 @@ struct CallMachine {
     private mutating func ask(_ d: Device) {
         awaiting = d
         fx.append(.requestPermission(d))
+    }
+
+    /// The mic asked for after a CallKit answer, once CallKit activated the audio session (a lock-screen
+    /// answer cannot prompt sooner): a grant publishes it again, a denial mutes it and shows the sheet.
+    private mutating func micPermissionInCall(_ granted: Bool) {
+        guard !over, state.phase != .lobby else { return }
+        if granted {
+            if published && state.micOn { fx.append(.publishMic(true)) }
+        } else {
+            muteForGood()
+            fx.append(.permissionSheet(.microphone))
+        }
+    }
+
+    /// Off, and not turned on again by the auto-mute rule.
+    private mutating func muteForGood() {
+        state.micTouched = true
+        guard state.micOn else { return }
+        state.micOn = false
+        if published { fx.append(.publishMic(false)) }
     }
 
     private mutating func dial() {

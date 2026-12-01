@@ -311,6 +311,70 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(a.handle(.roomConnected, now: t0), [.publishMic(true), .publishCamera(false), .emit(state: "active")])
     }
 
+    // MARK: - No microphone, or one denied after a lock-screen answer (F13)
+
+    func testMissingMicDialsListenOnly() {
+        var m = CallMachine.outgoing(conversationId: 7, media: .audio, isGroup: false)
+        _ = m.handle(.startTapped(ring: nil), now: t0)
+        XCTAssertEqual(m.handle(.microphoneMissing, now: t0), [.callKit(.startOutgoing), .api(.create(ring: nil))])
+        XCTAssertFalse(m.state.micAvailable)
+        XCTAssertFalse(m.state.micOn)
+        // Not unmuted by the auto-mute rule, nor by a tap.
+        _ = m.handle(.created(join(call(joined: 1))), now: t0)
+        XCTAssertFalse(m.state.micOn)
+        XCTAssertEqual(m.handle(.micTapped, now: t0), [])
+        _ = m.handle(.audioActivated, now: t0)
+        XCTAssertEqual(m.handle(.roomConnected, now: t0).filter { if case .publishMic = $0 { return true } else { return false } },
+                       [.publishMic(false)])
+
+        // A video call without a microphone still asks for the camera.
+        var v = CallMachine.outgoing(conversationId: 7, media: .video, isGroup: false)
+        _ = v.handle(.startTapped(ring: nil), now: t0)
+        XCTAssertEqual(v.handle(.microphoneMissing, now: t0), [.requestPermission(.camera)])
+    }
+
+    func testMissingMicWhileAnsweringIsListenOnly() {
+        var m = ringingCallee()
+        XCTAssertEqual(m.handle(.microphoneMissing, now: t0), [])
+        XCTAssertFalse(m.state.micAvailable)
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        _ = m.handle(.answered(join(call(joined: 1))), now: t0)
+        _ = m.handle(.roomConnected, now: t0)
+        XCTAssertEqual(m.handle(.audioActivated, now: t0), [.publishMic(false), .publishCamera(false), .emit(state: "active")])
+    }
+
+    func testMicDeniedAfterALockScreenAnswerMutesAndShowsTheSheet() {
+        var m = ringingCallee()
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        _ = m.handle(.answered(join(call(joined: 1))), now: t0)
+        _ = m.handle(.roomConnected, now: t0)
+        _ = m.handle(.audioActivated, now: t0)
+        XCTAssertTrue(m.state.micOn)
+        XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: false), now: t0),
+                       [.publishMic(false), .permissionSheet(.microphone)])
+        XCTAssertFalse(m.state.micOn)
+        XCTAssertEqual(m.state.phase, .active)
+        // A denial before the mic went out: muted, nothing to unpublish.
+        var e = ringingCallee()
+        _ = e.handle(.answerTapped(withVideo: false), now: t0)
+        XCTAssertEqual(e.handle(.permissionResult(.microphone, granted: false), now: t0), [.permissionSheet(.microphone)])
+        XCTAssertFalse(e.state.micOn)
+    }
+
+    func testMicGrantedAfterALockScreenAnswerPublishesAgain() {
+        var m = ringingCallee()
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        _ = m.handle(.answered(join(call(joined: 1))), now: t0)
+        // Before the mic went out: nothing to redo.
+        XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [])
+        _ = m.handle(.roomConnected, now: t0)
+        _ = m.handle(.audioActivated, now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [.publishMic(true)])
+        // Ended: nothing.
+        _ = m.handle(.hangUpTapped, now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: false), now: t0), [])
+    }
+
     func testAnswerFailures() {
         let cases: [(Problem?, CallKitEnd, StatusKey)] = [
             (Problem(code: "callAlreadyAnswered", callId: nil), .answeredElsewhere, .answeredElsewhere),

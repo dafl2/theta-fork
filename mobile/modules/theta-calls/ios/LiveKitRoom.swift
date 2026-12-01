@@ -9,7 +9,8 @@ import LiveKit
 /// One LiveKit room for one call, turned into machine `Event`s. LiveKit calls its delegate on any thread;
 /// every event hops to the main queue, in order, and none arrives once we leave.
 final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
-    private let room = Room()
+    /// Read by `StatsSampler`.
+    let room = Room()
     /// Main queue only.
     private weak var controller: CallController?
     private var leaving = false
@@ -52,6 +53,16 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
     func setCamera(_ on: Bool) {
         Task { @MainActor in
             do { try await room.localParticipant.setCamera(enabled: on) } catch { NSLog("[ThetaCalls] camera: \(error)") }
+        }
+    }
+
+    /// Front and back camera, before connect (the control row's flip).
+    @MainActor
+    func flipCamera() {
+        Task { @MainActor in
+            guard let track = room.localParticipant.firstCameraPublication?.track as? LocalVideoTrack,
+                  let camera = track.capturer as? CameraCapturer else { return }
+            do { _ = try await camera.switchCameraPosition() } catch { NSLog("[ThetaCalls] flip: \(error)") }
         }
     }
 

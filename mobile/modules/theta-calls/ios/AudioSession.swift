@@ -39,6 +39,32 @@ enum AudioSession {
         }
     }
 
+    /// The mode and the speaker mid-call (iOS ref §6): `.videoChat` for video or the speaker, `.voiceChat`
+    /// (the earpiece, with the proximity sensor) otherwise.
+    static func route(mode: AudioPolicy.Mode, speaker: Bool) {
+        let s = AVAudioSession.sharedInstance()
+        do {
+            try s.setMode(mode == .videoChat ? .videoChat : .voiceChat)
+            try s.overrideOutputAudioPort(speaker ? .speaker : .none)
+        } catch {
+            NSLog("[ThetaCalls] audio route: \(error)")
+        }
+    }
+
+    /// A headset, AirPods or a car: the inputs plus the built-in speaker make more than two routes.
+    static var hasExternalRoute: Bool {
+        AudioPolicy.hasExternalRoute(inputCount: (AVAudioSession.sharedInstance().availableInputs?.count ?? 1) + 1)
+    }
+
+    /// "speaker", "receiver" or "other": the audio button's icon.
+    static var output: String {
+        switch AVAudioSession.sharedInstance().currentRoute.outputs.first?.portType {
+        case .builtInSpeaker?: return "speaker"
+        case .builtInReceiver?: return "receiver"
+        default: return "other"
+        }
+    }
+
     /// `provider(_:didActivate:)`.
     static func activated() {
         isActive = true

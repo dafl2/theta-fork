@@ -22,9 +22,10 @@ export type VoipTokenEvent = { token: string; env: "sandbox" | "production" };
 
 type ThetaCallsModule = {
   setSession(session: CallsSession | null): void;
-  // startCall and joinCall: native from Task 5 on; nothing calls them before.
-  startCall(opts: { conversationId: number; media: CallMedia; isGroup: boolean }): Promise<void>; // group → lobby
-  joinCall(opts: { callId: number; conversationId: number }): Promise<void>; // also "Tilbage": un-minimises own call
+  // Both bring the live call back for its own conversation, and reject with the code "alreadyInCall"
+  // for any other while a call is live (`callRefusal` in src/experiments/calls/bridge.ts).
+  startCall(opts: { conversationId: number; media: CallMedia; isGroup: boolean }): Promise<void>; // group → lobby (Task 8)
+  joinCall(opts: { callId: number; conversationId: number }): Promise<void>; // "Tilbage"; group joins in Task 8
   callCapabilities(): string[]; // ["calls"]
   currentCall(): CallStateEvent | null; // what is live now (JS reloads, OTA)
   currentVoipToken(): VoipTokenEvent | null; // a token that came before any listener

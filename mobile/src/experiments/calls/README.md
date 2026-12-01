@@ -14,7 +14,7 @@ lists the JS surface and the rulings (R1–R15 of the iOS plan, referred to by n
 | file | what |
 |---|---|
 | `available.ts` | `callsOn` and `callsAvailable`, the gate |
-| `bridge.ts` | `sessionFor` (the native session copy, R1; null unless signed in with `calls` on) and `voipBody`, pure |
+| `bridge.ts` | `sessionFor` (the native session copy, R1; null unless signed in with `calls` on), `voipBody` and `callRefusal` (a `startCall`/`joinCall` rejection's `alreadyInCall`), pure |
 | `useCallsBridge.ts` | the shell's hook: `setSession`, the VoIP token's registration while `calls` is on (R7), `openConversation` → the thread, `useCurrentCall()` |
 | `voip.ts` | the saved VoIP row (`theta.voip-subscription`) and `forgetVoipSubscription` for sign-out |
 

@@ -1,9 +1,16 @@
+import AVFoundation
 import AudioToolbox
 import CallKit
 import UIKit
 
-/// Runs one `CallMachine`: feeds it events, performs its effects, owns its timers, its room and its
-/// CallKit UUID (a new one per call). Main actor only.
+/// Who the call is with, as the screen and CallKit show them.
+struct Peer: Equatable {
+    var name: String
+    var avatar: URL?
+}
+
+/// Runs one `CallMachine`: feeds it events, performs its effects, owns its timers, its room, its screen
+/// and its CallKit UUID (a new one per call). Main actor only.
 @MainActor
 final class CallController {
     let uuid: UUID
@@ -11,9 +18,9 @@ final class CallController {
     private let session: SessionStore.Session
     private let api: CallApi
     private let deviceId = SessionStore.deviceId
-    /// The caller or the group, as CallKit shows it.
-    let title: String
+    private(set) var peer: Peer
     private var room: LiveKitRoom?
+    private let sampler = StatsSampler()
     private var timers: [CallTimer: DispatchWorkItem] = [:]
     /// The poll's `meta.state`, sent back as `ifChanged`.
     private var pollState: String?
@@ -22,22 +29,45 @@ final class CallController {
     private var endAction: CXEndCallAction?
     /// Answered on the lock screen or in CallKit's banner, not in the app.
     private var answeredOutside = false
+    /// What the in-app Besvar chose; CallKit's own answer is without video.
+    private var answerWithVideo = false
+    /// The in-app answer is asking for permissions or waiting on CallKit.
+    private var answering = false
     private(set) var closed = false
-    private let window: CallWindow
-    private var screen: MinimalCallViewController?
+    private let window = CallWindow()
+    private var screen: CallViewController?
+    /// The back chevron hid the call; Task 6 draws the small window.
+    private var minimised = false
+    private var noMicNoticed = false
+    /// The speaker is on: from the start for video (`.videoChat`), else when tapped or the camera went off.
+    private(set) var speaker: Bool
+    /// The other person's video is showing (Task 6 sets it): the controls may auto-hide.
+    var remoteVideoOn = false {
+        didSet { if remoteVideoOn != oldValue { screen?.remoteVideoChanged(remoteVideoOn); render() } }
+    }
 
     var state: CallState { machine.state }
+    var haptics: Bool { session.haptics }
     private(set) lazy var strings = CallResources.strings(locale: session.locale)
 
-    init(uuid: UUID, machine: CallMachine, session: SessionStore.Session, title: String) {
+    init(uuid: UUID, machine: CallMachine, session: SessionStore.Session, peer: Peer) {
         self.uuid = uuid
         self.machine = machine
         self.session = session
-        self.title = title
-        window = CallWindow()
+        self.peer = peer
+        speaker = machine.state.isGroup || machine.state.media == .video
         api = CallApi(base: session.apiBase, token: session.token, userAgent: HttpClient.userAgent)
         // A push wakes the app in the background: a remote end there closes at once, without a tone.
         _ = self.machine.handle(.appActive(UIApplication.shared.applicationState == .active), now: Date())
+    }
+
+    /// The site's origin (`apiBase` without `/api/v1`), which avatar paths are relative to.
+    static func avatarURL(_ path: String?, session: SessionStore.Session) -> URL? {
+        guard let path, !path.isEmpty else { return nil }
+        var base = session.apiBase.absoluteString
+        if base.hasSuffix("/") { base.removeLast() }
+        if base.hasSuffix("/api/v1") { base.removeLast("/api/v1".count) }
+        return URL(string: path, relativeTo: URL(string: base))?.absoluteURL
     }
 
     // MARK: - Events
@@ -48,12 +78,46 @@ final class CallController {
         render()
     }
 
+    /// An event fed back after the current one's effects, never inside them.
+    private func later(_ e: Event) {
+        DispatchQueue.main.async { [weak self] in MainActor.assumeIsolated { self?.handle(e) } }
+    }
+
+    /// An outgoing 1:1 call: the name and picture come from the conversation (R15); the machine asks
+    /// for the microphone (and the camera for video) before it dials through CallKit.
+    func start() {
+        loadPeer()
+        handle(.startTapped(ring: nil))
+    }
+
+    private func loadPeer() {
+        let request = api.request(.conversation(id: state.conversationId))
+        Task { @MainActor in
+            let o: CallApi.Outcome<Directory> = await HttpClient.send(request)
+            guard case let .ok(d, _) = o, !closed else { return }
+            let other = d.participants.first { !$0.isSelf }
+            peer = Peer(
+                name: d.title(strings: strings) { $0.user.name ?? "" },
+                avatar: other.flatMap { Self.avatarURL($0.user.avatar.large, session: session) })
+            reportName()
+            render()
+        }
+    }
+
+    /// CallKit's name for our outgoing call (Recents stay off, R3; the banner and the lock screen use it).
+    func reportName() {
+        guard !peer.name.isEmpty, state.role == .caller else { return }
+        let u = CXCallUpdate()
+        u.localizedCallerName = peer.name
+        CallCenter.shared.callKit.reportUpdate(uuid, u)
+    }
+
     /// CallKit's answer: fulfilled or failed by the machine (R9).
     func answer(_ action: CXAnswerCallAction) {
         answerAction?.fail()
         answerAction = action
         answeredOutside = UIApplication.shared.applicationState != .active
-        handle(.answerTapped(withVideo: false))
+        handle(.answerTapped(withVideo: answerWithVideo))
         // Not answerable any more (ended meanwhile): CallKit must not wait for it.
         if state.phase != .accepting, let a = answerAction { answerAction = nil; a.fail() }
     }
@@ -73,7 +137,19 @@ final class CallController {
         action.fulfill()
     }
 
-    /// The minimal screen's buttons go through CallKit, so it stays the one source of the call's state.
+    /// CallKit activated the audio session. A lock-screen answer never asked for the microphone:
+    /// ask now (or say it is denied), so the call does not go out silent.
+    func audioActivated() {
+        handle(.audioActivated)
+        guard !closed else { return }
+        guard Permission.microphonePresent else { return handle(.microphoneMissing) }
+        if Permission.status(.microphone) != .authorized {
+            Permission.ask(.microphone) { [weak self] granted in self?.handle(.permissionResult(.microphone, granted: granted)) }
+        }
+    }
+
+    // MARK: - The screen's buttons (through CallKit where CallKit keeps the state)
+
     func hangUpTapped() {
         CallCenter.shared.callKit.request(CXEndCallAction(call: uuid)) { [weak self] in self?.handle(.hangUpTapped) }
     }
@@ -82,16 +158,105 @@ final class CallController {
         CallCenter.shared.callKit.request(CXSetMutedCallAction(call: uuid, muted: state.micOn)) { [weak self] in self?.handle(.micTapped) }
     }
 
+    /// In-app Besvar: the microphone first (denied: the sheet, the ring goes on), then the camera for
+    /// video (denied: answered without video, no sheet), then CallKit's answer action.
+    func answerInApp(withVideo: Bool) {
+        guard state.phase == .incoming, !answering else { return }
+        answering = true
+        let go: (Bool) -> Void = { [weak self] video in
+            guard let self else { return }
+            guard self.state.phase == .incoming else { self.answering = false; return }
+            self.answerWithVideo = video
+            CallCenter.shared.callKit.request(CXAnswerCallAction(call: self.uuid)) { [weak self] in self?.answering = false }
+        }
+        guard Permission.microphonePresent else {
+            handle(.microphoneMissing)
+            return cameraForAnswer(withVideo, go)
+        }
+        Permission.ask(.microphone) { [weak self] granted in
+            guard let self else { return }
+            guard granted else {
+                self.answering = false
+                return self.showSheet(.microphone) { [weak self] in self?.answerInApp(withVideo: withVideo) }
+            }
+            self.cameraForAnswer(withVideo, go)
+        }
+    }
+
+    private func cameraForAnswer(_ wanted: Bool, _ done: @escaping (Bool) -> Void) {
+        guard wanted, Permission.cameraPresent else { return done(false) }
+        Permission.ask(.camera) { done($0) }
+    }
+
+    /// No microphone: the notice. Turning it on asks again; denied: the sheet, and it stays off.
+    func micButtonTapped() {
+        guard state.micAvailable else { screen?.showNotice(strings("noMicNotice")); return }
+        guard !state.micOn else { return muteTapped() }
+        Permission.ask(.microphone) { [weak self] granted in
+            guard let self else { return }
+            if granted { self.muteTapped() } else { self.showSheet(.microphone) { [weak self] in self?.micButtonTapped() } }
+        }
+    }
+
+    /// Turning the camera on asks for it; denied: the sheet, and it stays off.
+    func cameraButtonTapped() {
+        guard !state.cameraOn else { return toggleCamera() }
+        Permission.ask(.camera) { [weak self] granted in
+            guard let self else { return }
+            if granted { self.toggleCamera() } else { self.showSheet(.camera) { [weak self] in self?.cameraButtonTapped() } }
+        }
+    }
+
+    /// The camera going off with nothing external connected moves the sound to the speaker.
+    private func toggleCamera() {
+        handle(.cameraTapped)
+        if !state.cameraOn && AudioPolicy.speakerOnCameraOff(external: AudioSession.hasExternalRoute) { speaker = true }
+        applyRoute()
+    }
+
+    /// Without an external route the audio button toggles the speaker, with a pill.
+    func speakerTapped() {
+        speaker.toggle()
+        applyRoute()
+        screen?.showPill(strings(speaker ? "speakerOn" : "speakerOff"))
+    }
+
+    func flipTapped() { room?.flipCamera() }
+
+    /// Only once CallKit has activated the session; before that `AudioSession.configure` set it.
+    private func applyRoute() {
+        if state.audioActive {
+            AudioSession.route(mode: AudioPolicy.mode(media: state.cameraOn ? .video : .audio, speaker: speaker), speaker: speaker)
+        }
+        render()
+    }
+
+    /// The back chevron. Task 6 shrinks the window instead; until then the call goes on out of sight,
+    /// and `startCall`/`joinCall` for its conversation bring it back.
+    func minimise() {
+        minimised = true
+        window.hide()
+    }
+
+    func unminimise() {
+        minimised = false
+        render()
+        screen?.showControls()
+    }
+
     // MARK: - Effects
 
     private func perform(_ f: Effect) {
         switch f {
+        case .api(.stats): sendStats()
         case let .api(call): send(call)
         case let .connect(url, token):
             let r = LiveKitRoom(controller: self)
             room = r
             r.connect(url: url, token: token)
+            sampler.start(r.room)
         case .disconnect:
+            sampler.stop()
             room?.leave()
             room = nil
         case let .publishMic(on): room?.setMicrophone(on)
@@ -107,8 +272,19 @@ final class CallController {
             DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: item)
         case let .cancel(t):
             timers.removeValue(forKey: t)?.cancel()
-        case .requestPermission, .permissionSheet:
-            break // Task 5: an incoming call asks for nothing.
+        case let .requestPermission(d):
+            if d == .microphone && !Permission.microphonePresent { return later(.microphoneMissing) }
+            Permission.ask(d) { [weak self] granted in self?.handle(.permissionResult(d, granted: granted)) }
+        case let .permissionSheet(d):
+            if state.phase == .ended {
+                // The call could not start: "Prøv igen" starts it again.
+                let (id, media) = (state.conversationId, state.media)
+                showSheet(d) { _ = try? CallCenter.shared.startCall(conversationId: id, media: media, isGroup: false) }
+            } else {
+                showSheet(d) { [weak self] in
+                    Permission.ask(.microphone) { granted in self?.handle(.permissionResult(.microphone, granted: granted)) }
+                }
+            }
         case .close:
             close()
         case .vibrate:
@@ -122,11 +298,15 @@ final class CallController {
         }
     }
 
+    private func showSheet(_ d: Device, retry: @escaping () -> Void) {
+        CallCenter.shared.showPermissionSheet(d, strings: strings, retry: retry)
+    }
+
     private func report(_ r: CallKitReport) {
         let callKit = CallCenter.shared.callKit
         switch r {
         case .startOutgoing:
-            // Task 5 starts calls; the handle is the conversation until it knows the callee.
+            // The handle is the conversation: R15 gives the name, not a callee id, until the directory loads.
             let handle = state.isGroup ? "group-\(state.conversationId)" : "conversation-\(state.conversationId)"
             let start = CXStartCallAction(call: uuid, handle: CXHandle(type: .generic, value: handle))
             start.isVideo = state.isGroup || state.media == .video
@@ -178,24 +358,37 @@ final class CallController {
         }
     }
 
+    /// The call's quality, after the leave: best-effort, never awaited by the screen.
+    private func sendStats() {
+        guard let id = state.callId else { return }
+        let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+        let request = api.request(.stats(callId: id, stats: sampler.summary.stats(appVersion: version)))
+        BackgroundTask.run("theta.call.stats") {
+            let _: CallApi.Outcome<Empty> = await HttpClient.send(request)
+        }
+    }
+
     // MARK: - Screen
 
-    /// Shown once the call is answered or started and the app is in front; Task 5 replaces it.
+    /// In the call window while the app is in front: the ring (CallKit shows it too), then the call.
     func render() {
         guard !closed else { return }
-        let shows = ![.incoming, .ended, .lobby, .preflight].contains(state.phase)
-        if shows && UIApplication.shared.applicationState == .active {
-            if screen == nil {
-                let s = MinimalCallViewController(controller: self)
-                screen = s
-                window.show(s)
-            }
+        let shows = ![.ended, .lobby, .preflight].contains(state.phase)
+        if shows && !minimised && UIApplication.shared.applicationState == .active {
+            let s = screen ?? CallViewController(controller: self)
+            screen = s
+            if !window.isShown { window.show(s) }
         }
         screen?.render()
+        if state.phase == .active && !state.micAvailable && !noMicNoticed, let s = screen {
+            noMicNoticed = true
+            s.showNotice(strings("noMicNotice"))
+        }
     }
 
     func appActive(_ active: Bool) {
         handle(.appActive(active))
+        if active { screen?.showControls() }
     }
 
     private func close() {
@@ -204,10 +397,37 @@ final class CallController {
         for (_, item) in timers { item.cancel() }
         timers = [:]
         Tones.play(nil)
+        sampler.stop()
         answerAction?.fail()
         answerAction = nil
         screen = nil
         window.hide()
         CallCenter.shared.controllerDidClose(self)
+    }
+}
+
+/// The microphone and the camera (F13). Answers on the main actor, never synchronously.
+@MainActor
+enum Permission {
+    private static func type(_ d: Device) -> AVMediaType { d == .microphone ? .audio : .video }
+
+    /// iPhones always have one; the web's `noMic` rule is kept for any device that does not.
+    static var microphonePresent: Bool { AVAudioSession.sharedInstance().isInputAvailable }
+    static var cameraPresent: Bool { AVCaptureDevice.default(for: .video) != nil }
+
+    static func status(_ d: Device) -> AVAuthorizationStatus { AVCaptureDevice.authorizationStatus(for: type(d)) }
+
+    /// Granted or not; the system prompt only when never asked.
+    static func ask(_ d: Device, _ done: @escaping @MainActor (Bool) -> Void) {
+        switch status(d) {
+        case .authorized:
+            Task { @MainActor in done(true) }
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: type(d)) { granted in
+                Task { @MainActor in done(granted) }
+            }
+        default:
+            Task { @MainActor in done(false) }
+        }
     }
 }

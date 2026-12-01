@@ -26,7 +26,10 @@ final class CallCenter {
         if SessionStore.session() != nil { AudioSession.prepare() }
         let center = NotificationCenter.default
         _ = center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { CallCenter.shared.controller?.appActive(true) }
+            MainActor.assumeIsolated {
+                CallCenter.shared.controller?.appActive(true)
+                CallCenter.shared.showPendingSheet()
+            }
         }
         _ = center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { CallCenter.shared.controller?.appActive(false) }
@@ -42,7 +45,8 @@ final class CallCenter {
         let uuid = UUID()
         let decision = RingPayload.decide(payload, now: Date(), hasSession: session != nil, hasActiveCall: controller != nil)
         if case let .ring(p) = decision, let session {
-            let c = CallController(uuid: uuid, machine: .incoming(p), session: session, title: p.callKitName)
+            let avatar = CallController.avatarURL(p.isGroup ? p.group?.avatar : p.caller.avatar, session: session)
+            let c = CallController(uuid: uuid, machine: .incoming(p), session: session, peer: Peer(name: p.callKitName, avatar: avatar))
             controller = c
             let update = CallKitProvider.update(handle: p.callKitHandle, name: p.callKitName, video: p.callKitVideo)
             callKit.reportIncoming(uuid, callId: p.callId, update: update) { [weak self] error in
@@ -110,6 +114,7 @@ final class CallCenter {
         AudioSession.configure(videoChat: action.isVideo)
         audioOwner = c.uuid
         action.fulfill()
+        c.reportName()
     }
 
     func perform(mute action: CXSetMutedCallAction) {
@@ -120,7 +125,7 @@ final class CallCenter {
     func audioDidActivate() {
         AudioSession.activated()
         guard let c = controller, c.uuid == audioOwner else { return }
-        c.handle(.audioActivated)
+        c.audioActivated()
     }
 
     func audioDidDeactivate() {
@@ -130,6 +135,63 @@ final class CallCenter {
     func callKitReset() {
         // Every call is gone from CallKit: a hang-up closes ours at once, whatever its phase.
         controller?.handle(.hangUpTapped)
+    }
+
+    // MARK: - Starting from JS
+
+    /// `startCall`: a 1:1 call through CallKit (`CXStartCallAction`). The conversation of the live call
+    /// brings that call back (§6.1 step 1); any other while a call is live is refused.
+    func startCall(conversationId: Int, media: Media, isGroup: Bool) throws {
+        if let c = controller {
+            guard c.state.conversationId == conversationId else { throw CallRefusal.alreadyInCall }
+            return c.unminimise()
+        }
+        guard !isGroup else { throw CallRefusal.unsupported } // the group lobby: Task 8
+        guard let session = SessionStore.session() else { throw CallRefusal.signedOut }
+        closePermissionSheet()
+        let c = CallController(
+            uuid: UUID(), machine: .outgoing(conversationId: conversationId, media: media, isGroup: false),
+            session: session, peer: Peer(name: "", avatar: nil))
+        controller = c
+        c.start()
+    }
+
+    /// `joinCall`: for now only the way back to the live call ("Tilbage"); joining a group call is Task 8.
+    func joinCall(callId: Int, conversationId: Int) throws {
+        guard let c = controller else { throw CallRefusal.unsupported }
+        guard c.state.conversationId == conversationId else { throw CallRefusal.alreadyInCall }
+        c.unminimise()
+    }
+
+    // MARK: - The permission sheet (F13)
+
+    private let sheetWindow = CallWindow(level: 3)
+    /// Asked for while the app was not in front (a lock-screen answer): shown when it comes to the front.
+    private var pendingSheet: (() -> Void)?
+
+    /// Over everything, and over no call at all when the call could not start.
+    func showPermissionSheet(_ device: Device, strings: CallStrings, retry: @escaping () -> Void) {
+        closePermissionSheet()
+        let present = { [weak self] in
+            guard let self else { return }
+            let sheet = PermissionSheet(
+                device: device, strings: strings,
+                onRetry: { [weak self] in self?.closePermissionSheet(); retry() },
+                onClose: { [weak self] in self?.closePermissionSheet() })
+            self.sheetWindow.show(sheet)
+        }
+        if UIApplication.shared.applicationState == .active { present() } else { pendingSheet = present }
+    }
+
+    func showPendingSheet() {
+        guard let p = pendingSheet else { return }
+        pendingSheet = nil
+        p()
+    }
+
+    private func closePermissionSheet() {
+        pendingSheet = nil
+        sheetWindow.hide()
     }
 
     // MARK: - The controller
@@ -152,6 +214,16 @@ final class CallCenter {
     func openConversation(_ id: Int) {
         JSBridge.shared.send("openConversation", ["conversationId": id])
     }
+}
+
+/// Why `startCall`/`joinCall` said no: the rejection's `code` in JS.
+enum CallRefusal: String, Error {
+    /// Another conversation has the live call.
+    case alreadyInCall
+    /// No stored session (signed out, or `calls` off).
+    case signedOut
+    /// Not on this build yet (group calls).
+    case unsupported
 }
 
 /// What the JS side reads and hears. The module's functions run on the JS thread and the calls on the

@@ -70,7 +70,7 @@ test("callsAvailable is true with the module saying calls and the experiment on"
 });
 
 const API = "https://theta.example.test/api/v1";
-const { sessionFor, voipBody } = load("src/experiments/calls/bridge.ts", {
+const { sessionFor, voipBody, callRefusal } = load("src/experiments/calls/bridge.ts", {
   "../../auth/http": { API_BASE: API },
   "./available": { callsOn },
 });
@@ -97,6 +97,13 @@ test("voipBody omits bundleId when unknown", () => {
 test("voipBody passes env through", () => {
   assert.strictEqual(voipBody({ token: "ab12", env: "sandbox" }, "dk.theta.app").env, "sandbox");
   assert.strictEqual(voipBody({ token: "ab12", env: "production" }, "dk.theta.app").env, "production");
+});
+
+test("callRefusal reads the native rejection's code", () => {
+  assert.strictEqual(callRefusal(Object.assign(new Error("ThetaCalls: alreadyInCall"), { code: "alreadyInCall" })), "alreadyInCall");
+  assert.strictEqual(callRefusal(Object.assign(new Error("x"), { code: "ERR_UNKNOWN" })), null);
+  assert.strictEqual(callRefusal(new Error("x")), null);
+  assert.strictEqual(callRefusal(null), null);
 });
 
 const secureStore = (getItemAsync) => ({ "expo-secure-store": { getItemAsync } });
@@ -149,6 +156,27 @@ test("addPodSources is idempotent and puts the CDN first", () => {
 test("strings JSON is up to date", () => {
   const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-strings.cjs", "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+});
+
+test("every native string the Swift asks for is in CallStrings.json", () => {
+  const json = JSON.parse(fs.readFileSync("modules/theta-calls/ios/Resources/CallStrings.json", "utf8"));
+  const swift = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? swift(path.join(dir, e.name)) : e.name.endsWith(".swift") ? [path.join(dir, e.name)] : [],
+    );
+  const used = new Set();
+  for (const file of swift("modules/theta-calls/ios")) {
+    for (const m of fs.readFileSync(file, "utf8").matchAll(/strings\("([A-Za-z]+)"/g)) used.add(m[1]);
+  }
+  // The status line asks by `StatusKey.rawValue`.
+  const machine = fs.readFileSync("modules/theta-calls/ios/Core/CallMachine.swift", "utf8");
+  const statusCases = /enum StatusKey: String \{([^}]*)\}/.exec(machine)[1];
+  for (const k of statusCases.replace(/case/g, "").split(/[\s,]+/).filter(Boolean)) used.add(k);
+  assert.ok(used.size > 20, `only ${used.size} keys found`);
+  for (const locale of ["da", "en", "kl"]) {
+    const missing = [...used].filter((k) => !(k in json[locale]));
+    assert.deepStrictEqual(missing, [], `${locale} lacks ${missing.join(", ")}`);
+  }
 });
 
 test("call tones are up to date", () => {
