@@ -1,6 +1,6 @@
 {
   "id": "b6f431cd-cd47-4727-868d-b809fec681d6",
-  "prevId": "faec5ad6-537f-4be1-bb15-cf9ec1845a94",
+  "prevId": "6b8ad6a7-c172-47e4-b298-194c764f8545",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -11811,6 +11811,21 @@
           ],
           "isUnique": false,
           "where": "\"posts\".\"deleted_at\" IS NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "posts_parent_id_idx": {
+          "name": "posts_parent_id_idx",
+          "columns": [
+            {
+              "expression": "parent_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}

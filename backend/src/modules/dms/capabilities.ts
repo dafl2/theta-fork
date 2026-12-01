@@ -94,7 +94,7 @@ export interface ConversationViewer {
   callsEnabledForViewer: boolean;
   /**
    * OSO-1655: OTHER `accepted` seats whose person has `calls` on and a device
-   * that can ring (`app_callable_others`, drizzle/0165). Counted only for a
+   * that can ring (`app_callable_others`, drizzle/0166). Counted only for a
    * viewer with `calls` on, in a DM where their own seat is accepted; 0
    * everywhere else, which is where `can.call` is false anyway.
    */
