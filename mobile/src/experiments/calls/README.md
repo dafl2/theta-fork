@@ -23,6 +23,7 @@ lists the JS surface and the rulings (R1–R15 of the iOS plan, referred to by n
 | `callItemText.ts`, `CallItem.tsx` | the web's table of a call's thread line (pure; `callPreview` is the inbox's) and the line with its "Ring tilbage"/"Deltag" button; the text shows without the module, the buttons only with it |
 | `CallsSwitch.tsx`, `useCallActions.ts` | the Opkald switch under Eksperimentelt; the start/join taps with their refusal notices |
 | `api.ts` | `callsCalls`, spread into `createApi`: `callDetail` (`GET /calls/:id`), whose `joined` seats name a live group call's item |
+| `callHealth.ts`, `useCallHealth.ts`, `CallHealthCard.tsx` | Android's F13 (A11): `healthCardState` (pure: calls available, `callHealth` present, a problem, not snoozed 3 days), the hook that asks again when the app returns from Settings, and the inbox card; the Opkald switch shows the same problem as a line |
 | `voip.ts` | the saved VoIP row (`theta.voip-subscription`), `registerVoip` (once per launch and session, behind `sessionGuard`) and `forgetVoipSubscription` for sign-out |
 
 ## Touch points

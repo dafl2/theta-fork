@@ -4,9 +4,11 @@ CallKit, PushKit and LiveKit for Theta calls. iOS above; Android (OSO-1658, `pla
 
 ## JS surface (`index.ts`)
 
-`setSession`, `startCall`, `joinCall`, `callCapabilities`, `currentCall`, `currentVoipToken`, and the events
+`setSession` (`{token, apiBase, locale, haptics, avatar}`; `avatar` is your own picture's path for Android's camera-off
+self-PiP, iOS ignores it), `startCall`, `joinCall`, `minimise`, `callCapabilities`, `currentCall`, `currentVoipToken`, and the events
 `callState`, `voipToken`, `openConversation`. The default export is `null` on the web, in Expo Go and on old
-binaries: always go through `callsAvailable(me)`.
+binaries: always go through `callsAvailable(me)`. Android adds members that are absent on iOS and in older binaries, so
+guard each call: `callHealth?()`, `openCallSettings?(what)` (A11) and, in debug APKs only, `debugTools` and `debugKill?()` (A3).
 
 ## Rulings
 
@@ -58,6 +60,15 @@ they are referred to by number in the code. `callCapabilities` answers `["calls"
   `call-<callId>`, id `RING_ID`, `setTimeoutAfter` at `expires_at` (A7) and `FLAG_INSISTENT` on the `calls` channel's
   ringtone (A1). A screen wake lock (`theta:ring`) for the ring; the power button re-posts it silent (A21). A cancel push
   removes only the ring notification, never the ongoing call's. Afvis is `CallActionReceiver` (`goAsync`, 9 s cap, A22).
+- Call health (F13, A11): `core/Health.problem` orders what keeps a ring from showing (app notifications off, then the `calls`
+  channel not high, then, from API 34, no full-screen intent); `CallNotifications.health`/`openSettings` read and open the
+  system pages; JS `callHealth()`/`openCallSettings(what)`. The app shows an inbox card ("Slå til" / "Ikke nu", hidden 3 days,
+  SecureStore `theta.calls.healthSnooze`) and a line under the Opkald switch; `healthCardState` (`callHealth.ts`) is pure and
+  says nothing where `callHealth` is absent. `debugTools` (debug APKs) adds a "Debug: dræb processen" row under the switch (`debugToolsOn`).
+- The strings: `node scripts/gen-call-strings.cjs` writes one `CallStrings.json` from `callsNative.ts` to both `ios/Resources/`
+  and `android/src/main/assets/` (`--check` checks both); Kotlin turns `%@` into `%s` at load (A5).
+- Testing a push on an emulator: `expo-notifications` refuses to register where `Device.isDevice` is false, so a test-only
+  workaround is needed there. It is never committed.
 - The session copy is `SessionStore` (A4): AES/GCM under the AndroidKeyStore key `dk.theta.calls.session`, in
   `SharedPreferences("theta_calls")`; `setSession` also (re)makes the channels in the account's language (A12).
 - Video and minimise (A10, A14): `ui/RemoteVideo.kt` draws tracks with LiveKit's `TextureViewRenderer`; before the room
@@ -93,7 +104,7 @@ they are referred to by number in the code. `callCapabilities` answers `["calls"
 - `mobile/src/dm/ThreadScreen.tsx` — `callRows`/`callButtons` (asked once per render); with `callButtons`, `HeaderCallButtons` before the ⋯ in `headerRight` (in a row; without, the header as before), `case "call"` rendering `CallItem`, `calls: callRows` into `buildRows` — remove those lines (the call items fall back to the system line)
 - `mobile/src/dm/api.ts` — spreads `callsCalls` (`callDetail`, `GET /calls/:id`) into `createApi` — remove the import and the spread
 - `mobile/src/dm/format.ts` — the `call` row kind, `buildRows`'s `calls` option, `systemLine`'s `call_missed` case and `opts` — remove them
-- `mobile/src/dm/ConversationListScreen.tsx` — the inbox row passes `{ calls, mine }` to `systemLine` ("📞 Mistet opkald") — remove the third argument
+- `mobile/src/dm/ConversationListScreen.tsx` — the inbox row passes `{ calls, mine }` to `systemLine` ("📞 Mistet opkald"); `<CallHealthCard />` in `ListHeaderComponent` after the search field (Android, F13) — remove the third argument and the card
 - `mobile/src/experiments/news/NewsSettings.tsx` — `ExperimentsSection` also shows `CallsSwitch` when `calls` is granted and the module exists — remove the `calls` lines
 - `mobile/src/shell/Shell.tsx` — `openPath`/`openWeb`/`openOutside` call `minimiseCall()` (a full-screen call shrinks when the app navigates, §6.7); the bridge gets `openUnderCall` — remove them
 - `mobile/src/i18n/messages/calls.ts` — the RN strings (the web's keys) — delete with the components
