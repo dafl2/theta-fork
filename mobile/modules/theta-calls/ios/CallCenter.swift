@@ -64,6 +64,7 @@ final class CallCenter {
                         // Do Not Disturb or a blocked handle: nothing rings here; the server's 60 s ends it.
                         NSLog("[ThetaCalls] incoming call not shown: \(error)")
                         self?.callKit.forget(uuid)
+                        c.discard()
                         if self?.controller === c { self?.controller = nil }
                     } else {
                         c.handle(.incoming(p))

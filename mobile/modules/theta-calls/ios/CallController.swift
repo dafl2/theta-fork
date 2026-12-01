@@ -116,8 +116,10 @@ final class CallController {
     // MARK: - Events
 
     func handle(_ e: Event) {
+        let micWasOn = state.micOn
         let fx = machine.handle(e, now: Date())
         for f in fx { perform(f) }
+        if state.micOn != micWasOn { micChangedByMachine(e) }
         let lobbyNow = state.phase == .lobby
         if lobbyNow && !inLobbyPhase { backInLobby() }
         inLobbyPhase = lobbyNow
@@ -352,6 +354,15 @@ final class CallController {
         endAction = action
         handle(.hangUpTapped)
         if let a = endAction { endAction = nil; a.fulfill() }
+    }
+
+    /// The machine turned the mic on or off without a tap (auto-mute, a denial, no mic, a grant after a
+    /// denial): CallKit's mute button follows. The `CXSetMutedCallAction` it sends back finds the mic
+    /// already so and changes nothing (`mute(_:)`).
+    private func micChangedByMachine(_ e: Event) {
+        if case .micTapped = e { return }
+        guard !outsideCallKit, ![.ending, .ended].contains(state.phase) else { return }
+        CallCenter.shared.callKit.request(CXSetMutedCallAction(call: uuid, muted: !state.micOn)) {}
     }
 
     /// CallKit's mute button, or ours through CallKit.
@@ -757,6 +768,12 @@ final class CallController {
             noMicNoticed = true
             s.showNotice(strings("noMicNotice"))
         }
+    }
+
+    /// CallKit would not show the ring (Do Not Disturb, a blocked handle): nothing of it may show, not
+    /// even when its conversation loads.
+    func discard() {
+        closed = true
     }
 
     func appActive(_ active: Bool) {

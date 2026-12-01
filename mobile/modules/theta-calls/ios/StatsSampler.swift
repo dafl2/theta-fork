@@ -18,8 +18,12 @@ final class StatsSampler {
 
     var summary: StatsSummary { StatsSummary(samples: samples) }
 
+    /// A new room starts a new summary: a group call that dropped to its lobby and joined again reports
+    /// only the new connection.
     func start(_ room: Room) {
         stop()
+        samples = []
+        reporting = []
         self.room = room
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.sample() }
