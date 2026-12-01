@@ -1,0 +1,85 @@
+/**
+ * Calls on iOS (OSO-1657), the checks that need no device: the experiment
+ * gate (src/experiments/calls/available.ts) and the config plugin's pure
+ * helpers (modules/theta-calls/app.plugin.js). Later tasks append here.
+ * Plain asserts; run from mobile/:
+ *
+ *   node scripts/check-calls.cjs
+ */
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const assert = require("assert");
+const Module = require("module");
+const ts = require(path.resolve("node_modules/typescript"));
+
+const out = fs.mkdtempSync(path.join(os.tmpdir(), "check-calls-"));
+process.on("exit", () => fs.rmSync(out, { recursive: true, force: true }));
+
+/** Transpile one TS file to CommonJS and load it, with `stubs` answering named requires. */
+function load(file, stubs = {}) {
+  const js = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  const target = path.join(out, path.basename(file).replace(/\.ts$/, ".js"));
+  fs.writeFileSync(target, js);
+  const orig = Module._load;
+  Module._load = function (request, ...rest) {
+    if (request in stubs) return stubs[request];
+    return orig.call(this, request, ...rest);
+  };
+  try {
+    return require(target);
+  } finally {
+    Module._load = orig;
+  }
+}
+
+let n = 0;
+function test(name, fn) {
+  fn();
+  n++;
+  console.log(`ok - ${name}`);
+}
+
+const { callsAvailable, callsOn } = load("src/experiments/calls/available.ts", {
+  "../../../modules/theta-calls": { default: null },
+});
+const me = (enabled) => ({ enabledExperiments: enabled });
+const mod = (caps) => ({ callCapabilities: () => caps });
+
+test('callsAvailable is false with a null module', () => {
+  assert.strictEqual(callsAvailable(me(["calls"]), null), false);
+});
+test('callsAvailable is false without "calls" in enabledExperiments', () => {
+  assert.strictEqual(callsAvailable(me(["news"]), mod(["calls"])), false);
+  assert.strictEqual(callsAvailable(null, mod(["calls"])), false);
+  assert.strictEqual(callsOn(me(undefined)), false);
+});
+test("callsAvailable is false when the module does not say calls", () => {
+  assert.strictEqual(callsAvailable(me(["calls"]), mod([])), false);
+});
+test("callsAvailable is true with the module saying calls and the experiment on", () => {
+  assert.strictEqual(callsAvailable(me(["calls"]), mod(["calls"])), true);
+});
+
+const plugin = require(path.resolve("modules/theta-calls/app.plugin.js"));
+test("addBackgroundModes adds voip and audio once and keeps remote-notification", () => {
+  const once = plugin.addBackgroundModes({ UIBackgroundModes: ["remote-notification"], Other: 1 });
+  assert.deepStrictEqual([...once.UIBackgroundModes].sort(), ["audio", "remote-notification", "voip"]);
+  assert.strictEqual(once.Other, 1);
+  const twice = plugin.addBackgroundModes(once);
+  assert.deepStrictEqual(twice.UIBackgroundModes, once.UIBackgroundModes);
+  assert.deepStrictEqual([...plugin.addBackgroundModes({}).UIBackgroundModes].sort(), ["audio", "voip"]);
+});
+test("addPodSources is idempotent and puts the CDN first", () => {
+  const src = "platform :ios, '16.4'\ntarget 'X' do\nend\n";
+  const once = plugin.addPodSources(src);
+  const lines = once.split("\n");
+  assert.strictEqual(lines[0], "source 'https://cdn.cocoapods.org/'");
+  assert.strictEqual(lines[1], "source 'https://github.com/livekit/podspecs.git'");
+  assert.strictEqual(plugin.addPodSources(once), once);
+  assert.ok(once.endsWith(src));
+});
+
+console.log(`${n} checks passed`);
