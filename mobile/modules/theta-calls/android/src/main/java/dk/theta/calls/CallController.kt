@@ -27,6 +27,7 @@ import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallJoin
 import dk.theta.calls.core.CallMachine
 import dk.theta.calls.core.CallState
+import dk.theta.calls.core.CallStrings
 import dk.theta.calls.core.CallTimer
 import dk.theta.calls.core.Device
 import dk.theta.calls.core.Directory
@@ -153,6 +154,19 @@ class CallController(
     }
 
     /** The machine's own state: an effect runs before the screen's copy (`state`) catches up. */
+    /**
+     * Spike §2, killed app: a Besvar tap rebuilt this ring after the process died; its service started in the
+     * tap with [token]. The answer goes on as any other; the names come with the conversation.
+     */
+    fun answerRecovered(token: String, withVideo: Boolean, path: String, locked: Boolean, hasMic: Boolean) {
+        answerInfo = DebugLine.Answer(path, locked)
+        answeredOutside = path != "inapp"
+        serviceToken = token
+        if (!hasMic) handle(Event.MicrophoneMissing)
+        handle(Event.AnswerTapped(withVideo))
+        if (!closed) loadDirectory()
+    }
+
     private fun startService(video: Boolean) {
         val t = UUID.randomUUID().toString()
         serviceToken = t
@@ -426,10 +440,7 @@ class CallController(
     }
 
     /** Minimal until the call screen's permission sheet (Task 6): what is missing and where to give it. */
-    private fun permissionSheet(d: Device) {
-        val title = strings(if (d == Device.MICROPHONE) "micDeniedTitle" else "cameraDeniedTitle")
-        Toast.makeText(ctx, title + "\n" + strings("deniedBodyAndroid"), Toast.LENGTH_LONG).show()
-    }
+    private fun permissionSheet(d: Device) = permissionToast(ctx, strings, d)
 
     private fun os(r: OsReport) {
         when (r) {
@@ -500,7 +511,12 @@ class CallController(
     /** Gone without a word to the machine: a ring the system refused, or an idle lobby a ring replaces. */
     fun discard() = close()
 
-    private companion object {
-        const val TAG = "ThetaCalls"
+    companion object {
+        private const val TAG = "ThetaCalls"
+
+        fun permissionToast(ctx: Context, strings: CallStrings, d: Device) {
+            val title = strings(if (d == Device.MICROPHONE) "micDeniedTitle" else "cameraDeniedTitle")
+            Toast.makeText(ctx, title + "\n" + strings("deniedBodyAndroid"), Toast.LENGTH_LONG).show()
+        }
     }
 }

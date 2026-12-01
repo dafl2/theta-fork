@@ -48,7 +48,8 @@ class CallService : Service() {
         val token = intent?.getStringExtra(EXTRA_TOKEN)
         val video = intent?.getBooleanExtra(EXTRA_VIDEO, false) == true
         val mic = intent?.getBooleanExtra(EXTRA_MIC, true) != false
-        val c = CallCenter.controller?.takeIf { token != null && it.serviceToken == token && !it.closed }
+        // This call's: the live controller's, or a Besvar tap still asking the server about a ring the process lost.
+        val current = token != null && CallCenter.ownsService(token)
         val wanted = types(this, video, mic)
         // At once, also for a call that is over: startForegroundService requires it.
         var fgs = "ok"
@@ -57,7 +58,7 @@ class CallService : Service() {
             // The camera refused (WIU recomputed, or no permission): once more with the mic alone.
             types = foreground(MIC)?.let { fgs = it; 0 } ?: MIC
         }
-        if (c == null) {
+        if (!current) {
             // The call ended (or another began) before the service came up: it goes again, unless it is
             // still in the foreground for the live call (whose own notification comes back with its next change).
             if (running == null) stopNow()

@@ -25,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -34,9 +35,14 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import dk.theta.calls.CallActionReceiver
 import dk.theta.calls.CallCenter
 import dk.theta.calls.CallController
+import dk.theta.calls.CallNotifications
+import dk.theta.calls.CallResources
 import dk.theta.calls.DebugLine
+import dk.theta.calls.SessionStore
+import dk.theta.calls.core.CallStrings
 import dk.theta.calls.core.Device
 import dk.theta.calls.core.Event
 import dk.theta.calls.core.Media
@@ -56,13 +62,20 @@ class CallActivity : ComponentActivity() {
     /** The answer waiting for the mic prompt: with video, and its spike path. */
     private var pendingAnswer: Pair<Boolean, String>? = null
     private var asking: Device? = null
+    /** A ring this process does not hold (it died after the ring; spike §2): its id, until Besvar rebuilds it. */
+    private var lostCallId: Long? = null
+    private var recovering by mutableStateOf(false)
 
     private val answerPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val (video, path) = pendingAnswer ?: return@registerForActivityResult
         pendingAnswer = null
-        val c = controller ?: return@registerForActivityResult
-        if (r[Manifest.permission.RECORD_AUDIO] != true && !granted(Manifest.permission.RECORD_AUDIO)) return@registerForActivityResult c.micDeniedOnAnswer()
-        c.answer(video && granted(Manifest.permission.CAMERA), path)
+        if (r[Manifest.permission.RECORD_AUDIO] != true && !granted(Manifest.permission.RECORD_AUDIO)) {
+            val c = controller
+            if (c != null) return@registerForActivityResult c.micDeniedOnAnswer()
+            lostCallId?.let { CallCenter.micDeniedWithoutCall(this, it) }
+            return@registerForActivityResult finishAndRemoveTask()
+        }
+        proceed(video, path)
     }
 
     private val effectPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
@@ -98,12 +111,26 @@ class CallActivity : ComponentActivity() {
     private fun show(i: Intent) {
         val id = i.getLongExtra(EXTRA_CALL_ID, -1L)
         val c = CallCenter.controller?.takeIf { !it.closed && (id == -1L || it.state.callId == id) }
-        if (c == null) {
+        val ring = i.action == ACTION_ANSWER || i.action == ACTION_SHOW_INCOMING
+        if (c == null && (id == -1L || !ring || CallCenter.controller?.closed == false)) {
             finishAndRemoveTask()
             return
         }
         controller = c
-        setContent { CallScreen(c, ::answerTapped) }
+        if (c != null) {
+            setContent { CallScreen(c, ::answerTapped) }
+        } else {
+            // Spike §2, killed app: the ring outlived its process. Besvar asks the server (CallCenter.recoverAnswer).
+            lostCallId = id
+            val video = i.getBooleanExtra(EXTRA_VIDEO, false)
+            val strings = CallResources.strings(this, SessionStore.session(this)?.locale ?: "da")
+            setContent {
+                LostRingScreen(strings, video, recovering, decline = {
+                    CallCenter.decline(applicationContext, id, CallActionReceiver.CAP_MS) { }
+                    finishAndRemoveTask()
+                }, answer = { answerTapped(video, "fsi") })
+            }
+        }
         if (i.action == ACTION_ANSWER) {
             // Once: a recreated Activity must not answer again.
             i.setAction(ACTION_SHOW_INCOMING)
@@ -112,12 +139,18 @@ class CallActivity : ComponentActivity() {
     }
 
     private fun answerTapped(withVideo: Boolean, path: String) {
-        val c = controller ?: return
-        if (c.state.phase != Phase.INCOMING || pendingAnswer != null) return
+        val c = controller
+        if (pendingAnswer != null || recovering) return
+        if (c == null) {
+            // The ring stops at the tap, whatever the server says next.
+            CallNotifications.cancelRing(this, lostCallId ?: return)
+        } else if (c.state.phase != Phase.INCOMING) {
+            return
+        }
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
             // No mic at all: listen-only, as iOS (A16).
-            c.handle(Event.MicrophoneMissing)
-            return c.answer(withVideo && granted(Manifest.permission.CAMERA), path)
+            c?.handle(Event.MicrophoneMissing)
+            return proceed(withVideo, path)
         }
         val missing = buildList {
             if (!granted(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
@@ -131,8 +164,23 @@ class CallActivity : ComponentActivity() {
             answerPermissions.launch(missing.toTypedArray())
             return
         }
-        // Granted: CallService now, synchronously, in the tap (A2).
-        c.answer(withVideo && granted(Manifest.permission.CAMERA), path)
+        proceed(withVideo, path)
+    }
+
+    /** Granted: CallService now, synchronously, in the tap (A2); for a lost ring, then the server is asked. */
+    private fun proceed(withVideo: Boolean, path: String) {
+        val c = controller
+        if (c != null) return c.answer(withVideo && granted(Manifest.permission.CAMERA), path)
+        val id = lostCallId ?: return
+        recovering = true
+        CallCenter.recoverAnswer(this, id, withVideo, path) { answered ->
+            recovering = false
+            val rebuilt = CallCenter.controller?.takeIf { answered && !it.closed && it.state.callId == id }
+            if (rebuilt == null) return@recoverAnswer finishAndRemoveTask()
+            lostCallId = null
+            controller = rebuilt
+            setContent { CallScreen(rebuilt, ::answerTapped) }
+        }
     }
 
     /** A `RequestPermission` the machine made while this screen was not resumed (or now, when it is). */
@@ -210,6 +258,31 @@ private fun CallScreen(c: CallController, answer: (withVideo: Boolean, path: Str
                     onClick = { c.handle(Event.HangUpTapped) },
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935)),
                 ) { Text(c.strings("hangUp")) }
+            }
+        }
+    }
+}
+
+/** A ring whose process died (spike §2): no name until the server is asked, Afvis and Besvar as any ring. */
+@Composable
+private fun LostRingScreen(strings: CallStrings, video: Boolean, recovering: Boolean, decline: () -> Unit, answer: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(Color.Black).padding(24.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 96.dp).align(Alignment.TopCenter),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(strings(if (video) "appCallVideo" else "appCallAudio"), color = Color.White, fontSize = 28.sp)
+            Spacer(Modifier.height(8.dp))
+            val status = if (recovering) "connecting" else if (video) "videoCallIncoming" else "voiceCallIncoming"
+            Text(strings(status), color = Color.White.copy(alpha = 0.7f), fontSize = 17.sp)
+        }
+        if (!recovering) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 48.dp).align(Alignment.BottomCenter),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+                Button(onClick = decline, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE53935))) { Text(strings("decline")) }
+                Button(onClick = answer, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF43A047))) { Text(strings("answer")) }
             }
         }
     }

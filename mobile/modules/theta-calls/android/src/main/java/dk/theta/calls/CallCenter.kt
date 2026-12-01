@@ -1,7 +1,9 @@
 package dk.theta.calls
 
+import android.Manifest
 import android.app.Activity
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -15,16 +17,21 @@ import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallMachine
 import dk.theta.calls.core.CallPush
 import dk.theta.calls.core.CallStrings
+import dk.theta.calls.core.Device
 import dk.theta.calls.core.Directory
 import dk.theta.calls.core.Endpoint
 import dk.theta.calls.core.Event
+import dk.theta.calls.core.Call
 import dk.theta.calls.core.Media
+import dk.theta.calls.core.Outcome
+import dk.theta.calls.core.Recovery
 import dk.theta.calls.core.Request
 import dk.theta.calls.core.RingDecision
 import dk.theta.calls.core.RingPayload
 import dk.theta.calls.core.callStateMap
 import dk.theta.calls.ui.CallActivity
 import java.lang.ref.WeakReference
+import java.util.UUID
 
 /** Why `startCall`/`joinCall` said no; JS reads the `code` (`callRefusal` in src/experiments/calls/bridge.ts). */
 class CallRefusal(val code: String) : Exception(code)
@@ -134,6 +141,13 @@ object CallCenter {
         afterFinalRequests(capMs, done)
     }
 
+    /** A16 for a ring this process does not hold: a mic denied on Besvar declines it, and says why. */
+    fun micDeniedWithoutCall(ctx: Context, callId: Long) {
+        decline(ctx.applicationContext, callId, CallActionReceiver.CAP_MS) { }
+        val strings = CallResources.strings(ctx, SessionStore.session(ctx)?.locale ?: "da")
+        CallController.permissionToast(ctx.applicationContext, strings, Device.MICROPHONE)
+    }
+
     /** Læg på on the ongoing call's notification, which names its call by the service token. */
     fun hangUp(token: String, capMs: Long, done: () -> Unit) {
         controller?.takeIf { it.serviceToken == token }?.handle(Event.HangUpTapped)
@@ -186,7 +200,73 @@ object CallCenter {
 
     /** The service came up ([micAllowed]) or was refused, for the call [token] names; any other call's is ignored (RF3). */
     fun serviceStarted(token: String, micAllowed: Boolean, fgs: String, foreground: Boolean = true) {
-        controller?.takeIf { it.serviceToken == token && !it.closed }?.serviceStarted(micAllowed, fgs, foreground)
+        val c = controller?.takeIf { it.serviceToken == token && !it.closed }
+        if (c != null) return c.serviceStarted(micAllowed, fgs, foreground)
+        // Up before the server answered a recovering tap: handed to the controller it rebuilds.
+        if (recovering == token) recoveredStart = { r -> r.serviceStarted(micAllowed, fgs, foreground) }
+    }
+
+    /** [token] is the live call's service token, or a recovering Besvar tap's. */
+    fun ownsService(token: String): Boolean =
+        recovering == token || controller?.let { it.serviceToken == token && !it.closed } == true
+
+    // A Besvar tap after the process died (spike §2, "Killed app")
+
+    /** The recovering tap's service token, while the server is asked. */
+    private var recovering: String? = null
+    private var recoveredStart: ((CallController) -> Unit)? = null
+
+    /**
+     * Besvar (the notification's, or the screen's) for a ring this process does not hold: it died after the ring
+     * and the insistent notification outlived it. The ring stops now and CallService starts now, from the tap;
+     * then `GET /calls/:id` with the stored session decides (`Recovery`): a call still ringing for us is rebuilt
+     * as a ring would make it and answered; anything else gives up (the service goes). [done] says which.
+     */
+    fun recoverAnswer(ctx: Context, callId: Long, withVideo: Boolean, path: String, done: (Boolean) -> Unit) {
+        observeApp()
+        val app = ctx.applicationContext
+        CallNotifications.cancelRing(app, callId)
+        if (controller?.closed == false) return done(false) // another call is live here: this one cannot be answered
+        val locked = DebugLine.locked(app)
+        val hasMic = app.packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)
+        val video = withVideo && CallService.granted(app, Manifest.permission.CAMERA)
+        val token = UUID.randomUUID().toString()
+        recovering = token
+        recoveredStart = null
+        CallService.start(app, token, video, mic = hasMic)
+        val giveUp = { why: String ->
+            Log.i(TAG, "answer of call $callId given up: $why")
+            if (recovering == token) {
+                recovering = null
+                recoveredStart = null
+            }
+            CallService.stop(token, 0)
+            done(false)
+        }
+        val session = SessionStore.session(app)
+        if (session == null) return giveUp(Recovery.Why.NO_SESSION.name)
+        val api = CallApi(session.apiBase.trimEnd('/'), session.token, HttpClient.userAgent(app))
+        val request = api.request(Endpoint.Get(callId, null, SessionStore.deviceId(app)))
+        HttpClient.send(request, { Call.from(it) }, urgent = true) { o ->
+            if (recovering != token) return@send done(false)
+            val call = (o as? Outcome.Ok)?.value
+            when (val d = Recovery.decide(call, callId, System.currentTimeMillis(), hasSession = true)) {
+                is Recovery.GiveUp -> giveUp(d.why.name)
+                is Recovery.Answer -> {
+                    if (controller?.closed == false) return@send giveUp("busy")
+                    val strings = CallResources.strings(app, session.locale)
+                    CallNotifications.ensureChannels(app, strings)
+                    val c = CallController(app, CallMachine.incoming(d.p), session, d.p.displayName)
+                    controller = c
+                    val early = recoveredStart
+                    recovering = null
+                    recoveredStart = null
+                    c.answerRecovered(token, video, path, locked, hasMic)
+                    early?.invoke(c)
+                    done(!c.closed)
+                }
+            }
+        }
     }
 
     // Final requests (A22): decline and cancel outlive the screen and the controller.
