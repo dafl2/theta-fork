@@ -1,0 +1,120 @@
+package dk.theta.calls
+
+import android.content.Context
+import android.util.Log
+import dk.theta.calls.core.CallConstants
+import dk.theta.calls.core.Event
+import dk.theta.calls.core.Media
+import dk.theta.calls.core.str
+import io.livekit.android.LiveKit
+import io.livekit.android.events.DisconnectReason
+import io.livekit.android.events.RoomEvent
+import io.livekit.android.events.collect
+import io.livekit.android.room.Room
+import io.livekit.android.room.participant.RemoteParticipant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+/**
+ * One LiveKit room for one call, turned into machine `Event`s on the main thread. Nothing reaches the
+ * machine once we leave. Never logs the token or a name.
+ */
+class LiveKitRoom(ctx: Context, private val media: Media, private val sink: (Event) -> Unit) {
+    val room: Room = LiveKit.create(ctx.applicationContext)
+    private val scope = MainScope()
+    private var leaving = false
+
+    /** Remotes already in the room join first, then `RoomConnected`; a failure is a lost connection. */
+    fun connect(url: String, token: String) {
+        CallAudio.applyDefault(room, media)
+        // Launched first: subscribed before the connect below starts.
+        scope.launch { room.events.collect { onEvent(it) } }
+        scope.launch {
+            try {
+                room.connect(url, token)
+                if (leaving) return@launch
+                for (p in room.remoteParticipants.values) userId(p)?.let { sink(Event.RemoteJoined(it)) }
+                sink(Event.RoomConnected)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "connect failed: ${e.javaClass.simpleName}")
+                if (!leaving) sink(Event.Disconnected(byUser = false))
+            }
+        }
+    }
+
+    fun setMicrophone(on: Boolean) {
+        scope.launch {
+            try {
+                room.localParticipant.setMicrophoneEnabled(on)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "mic: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    fun setCamera(on: Boolean) {
+        scope.launch {
+            try {
+                room.localParticipant.setCameraEnabled(on)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "camera: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** Our local mic level, 0–100 (the debug line). */
+    val localLevel: Int get() = (room.localParticipant.audioLevel * 100).toInt().coerceIn(0, 100)
+
+    /** The leave goes out (`disconnect` sends it), then everything the room holds is released. */
+    fun leave() {
+        if (leaving) return
+        leaving = true
+        try {
+            room.disconnect()
+            room.release()
+        } catch (e: Exception) {
+            Log.w(TAG, "leave: ${e.javaClass.simpleName}")
+        }
+        scope.cancel()
+    }
+
+    private fun onEvent(e: RoomEvent) {
+        if (leaving) return
+        when (e) {
+            is RoomEvent.ParticipantConnected -> userId(e.participant)?.let { sink(Event.RemoteJoined(it)) }
+            // Only someone leaving a connected room: a full reconnect drops every remote and brings them back (iOS A1).
+            is RoomEvent.ParticipantDisconnected ->
+                if (room.state == Room.State.CONNECTED) userId(e.participant)?.let { sink(Event.RemoteLeft(it)) }
+            // A signal on `theta.call`: {"type": "busy" | "declined" | "expired" | "cancelled"}.
+            is RoomEvent.DataReceived -> if (e.topic == CallConstants.SIGNAL_TOPIC) {
+                val type = try {
+                    JSONObject(String(e.data, Charsets.UTF_8)).str("type")
+                } catch (_: Exception) {
+                    null
+                }
+                if (type != null) sink(Event.Signal(type))
+            }
+            is RoomEvent.Reconnecting -> sink(Event.Reconnecting)
+            is RoomEvent.Reconnected -> sink(Event.Reconnected)
+            is RoomEvent.Disconnected ->
+                sink(if (e.reason == DisconnectReason.ROOM_DELETED) Event.RoomDeleted else Event.Disconnected(byUser = false))
+            else -> Unit
+        }
+    }
+
+    private companion object {
+        const val TAG = "ThetaCalls"
+
+        /** The server's identity is the user's public id. */
+        fun userId(p: RemoteParticipant): Long? = p.identity?.value?.toLongOrNull()
+    }
+}

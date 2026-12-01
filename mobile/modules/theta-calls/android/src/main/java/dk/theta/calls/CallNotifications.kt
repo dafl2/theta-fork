@@ -19,10 +19,15 @@ import androidx.core.app.Person
 import androidx.core.graphics.drawable.IconCompat
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallStrings
+import dk.theta.calls.core.Media
+import dk.theta.calls.core.Phase
 import dk.theta.calls.core.RingPayload
 import dk.theta.calls.ui.CallActivity
 
-/** The call channels (A1, A12) and the ring notification. Ids are fixed, the tag is `call-<callId>`. */
+/**
+ * The call channels (A1, A12), the ring, the ongoing call (CallService's own) and the `cantHearYou` notice.
+ * Ids are fixed, the tag is `call-<callId>`; the ongoing call's has none (`startForeground` takes no tag).
+ */
 object CallNotifications {
     const val RING_ID = 4201
     const val ONGOING_ID = 4202
@@ -31,6 +36,7 @@ object CallNotifications {
     const val CHANNEL_CALLS = "calls"
     const val CHANNEL_STATUS = "call_status"
     private const val TAG = "ThetaCalls"
+    private const val SHOW_CALL_REQUEST = 4210
 
     fun tag(callId: Long) = "call-$callId"
 
@@ -88,6 +94,22 @@ object CallNotifications {
     private fun activityPI(ctx: Context, action: String, callId: Long, video: Boolean = false): PendingIntent =
         PendingIntent.getActivity(
             ctx, requestCode(action, callId), activityIntent(ctx, action, callId, video),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+
+    /** The call screen for whatever call is live (the ongoing notification, the notice, an outgoing call). */
+    fun showCallIntent(ctx: Context): Intent =
+        Intent(ctx, CallActivity::class.java).setAction(CallActivity.ACTION_SHOW_CALL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    private fun showCallPI(ctx: Context): PendingIntent =
+        PendingIntent.getActivity(ctx, SHOW_CALL_REQUEST, showCallIntent(ctx), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    /** Læg på: keyed by the call's service token, as an outgoing call has no id until it is made. */
+    private fun hangUpPI(ctx: Context, token: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            ctx, token.hashCode(),
+            Intent(ctx, CallActionReceiver::class.java).setAction(CallActionReceiver.ACTION_HANG_UP)
+                .setData(Uri.parse("theta-call-token:$token")).putExtra(CallActionReceiver.EXTRA_TOKEN, token),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -179,6 +201,89 @@ object CallNotifications {
             Log.w(TAG, "could not post the ring", e)
             false
         }
+    }
+
+    /**
+     * The ongoing call, CallService's foreground notification on `call_status`: `connecting`, `ringing`, then
+     * `CallStyle.forOngoingCall` with Læg på and a chronometer from `connectedAt` (none before it is known:
+     * a callee before the call is active, a group before its first join). Debug builds put the spike's line
+     * in its text. [c] null: a call that is already over (the service only comes up to go again).
+     */
+    fun ongoing(ctx: Context, c: CallController?): Notification {
+        val strings = c?.strings ?: CallResources.strings(ctx, SessionStore.session(ctx)?.locale ?: "da")
+        val s = c?.state
+        val status = when {
+            s == null -> strings("connecting")
+            s.phase == Phase.ACTIVE || s.phase == Phase.RECONNECTING -> strings(
+                when {
+                    s.isGroup -> "notifOngoingGroup"
+                    s.media == Media.VIDEO -> "notifOngoingVideo"
+                    else -> "notifOngoingVoice"
+                },
+            )
+            else -> strings(s.status?.key ?: "connecting")
+        }
+        val name = c?.peerName?.takeIf { it.isNotEmpty() }
+            ?: strings(if (s?.media == Media.VIDEO || s?.isGroup == true) "appCallVideo" else "appCallAudio")
+        val b = NotificationCompat.Builder(ctx, CHANNEL_STATUS)
+            .setSmallIcon(smallIcon(ctx))
+            .setContentTitle(name)
+            .setContentText(c?.debugCompact ?: status)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(showCallPI(ctx))
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setSilent(true)
+        if (c?.debugCompact != null) b.setSubText(status)
+        val connectedAt = s?.connectedAt
+        if (connectedAt != null) b.setWhen(connectedAt).setShowWhen(true).setUsesChronometer(true) else b.setShowWhen(false)
+        val token = c?.serviceToken
+        if (c != null && token != null) {
+            val person = Person.Builder().setName(name).apply { c.avatar?.let { setIcon(IconCompat.createWithBitmap(it)) } }.build()
+            b.setStyle(NotificationCompat.CallStyle.forOngoingCall(person, hangUpPI(ctx, token)).setIsVideo(s?.media == Media.VIDEO))
+        }
+        return b.build()
+    }
+
+    /** The ongoing call again, while CallService has it in the foreground (the same id, so it stays the service's). */
+    @SuppressLint("MissingPermission")
+    fun updateOngoing(ctx: Context, c: CallController) {
+        try {
+            NotificationManagerCompat.from(ctx).notify(ONGOING_ID, ongoing(ctx, c))
+        } catch (e: Exception) {
+            Log.w(TAG, "could not update the ongoing call", e)
+        }
+    }
+
+    /**
+     * A2: CallService was refused: "%@ kan ikke høre dig, før du åbner Theta" on `calls`, high, full-screen
+     * and content intent to the call screen (whose resume starts the service again). Debug builds add why.
+     */
+    @SuppressLint("MissingPermission")
+    fun postCantHearYou(ctx: Context, tag: String, name: String, strings: CallStrings, debug: String?) {
+        val show = showCallPI(ctx)
+        val n = NotificationCompat.Builder(ctx, CHANNEL_CALLS)
+            .setSmallIcon(smallIcon(ctx))
+            .setContentTitle(strings("cantHearYou", name))
+            .apply { if (debug != null) setContentText(debug).setStyle(NotificationCompat.BigTextStyle().bigText(debug)) }
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setContentIntent(show)
+            .setFullScreenIntent(show, true)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .build()
+        try {
+            NotificationManagerCompat.from(ctx).notify(tag, NOTICE_ID, n)
+        } catch (e: Exception) {
+            Log.w(TAG, "could not post the notice", e)
+        }
+    }
+
+    fun cancelNotice(ctx: Context, tag: String) {
+        NotificationManagerCompat.from(ctx).cancel(tag, NOTICE_ID)
     }
 
     /** Only the ring: never the ongoing call's notification (a `call_cancel` also reaches the phone that answered). */

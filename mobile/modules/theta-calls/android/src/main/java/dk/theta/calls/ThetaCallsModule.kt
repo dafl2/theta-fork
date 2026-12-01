@@ -1,10 +1,16 @@
 package dk.theta.calls
 
+import android.content.Context
+import android.os.Process
+import dk.theta.calls.core.Media
+import expo.modules.kotlin.exception.CodedException
+import expo.modules.kotlin.functions.Queues
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * The JS surface (index.ts), as on iOS (A3). Functions run on the JS thread: the session goes to
+ * The JS surface (index.ts), as on iOS (A3). Functions run on the JS thread (startCall and joinCall on the
+ * main one, where CallCenter lives): the session goes to
  * SessionStore, and what JS reads of the call comes from CallCenter's locked copy.
  */
 class ThetaCallsModule : Module() {
@@ -32,6 +38,23 @@ class ThetaCallsModule : Module() {
             }
         }
 
+        // A 1:1 call; the live call's own conversation brings it back, another one rejects with `alreadyInCall`.
+        // A group's lobby is Task 9: `notYet` until then.
+        AsyncFunction("startCall") { opts: Map<String, Any?> ->
+            val id = id(opts["conversationId"])
+            val media = if (opts["media"] == "video") Media.VIDEO else Media.AUDIO
+            val group = opts["isGroup"] == true
+            refusals { CallCenter.startOutgoing(context(), id, media, group) }
+        }.runOnQueue(Queues.MAIN)
+
+        // "Tilbage" to the live call; the group lobby with "Deltag" is Task 9 (`notYet`).
+        AsyncFunction("joinCall") { opts: Map<String, Any?> ->
+            refusals { CallCenter.joinCall(context(), id(opts["conversationId"])) }
+        }.runOnQueue(Queues.MAIN)
+
+        // System PiP is Task 7: nothing until then.
+        AsyncFunction("minimise") { -> Unit }
+
         // Capabilities.forSdk(Build.VERSION.SDK_INT) from Task 5 on: until then the server rings no Android build.
         Function("callCapabilities") { emptyList<String>() }
 
@@ -41,5 +64,25 @@ class ThetaCallsModule : Module() {
         Function("currentVoipToken") { null as Map<String, Any?>? }
 
         Constant("debugTools") { BuildConfig.DEBUG }
+
+        // Spike T3 (debug APKs): the process dies, and FCM still reaches it, unlike Force stop.
+        Function("debugKill") {
+            if (BuildConfig.DEBUG) Process.killProcess(Process.myPid())
+        }
+    }
+
+    private fun context(): Context =
+        appContext.reactContext?.applicationContext ?: throw CodedException("noContext", "ThetaCalls: no context", null)
+
+    /** Ids come from JS as doubles: exact for the 15-digit public ids. */
+    private fun id(v: Any?): Long = (v as? Number)?.toLong() ?: throw CodedException("badArgument", "ThetaCalls: no id", null)
+
+    /** A `CallRefusal` reaches JS as a rejection with its `code`. */
+    private fun refusals(work: () -> Unit) {
+        try {
+            work()
+        } catch (r: CallRefusal) {
+            throw CodedException(r.code, "ThetaCalls: ${r.code}", null)
+        }
     }
 }

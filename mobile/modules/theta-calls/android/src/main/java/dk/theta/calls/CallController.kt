@@ -1,9 +1,11 @@
 package dk.theta.calls
 
+import android.Manifest
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Handler
@@ -13,6 +15,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -20,14 +23,21 @@ import androidx.core.content.ContextCompat
 import dk.theta.calls.core.ApiCall
 import dk.theta.calls.core.Call
 import dk.theta.calls.core.CallApi
+import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallJoin
 import dk.theta.calls.core.CallMachine
 import dk.theta.calls.core.CallState
 import dk.theta.calls.core.CallTimer
+import dk.theta.calls.core.Device
+import dk.theta.calls.core.Directory
 import dk.theta.calls.core.Effect
+import dk.theta.calls.core.Endpoint
 import dk.theta.calls.core.Event
+import dk.theta.calls.core.Media
+import dk.theta.calls.core.MicGate
 import dk.theta.calls.core.OsReport
 import dk.theta.calls.core.Outcome
+import dk.theta.calls.core.Phase
 import dk.theta.calls.core.RingPayload
 import dk.theta.calls.core.endpoint
 import dk.theta.calls.core.event
@@ -37,9 +47,9 @@ import dk.theta.calls.ui.CallActivity
 import java.util.UUID
 
 /**
- * Runs one `CallMachine` (main thread only): feeds it events, performs its effects, owns its timers and, while
- * it rings, the ring notification, the screen wake-up and the power-button receiver. The media effects
- * (LiveKit, CallService, tones, permissions) come in Task 5.
+ * Runs one `CallMachine` (main thread only): feeds it events, performs its effects, owns its timers, its
+ * LiveKit room, its CallService (by a fresh token per dial or answer, A2/RF3) and, while it rings, the ring
+ * notification, the screen wake-up and the power-button receiver.
  */
 class CallController(
     private val ctx: Context,
@@ -54,8 +64,39 @@ class CallController(
     private val timers = mutableMapOf<CallTimer, Runnable>()
     /** The poll's `meta.state`, sent back as `ifChanged`. */
     private var pollState: String? = null
-    /** Answered from the notification or over the lock screen (Task 5): JS opens its thread. */
+    /** Answered from the notification or over the lock screen: JS opens its thread. */
     var answeredOutside = false
+    /** The ring screen was opened by us with the app in front (in-app answer, spike path `inapp`). */
+    var openedInApp = false
+    /** The token of this call's CallService start; a "service started" with another token is not ours. */
+    var serviceToken: String? = null
+        private set
+    /** CallService is in the foreground for this call: its notification may be updated. */
+    private var serviceUp = false
+    private var room: LiveKitRoom? = null
+    /** A2: the mic waits while the service is refused. `published` is ours: a Publish effect ran. */
+    val micGate = MicGate()
+    private var published = false
+    private var noticeTag: String? = null
+    /** A `RequestPermission` waiting for the call screen to be resumed. */
+    private var pendingPermission: Device? = null
+    private var proximity: PowerManager.WakeLock? = null
+
+    // The spike's debug line (debug builds)
+    private var answerInfo: DebugLine.Answer? = null
+    private var fgs: String? = null
+    var debugLines: String? by mutableStateOf(null)
+        private set
+    /** The ongoing notification's text in debug builds. */
+    var debugCompact: String? = null
+        private set
+    private val debugTick = object : Runnable {
+        override fun run() {
+            refreshDebug()
+            if (!closed) main.postDelayed(this, 2_000)
+        }
+    }
+    private var ongoingKey: List<Any?>? = null
     var closed = false
         private set
     /** The server's `call_cancel` came for this ring (also before it was posted). */
@@ -78,6 +119,7 @@ class CallController(
     init {
         // A push wakes the app in the background: a remote end there closes at once, without a hold.
         handle(Event.AppActive(CallCenter.appResumed))
+        if (DebugLine.enabled) main.postDelayed(debugTick, 2_000)
     }
 
     fun handle(e: Event) {
@@ -85,13 +127,155 @@ class CallController(
         val fx = machine.handle(e, System.currentTimeMillis())
         for (f in fx) perform(f)
         state = machine.state
+        updateOngoing()
+    }
+
+    /** Fed on the next main-loop turn: an effect's answer never re-enters the machine mid-effect. */
+    private fun later(e: Event) {
+        main.post { handle(e) }
+    }
+
+    // Answer and the service
+
+    /**
+     * The answer tap, with the mic granted (A2, A16): CallService first, synchronously, then the machine's
+     * answer (POST /answer, then LiveKit). [path] is the spike's: inapp, fsi or notif-action. A call no longer
+     * ringing ignores it (Signal §2.7).
+     */
+    fun answer(withVideo: Boolean, path: String) {
+        if (closed || state.phase != Phase.INCOMING) return
+        answerInfo = DebugLine.Answer(path, DebugLine.locked(ctx))
+        answeredOutside = path != "inapp"
+        startService(withVideo)
+        handle(Event.AnswerTapped(withVideo))
+        // Answered: the ring stops now, not once the server has said yes.
+        stopRinging()
+    }
+
+    private fun startService(video: Boolean) {
+        val t = UUID.randomUUID().toString()
+        serviceToken = t
+        CallService.start(ctx, t, video)
+    }
+
+    /**
+     * CallService is up for this call ([micAllowed]), or was refused (A2): the call goes on, the mic waits,
+     * and the notice says so until the call screen starts the service again.
+     */
+    fun serviceStarted(micAllowed: Boolean, result: String) {
+        if (closed) return
+        fgs = result
+        serviceUp = micAllowed
+        ongoingKey = null
+        if (micAllowed) {
+            noticeTag?.let { CallNotifications.cancelNotice(ctx, it) }
+            noticeTag = null
+            micGate.unblock(state.micOn, published)?.let(::perform)
+        } else if (!micGate.blocked) {
+            micGate.blocked = true
+            // Published already (spike T8): the track goes quiet until the service is back.
+            if (published && state.micOn) room?.setMicrophone(false)
+            val tag = CallNotifications.tag(state.callId ?: 0L)
+            noticeTag = tag
+            CallNotifications.postCantHearYou(ctx, tag, peerName, strings, if (DebugLine.enabled) "fgs=$result" else null)
+        }
+        if (!state.audioActive) handle(Event.AudioActivated) else updateOngoing()
+        if (micAllowed && state.media == Media.AUDIO && !state.isGroup) holdProximity()
+        refreshDebug()
+    }
+
+    /** The call screen (or the app) is in front: a refused service may start now (A2). */
+    fun retryService() {
+        if (closed || !micGate.blocked || serviceUp) return
+        val t = serviceToken ?: return
+        CallService.start(ctx, t, video = false)
+    }
+
+    /** Spike T8 (debug builds): CallService goes now and starts again in 5 s, from the background if Home was pressed. */
+    fun debugRestartService() {
+        val t = serviceToken ?: return
+        serviceUp = false
+        CallService.debugRestart(ctx, t, video = false)
+        refreshDebug()
+    }
+
+    // The call screen
+
+    /** The screen is resumed: a permission the machine asked for while it was not is asked for now. */
+    fun takePendingPermission(): Device? = pendingPermission.also { pendingPermission = null }
+
+    /** The answer of a `RequestPermission` the screen asked the system for. */
+    fun permissionResult(d: Device, granted: Boolean) = handle(Event.PermissionResult(d, granted))
+
+    /** A16: a mic denied on answer declines; the sheet says why (minimal until the call screen's sheet). */
+    fun micDeniedOnAnswer() {
+        handle(Event.DeclineTapped)
+        permissionSheet(Device.MICROPHONE)
+    }
+
+    /** The conversation's name and picture for an outgoing call (R15). */
+    fun loadDirectory() {
+        val request = api.request(Endpoint.Conversation(state.conversationId))
+        HttpClient.send(request, { Directory.from(it) }) { o ->
+            if (closed || o !is Outcome.Ok) return@send
+            val d = o.value
+            val other = d.participants.firstOrNull { !it.isSelf }
+            peerName = d.title(strings) { it.user.name ?: "" }
+            val path = if (d.isGroup) d.avatar.large else other?.user?.avatar?.large
+            path?.takeIf { it.isNotEmpty() }?.let { p ->
+                AvatarLoader.load(Directory.avatarUrl(p, session.apiBase), CallConstants.AVATAR_FETCH_CAP_MS) { b ->
+                    if (!closed && b != null) {
+                        avatar = b
+                        ongoingKey = null
+                        updateOngoing()
+                    }
+                }
+            }
+            ongoingKey = null
+            updateOngoing()
+        }
+    }
+
+    /** The ongoing notification follows the call while CallService has it (only on a change). */
+    private fun updateOngoing() {
+        if (!serviceUp || closed) return
+        val s = state
+        val key = listOf(s.phase, s.status, s.connectedAt, peerName, debugCompact)
+        if (key == ongoingKey) return
+        ongoingKey = key
+        CallNotifications.updateOngoing(ctx, this)
+    }
+
+    private fun refreshDebug() {
+        if (!DebugLine.enabled || closed) return
+        val f = DebugLine.fields(ctx, answerInfo, fgs, room?.localLevel)
+        debugLines = f.lines
+        debugCompact = f.compact
+        updateOngoing()
+    }
+
+    private fun holdProximity() {
+        if (proximity != null) return
+        val pm = ctx.getSystemService(PowerManager::class.java) ?: return
+        if (!pm.isWakeLockLevelSupported(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK)) return
+        proximity = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "theta:call").apply {
+            setReferenceCounted(false)
+            acquire()
+        }
+    }
+
+    private fun releaseLocks() {
+        releaseWakeLock()
+        proximity?.let { if (it.isHeld) it.release() }
+        proximity = null
     }
 
     // The ring
 
-    /** D5 (A7): the cancel push; before the ring is posted it stops the post (CallCenter). */
+    /** D5 (A7): the cancel push; before the ring is posted it stops the post (CallCenter). Its poll asks without `ifChanged`. */
     fun ringCancelled() {
         cancelled = true
+        pollState = null
         handle(Event.RingCancelled)
     }
 
@@ -109,6 +293,7 @@ class CallController(
         handle(Event.Incoming(p))
         // In front, the system shows a heads-up instead of the full-screen intent: the screen opens itself.
         if (CallCenter.appResumed) {
+            openedInApp = true
             try {
                 ctx.startActivity(CallNotifications.activityIntent(ctx, CallActivity.ACTION_SHOW_INCOMING, p.callId))
             } catch (e: Exception) {
@@ -200,19 +385,72 @@ class CallController(
                 if (f.state == "active" && answeredOutside) CallCenter.openConversation(machine.state.conversationId)
             }
             is Effect.Vibrate -> if (session.haptics) vibrate(f.ms)
-            // Task 5 on: LiveKit, CallService, tones, permissions and the lobby.
-            is Effect.Connect, Effect.Disconnect, is Effect.PublishMic, is Effect.PublishCamera, is Effect.PlayTone,
-            is Effect.RequestPermission, is Effect.PermissionSheet, is Effect.LobbyFailed -> Unit
+            // Never logged: the token.
+            is Effect.Connect -> {
+                room?.leave()
+                room = LiveKitRoom(ctx, state.media) { e -> handle(e) }.also { it.connect(f.url, f.token) }
+            }
+            Effect.Disconnect -> {
+                room?.leave()
+                room = null
+                published = false
+            }
+            is Effect.PublishMic -> {
+                published = true
+                (micGate.filter(f) as? Effect.PublishMic)?.let { room?.setMicrophone(it.on) }
+            }
+            is Effect.PublishCamera -> {
+                published = true
+                room?.setCamera(f.on)
+            }
+            is Effect.PlayTone -> Tones.play(ctx, f.tone)
+            is Effect.RequestPermission -> requestPermission(f.device)
+            is Effect.PermissionSheet -> permissionSheet(f.device)
+            // Task 9: the lobby.
+            is Effect.LobbyFailed -> Unit
         }
+    }
+
+    /** Asked for by the call screen once it is resumed; known answers and missing hardware come back at once. */
+    private fun requestPermission(d: Device) {
+        val pm = ctx.packageManager
+        if (d == Device.MICROPHONE && !pm.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) return later(Event.MicrophoneMissing)
+        if (d == Device.CAMERA && !pm.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) return later(Event.CameraMissing)
+        val permission = if (d == Device.MICROPHONE) Manifest.permission.RECORD_AUDIO else Manifest.permission.CAMERA
+        if (CallService.granted(ctx, permission)) return later(Event.PermissionResult(d, true))
+        pendingPermission = d
+        CallCenter.resumedScreen()?.askPendingPermission()
+    }
+
+    /** Minimal until the call screen's permission sheet (Task 6): what is missing and where to give it. */
+    private fun permissionSheet(d: Device) {
+        val title = strings(if (d == Device.MICROPHONE) "micDeniedTitle" else "cameraDeniedTitle")
+        Toast.makeText(ctx, title + "\n" + strings("deniedBodyAndroid"), Toast.LENGTH_LONG).show()
     }
 
     private fun os(r: OsReport) {
         when (r) {
-            is OsReport.Ended -> stopRinging()
-            // Task 5: CallService and its notification.
-            OsReport.StartOutgoing, OsReport.OutgoingConnecting, OsReport.OutgoingConnected,
-            OsReport.AnswerFulfilled, OsReport.AnswerFailed -> Unit
+            // Synchronously: the call screen is in front (the permission check ran there).
+            OsReport.StartOutgoing -> {
+                if (answerInfo == null) answerInfo = DebugLine.Answer("out", DebugLine.locked(ctx))
+                startService(state.cameraOn && CallService.granted(ctx, Manifest.permission.CAMERA))
+            }
+            OsReport.OutgoingConnecting, OsReport.AnswerFailed -> Unit
+            OsReport.OutgoingConnected, OsReport.AnswerFulfilled -> stopRinging()
+            is OsReport.Ended -> {
+                stopRinging()
+                endService()
+            }
         }
+    }
+
+    /** The service, its notifications and the locks go; final requests may keep the service up to 5 s (A22). */
+    private fun endService() {
+        serviceUp = false
+        noticeTag?.let { CallNotifications.cancelNotice(ctx, it) }
+        noticeTag = null
+        CallService.stop(serviceToken, CallConstants.FINAL_REQUESTS_CAP_MS)
+        releaseLocks()
     }
 
     /** Sends an `Api` effect; create, join, answer and poll feed their answer back. Decline and cancel outlive us (A22). */
@@ -246,7 +484,12 @@ class CallController(
         closed = true
         timers.values.forEach(main::removeCallbacks)
         timers.clear()
+        main.removeCallbacks(debugTick)
+        Tones.play(ctx, null)
+        room?.leave()
+        room = null
         stopRinging()
+        endService()
         CallCenter.finishScreen()
         CallCenter.controllerDidClose(this)
     }

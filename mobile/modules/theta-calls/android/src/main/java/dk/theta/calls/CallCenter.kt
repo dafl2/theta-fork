@@ -18,10 +18,16 @@ import dk.theta.calls.core.CallStrings
 import dk.theta.calls.core.Directory
 import dk.theta.calls.core.Endpoint
 import dk.theta.calls.core.Event
+import dk.theta.calls.core.Media
 import dk.theta.calls.core.Request
 import dk.theta.calls.core.RingDecision
 import dk.theta.calls.core.RingPayload
+import dk.theta.calls.core.callStateMap
+import dk.theta.calls.ui.CallActivity
 import java.lang.ref.WeakReference
+
+/** Why `startCall`/`joinCall` said no; JS reads the `code` (`callRefusal` in src/experiments/calls/bridge.ts). */
+class CallRefusal(val code: String) : Exception(code)
 
 /**
  * The hub, process-wide and main-thread only: ring and cancel pushes (from theta-notify through
@@ -49,6 +55,8 @@ object CallCenter {
             override fun onResume(owner: LifecycleOwner) {
                 controller?.endIfRingExpired()
                 controller?.handle(Event.AppActive(true))
+                // A2: back in front (any screen of ours), a refused CallService may start now.
+                controller?.retryService()
             }
 
             override fun onStop(owner: LifecycleOwner) {
@@ -126,10 +134,59 @@ object CallCenter {
         afterFinalRequests(capMs, done)
     }
 
-    /** Læg på on the ongoing call's notification (its service lands in Task 5). */
-    fun hangUp(callId: Long, capMs: Long, done: () -> Unit) {
-        controller?.takeIf { it.machine.state.callId == callId }?.handle(Event.HangUpTapped)
+    /** Læg på on the ongoing call's notification, which names its call by the service token. */
+    fun hangUp(token: String, capMs: Long, done: () -> Unit) {
+        controller?.takeIf { it.serviceToken == token }?.handle(Event.HangUpTapped)
         afterFinalRequests(capMs, done)
+    }
+
+    // Outgoing (JS `startCall`, `joinCall`)
+
+    /**
+     * A 1:1 call: the call screen, then Start (its permission check runs there, CallService starts when it is
+     * granted, A2). The live call's own conversation brings it back; another one is refused.
+     */
+    fun startOutgoing(ctx: Context, conversationId: Long, media: Media, isGroup: Boolean) {
+        observeApp()
+        if (bringBack(ctx, conversationId)) return
+        // Task 9: the group lobby.
+        if (isGroup) throw CallRefusal("notYet")
+        val session = SessionStore.session(ctx) ?: throw CallRefusal("signedOut")
+        CallNotifications.ensureChannels(ctx, CallResources.strings(ctx, session.locale))
+        val c = CallController(ctx.applicationContext, CallMachine.outgoing(conversationId, media, false), session, "")
+        controller = c
+        c.loadDirectory()
+        showScreen(ctx)
+        c.handle(Event.StartTapped(null))
+    }
+
+    /** "Tilbage" to the live call; the group lobby ("Deltag") comes in Task 9. */
+    fun joinCall(ctx: Context, conversationId: Long) {
+        if (bringBack(ctx, conversationId)) return
+        throw CallRefusal("notYet")
+    }
+
+    /** true: the live call is this conversation's and its screen is in front again; refused for any other. */
+    private fun bringBack(ctx: Context, conversationId: Long): Boolean {
+        val c = controller?.takeIf { !it.closed } ?: return false
+        if (c.state.conversationId != conversationId) throw CallRefusal("alreadyInCall")
+        showScreen(ctx)
+        return true
+    }
+
+    private fun showScreen(ctx: Context) {
+        try {
+            ctx.startActivity(CallNotifications.showCallIntent(ctx))
+        } catch (e: Exception) {
+            Log.w(TAG, "could not open the call screen", e)
+        }
+    }
+
+    // CallService
+
+    /** The service came up ([micAllowed]) or was refused, for the call [token] names; any other call's is ignored (RF3). */
+    fun serviceStarted(token: String, micAllowed: Boolean, fgs: String) {
+        controller?.takeIf { it.serviceToken == token && !it.closed }?.serviceStarted(micAllowed, fgs)
     }
 
     // Final requests (A22): decline and cancel outlive the screen and the controller.
@@ -167,6 +224,10 @@ object CallCenter {
     fun detach(a: Activity) {
         if (screen?.get() === a) screen = null
     }
+
+    /** The call screen, if it is resumed (it asks for permissions). */
+    fun resumedScreen(): CallActivity? =
+        (screen?.get() as? CallActivity)?.takeIf { it.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) }
 
     fun finishScreen() {
         screen?.get()?.finishAndRemoveTask()
@@ -217,7 +278,7 @@ object CallCenter {
 
     /** `answeredOutside`: answered from the notification or the lock screen; JS opens its thread once. */
     fun emit(callId: Long, conversationId: Long, state: String, answeredOutside: Boolean) {
-        val body = mapOf<String, Any?>("callId" to callId, "conversationId" to conversationId, "state" to state, "answeredOutside" to answeredOutside)
+        val body = callStateMap(callId, conversationId, state, answeredOutside)
         setCurrentCall(if (state == "ended") null else body)
         send("callState", body)
     }

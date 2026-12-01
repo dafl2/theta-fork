@@ -11,6 +11,12 @@ import dk.theta.calls.ui.CallActivity
  */
 class CallActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == ACTION_HANG_UP) {
+            val token = intent.getStringExtra(EXTRA_TOKEN) ?: return
+            val pending = goAsync()
+            CallCenter.hangUp(token, CAP_MS) { pending.finish() }
+            return
+        }
         val callId = intent.getLongExtra(CallActivity.EXTRA_CALL_ID, -1L)
         if (callId == -1L) return
         when (intent.action) {
@@ -18,16 +24,14 @@ class CallActionReceiver : BroadcastReceiver() {
                 val pending = goAsync()
                 CallCenter.decline(context.applicationContext, callId, CAP_MS) { pending.finish() }
             }
-            ACTION_HANG_UP -> {
-                val pending = goAsync()
-                CallCenter.hangUp(callId, CAP_MS) { pending.finish() }
-            }
         }
     }
 
     companion object {
         const val ACTION_DECLINE = "dk.theta.calls.DECLINE"
         const val ACTION_HANG_UP = "dk.theta.calls.HANG_UP"
+        /** Læg på names its call by the service token (an outgoing call has no id at first). */
+        const val EXTRA_TOKEN = "token"
         /** Under the 10 s a `goAsync` receiver may run. */
         const val CAP_MS = 9_000L
     }
