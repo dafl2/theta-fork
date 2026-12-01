@@ -4,11 +4,12 @@ package dk.theta.calls.core
 /** What the push receiver posts for a ring push. */
 object CallPush {
     /**
-     * Only a ring this phone may take, with the app's notifications on: a ring the system would not show
-     * makes no controller and no screen that could answer it (RF2, iOS A-m3).
+     * Only a ring this phone may take, with the app's notifications on and the `calls` channel not switched
+     * off: a ring the system would not show makes no controller and no screen that could answer it (RF2,
+     * iOS A-m3).
      */
-    fun shouldPost(notificationsEnabled: Boolean, decision: RingDecision): Boolean =
-        notificationsEnabled && decision is RingDecision.Ring
+    fun shouldPost(notificationsEnabled: Boolean, channelEnabled: Boolean, decision: RingDecision): Boolean =
+        notificationsEnabled && channelEnabled && decision is RingDecision.Ring
 }
 
 /** The ring notification's `setTimeoutAfter` (A7): until the ring expires, never negative. */

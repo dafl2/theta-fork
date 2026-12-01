@@ -10,6 +10,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.media.AudioAttributes
 import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -32,6 +33,21 @@ object CallNotifications {
     private const val TAG = "ThetaCalls"
 
     fun tag(callId: Long) = "call-$callId"
+
+    /**
+     * Every PendingIntent is this call's own: its id in the Intent's data and in the request code. A ring
+     * still showing from a killed process never declines, answers or opens a newer call.
+     */
+    private fun callUri(callId: Long): Uri = Uri.parse("theta-call:$callId")
+
+    private fun requestCode(action: String, callId: Long) = 31 * callId.hashCode() + action.hashCode()
+
+    /** The `calls` channel is not switched off (none yet counts as on: the ring makes it). */
+    fun callsChannelEnabled(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 26) return true
+        val ch = NotificationManagerCompat.from(ctx).getNotificationChannel(CHANNEL_CALLS) ?: return true
+        return ch.importance != NotificationManager.IMPORTANCE_NONE
+    }
 
     /** A12: both channels, (re)made on every non-null `setSession` and before every ring, so their names follow the locale. */
     fun ensureChannels(ctx: Context, strings: CallStrings) {
@@ -64,21 +80,23 @@ object CallNotifications {
     fun activityIntent(ctx: Context, action: String, callId: Long, video: Boolean = false): Intent =
         Intent(ctx, CallActivity::class.java)
             .setAction(action)
+            .setData(callUri(callId))
             .putExtra(CallActivity.EXTRA_CALL_ID, callId)
             .putExtra(CallActivity.EXTRA_VIDEO, video)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
     private fun activityPI(ctx: Context, action: String, callId: Long, video: Boolean = false): PendingIntent =
         PendingIntent.getActivity(
-            ctx, action.hashCode(), activityIntent(ctx, action, callId, video),
+            ctx, requestCode(action, callId), activityIntent(ctx, action, callId, video),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
     /** A8: decline and hang-up are broadcasts, so they work without an unlock. */
     fun actionPI(ctx: Context, action: String, callId: Long): PendingIntent =
         PendingIntent.getBroadcast(
-            ctx, action.hashCode(),
-            Intent(ctx, CallActionReceiver::class.java).setAction(action).putExtra(CallActivity.EXTRA_CALL_ID, callId),
+            ctx, requestCode(action, callId),
+            Intent(ctx, CallActionReceiver::class.java).setAction(action).setData(callUri(callId))
+                .putExtra(CallActivity.EXTRA_CALL_ID, callId),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 

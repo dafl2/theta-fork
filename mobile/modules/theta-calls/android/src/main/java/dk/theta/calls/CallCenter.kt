@@ -69,15 +69,22 @@ object CallCenter {
             // Only the ring: the phone that answered gets the cancel too, and its call goes on. Also when this
             // process no longer has the ring (killed and started again for this push): it would ring on.
             CallNotifications.cancelRing(ctx, id)
-            controller?.takeIf { it.machine.state.callId == id }?.handle(Event.RingCancelled)
+            controller?.takeIf { it.machine.state.callId == id }?.ringCancelled()
             return done()
         }
         controller?.endIfRingExpired()
         val session = SessionStore.session(ctx)
         val busy = controller?.machine?.blocksRing ?: false
         val d = RingPayload.decide(body, System.currentTimeMillis(), session != null, busy)
-        if (session == null || !CallPush.shouldPost(NotificationManagerCompat.from(ctx).areNotificationsEnabled(), d)) {
-            Log.i(TAG, "ring not shown: $d")
+        val notifications = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+        val channel = CallNotifications.callsChannelEnabled(ctx)
+        if (session == null || !CallPush.shouldPost(notifications, channel, d)) {
+            // Ids and kinds only: never names or tokens.
+            val why = when (d) {
+                is RingDecision.Ignore -> d.why.name
+                is RingDecision.Ring -> "call ${d.p.callId}: notifications=$notifications channel=$channel"
+            }
+            Log.i(TAG, "ring not shown: $why")
             return done()
         }
         val p = (d as RingDecision.Ring).p
@@ -94,7 +101,8 @@ object CallCenter {
         val path = if (p.isGroup) p.group?.avatar else p.caller.avatar
         val url = path?.takeIf { it.isNotEmpty() }?.let { Directory.avatarUrl(it, session.apiBase) }
         AvatarLoader.load(url, CallConstants.AVATAR_FETCH_CAP_MS) { avatar ->
-            if (controller === c && !c.closed) c.ring(p, avatar)
+            // A cancel push during the fetch: nothing was posted, nothing rings.
+            if (c.cancelled) c.discard() else if (controller === c && !c.closed) c.ring(p, avatar)
             done()
         }
     }
@@ -131,7 +139,7 @@ object CallCenter {
 
     fun finalRequest(request: Request) {
         inFlight++
-        HttpClient.send(request, { }) {
+        HttpClient.send(request, { }, urgent = true) {
             inFlight--
             if (inFlight == 0) {
                 val w = waiters.toList()

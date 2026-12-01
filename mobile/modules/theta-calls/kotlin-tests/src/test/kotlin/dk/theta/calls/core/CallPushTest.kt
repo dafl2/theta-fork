@@ -14,15 +14,21 @@ class CallPushTest {
 
     @Test
     fun notificationsOffPostsNothing() {
-        assertFalse(CallPush.shouldPost(notificationsEnabled = false, decision = RingDecision.Ring(p)))
+        assertFalse(CallPush.shouldPost(notificationsEnabled = false, channelEnabled = true, decision = RingDecision.Ring(p)))
+    }
+
+    /** The `calls` channel switched off (importance NONE): the system would not show the ring either. */
+    @Test
+    fun channelOffPostsNothing() {
+        assertFalse(CallPush.shouldPost(notificationsEnabled = true, channelEnabled = false, decision = RingDecision.Ring(p)))
     }
 
     @Test
     fun ringPosts() {
-        assertTrue(CallPush.shouldPost(notificationsEnabled = true, decision = RingDecision.Ring(p)))
+        assertTrue(CallPush.shouldPost(notificationsEnabled = true, channelEnabled = true, decision = RingDecision.Ring(p)))
         for (why in IgnoreReason.entries) {
-            assertFalse(CallPush.shouldPost(true, RingDecision.Ignore(why)), "$why")
-            assertFalse(CallPush.shouldPost(false, RingDecision.Ignore(why)), "$why")
+            assertFalse(CallPush.shouldPost(true, true, RingDecision.Ignore(why)), "$why")
+            assertFalse(CallPush.shouldPost(false, false, RingDecision.Ignore(why)), "$why")
         }
     }
 
