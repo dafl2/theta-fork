@@ -49,7 +49,7 @@ number in the code.
 
 OSO-1658, in progress. The design is rulings A1-A24 of `2026-12-02-calls-android` (non-Telecom, a `microphone` foreground
 service, the `calls` channel's own insistent ring, Compose for the call Activity, LiveKit 2.31.0 pinned, portrait, and so on);
-they are referred to by number in the code. `callCapabilities` still answers `[]`, so the server rings no Android build yet.
+they are referred to by number in the code. `callCapabilities` answers `["calls"]` from API 26 (A15, `Capabilities.forSdk`), so the server rings Android builds with the experiment on.
 
 - Ringing: theta-notify's `ThetaMessagingService` hands `call_ring` and `call_cancel` to `CallPushReceiver` by explicit
   broadcast (A6), in every app state. `CallCenter` (process-wide, main thread) decides (`RingPayload.decide`, then
