@@ -5,14 +5,15 @@ import postgres from "postgres";
  * OSO-1676: `posts_all` asks "may this viewer see the content of group G /
  * event E?" through two once-per-statement SETS (drizzle/0167) instead of the
  * per-row functions it used to call. A set that drifts from the function it
- * restates is a silent leak or a silent outage, so this pins them together:
- * for every (viewer, group) and (viewer, event) in a fixture that exercises
- * every arm, membership in the set must equal the per-row answer.
+ * stands for is a silent leak or a silent outage, so this pins them together
+ * over a fixture that exercises every arm: the group set must equal
+ * `app_can_see_group_content`, and the event set (a fast path in front of
+ * `app_can_see_event`) must never admit what the function refuses.
  *
- * `reactions_all` and `reactions_public_select` (drizzle/0168) follow the
- * reaction's post by reference instead of calling `app_can_see_post` /
- * `app_is_public_post` per row, so the same matrix pins them: what a viewer
- * may READ and DELETE among the reactions must match the per-row functions.
+ * `reactions_all` (drizzle/0168) follows the reaction's post by reference
+ * instead of calling `app_can_see_post` / `app_is_public_post` per row, so
+ * the same matrix pins it: what a viewer may READ, UPDATE and DELETE among
+ * the reactions must match the per-row functions.
  *
  * Same shape as rls-coverage's "fast membership predicate" test. If this
  * fails, fix the set function or the policy; do not relax the test.
@@ -198,23 +199,29 @@ describe("the posts_all viewer sets match the per-row functions they restate", (
     expect(disagreements).toEqual([]);
   });
 
-  it("app_viewer_event_ids() ⇔ app_can_see_event, every viewer × event", async () => {
+  // The event set is a fast path in front of `app_can_see_event`, not a
+  // restatement of it: it must never admit what the function refuses.
+  it("app_viewer_member_event_ids() ⊆ app_can_see_event, every viewer × event", async () => {
     const disagreements: string[] = [];
     const admitted = new Set<string>();
+    const fast = new Set<string>();
     let refused = 0;
     for (const viewer of VIEWERS) {
       const rows = await asViewer(viewer, (tx) => tx<{ id: string; fast: boolean; slow: boolean }[]>`
         SELECT e.id::text AS id,
-               (e.id IN (SELECT app_viewer_event_ids())) AS fast,
+               (e.id IN (SELECT app_viewer_member_event_ids())) AS fast,
                app_can_see_event(e.id) AS slow
         FROM unnest(${EVENTS}::bigint[]) AS e(id)`);
       for (const r of rows) {
         if (r.slow) admitted.add(`${viewer ?? "anon"}:${r.id}`);
         else refused++;
-        if (r.fast !== r.slow) disagreements.push(`viewer=${viewer ?? "anon"} event=${r.id}: set=${r.fast} fn=${r.slow}`);
+        if (r.fast) fast.add(`${viewer ?? "anon"}:${r.id}`);
+        if (r.fast && !r.slow) disagreements.push(`viewer=${viewer ?? "anon"} event=${r.id}: set=${r.fast} fn=${r.slow}`);
       }
     }
     expect(disagreements).toEqual([]);
+    expect(fast).toContain(`${MEMBER}:${PRIVATE_EVENT}`); // the fast path is taken
+    expect(fast).not.toContain(`${PENDING}:${PRIVATE_EVENT}`);
     // The matrix has to reach every arm, or agreement proves nothing.
     expect(refused).toBeGreaterThan(0);
     expect(admitted).toContain(`${AUTHOR}:${AUTHORED_EVENT}`); // author
@@ -230,7 +237,7 @@ describe("the posts_all viewer sets match the per-row functions they restate", (
     expect(admitted).not.toContain(`${RSVPER}:${OPEN_EVENT_2}`); // not_going
   });
 
-  it("reactions: what a viewer may read and delete matches app_can_see_post / app_is_public_post", async () => {
+  it("reactions: what a viewer may read, update and delete matches app_can_see_post / app_is_public_post", async () => {
     const postIds = POSTS.map((p) => p.id);
     const disagreements: string[] = [];
     const readable = new Set<string>();
@@ -245,9 +252,14 @@ describe("the posts_all viewer sets match the per-row functions they restate", (
         (await asViewer(viewer, (tx) => tx<{ id: string }[]>`
           SELECT post_id::text AS id FROM reactions WHERE post_id IN ${tx(postIds)}`)).map((r) => r.id),
       );
-      // DELETE is decided by reactions_all alone; roll it back.
+      // Writes must not widen with the public arm (0081). Rolled back.
       let deletable = new Set<string>();
+      let updatable = new Set<string>();
       await asViewer(viewer, async (tx) => {
+        updatable = new Set(
+          (await tx<{ id: string }[]>`UPDATE reactions SET emoji = emoji WHERE post_id IN ${tx(postIds)} RETURNING post_id::text AS id`)
+            .map((r) => r.id),
+        );
         deletable = new Set(
           (await tx<{ id: string }[]>`DELETE FROM reactions WHERE post_id IN ${tx(postIds)} RETURNING post_id::text AS id`)
             .map((r) => r.id),
@@ -259,6 +271,7 @@ describe("the posts_all viewer sets match the per-row functions they restate", (
       for (const e of expected) {
         if (e.read) readable.add(`${viewer ?? "anon"}:${e.id}`);
         if (read.has(e.id) !== e.read) disagreements.push(`viewer=${viewer ?? "anon"} post=${e.id}: read=${read.has(e.id)} fn=${e.read}`);
+        if (updatable.has(e.id) !== e.write) disagreements.push(`viewer=${viewer ?? "anon"} post=${e.id}: update=${updatable.has(e.id)} fn=${e.write}`);
         if (deletable.has(e.id) !== e.write) disagreements.push(`viewer=${viewer ?? "anon"} post=${e.id}: delete=${deletable.has(e.id)} fn=${e.write}`);
       }
     }

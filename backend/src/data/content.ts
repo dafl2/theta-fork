@@ -4174,10 +4174,11 @@ export interface CommentPreviewSelection {
    * Computed HERE and not client-side over the delivered rows, because the
    * preview is capped at `FEED_COMMENT_LIMIT`: counting highlights on the
    * client undercounts exactly when the number matters most. And computed in
-   * THIS pass rather than its own aggregate because the walk above already
-   * fetched every visible comment of every post on the page ("ONE QUERY,
-   * WHOLE THREAD") — if that walk is ever split for big threads, this count
-   * needs its own aggregate and must NOT be coupled to the selected rows.
+   * THIS pass rather than its own aggregate because the shape walk already
+   * fetched every visible comment of every post on the page ("THE SHAPE OF
+   * THE WHOLE THREAD") — it counts over that walk, never over the hydrated
+   * survivors; if the walk ever stops covering the whole thread, this count
+   * needs its own aggregate.
    *
    * A root with no entry has zero unread; a root whose mark is `null` (no
    * `post_reads` row, or logged out) always has zero — "no row = everything

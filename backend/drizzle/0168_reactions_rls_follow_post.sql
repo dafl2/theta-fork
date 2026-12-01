@@ -10,8 +10,8 @@
 -- The home feed's state query runs the same filter over every reaction in
 -- the viewer's groups (seconds, locally, at load-test scale).
 --
--- Now each policy is an EXISTS on the reaction's post: a primary-key probe
--- on `posts`, which runs under `posts`' own policies — and `posts_all`
+-- Now a reaction is readable when its post is: one EXISTS on the post, a
+-- primary-key probe that runs under `posts`' own policies — and `posts_all`
 -- compares against 0167's once-per-statement sets. The per-row work is one
 -- index lookup, the same order as reading the reaction itself.
 --
@@ -27,27 +27,27 @@
 -- keep in step and measured inside the budget (see the PR). It is also the
 -- shape `post_attachments_all` has had since 0001.
 --
--- THE SAME ANSWER, ARM FOR ARM:
+-- THE SAME ANSWER:
 --
---   reactions_all          app_can_see_post(post_id)
---     = the post exists, is not deleted, and its group/event content is
---       visible — spelled out below with 0167's sets. The subquery is ALSO
---       under `posts`' SELECT policies, which admit a superset of exactly
---       that (posts_all OR the public arm), so the conjunction is the
---       explicit condition. The public arm must NOT reach this policy: it
---       is FOR ALL, and 0081 is explicit that a public post widens reads,
---       never writes. That is why the condition is spelled out rather than
---       left to `posts`' policies.
+--   READ   was app_can_see_post(post_id) OR app_is_public_post(post_id)
+--          = the post is not deleted and `posts`' SELECT policies admit it
+--          (posts_all is app_can_see_post's group/event test,
+--          posts_public_select is app_is_public_post). `reactions_all` now
+--          says exactly that, so `reactions_public_select` is redundant and
+--          is dropped: it was a second per-row probe for nothing.
 --
---   reactions_public_select   app_is_public_post(post_id)
---     = the post exists, is public and `app_is_public_post` says so. Under
---       `posts`' policies that post is admitted by `posts_public_select`
---       (the same two tests), so wrapping it changes nothing but the order:
---       `p.is_public` now short-circuits the function for every non-public
---       post, where before the function ran first on every reaction.
+--   WRITE  stays app_can_see_post(post_id). `reactions_all` is FOR ALL and
+--          its USING now admits a public post's reactions too, which 0081
+--          is explicit must widen reads, never writes. The RESTRICTIVE
+--          UPDATE and DELETE policies below put writes back on the old rule,
+--          the way 0081 did for attachments and polls; INSERT already has
+--          it as `reactions_all`'s WITH CHECK. (Spelling `posts_all`'s
+--          condition inside the EXISTS instead built each viewer set twice
+--          per statement, once there and once in `posts`' policy — review
+--          round 1.)
 --
--- `test/rls-viewer-sets.test.ts` checks both, reads and deletes, over a
--- viewer × reaction matrix.
+-- `test/rls-viewer-sets.test.ts` checks reads and deletes over a viewer ×
+-- reaction matrix.
 --
 -- `OFFSET 0` KEEPS THE PROBE A PROBE. Without it the planner may turn a
 -- correlated EXISTS into a hashed `post_id = ANY (SELECT p.id FROM posts …)`
@@ -57,9 +57,8 @@
 -- page. An OFFSET makes the subquery ineligible for that rewrite (and for
 -- pull-up), so it stays an index probe per reaction row.
 --
--- WITH CHECK stays on `app_can_see_post`: an insert checks one row.
---
--- EXPAND-ONLY: two policy bodies with the same answers.
+-- EXPAND-ONLY: the same rows readable and writable as before; the previous
+-- build sees no difference.
 -- ===========================================================================
 
 ALTER POLICY reactions_all ON reactions USING (
@@ -67,20 +66,13 @@ ALTER POLICY reactions_all ON reactions USING (
     SELECT 1 FROM posts p
      WHERE p.id = reactions.post_id
        AND p.deleted_at IS NULL
-       AND CASE WHEN p.container_type = 'event'
-             THEN p.container_id IN (SELECT app_viewer_event_ids())
-             ELSE p.group_id IN (SELECT app_viewer_content_group_ids())
-           END
     OFFSET 0
   )
 );--> statement-breakpoint
-
-ALTER POLICY reactions_public_select ON reactions USING (
-  EXISTS (
-    SELECT 1 FROM posts p
-     WHERE p.id = reactions.post_id
-       AND p.is_public
-       AND app_is_public_post(p.id)
-    OFFSET 0
-  )
-);
+DROP POLICY IF EXISTS reactions_public_select ON reactions;--> statement-breakpoint
+DROP POLICY IF EXISTS reactions_update_members ON reactions;--> statement-breakpoint
+CREATE POLICY reactions_update_members ON reactions AS RESTRICTIVE FOR UPDATE
+  USING (app_can_see_post(post_id)) WITH CHECK (app_can_see_post(post_id));--> statement-breakpoint
+DROP POLICY IF EXISTS reactions_delete_members ON reactions;--> statement-breakpoint
+CREATE POLICY reactions_delete_members ON reactions AS RESTRICTIVE FOR DELETE
+  USING (app_can_see_post(post_id));

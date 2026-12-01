@@ -564,8 +564,8 @@ describe("the database is configured the way the design assumes", () => {
   });
 
   /**
-   * OSO-1676: `posts_all` and `reactions_all` now trust two set functions
-   * (drizzle/0167, 0168). Replacing either one's body is the same as
+   * OSO-1676: `posts_all` (and through it `reactions_all`) now trusts two set
+   * functions (drizzle/0167). Replacing either one's body is the same as
    * rewriting those policies, so the unprivileged role must not be able to,
    * and each must pin its own `search_path` — a SECURITY DEFINER function
    * that resolves names through the caller's path runs whatever the caller
@@ -574,7 +574,7 @@ describe("the database is configured the way the design assumes", () => {
   it("cannot replace the viewer-set functions the posts policy trusts", async () => {
     const appSql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false });
     try {
-      for (const fn of ["app_viewer_content_group_ids", "app_viewer_event_ids"]) {
+      for (const fn of ["app_viewer_content_group_ids", "app_viewer_member_event_ids"]) {
         await expect(
           appSql.unsafe(`ALTER FUNCTION ${fn}() OWNER TO theta_app`),
         ).rejects.toThrow();
@@ -597,9 +597,9 @@ describe("the database is configured the way the design assumes", () => {
 
     const fns = await admin<{ proname: string; prosecdef: boolean; proconfig: string[] | null }[]>`
       SELECT proname, prosecdef, proconfig FROM pg_proc
-       WHERE proname IN ('app_viewer_content_group_ids', 'app_viewer_event_ids')
+       WHERE proname IN ('app_viewer_content_group_ids', 'app_viewer_member_event_ids')
        ORDER BY proname`;
-    expect(fns.map((f) => f.proname)).toEqual(["app_viewer_content_group_ids", "app_viewer_event_ids"]);
+    expect(fns.map((f) => f.proname)).toEqual(["app_viewer_content_group_ids", "app_viewer_member_event_ids"]);
     for (const f of fns) {
       expect(f.prosecdef, `${f.proname} is SECURITY DEFINER`).toBe(true);
       expect(f.proconfig ?? [], `${f.proname} pins search_path`).toContain("search_path=public, pg_temp");
