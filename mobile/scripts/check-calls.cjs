@@ -315,11 +315,12 @@ test("every native string the Kotlin asks for is in CallStrings.json", () => {
 });
 
 // The Swift Core tests Android keeps. Never ported: ApsEnvironmentTests (iOS only), RingDecisionTests (Android's own
-// rules), AudioPolicyTests (AudioRoute), GeometryTests (PipGeometry), CallLayoutTests (the Android CallLayout).
+// rules), AudioPolicyTests (AudioRoute), CallLayoutTests (the Android CallLayout). GeometryTests is ported for its types
+// and as the source Task 10 follows; Android's own self-PiP rules are PipGeometry (no twin).
 // A Swift test not ported goes in SKIP with its reason. The list grows with the tasks.
 const PORTED = [
   "ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests",
-  "CallMachineTests", "EffectApiTests", "FormatTests", "AutoHideTests", "StatsSummaryTests",
+  "CallMachineTests", "EffectApiTests", "FormatTests", "AutoHideTests", "StatsSummaryTests", "GeometryTests",
 ];
 const SKIP = {};
 test("ported Swift Core tests all have a Kotlin twin", () => {
