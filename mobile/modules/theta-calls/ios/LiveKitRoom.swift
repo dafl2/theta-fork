@@ -1,0 +1,107 @@
+import Foundation
+// The pod's module is LiveKitClient; SwiftPM's (R5's fallback) is LiveKit.
+#if canImport(LiveKitClient)
+import LiveKitClient
+#else
+import LiveKit
+#endif
+
+/// One LiveKit room for one call, turned into machine `Event`s. LiveKit calls its delegate on any thread;
+/// every event hops to the main queue, in order, and none arrives once we leave.
+final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
+    private let room = Room()
+    /// Main queue only.
+    private weak var controller: CallController?
+    private var leaving = false
+
+    @MainActor
+    init(controller: CallController) {
+        self.controller = controller
+        super.init()
+        room.add(delegate: self)
+    }
+
+    /// Remotes already in the room join first, then `.roomConnected`; a failure is a lost connection.
+    @MainActor
+    func connect(url: String, token: String) {
+        AudioSession.prepare()
+        Task { @MainActor in
+            do {
+                try await room.connect(url: url, token: token)
+                guard !leaving else { return }
+                for p in room.remoteParticipants.values {
+                    if let id = Self.userId(p) { controller?.handle(.remoteJoined(userId: id)) }
+                }
+                controller?.handle(.roomConnected)
+            } catch {
+                NSLog("[ThetaCalls] connect: \(error)")
+                guard !leaving else { return }
+                controller?.handle(.disconnected(byUser: false))
+            }
+        }
+    }
+
+    @MainActor
+    func setMicrophone(_ on: Bool) {
+        Task { @MainActor in
+            do { try await room.localParticipant.setMicrophone(enabled: on) } catch { NSLog("[ThetaCalls] mic: \(error)") }
+        }
+    }
+
+    @MainActor
+    func setCamera(_ on: Bool) {
+        Task { @MainActor in
+            do { try await room.localParticipant.setCamera(enabled: on) } catch { NSLog("[ThetaCalls] camera: \(error)") }
+        }
+    }
+
+    @MainActor
+    func leave() {
+        leaving = true
+        Task { await room.disconnect() }
+    }
+
+    /// The server's identity is the user's public id.
+    private static func userId(_ p: RemoteParticipant) -> Int? {
+        p.identity.flatMap { Int($0.stringValue) }
+    }
+
+    private func forward(_ event: @escaping () -> Event?) {
+        DispatchQueue.main.async { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, !self.leaving, let e = event() else { return }
+                self.controller?.handle(e)
+            }
+        }
+    }
+
+    // MARK: - RoomDelegate (any thread)
+
+    func room(_ room: Room, participantDidConnect participant: RemoteParticipant) {
+        forward { Self.userId(participant).map { .remoteJoined(userId: $0) } }
+    }
+
+    func room(_ room: Room, participantDidDisconnect participant: RemoteParticipant) {
+        forward { Self.userId(participant).map { .remoteLeft(userId: $0) } }
+    }
+
+    func roomIsReconnecting(_ room: Room) {
+        forward { .reconnecting }
+    }
+
+    func roomDidReconnect(_ room: Room) {
+        forward { .reconnected }
+    }
+
+    func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
+        forward { .disconnected(byUser: false) }
+    }
+
+    /// A signal on `theta.call`: `{"type": "busy" | "declined" | "expired" | "cancelled"}`.
+    func room(_ room: Room, participant: RemoteParticipant?, didReceiveData data: Data, forTopic topic: String, encryptionType: EncryptionType) {
+        guard topic == CallConstants.signalTopic,
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let type = json["type"] as? String else { return }
+        forward { .signal(type) }
+    }
+}

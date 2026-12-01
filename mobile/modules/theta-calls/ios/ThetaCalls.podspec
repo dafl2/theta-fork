@@ -13,7 +13,7 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
   s.dependency 'LiveKitClient', '2.20.1'
-  s.frameworks = 'CallKit', 'PushKit', 'AVFoundation', 'AVKit', 'UIKit'
+  s.frameworks = 'CallKit', 'PushKit', 'AVFoundation', 'AVKit', 'AudioToolbox', 'UIKit'
 
   s.source_files = "**/*.{h,m,swift}"
   s.resource_bundles = { 'ThetaCallsResources' => ['Resources/**/*'] }

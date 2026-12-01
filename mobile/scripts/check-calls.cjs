@@ -63,6 +63,36 @@ test("callsAvailable is true with the module saying calls and the experiment on"
   assert.strictEqual(callsAvailable(me(["calls"]), mod(["calls"])), true);
 });
 
+const API = "https://theta.example.test/api/v1";
+const { sessionFor, voipBody } = load("src/experiments/calls/bridge.ts", {
+  "../../auth/http": { API_BASE: API },
+  "./available": { callsOn },
+});
+const signedIn = { status: "signedIn", token: "tok", me: me(["calls"]) };
+
+test("sessionFor is null when signed out", () => {
+  assert.strictEqual(sessionFor({ status: "signedOut" }, me(["calls"]), "da", true), null);
+  assert.strictEqual(sessionFor({ status: "loading" }, me(["calls"]), "da", true), null);
+  assert.strictEqual(sessionFor({ status: "offline" }, me(["calls"]), "da", true), null);
+});
+test("sessionFor is null without the calls experiment", () => {
+  assert.strictEqual(sessionFor(signedIn, me(["news"]), "da", true), null);
+  assert.strictEqual(sessionFor(signedIn, null, "da", true), null);
+});
+test("sessionFor carries API_BASE, the account locale and haptics", () => {
+  assert.deepStrictEqual(sessionFor(signedIn, me(["calls"]), "en", false), { token: "tok", apiBase: API, locale: "en", haptics: false });
+});
+test("voipBody omits bundleId when unknown", () => {
+  const body = voipBody({ token: "ab12", env: "production" }, null);
+  assert.deepStrictEqual(body, { kind: "voip", deviceToken: "ab12", env: "production" });
+  assert.ok(!("bundleId" in body));
+  assert.deepStrictEqual(voipBody({ token: "ab12", env: "production" }, "dk.theta.app.dev").bundleId, "dk.theta.app.dev");
+});
+test("voipBody passes env through", () => {
+  assert.strictEqual(voipBody({ token: "ab12", env: "sandbox" }, "dk.theta.app").env, "sandbox");
+  assert.strictEqual(voipBody({ token: "ab12", env: "production" }, "dk.theta.app").env, "production");
+});
+
 const plugin = require(path.resolve("modules/theta-calls/app.plugin.js"));
 test("addBackgroundModes adds voip and audio once and keeps remote-notification", () => {
   const once = plugin.addBackgroundModes({ UIBackgroundModes: ["remote-notification"], Other: 1 });
@@ -84,6 +114,11 @@ test("addPodSources is idempotent and puts the CDN first", () => {
 
 test("strings JSON is up to date", () => {
   const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-strings.cjs", "--check"], { encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+});
+
+test("call tones are up to date", () => {
+  const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-tones.cjs", "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
 });
 

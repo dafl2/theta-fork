@@ -73,7 +73,7 @@ struct CallMachine {
     private var fromPush = false
     private var fromLobby = false
     /// The running call `startTapped` joins (`joining`, or `callInProgress` from the lobby).
-    private var joinCallId: Int?
+    private(set) var joinCallId: Int?
     private var ring: Bool?
     private var awaiting: Device?
     private var reportedToCallKit = false

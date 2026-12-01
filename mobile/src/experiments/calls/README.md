@@ -14,9 +14,14 @@ lists the JS surface and the rulings (R1–R15 of the iOS plan, referred to by n
 | file | what |
 |---|---|
 | `available.ts` | `callsOn` and `callsAvailable`, the gate |
+| `bridge.ts` | `sessionFor` (the native session copy, R1; null unless signed in with `calls` on) and `voipBody`, pure |
+| `useCallsBridge.ts` | the shell's hook: `setSession`, the VoIP token's registration while `calls` is on (R7), `openConversation` → the thread, `useCurrentCall()` |
+| `voip.ts` | the saved VoIP row (`theta.voip-subscription`) and `forgetVoipSubscription` for sign-out |
 
 ## Touch points
 
 - `mobile/app.json` — the `theta-calls` plugin after theta-notify's; the microphone and camera strings of `expo-image-picker` and `expo-audio` now mention calls — remove the plugin line and restore the strings
 - `mobile/src/push.ts` — `pushCapabilities()` adds `ThetaCalls?.callCapabilities()` — remove the import and that spread
 - `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step and its name in the header — remove both
+- `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call
+- `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke — remove those lines and the imports

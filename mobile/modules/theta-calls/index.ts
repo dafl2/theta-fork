@@ -16,9 +16,10 @@ export type VoipTokenEvent = { token: string; env: "sandbox" | "production" };
 
 type ThetaCallsModule = {
   setSession(session: CallsSession | null): void;
+  // startCall and joinCall: native from Task 5 on; nothing calls them before.
   startCall(opts: { conversationId: number; media: CallMedia; isGroup: boolean }): Promise<void>; // group → lobby
   joinCall(opts: { callId: number; conversationId: number }): Promise<void>; // also "Tilbage": un-minimises own call
-  callCapabilities(): string[]; // ["calls"] once Task 4 lands
+  callCapabilities(): string[]; // ["calls"]
   currentCall(): CallStateEvent | null; // what is live now (JS reloads, OTA)
   currentVoipToken(): VoipTokenEvent | null; // a token that came before any listener
   addListener(e: "callState", f: (e: CallStateEvent) => void): { remove(): void };

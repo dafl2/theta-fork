@@ -19,11 +19,24 @@ number in the code.
 
 - `app.plugin.js` — `voip` and `audio` background modes, the LiveKit podspec source in the Podfile; throws when `aps-environment` is missing
 - `ios/Core/` — the Swift that needs no iOS; `swift-tests/` runs it on Linux: `node scripts/check-calls-swift.cjs` (Docker, a local gate)
-- `ios/Resources/` — becomes the `ThetaCallsResources` bundle
+- `ios/Resources/` — becomes the `ThetaCallsResources` bundle: `CallStrings.json` (`scripts/gen-call-strings.cjs`),
+  `Sounds/*.wav` (`scripts/gen-call-tones.cjs`, R11), `CallKitIcon.png` (120×120 template, the alpha of
+  `mobile/assets/android-icon-monochrome.png`)
+- `ios/CallCenter.swift` — the main-actor hub: CallKit before PushKit at launch (`ThetaCallsAppDelegate`), the one
+  `CallController`, CallKit actions and audio activation routed by UUID; `JSBridge` is what JS reads and hears
+- `ios/PushRegistry.swift`, `ios/CallKitProvider.swift` — PushKit and CallKit; every VoIP push reports a call
+- `ios/CallController.swift` — runs one `CallMachine` and performs its effects; `ios/LiveKitRoom.swift` turns
+  LiveKit into machine events; `ios/AudioSession.swift` keeps the audio session CallKit's (LiveKit's automatic
+  configuration off, its engine off until `didActivate`); `ios/Tones.swift`
+- `ios/SessionStore.swift` — the keychain copy of the session (R1) and this install's `deviceId`; `ios/HttpClient.swift`
+- `ios/UI/` — the call window; `MinimalCallViewController` is Build A's screen until Task 5
 
 ## Touch points
 
 - `mobile/app.json` — the plugin after theta-notify's; mic and camera strings of `expo-image-picker` and `expo-audio` — remove the plugin, restore the strings
 - `mobile/src/push.ts` — `pushCapabilities()` adds `callCapabilities()` — remove that spread
 - `mobile/scripts/check-calls.cjs`, `mobile/scripts/check-calls-swift.cjs` — the checks — delete
+- `mobile/scripts/gen-call-tones.cjs` — writes `ios/Resources/Sounds` — delete
+- `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call
+- `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke — remove those lines and the imports
 - `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step — remove

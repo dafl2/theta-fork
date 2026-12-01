@@ -1,0 +1,23 @@
+import type { CallsSession, VoipTokenEvent } from "../../../modules/theta-calls";
+import type { AuthState, Me } from "../../auth/AuthProvider";
+import { API_BASE } from "../../auth/http";
+import type { Locale } from "../../i18n";
+import { callsOn } from "./available";
+
+/**
+ * The session the native side keeps its own copy of (R1): only while signed in
+ * with the `calls` experiment on, else null (Review Focus 5). `locale` is the
+ * account's, which the native strings follow.
+ */
+export function sessionFor(state: AuthState, me: Me | null, locale: Locale, haptics: boolean): CallsSession | null {
+  if (state.status !== "signedIn" || !callsOn(me)) return null;
+  return { token: state.token, apiBase: API_BASE, locale, haptics };
+}
+
+/** `POST /me/push-subscriptions` for this phone's PushKit token; the server makes the topic `<bundleId>.voip`. */
+export function voipBody(
+  e: VoipTokenEvent,
+  bundleId: string | null,
+): { kind: "voip"; deviceToken: string; env: "sandbox" | "production"; bundleId?: string } {
+  return { kind: "voip", deviceToken: e.token, env: e.env, ...(bundleId ? { bundleId } : {}) };
+}

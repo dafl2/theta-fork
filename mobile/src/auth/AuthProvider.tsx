@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from "react-native";
 
 import { forgetEverything, ME, readStored, writeStored } from "../cache";
+import ThetaCalls from "../../modules/theta-calls";
+import { forgetVoipSubscription } from "../experiments/calls/voip";
 import { forgetDmNotifications, getPushToken, pushCapabilities, pushProblem } from "../push";
 import { takeOldLoginLinks } from "../shell/routes";
 import { apiFetch, errorCode } from "./http";
@@ -63,7 +65,7 @@ export type LoginError = "invalidCredentials" | "invalidCode" | "rateLimited" | 
 /** What open sign-up's form can be refused for, beyond a login's: a field the server named (`422`). */
 export type SignupError = LoginError | { field: "firstName" | "lastName" | "email" | "password" | null; message: string };
 
-type AuthState =
+export type AuthState =
   | { status: "loading" }
   /** A stored session that could not be checked — no network. Not a logout. */
   | { status: "offline" }
@@ -204,6 +206,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOutLocally = useCallback(async (notice?: SignedOutNotice) => {
     pushSession.current++;
+    // Calls (OSO-1657): the native copy of the session goes, and the VoIP row with
+    // the token that made it, best-effort (a logout already took it, before the revoke).
+    ThetaCalls?.setSession(null);
+    const s = stateRef.current;
+    await forgetVoipSubscription(s.status === "signedIn" ? s.token : null);
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
     await SecureStore.deleteItemAsync(PUSH_KEY).catch(() => {});
     // forgetEverything removes the file: the next sign-in writes it again.
@@ -498,6 +505,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const late = !!pending && !(await Promise.race([pending.then(() => true), wait(PUSH_SETTLE_MS, false)]));
         const pushId = (await savedPush())?.id;
         if (pushId) await apiFetch(`/me/push-subscriptions/${encodeURIComponent(pushId)}`, { method: "DELETE", token: s.token });
+        await forgetVoipSubscription(s.token);
         const revoke = () => apiFetch("/sessions/current", { method: "DELETE", token: s.token });
         if (late) void Promise.race([pending, wait(PUSH_LATE_MS, null)]).then(revoke);
         else await revoke();
