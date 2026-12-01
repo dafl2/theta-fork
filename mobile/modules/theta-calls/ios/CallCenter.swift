@@ -149,6 +149,7 @@ final class CallCenter {
         guard !isGroup else { throw CallRefusal.unsupported } // the group lobby: Task 8
         guard let session = SessionStore.session() else { throw CallRefusal.signedOut }
         closePermissionSheet()
+        Ringback.preload()
         let c = CallController(
             uuid: UUID(), machine: .outgoing(conversationId: conversationId, media: media, isGroup: false),
             session: session, peer: Peer(name: "", avatar: nil))
@@ -168,10 +169,13 @@ final class CallCenter {
     private let sheetWindow = CallWindow(level: 3)
     /// Asked for while the app was not in front (a lock-screen answer): shown when it comes to the front.
     private var pendingSheet: (() -> Void)?
+    /// The call the sheet is about; nil for a call that could not start, whose sheet outlives it.
+    private var sheetOwner: UUID?
 
     /// Over everything, and over no call at all when the call could not start.
-    func showPermissionSheet(_ device: Device, strings: CallStrings, retry: @escaping () -> Void) {
+    func showPermissionSheet(_ device: Device, strings: CallStrings, owner: UUID?, retry: @escaping () -> Void) {
         closePermissionSheet()
+        sheetOwner = owner
         let present = { [weak self] in
             guard let self else { return }
             let sheet = PermissionSheet(
@@ -191,6 +195,7 @@ final class CallCenter {
 
     private func closePermissionSheet() {
         pendingSheet = nil
+        sheetOwner = nil
         sheetWindow.hide()
     }
 
@@ -199,6 +204,9 @@ final class CallCenter {
     func controllerDidClose(_ c: CallController) {
         guard controller === c else { return }
         controller = nil
+        // No sheet stays up for a call that is gone.
+        if sheetOwner == c.uuid { closePermissionSheet() }
+        Ringback.release()
         if audioOwner == c.uuid { audioOwner = nil }
         JSBridge.shared.setCurrentCall(nil)
     }

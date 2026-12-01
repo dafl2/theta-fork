@@ -36,26 +36,56 @@ enum Tones {
 /// `Sounds/ringback.caf` (next-app/public/sounds/ringback.flac as ALAC, `scripts/gen-call-tones.cjs`):
 /// the intro once, then the verse looped sample-exact by an `AVAudioPlayerNode` (`.loops`), at the file's
 /// own level as on the web. 10 ms fade-in, 20 ms fade-out. It goes where the session sends it: the
-/// earpiece in `.voiceChat`, the speaker in `.videoChat`.
+/// earpiece in `.voiceChat`, the speaker in `.videoChat`. Decoded off the main thread when an outgoing
+/// call starts (`preload`), released when it ends; not ready in time, the call has the 425 Hz beep.
 @MainActor
 final class Ringback {
-    private static let fadeIn = 0.01
-    private static let fadeOut = 0.02
-    /// Decoded once: the intro (faded in) and the verse.
-    private static var buffers: (intro: AVAudioPCMBuffer, verse: AVAudioPCMBuffer)?
+    /// The decoded file: the intro (faded in) and the verse.
+    struct Buffers: @unchecked Sendable {
+        let intro: AVAudioPCMBuffer
+        let verse: AVAudioPCMBuffer
+    }
+
+    nonisolated private static let fadeIn = 0.01
+    nonisolated private static let fadeOut = 0.02
+    private static var buffers: Buffers?
+    /// Bumped by `release`: a decode that finishes after it is dropped.
+    private static var generation = 0
 
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
+    private let b: Buffers
     private var observer: NSObjectProtocol?
     private var stopped = false
+    /// When the current schedule started, and how far into the intro it started.
+    private var startedAt = Date()
+    private var introOffset: AVAudioFrameCount = 0
 
-    /// nil when the file cannot be read or the engine will not start: the caller falls back.
+    static func preload() {
+        guard buffers == nil else { return }
+        let g = generation
+        DispatchQueue.global(qos: .userInitiated).async {
+            let loaded = Ringback.decode()
+            DispatchQueue.main.async {
+                MainActor.assumeIsolated {
+                    if Ringback.generation == g, Ringback.buffers == nil { Ringback.buffers = loaded }
+                }
+            }
+        }
+    }
+
+    static func release() {
+        generation += 1
+        buffers = nil
+    }
+
+    /// nil when the file is not decoded yet or the engine will not start: the caller falls back.
     init?() {
-        guard let b = Self.load() else { return nil }
+        guard let b = Self.buffers else { return nil }
+        self.b = b
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: b.intro.format)
-        node.scheduleBuffer(b.intro, at: nil, options: [], completionHandler: nil)
-        node.scheduleBuffer(b.verse, at: nil, options: .loops, completionHandler: nil)
+        schedule(fromIntroFrame: 0)
         do {
             try engine.start()
         } catch {
@@ -63,16 +93,34 @@ final class Ringback {
             return nil
         }
         node.play()
-        // A new output (the speaker, a headset) can stop the engine: start it again where it was.
+        // A new output (the speaker, a headset) can stop the engine: go on from about where it was.
         observer = NotificationCenter.default.addObserver(
             forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated {
-                guard let self, !self.stopped, !self.engine.isRunning else { return }
-                try? self.engine.start()
-                self.node.play()
-            }
+            MainActor.assumeIsolated { self?.restart() }
         }
+    }
+
+    /// The rest of the intro from `frame` (none once it is over), then the verse looped.
+    private func schedule(fromIntroFrame frame: AVAudioFrameCount) {
+        introOffset = frame
+        startedAt = Date()
+        if frame == 0 {
+            node.scheduleBuffer(b.intro, at: nil, options: [], completionHandler: nil)
+        } else if frame < b.intro.frameLength, let rest = Self.slice(b.intro, frame, b.intro.frameLength) {
+            node.scheduleBuffer(rest, at: nil, options: [], completionHandler: nil)
+        }
+        node.scheduleBuffer(b.verse, at: nil, options: .loops, completionHandler: nil)
+    }
+
+    private func restart() {
+        guard !stopped else { return }
+        let played = AVAudioFrameCount(max(0, Date().timeIntervalSince(startedAt)) * b.intro.format.sampleRate)
+        let frame = introOffset + played
+        node.stop()
+        schedule(fromIntroFrame: frame < b.intro.frameLength ? frame : b.intro.frameLength)
+        do { try engine.start() } catch { return NSLog("[ThetaCalls] ringback restart: \(error)") }
+        node.play()
     }
 
     /// Fades out over 20 ms, then stops.
@@ -92,8 +140,8 @@ final class Ringback {
         }
     }
 
-    private static func load() -> (intro: AVAudioPCMBuffer, verse: AVAudioPCMBuffer)? {
-        if let b = buffers { return b }
+    /// Off the main thread.
+    nonisolated private static func decode() -> Buffers? {
         guard let url = CallResources.url("ringback", "caf", subdirectory: "Sounds"),
               let json = CallResources.url("ringback", "json", subdirectory: "Sounds"),
               let data = try? Data(contentsOf: json),
@@ -114,12 +162,11 @@ final class Ringback {
                 for i in 0..<n { ch[c][i] *= Float(i) / Float(n) }
             }
         }
-        buffers = (intro, verse)
-        return buffers
+        return Buffers(intro: intro, verse: verse)
     }
 
     /// Frames `from..<to` of `b`, as their own buffer (the processing format is deinterleaved float).
-    private static func slice(_ b: AVAudioPCMBuffer, _ from: AVAudioFrameCount, _ to: AVAudioFrameCount) -> AVAudioPCMBuffer? {
+    nonisolated private static func slice(_ b: AVAudioPCMBuffer, _ from: AVAudioFrameCount, _ to: AVAudioFrameCount) -> AVAudioPCMBuffer? {
         guard to > from, let src = b.floatChannelData,
               let out = AVAudioPCMBuffer(pcmFormat: b.format, frameCapacity: to - from),
               let dst = out.floatChannelData else { return nil }

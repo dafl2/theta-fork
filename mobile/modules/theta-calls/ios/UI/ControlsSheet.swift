@@ -31,7 +31,7 @@ final class ControlsSheet: UIView {
     private let mic = CallButton(symbol: "mic.fill")
     private let hangUp = CallButton(symbol: "phone.down.fill", style: .danger)
     private var bottomInset: NSLayoutConstraint?
-    private var model: Model?
+    private var drawn: (model: Model, width: CGFloat, compact: Bool)?
 
     init(strings: CallStrings) {
         self.strings = strings
@@ -84,8 +84,8 @@ final class ControlsSheet: UIView {
     }
 
     func render(_ m: Model, width: CGFloat, compact: Bool) {
-        guard m != model || row.arrangedSubviews.isEmpty else { return }
-        model = m
+        if let d = drawn, d.model == m, d.width == width, d.compact == compact { return }
+        drawn = (m, width, compact)
         let size = CGFloat(CallLayout.buttonSize(count: m.controls.count, compactWidth: compact))
         row.spacing = CGFloat(CallLayout.buttonSpacing(width: Double(width)))
         let views: [UIView] = m.controls.map { c in

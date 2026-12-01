@@ -94,14 +94,18 @@ function loopPoints() {
  */
 function fixPacketTable(caf, frames) {
   let i = 8;
+  let framesPerPacket = 0;
   while (i + 12 <= caf.length) {
     const type = caf.toString("latin1", i, i + 4);
     const size = Number(caf.readBigInt64BE(i + 4));
+    // desc: sample rate (8), format id, flags, bytes per packet, then frames per packet.
+    if (type === "desc") framesPerPacket = caf.readUInt32BE(i + 12 + 20);
     if (type === "pakt") {
-      const valid = Number(caf.readBigInt64BE(i + 20));
-      caf.writeBigInt64BE(BigInt(frames), i + 20);
+      if (!framesPerPacket) throw new Error("ringback.caf: no frames per packet");
+      const packets = Number(caf.readBigInt64BE(i + 12));
+      caf.writeBigInt64BE(BigInt(frames), i + 20); // valid frames
       caf.writeInt32BE(0, i + 28); // priming
-      caf.writeInt32BE(valid - frames, i + 32); // remainder
+      caf.writeInt32BE(packets * framesPerPacket - frames, i + 32); // remainder
       return caf;
     }
     if (size < 0) break;

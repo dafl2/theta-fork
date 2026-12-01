@@ -166,7 +166,10 @@ test("every native string the Swift asks for is in CallStrings.json", () => {
     );
   const used = new Set();
   for (const file of swift("modules/theta-calls/ios")) {
-    for (const m of fs.readFileSync(file, "utf8").matchAll(/strings\("([A-Za-z]+)"/g)) used.add(m[1]);
+    // Every quoted key inside a `strings(…)` call, ternaries included.
+    for (const call of fs.readFileSync(file, "utf8").matchAll(/strings\(([^()]*)\)/g)) {
+      for (const m of call[1].matchAll(/"([A-Za-z]+)"/g)) used.add(m[1]);
+    }
   }
   // The status line asks by `StatusKey.rawValue`.
   const machine = fs.readFileSync("modules/theta-calls/ios/Core/CallMachine.swift", "utf8");

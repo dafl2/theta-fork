@@ -36,7 +36,11 @@ final class CallButton: UIButton {
         layer.shadowOpacity = 0.25
         layer.shadowRadius = 4
         layer.shadowOffset = .zero
-        adjustsImageWhenHighlighted = false
+        // Our own look in every state: no system highlight, the press is alpha 0.6 (`restyle`).
+        var config = UIButton.Configuration.plain()
+        config.contentInsets = .zero
+        configuration = config
+        automaticallyUpdatesConfiguration = false
         setSymbol(symbol)
         restyle()
     }
@@ -49,7 +53,7 @@ final class CallButton: UIButton {
         symbol = name
         // Icon inset 14 (10 small): about half the circle.
         let config = UIImage.SymbolConfiguration(pointSize: diameter < 56 ? 20 : 24, weight: .medium)
-        setImage(UIImage(systemName: name, withConfiguration: config), for: .normal)
+        configuration?.image = UIImage(systemName: name, withConfiguration: config)
     }
 
     override func layoutSubviews() {
@@ -59,11 +63,11 @@ final class CallButton: UIButton {
 
     private func restyle() {
         switch style {
-        case .danger: backgroundColor = Self.red; tintColor = .white
-        case .accept: backgroundColor = Self.green; tintColor = .white
+        case .danger: backgroundColor = Self.red; configuration?.baseForegroundColor = .white
+        case .accept: backgroundColor = Self.green; configuration?.baseForegroundColor = .white
         case .toggle:
             backgroundColor = isOn ? .white : Self.grey
-            tintColor = isOn ? .black : .white
+            configuration?.baseForegroundColor = isOn ? .black : .white
         }
         alpha = isHighlighted || looksDisabled ? 0.6 : 1
         accessibilityTraits = looksDisabled ? [.button, .notEnabled] : .button

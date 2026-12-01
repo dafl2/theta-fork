@@ -80,6 +80,8 @@ struct CallMachine {
     private(set) var joinCallId: Int?
     private var ring: Bool?
     private var awaiting: Device?
+    /// The mic is off because its permission was denied in the call, not by the person: a grant turns it back on.
+    private var mutedByDenial = false
     private var reportedToCallKit = false
     private var emitted = false
     /// A `.connect` went out and no `.disconnect` since.
@@ -155,7 +157,10 @@ struct CallMachine {
             ask(.microphone)
 
         case let .permissionResult(device, granted):
-            if state.phase != .preflight { return micPermissionInCall(granted) }
+            if state.phase != .preflight {
+                if device == .microphone { micPermissionInCall(granted) }
+                return
+            }
             guard awaiting == device else { return }
             awaiting = nil
             if !granted {
@@ -307,6 +312,7 @@ struct CallMachine {
 
         case .micTapped:
             guard !over, state.micAvailable else { return }
+            mutedByDenial = false
             state.micOn.toggle()
             state.micTouched = true
             if published { fx.append(.publishMic(state.micOn)) }
@@ -396,8 +402,13 @@ struct CallMachine {
     private mutating func micPermissionInCall(_ granted: Bool) {
         guard !over, state.phase != .lobby else { return }
         if granted {
+            if mutedByDenial {
+                mutedByDenial = false
+                state.micOn = true
+            }
             if published && state.micOn { fx.append(.publishMic(true)) }
         } else {
+            if state.micOn { mutedByDenial = true }
             muteForGood()
             fx.append(.permissionSheet(.microphone))
         }

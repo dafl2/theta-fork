@@ -375,6 +375,48 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: false), now: t0), [])
     }
 
+    func testMicDeniedBeforeActivationNeverPublishesTheMic() {
+        // The glue feeds a known denial before `.audioActivated`: the first publish is off.
+        var m = ringingCallee()
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        _ = m.handle(.answered(join(call(joined: 1))), now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: false), now: t0), [.permissionSheet(.microphone)])
+        XCTAssertEqual(m.handle(.roomConnected, now: t0), [])
+        XCTAssertEqual(m.handle(.audioActivated, now: t0), [.publishMic(false), .publishCamera(false), .emit(state: "active")])
+    }
+
+    func testACameraResultInCallIsNotAboutTheMic() {
+        var m = ringingCallee()
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        _ = m.handle(.answered(join(call(joined: 1))), now: t0)
+        _ = m.handle(.roomConnected, now: t0)
+        _ = m.handle(.audioActivated, now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.camera, granted: false), now: t0), [])
+        XCTAssertTrue(m.state.micOn)
+    }
+
+    func testAGrantAfterAnInCallDenialTurnsTheMicBackOn() {
+        var m = ringingCallee()
+        _ = m.handle(.answerTapped(withVideo: false), now: t0)
+        _ = m.handle(.answered(join(call(joined: 1))), now: t0)
+        _ = m.handle(.roomConnected, now: t0)
+        _ = m.handle(.audioActivated, now: t0)
+        _ = m.handle(.permissionResult(.microphone, granted: false), now: t0)
+        XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [.publishMic(true)])
+        XCTAssertTrue(m.state.micOn)
+
+        // Muted by the person before the denial: it stays off.
+        var q = ringingCallee()
+        _ = q.handle(.answerTapped(withVideo: false), now: t0)
+        _ = q.handle(.answered(join(call(joined: 1))), now: t0)
+        _ = q.handle(.roomConnected, now: t0)
+        _ = q.handle(.audioActivated, now: t0)
+        _ = q.handle(.micTapped, now: t0)
+        XCTAssertEqual(q.handle(.permissionResult(.microphone, granted: false), now: t0), [.permissionSheet(.microphone)])
+        XCTAssertEqual(q.handle(.permissionResult(.microphone, granted: true), now: t0), [])
+        XCTAssertFalse(q.state.micOn)
+    }
+
     func testAnswerFailures() {
         let cases: [(Problem?, CallKitEnd, StatusKey)] = [
             (Problem(code: "callAlreadyAnswered", callId: nil), .answeredElsewhere, .answeredElsewhere),

@@ -137,13 +137,20 @@ final class CallController {
         action.fulfill()
     }
 
-    /// CallKit activated the audio session. A lock-screen answer never asked for the microphone:
-    /// ask now (or say it is denied), so the call does not go out silent.
+    /// CallKit activated the audio session. A lock-screen answer never asked for the microphone. What is
+    /// already known (no mic, denied) goes in first, so the mic is never published on; a mic never asked
+    /// for is asked for now, so the call does not go out silent. The route chosen before (the speaker) applies.
     func audioActivated() {
+        let status = Permission.status(.microphone)
+        if !Permission.microphonePresent {
+            handle(.microphoneMissing)
+        } else if status == .denied || status == .restricted {
+            handle(.permissionResult(.microphone, granted: false))
+        }
         handle(.audioActivated)
         guard !closed else { return }
-        guard Permission.microphonePresent else { return handle(.microphoneMissing) }
-        if Permission.status(.microphone) != .authorized {
+        applyRoute()
+        if Permission.microphonePresent && status == .notDetermined {
             Permission.ask(.microphone) { [weak self] granted in self?.handle(.permissionResult(.microphone, granted: granted)) }
         }
     }
@@ -282,7 +289,7 @@ final class CallController {
                 showSheet(d) { _ = try? CallCenter.shared.startCall(conversationId: id, media: media, isGroup: false) }
             } else {
                 showSheet(d) { [weak self] in
-                    Permission.ask(.microphone) { granted in self?.handle(.permissionResult(.microphone, granted: granted)) }
+                    Permission.ask(d) { granted in self?.handle(.permissionResult(d, granted: granted)) }
                 }
             }
         case .close:
@@ -298,8 +305,10 @@ final class CallController {
         }
     }
 
+    /// The sheet goes with this call, except for a call that could not start (`state.phase == .ended`):
+    /// that one's sheet outlives it.
     private func showSheet(_ d: Device, retry: @escaping () -> Void) {
-        CallCenter.shared.showPermissionSheet(d, strings: strings, retry: retry)
+        CallCenter.shared.showPermissionSheet(d, strings: strings, owner: state.phase == .ended ? nil : uuid, retry: retry)
     }
 
     private func report(_ r: CallKitReport) {

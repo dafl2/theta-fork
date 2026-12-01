@@ -29,17 +29,20 @@ final class IncomingView: UIView {
         column.alignment = .center
         column.spacing = 20
         if video {
-            let plain = UIButton(type: .system)
-            plain.setTitle(strings("answerWithoutVideo"), for: .normal)
-            plain.setImage(UIImage(systemName: "video.slash.fill"), for: .normal)
-            plain.titleLabel?.font = .preferredFont(forTextStyle: .body)
-            plain.titleLabel?.adjustsFontForContentSizeCategory = true
-            plain.tintColor = .white
-            plain.setTitleColor(.white, for: .normal)
-            plain.backgroundColor = UIColor(white: 1, alpha: 0.25)
-            plain.contentEdgeInsets = UIEdgeInsets(top: 12, left: 24, bottom: 12, right: 24)
-            plain.titleEdgeInsets = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: -8)
-            plain.layer.cornerRadius = 24
+            var config = UIButton.Configuration.filled()
+            config.title = strings("answerWithoutVideo")
+            config.image = UIImage(systemName: "video.slash.fill")
+            config.imagePadding = 8
+            config.baseBackgroundColor = UIColor(white: 1, alpha: 0.25)
+            config.baseForegroundColor = .white
+            config.cornerStyle = .capsule
+            config.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 24, bottom: 12, trailing: 24)
+            config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { attrs in
+                var a = attrs
+                a.font = .preferredFont(forTextStyle: .body)
+                return a
+            }
+            let plain = UIButton(configuration: config)
             plain.addTarget(self, action: #selector(answerWithoutVideoTapped), for: .touchUpInside)
             column.insertArrangedSubview(plain, at: 0)
         }
