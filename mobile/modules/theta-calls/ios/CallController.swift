@@ -115,7 +115,7 @@ final class CallController {
             if session.haptics { AudioServicesPlaySystemSound(kSystemSoundID_Vibrate) }
         case let .emit(s):
             guard let callId = state.callId else { return }
-            CallCenter.shared.emit(callId: callId, conversationId: state.conversationId, state: s)
+            CallCenter.shared.emit(callId: callId, conversationId: state.conversationId, state: s, answeredOutside: answeredOutside)
             if s == "active" && answeredOutside {
                 CallCenter.shared.openConversation(state.conversationId)
             }
@@ -158,16 +158,21 @@ final class CallController {
     private func send(_ call: ApiCall) {
         guard let endpoint = machine.endpoint(for: call, deviceId: deviceId, ifChanged: pollState, idempotencyKey: UUID().uuidString) else { return }
         let request = api.request(endpoint)
-        Task { @MainActor in
-            switch call {
-            case .create, .join, .answer:
+        switch call {
+        case .create, .join, .answer:
+            Task { @MainActor in
                 let o: CallApi.Outcome<CallJoin> = await HttpClient.send(request)
                 handle(call.event(o))
-            case .get:
+            }
+        case .get:
+            Task { @MainActor in
                 let o: CallApi.Outcome<Call> = await HttpClient.send(request)
                 if case let .ok(_, s) = o { pollState = s }
                 handle(ApiCall.polled(o))
-            case .decline, .cancel, .stats:
+            }
+        case .decline, .cancel, .stats:
+            // Sent as CallKit ends the call, maybe from the lock screen: the app may be suspended next.
+            BackgroundTask.run("theta.call.api") {
                 let _: CallApi.Outcome<Empty> = await HttpClient.send(request)
             }
         }

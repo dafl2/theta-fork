@@ -9,6 +9,7 @@ import { forgetVoipSubscription } from "../experiments/calls/voip";
 import { forgetDmNotifications, getPushToken, pushCapabilities, pushProblem } from "../push";
 import { takeOldLoginLinks } from "../shell/routes";
 import { apiFetch, errorCode } from "./http";
+import { readStoredSession } from "./storedSession";
 import { noSavedLoginsSheet } from "./savedLogins";
 import { forgetDockCounts, freshCounts, waitForFreshCounts } from "../shell/dockCounts";
 
@@ -206,13 +207,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOutLocally = useCallback(async (notice?: SignedOutNotice) => {
     pushSession.current++;
-    // Calls (OSO-1657): the native copy of the session goes, and the VoIP row with
-    // the token that made it, best-effort (a logout already took it, before the revoke).
-    ThetaCalls?.setSession(null);
     const s = stateRef.current;
-    await forgetVoipSubscription(s.status === "signedIn" ? s.token : null);
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
     await SecureStore.deleteItemAsync(PUSH_KEY).catch(() => {});
+    // Calls (OSO-1657): the native copy of the session goes, and the VoIP row with
+    // the token that made it, best-effort and not waited for (a logout already took it, before the revoke).
+    ThetaCalls?.setSession(null);
+    void forgetVoipSubscription(s.status === "signedIn" ? s.token : null);
     // forgetEverything removes the file: the next sign-in writes it again.
     keptMe.current = null;
     forgetDockCounts();
@@ -230,6 +231,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetDmNotifications();
   }, [state.status]);
 
+  // The stored session could not be read (a locked phone, OSO-1657).
+  const unreadable = useRef(false);
+
   // A stored token is only a session if the server still agrees. No answer at
   // all is "offline", not "logged out": the token stays, and logging in again
   // would only make a second session.
@@ -239,8 +243,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // launch after an update), the launch waits for the answer, as before.
   const check = useCallback(async () => {
     setState({ status: "loading" });
-    const token = await SecureStore.getItemAsync(TOKEN_KEY).catch(() => null);
-    if (!token) return setState({ status: "signedOut" });
+    const stored = await readStoredSession(TOKEN_KEY);
+    // A locked phone (a VoIP push launched the app, OSO-1657): not signed out. It
+    // stays loading and reads again when the app comes to the front.
+    if (stored.status === "unreadable") {
+      unreadable.current = true;
+      return;
+    }
+    if (stored.status === "none") return setState({ status: "signedOut" });
+    const token = stored.token;
     const kept = readStored<Me>(ME);
     if (kept) {
       // The dock waits for the server's counts before it compares (OSO-1339).
@@ -290,6 +301,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     check();
+  }, [check]);
+
+  // The session could not be read at launch (locked): again once the app is in front.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active" || !unreadable.current) return;
+      unreadable.current = false;
+      check();
+    });
+    return () => sub.remove();
   }, [check]);
 
   const refreshMe = useCallback(async () => {
@@ -505,7 +526,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const late = !!pending && !(await Promise.race([pending.then(() => true), wait(PUSH_SETTLE_MS, false)]));
         const pushId = (await savedPush())?.id;
         if (pushId) await apiFetch(`/me/push-subscriptions/${encodeURIComponent(pushId)}`, { method: "DELETE", token: s.token });
-        await forgetVoipSubscription(s.token);
+        await forgetVoipSubscription(s.token, { wait: true });
         const revoke = () => apiFetch("/sessions/current", { method: "DELETE", token: s.token });
         if (late) void Promise.race([pending, wait(PUSH_LATE_MS, null)]).then(revoke);
         else await revoke();

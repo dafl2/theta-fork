@@ -11,7 +11,13 @@ import { requireOptionalNativeModule } from "expo";
  */
 export type CallMedia = "audio" | "video";
 export type CallsSession = { token: string; apiBase: string; locale: "da" | "en" | "kl"; haptics: boolean };
-export type CallStateEvent = { callId: number; conversationId: number; state: "ringing" | "active" | "ended" };
+/** `answeredOutside`: answered on the lock screen or in CallKit's banner; its thread opens under the call. */
+export type CallStateEvent = {
+  callId: number;
+  conversationId: number;
+  state: "ringing" | "active" | "ended";
+  answeredOutside?: boolean;
+};
 export type VoipTokenEvent = { token: string; env: "sandbox" | "production" };
 
 type ThetaCallsModule = {

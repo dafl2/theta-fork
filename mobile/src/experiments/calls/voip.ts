@@ -20,11 +20,13 @@ export const deleteRow = (id: string, token: string) =>
   apiFetch(`/me/push-subscriptions/${encodeURIComponent(id)}`, { method: "DELETE", token }).catch(() => {});
 
 /**
- * Signed out (R7): the VoIP row goes with the session that made it, best-effort,
- * while that session still authenticates the DELETE.
+ * Signed out (R7): the saved row is forgotten at once, and its DELETE goes out
+ * with the session that made it, best-effort. `wait` holds a logout until the
+ * DELETE has answered, before that session is revoked; otherwise it is not waited for.
  */
-export async function forgetVoipSubscription(sessionToken: string | null): Promise<void> {
+export async function forgetVoipSubscription(sessionToken: string | null, { wait = false } = {}): Promise<void> {
   const saved = await savedVoip();
   await SecureStore.deleteItemAsync(VOIP_KEY).catch(() => {});
-  if (saved && sessionToken) await deleteRow(saved.id, sessionToken);
+  const gone = saved && sessionToken ? deleteRow(saved.id, sessionToken) : null;
+  if (wait) await gone;
 }

@@ -9,11 +9,11 @@ public class ThetaCallsModule: Module {
     Events("callState", "voipToken", "openConversation")
 
     OnCreate {
-      JSBridge.shared.setEmitter { [weak self] name, body in self?.sendEvent(name, body) }
+      JSBridge.shared.setEmitter(self) { [weak self] name, body in self?.sendEvent(name, body) }
     }
 
     OnDestroy {
-      JSBridge.shared.setEmitter(nil)
+      JSBridge.shared.clearEmitter(self)
     }
 
     // R1: `{token, apiBase, locale, haptics}` while `calls` is on, null otherwise and at sign-out.

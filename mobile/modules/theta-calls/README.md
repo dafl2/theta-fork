@@ -29,6 +29,7 @@ number in the code.
   LiveKit into machine events; `ios/AudioSession.swift` keeps the audio session CallKit's (LiveKit's automatic
   configuration off, its engine off until `didActivate`); `ios/Tones.swift`
 - `ios/SessionStore.swift` — the keychain copy of the session (R1) and this install's `deviceId`; `ios/HttpClient.swift`
+- `ios/BackgroundTask.swift` — keeps the app running for the decline, cancel, stats and leave sent as CallKit ends a call
 - `ios/UI/` — the call window; `MinimalCallViewController` is Build A's screen until Task 5
 
 ## Touch points
@@ -38,5 +39,6 @@ number in the code.
 - `mobile/scripts/check-calls.cjs`, `mobile/scripts/check-calls-swift.cjs` — the checks — delete
 - `mobile/scripts/gen-call-tones.cjs` — writes `ios/Resources/Sounds` — delete
 - `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call
-- `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke — remove those lines and the imports
+- `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke; a session the keychain refuses at launch (a VoIP push on a locked phone) stays `loading` and is read again when the app comes to the front — remove those lines and the imports (keep the locked-launch read: it is right without calls too)
+- `mobile/src/auth/storedSession.ts` — `readStoredSession`: none, unreadable or found — keep (see above), or inline it back
 - `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step — remove

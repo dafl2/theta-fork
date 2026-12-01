@@ -24,4 +24,5 @@ lists the JS surface and the rulings (R1–R15 of the iOS plan, referred to by n
 - `mobile/src/push.ts` — `pushCapabilities()` adds `ThetaCalls?.callCapabilities()` — remove the import and that spread
 - `.github/workflows/ci-mobile.yml` — the `check-calls.cjs` step and its name in the header — remove both
 - `mobile/src/shell/Shell.tsx` — `useCallsBridge({ me, openPath })` in `ShellProvider` — remove the import and the call
-- `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke — remove those lines and the imports
+- `mobile/src/auth/AuthProvider.tsx` — `AuthState` exported; `signOutLocally` clears the native session and the VoIP row, `logout` deletes the VoIP row before the revoke; a session the keychain refuses at launch (a VoIP push on a locked phone) stays `loading` and is read again when the app comes to the front — remove those lines and the imports (keep the locked-launch read: it is right without calls too)
+- `mobile/src/auth/storedSession.ts` — `readStoredSession`: none, unreadable or found — keep (see above), or inline it back

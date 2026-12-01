@@ -58,7 +58,8 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
     @MainActor
     func leave() {
         leaving = true
-        Task { await room.disconnect() }
+        // The leave goes out as CallKit ends the call: the app may be suspended next.
+        BackgroundTask.run("theta.call.leave") { [room] in await room.disconnect() }
     }
 
     /// The server's identity is the user's public id.

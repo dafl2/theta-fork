@@ -25,9 +25,15 @@ enum AudioSession {
 
     /// Before fulfilling a `CXAnswerCallAction` or `CXStartCallAction`.
     static func configure(videoChat: Bool) {
+        // Renamed in the iOS 26 SDK (Xcode 26, Swift 6.2); the same option.
+        #if compiler(>=6.2)
+        let hfp: AVAudioSession.CategoryOptions = .allowBluetoothHFP
+        #else
+        let hfp: AVAudioSession.CategoryOptions = .allowBluetooth
+        #endif
         do {
             try AVAudioSession.sharedInstance().setCategory(
-                .playAndRecord, mode: videoChat ? .videoChat : .voiceChat, options: [.allowBluetooth, .allowBluetoothA2DP])
+                .playAndRecord, mode: videoChat ? .videoChat : .voiceChat, options: [hfp, .allowBluetoothA2DP])
         } catch {
             NSLog("[ThetaCalls] audio session category: \(error)")
         }

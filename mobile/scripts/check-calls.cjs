@@ -28,6 +28,7 @@ function load(file, stubs = {}) {
     if (request in stubs) return stubs[request];
     return orig.call(this, request, ...rest);
   };
+  delete require.cache[target];
   try {
     return require(target);
   } finally {
@@ -36,10 +37,15 @@ function load(file, stubs = {}) {
 }
 
 let n = 0;
+const pending = [];
 function test(name, fn) {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
+  const done = () => {
+    n++;
+    console.log(`ok - ${name}`);
+  };
+  const r = fn();
+  if (r && typeof r.then === "function") pending.push(r.then(done));
+  else done();
 }
 
 const { callsAvailable, callsOn } = load("src/experiments/calls/available.ts", {
@@ -93,6 +99,18 @@ test("voipBody passes env through", () => {
   assert.strictEqual(voipBody({ token: "ab12", env: "production" }, "dk.theta.app").env, "production");
 });
 
+const secureStore = (getItemAsync) => ({ "expo-secure-store": { getItemAsync } });
+test("a session the keychain refuses to read (locked) is unreadable, not signed out", async () => {
+  const { readStoredSession } = load("src/auth/storedSession.ts", secureStore(() => Promise.reject(new Error("locked"))));
+  assert.deepStrictEqual(await readStoredSession("theta.session"), { status: "unreadable" });
+});
+test("no stored session is none; a stored one is found", async () => {
+  const none = load("src/auth/storedSession.ts", secureStore(() => Promise.resolve(null)));
+  assert.deepStrictEqual(await none.readStoredSession("k"), { status: "none" });
+  const found = load("src/auth/storedSession.ts", secureStore(() => Promise.resolve("tok")));
+  assert.deepStrictEqual(await found.readStoredSession("k"), { status: "found", token: "tok" });
+});
+
 const plugin = require(path.resolve("modules/theta-calls/app.plugin.js"));
 test("addBackgroundModes adds voip and audio once and keeps remote-notification", () => {
   const once = plugin.addBackgroundModes({ UIBackgroundModes: ["remote-notification"], Other: 1 });
@@ -122,4 +140,10 @@ test("call tones are up to date", () => {
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
 });
 
-console.log(`${n} checks passed`);
+Promise.all(pending).then(
+  () => console.log(`${n} checks passed`),
+  (e) => {
+    console.error(e);
+    process.exit(1);
+  },
+);

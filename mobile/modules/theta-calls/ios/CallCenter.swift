@@ -8,7 +8,8 @@ import UIKit
 final class CallCenter {
     static let shared = CallCenter()
 
-    private(set) var callKit: CallKitProvider!
+    /// Made first in `bootstrap`, never optional.
+    private(set) lazy var callKit = CallKitProvider()
     private var push: PushRegistry?
     private(set) var controller: CallController?
     /// The call whose answer or start action set up the audio session: only its activation counts.
@@ -19,8 +20,8 @@ final class CallCenter {
     /// From the app delegate's `didFinishLaunching`: the provider first, so a VoIP push that woke the
     /// app can be reported (PushKit's rule).
     func bootstrap() {
-        guard callKit == nil else { return }
-        callKit = CallKitProvider()
+        guard push == nil else { return }
+        _ = callKit
         push = PushRegistry()
         if SessionStore.session() != nil { AudioSession.prepare() }
         let center = NotificationCenter.default
@@ -39,9 +40,8 @@ final class CallCenter {
     func handleVoipPush(_ payload: [AnyHashable: Any], completion: @escaping () -> Void) {
         let session = SessionStore.session()
         let uuid = UUID()
-        switch RingPayload.decide(payload, now: Date(), hasSession: session != nil, hasActiveCall: controller != nil) {
-        case let .ring(p):
-            guard let session else { return completion() } // decide rings only with a session
+        let decision = RingPayload.decide(payload, now: Date(), hasSession: session != nil, hasActiveCall: controller != nil)
+        if case let .ring(p) = decision, let session {
             let c = CallController(uuid: uuid, machine: .incoming(p), session: session, title: p.callKitName)
             controller = c
             let update = CallKitProvider.update(handle: p.callKitHandle, name: p.callKitName, video: p.callKitVideo)
@@ -58,16 +58,26 @@ final class CallCenter {
                     completion()
                 }
             }
-        case let .reportAndEnd(end):
-            let update = CallKitProvider.update(handle: "theta", name: nil, video: false)
-            callKit.reportIncoming(uuid, callId: nil, update: update) { [weak self] error in
-                MainActor.assumeIsolated {
-                    if error == nil { self?.callKit.reportEnded(uuid, end) }
-                    completion()
-                }
+            return
+        }
+        // Everything else is reported and ended at once (PushKit's rule). A ring with no session cannot come
+        // from `decide`; should it, it ends as failed too.
+        let end: CallKitEnd
+        if case let .reportAndEnd(e) = decision { end = e } else { end = .failed }
+        let update = CallKitProvider.update(handle: Self.appName, name: Self.appName, video: false)
+        callKit.reportIncoming(uuid, callId: nil, update: update) { [weak self] error in
+            MainActor.assumeIsolated {
+                if error == nil { self?.callKit.reportEnded(uuid, end) }
+                completion()
             }
         }
     }
+
+    /// What CallKit shows for a push that must not ring.
+    private static let appName: String = {
+        let info = Bundle.main.infoDictionary
+        return info?["CFBundleDisplayName"] as? String ?? info?["CFBundleName"] as? String ?? "Theta"
+    }()
 
     func voipTokenChanged(_ token: String?) {
         guard let token else { return JSBridge.shared.setVoipToken(nil) }
@@ -131,8 +141,10 @@ final class CallCenter {
         JSBridge.shared.setCurrentCall(nil)
     }
 
-    func emit(callId: Int, conversationId: Int, state: String) {
-        let body: [String: Any] = ["callId": callId, "conversationId": conversationId, "state": state]
+    /// `answeredOutside`: answered on the lock screen or in CallKit's banner; JS opens the thread for it once,
+    /// also when it starts after the call (a cold launch).
+    func emit(callId: Int, conversationId: Int, state: String, answeredOutside: Bool) {
+        let body: [String: Any] = ["callId": callId, "conversationId": conversationId, "state": state, "answeredOutside": answeredOutside]
         JSBridge.shared.setCurrentCall(state == "ended" ? nil : body)
         JSBridge.shared.send("callState", body)
     }
@@ -150,11 +162,21 @@ final class JSBridge: @unchecked Sendable {
     private var call: [String: Any]?
     private var voip: [String: Any]?
     private var emitter: ((String, [String: Any]) -> Void)?
+    private weak var owner: AnyObject?
 
     var currentCall: [String: Any]? { lock.lock(); defer { lock.unlock() }; return call }
     var voipToken: [String: Any]? { lock.lock(); defer { lock.unlock() }; return voip }
 
-    func setEmitter(_ e: ((String, [String: Any]) -> Void)?) { lock.lock(); emitter = e; lock.unlock() }
+    /// The module that sends events; a module going away clears only its own.
+    func setEmitter(_ owner: AnyObject, _ e: @escaping (String, [String: Any]) -> Void) {
+        lock.lock(); self.owner = owner; emitter = e; lock.unlock()
+    }
+
+    func clearEmitter(_ owner: AnyObject) {
+        lock.lock()
+        if self.owner === owner { self.owner = nil; emitter = nil }
+        lock.unlock()
+    }
     func setCurrentCall(_ c: [String: Any]?) { lock.lock(); call = c; lock.unlock() }
 
     func setVoipToken(_ v: [String: Any]?) {

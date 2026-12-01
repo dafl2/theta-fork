@@ -8,9 +8,15 @@ const { spawnSync } = require("child_process");
 const path = require("path");
 
 const mod = path.resolve("modules/theta-calls");
+// As this user, building in the container's /tmp: nothing lands in the repo
+// (a root-owned swift-tests/.build once stopped Metro watching it).
+const user = typeof process.getuid === "function" ? ["--user", `${process.getuid()}:${process.getgid()}`] : [];
 const r = spawnSync(
   "docker",
-  ["run", "--rm", "-v", `${mod}:/m`, "-w", "/m/swift-tests", "swift:6.2.4-bookworm", "swift", "test"],
+  [
+    "run", "--rm", ...user, "-e", "HOME=/tmp", "-v", `${mod}:/m:ro`, "-w", "/m/swift-tests",
+    "swift:6.2.4-bookworm", "swift", "test", "--scratch-path", "/tmp/swift-build",
+  ],
   { stdio: "inherit" },
 );
 process.exit(r.status ?? 1);

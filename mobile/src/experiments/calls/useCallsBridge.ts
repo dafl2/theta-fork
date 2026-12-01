@@ -11,6 +11,10 @@ import { callsOn } from "./available";
 import { sessionFor, voipBody } from "./bridge";
 import { deleteRow, savedVoip, VOIP_KEY } from "./voip";
 
+// Calls whose thread was opened for a CallKit answer: once each, also when JS
+// starts after the call did (a locked cold launch).
+const opened = new Set<number>();
+
 // The call this phone is in, for the RN surfaces (Task 7). Null when none.
 let current: CallStateEvent | null = null;
 const listeners = new Set<() => void>();
@@ -81,10 +85,20 @@ export function useCallsBridge({ me, openPath }: { me: Me | null; openPath: (pat
     };
   }, [on, token, userId]);
 
-  // A call answered on the lock screen or in CallKit's banner: its thread under the call.
+  // A call answered on the lock screen or in CallKit's banner: its thread under
+  // the call. The event while JS runs; `currentCall()` when JS started after it.
   useEffect(() => {
     if (!ThetaCalls) return;
-    const sub = ThetaCalls.addListener("openConversation", ({ conversationId }) => openPath(`/beskeder/${conversationId}`));
+    const live = ThetaCalls.currentCall();
+    if (live?.state === "active" && live.answeredOutside && !opened.has(live.callId)) {
+      opened.add(live.callId);
+      openPath(`/beskeder/${live.conversationId}`);
+    }
+    const sub = ThetaCalls.addListener("openConversation", ({ conversationId }) => {
+      const id = ThetaCalls?.currentCall()?.callId;
+      if (id !== undefined) opened.add(id);
+      openPath(`/beskeder/${conversationId}`);
+    });
     return () => sub.remove();
   }, [openPath]);
 
