@@ -51,6 +51,13 @@ final class CallMachineTests: XCTestCase {
         return m
     }
 
+    /// The lobby of a running group call (5), camera off: Start joins it with the mic alone.
+    func joiningLobby() -> CallMachine {
+        var m = CallMachine.lobby(conversationId: 7, activeCallId: 5)
+        _ = m.handle(.cameraTapped, now: t0)
+        return m
+    }
+
     /// A callee whose ring has been reported and started.
     func ringingCallee(media: Media = .audio, isGroup: Bool = false) -> CallMachine {
         var m = CallMachine.incoming(payload(media: media, isGroup: isGroup))
@@ -531,7 +538,7 @@ final class CallMachineTests: XCTestCase {
         XCTAssertTrue(seven.state.micOn)
 
         // Joining, mic touched first: the person's own choice stands.
-        var j = CallMachine.joining(callId: 5, conversationId: 7)
+        var j = joiningLobby()
         _ = j.handle(.micTapped, now: t0)
         _ = j.handle(.micTapped, now: t0)
         XCTAssertTrue(j.state.micTouched)
@@ -540,7 +547,7 @@ final class CallMachineTests: XCTestCase {
         _ = j.handle(.created(join(call(id: 5, kind: .group, joined: 8))), now: t0)
         XCTAssertTrue(j.state.micOn)
 
-        var k = CallMachine.joining(callId: 5, conversationId: 7)
+        var k = joiningLobby()
         _ = k.handle(.startTapped(ring: nil), now: t0)
         _ = k.handle(.permissionResult(.microphone, granted: true), now: t0)
         _ = k.handle(.created(join(call(id: 5, kind: .group, joined: 8))), now: t0)
@@ -653,8 +660,8 @@ final class CallMachineTests: XCTestCase {
     }
 
     func testGroupDisconnectReturnsToLobby() {
-        var m = CallMachine.joining(callId: 5, conversationId: 7)
-        XCTAssertEqual(m.state.callId, 5)
+        var m = joiningLobby()
+        XCTAssertEqual(m.joinCallId, 5)
         XCTAssertEqual(m.handle(.startTapped(ring: nil), now: t0), [.requestPermission(.microphone)])
         XCTAssertEqual(m.handle(.permissionResult(.microphone, granted: true), now: t0), [.callKit(.startOutgoing), .api(.join)])
         _ = m.handle(.created(join(call(id: 5, kind: .group, joined: 8))), now: t0)
@@ -686,7 +693,7 @@ final class CallMachineTests: XCTestCase {
         XCTAssertEqual(m.handle(.audioActivated, now: t0), [.publishMic(true), .publishCamera(false)])
 
         // Closing the lobby after a lost connection: CallKit already heard the end.
-        var l = CallMachine.joining(callId: 5, conversationId: 7)
+        var l = joiningLobby()
         _ = l.handle(.startTapped(ring: nil), now: t0)
         _ = l.handle(.permissionResult(.microphone, granted: true), now: t0)
         _ = l.handle(.created(join(call(id: 5, kind: .group))), now: t0)

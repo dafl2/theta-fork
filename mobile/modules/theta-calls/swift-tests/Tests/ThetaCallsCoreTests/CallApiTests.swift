@@ -54,15 +54,12 @@ final class CallApiTests: XCTestCase {
         XCTAssertEqual(d.url?.path, "/api/v1/calls/99/decline")
     }
 
-    func testCancelJoinIncomingConversationStats() throws {
+    func testCancelJoinConversationStats() throws {
         let c = api.request(.cancel(callId: 5))
         XCTAssertEqual(c.url?.path, "/api/v1/calls/5/cancel")
         XCTAssertNil(c.httpBody)
         checkHeaders(c, body: false)
         XCTAssertEqual(api.request(.join(callId: 5)).url?.path, "/api/v1/calls/5/join")
-        let i = api.request(.incoming(deviceId: "d"))
-        XCTAssertEqual(i.url?.path, "/api/v1/me/incoming-call")
-        XCTAssertEqual(i.url?.query, "deviceId=d")
         let v = api.request(.conversation(id: 7))
         XCTAssertEqual(v.httpMethod, "GET")
         XCTAssertEqual(v.url?.path, "/api/v1/conversations/7")

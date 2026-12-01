@@ -27,10 +27,4 @@ final class DirectoryTests: XCTestCase {
         d.name = "Fredagsbar"
         XCTAssertEqual(d.title(strings: try strings()) { _ in "x" }, "Fredagsbar")
     }
-
-    func testAvatarURLResolvesAgainstOrigin() throws {
-        let d = try dir()
-        let u = d.avatarURL(d.avatar, origin: URL(string: "https://theta.example.test")!)
-        XCTAssertEqual(u.absoluteString, "https://theta.example.test/media/a/256.png")
-    }
 }

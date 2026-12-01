@@ -58,12 +58,11 @@ final class CallCenter {
                 c.loadDirectory()
             }
             let update = CallKitProvider.update(handle: p.callKitHandle, name: p.callKitName, video: p.callKitVideo)
-            callKit.reportIncoming(uuid, callId: p.callId, update: update) { [weak self] error in
+            callKit.reportIncoming(uuid, update: update) { [weak self] error in
                 MainActor.assumeIsolated {
                     if let error {
                         // Do Not Disturb or a blocked handle: nothing rings here; the server's 60 s ends it.
                         NSLog("[ThetaCalls] incoming call not shown: \(error)")
-                        self?.callKit.forget(uuid)
                         c.discard()
                         if self?.controller === c { self?.controller = nil }
                     } else {
@@ -79,7 +78,7 @@ final class CallCenter {
         let end: CallKitEnd
         if case let .reportAndEnd(e) = decision { end = e } else { end = .failed }
         let update = CallKitProvider.update(handle: Self.appName, name: Self.appName, video: false)
-        callKit.reportIncoming(uuid, callId: nil, update: update) { [weak self] error in
+        callKit.reportIncoming(uuid, update: update) { [weak self] error in
             MainActor.assumeIsolated {
                 if error == nil { self?.callKit.reportEnded(uuid, end) }
                 completion()
@@ -112,10 +111,7 @@ final class CallCenter {
 
     /// `CXEndCallAction` is a hang-up (a decline while it rings), never a separate decline.
     func perform(end action: CXEndCallAction) {
-        guard let c = current(action.callUUID) else {
-            callKit.forget(action.callUUID)
-            return action.fulfill()
-        }
+        guard let c = current(action.callUUID) else { return action.fulfill() }
         c.end(action)
     }
 

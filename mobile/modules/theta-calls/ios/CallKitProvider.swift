@@ -1,14 +1,11 @@
 import AVFoundation
 import CallKit
 
-/// CallKit: the provider (§6.3), the call controller for our own requests, and which CallKit call is which
-/// Theta call. Every delegate method runs on the main queue (`setDelegate(_:queue: .main)`) and goes on to
+/// CallKit: the provider (§6.3) and the call controller for our own requests. Every delegate method runs on the main queue (`setDelegate(_:queue: .main)`) and goes on to
 /// `CallCenter`, which routes it by UUID to the current call only.
 final class CallKitProvider: NSObject, CXProviderDelegate {
     let provider: CXProvider
     private let calls = CXCallController()
-    /// CallKit UUID → call id, for every call CallKit was told of and not yet of its end.
-    private(set) var callIds: [UUID: Int] = [:]
 
     override init() {
         let config = CXProviderConfiguration()
@@ -49,8 +46,7 @@ final class CallKitProvider: NSObject, CXProviderDelegate {
     // MARK: - Telling CallKit
 
     /// `completion(nil)` once CallKit shows it.
-    func reportIncoming(_ uuid: UUID, callId: Int?, update: CXCallUpdate, completion: @escaping (Error?) -> Void) {
-        if let callId { callIds[uuid] = callId }
+    func reportIncoming(_ uuid: UUID, update: CXCallUpdate, completion: @escaping (Error?) -> Void) {
         provider.reportNewIncomingCall(with: uuid, update: update) { error in
             DispatchQueue.main.async { completion(error) }
         }
@@ -58,11 +54,8 @@ final class CallKitProvider: NSObject, CXProviderDelegate {
 
     /// A remote or server-side end. A local end fulfils the person's `CXEndCallAction` instead.
     func reportEnded(_ uuid: UUID, _ end: CallKitEnd) {
-        callIds[uuid] = nil
         provider.reportCall(with: uuid, endedAt: nil, reason: Self.reason(end))
     }
-
-    func forget(_ uuid: UUID) { callIds[uuid] = nil }
 
     func reportUpdate(_ uuid: UUID, _ update: CXCallUpdate) {
         provider.reportCall(with: uuid, updated: update)
@@ -88,7 +81,6 @@ final class CallKitProvider: NSObject, CXProviderDelegate {
     // MARK: - CXProviderDelegate (main queue)
 
     func providerDidReset(_ provider: CXProvider) {
-        callIds = [:]
         MainActor.assumeIsolated { CallCenter.shared.callKitReset() }
     }
 

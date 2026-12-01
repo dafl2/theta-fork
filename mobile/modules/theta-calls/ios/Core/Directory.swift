@@ -39,9 +39,4 @@ struct Directory: Decodable, Equatable {
         if let name, !name.isEmpty { return name }
         return strings.names(participants.filter { !$0.isSelf }.map(names))
     }
-
-    /// `large`, resolved against the origin (`apiBase` minus `/api/v1`).
-    func avatarURL(_ a: Avatar, origin: URL) -> URL {
-        URL(string: a.large, relativeTo: origin)?.absoluteURL ?? origin
-    }
 }

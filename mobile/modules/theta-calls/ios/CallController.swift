@@ -692,7 +692,6 @@ final class CallController {
             if CallCenter.shared.audioOwner == uuid { CallCenter.shared.audioOwner = nil }
             if let a = endAction {
                 endAction = nil
-                callKit.forget(uuid)
                 a.fulfill()
             } else {
                 callKit.reportEnded(uuid, reason)

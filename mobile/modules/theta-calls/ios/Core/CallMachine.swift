@@ -91,7 +91,7 @@ struct CallMachine {
     /// Made from a VoIP push: CallKit already shows it, and it is answered, not started.
     private var fromPush = false
     private var fromLobby = false
-    /// The running call `startTapped` joins (`joining`, or `callInProgress` from the lobby).
+    /// The running call `startTapped` joins (the lobby's, or `callInProgress`).
     private(set) var joinCallId: Int?
     private var ring: Bool?
     private var awaiting: Device?
@@ -147,16 +147,6 @@ struct CallMachine {
             connectedAt: nil, micOn: true, cameraOn: false, micTouched: false, micAvailable: true, audioActive: false, remotes: []))
         m.fromPush = true
         m.reportedToCallKit = true
-        return m
-    }
-
-    /// A group call already going (Deltag, the thread item): mic on, camera off.
-    static func joining(callId: Int, conversationId: Int) -> CallMachine {
-        var m = CallMachine(CallState(
-            phase: .preflight, status: .connecting, role: .callee, callId: callId, conversationId: conversationId,
-            media: .video, isGroup: true, connectedAt: nil, micOn: true, cameraOn: false, micTouched: false,
-            micAvailable: true, audioActive: false, remotes: []))
-        m.joinCallId = callId
         return m
     }
 

@@ -13,7 +13,6 @@ struct CallApi {
     enum Endpoint {
         case create(conversationId: Int, media: Media, ring: Bool?, idempotencyKey: String)
         case get(callId: Int, ifChanged: String?, deviceId: String?)
-        case incoming(deviceId: String)
         case answer(callId: Int, deviceId: String)
         case decline(callId: Int, deviceId: String)
         case cancel(callId: Int)
@@ -50,9 +49,6 @@ struct CallApi {
             path = "/calls/\(id)"; method = "GET"
             if let ifChanged { query.append(.init(name: "ifChanged", value: ifChanged)) }
             if let deviceId { query.append(.init(name: "deviceId", value: deviceId)) }
-        case let .incoming(deviceId):
-            path = "/me/incoming-call"; method = "GET"
-            query.append(.init(name: "deviceId", value: deviceId))
         case let .answer(id, deviceId):
             path = "/calls/\(id)/answer"; body = try? enc.encode(Device(deviceId: deviceId))
         case let .decline(id, deviceId):
