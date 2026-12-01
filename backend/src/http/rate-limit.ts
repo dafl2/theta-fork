@@ -187,7 +187,10 @@ export async function installRateLimit(app: FastifyInstance): Promise<void> {
      * throttled: a limiter that takes the instance out of rotation has turned
      * an abuse control into an outage.
      */
-    allowList: (request: FastifyRequest) => request.url.split("?")[0] === "/health",
+    allowList: (request: FastifyRequest) => {
+      const path = request.url.split("?")[0];
+      return path === "/health" || path === "/health/live";
+    },
 
     /**
      * `Retry-After` is set by the plugin (it is part of the 429 contract and

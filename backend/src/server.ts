@@ -220,9 +220,26 @@ export async function buildServer(opts: { logStream?: NodeJS.WritableStream } = 
   installNulByteGuard(app);
 
   /**
-   * Liveness + readiness in one. Answers 200 only when the app connection can
-   * actually reach Postgres, because a process that is up but cannot serve a
-   * single request is not healthy and should be taken out of rotation.
+   * THE KUBELET'S PROBE: is this PROCESS alive and answering? Nothing else.
+   *
+   * It must not touch the database. `/health` below borrows a connection from
+   * the same pool the requests use, so under load it queues behind them; the
+   * 2026-12-01 launch load test saturated Postgres, every pod's probe timed
+   * out at once, and the kubelet took all six out of rotation (Traefik 503s)
+   * and restarted three (502s) — turning a slow database into an outage. A
+   * database problem is the same for every pod, so taking pods out of
+   * rotation or restarting them for it never helps.
+   *
+   * Outside `/api/v1`, no session, never rate-limited (src/http/rate-limit.ts).
+   */
+  app.get("/health/live", async (_request, reply) =>
+    reply.code(200).send({ status: "ok", uptime_s: Math.round(process.uptime()) }),
+  );
+
+  /**
+   * The DEEP check, for monitors and humans: answers 200 only when the app
+   * connection can actually reach Postgres, with the round-trip time. Not a
+   * kubelet probe any more — see `/health/live` above for why.
    *
    * Deliberately outside `/api/v1`, and it needs no session.
    */
