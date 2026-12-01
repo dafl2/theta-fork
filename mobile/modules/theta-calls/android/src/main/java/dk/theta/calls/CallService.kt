@@ -24,6 +24,12 @@ import androidx.core.content.ContextCompat
 class CallService : Service() {
     /** The call token this service is in the foreground for; null while it only waits for final requests (A22). */
     private var running: String? = null
+    /**
+     * The latest start this instance has received. Every stop is `stopSelfResult(lastStartId)`: a redial's
+     * `startForegroundService` that has not reached `onStartCommand` yet makes it stale, so the stop does
+     * nothing and the new start still gets its `startForeground` (no "did not then call startForeground").
+     */
+    private var lastStartId = 0
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -38,6 +44,7 @@ class CallService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        lastStartId = startId
         val token = intent?.getStringExtra(EXTRA_TOKEN)
         val video = intent?.getBooleanExtra(EXTRA_VIDEO, false) == true
         val c = CallCenter.controller?.takeIf { token != null && it.serviceToken == token && !it.closed }
@@ -57,7 +64,7 @@ class CallService : Service() {
         }
         if (types == 0) {
             // startForeground clears the start requirement before it throws: stopping now does not crash.
-            if (running == null) stopSelf()
+            if (running == null) stopSelfResult(lastStartId)
         } else {
             running = token
         }
@@ -79,7 +86,7 @@ class CallService : Service() {
     private fun stopNow() {
         running = null
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        stopSelfResult(lastStartId)
     }
 
     companion object {
@@ -142,7 +149,7 @@ class CallService : Service() {
             if (token == null || s.running != token) return
             s.running = null
             ServiceCompat.stopForeground(s, ServiceCompat.STOP_FOREGROUND_REMOVE)
-            CallCenter.afterFinalRequests(afterMs) { if (instance === s && s.running == null) s.stopSelf() }
+            CallCenter.afterFinalRequests(afterMs) { if (instance === s && s.running == null) s.stopSelfResult(s.lastStartId) }
         }
 
         /** Spike T8 (debug builds): the service goes now and is started again in 5 s, from wherever the app is then. */
