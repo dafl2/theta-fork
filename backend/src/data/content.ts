@@ -932,23 +932,31 @@ export interface GroupFeedPage {
   last: FeedCursorPosition | null;
 }
 
-export async function groupFeedPage(
+export interface GroupFeedPageOptions {
+  sort: FeedSort;
+  limit: number;
+  after: FeedCursorPosition | null;
+  /**
+   * OSO-1192: only what EVERY reader of the group sees. A held post and the
+   * viewer's own still-transcoding one are left out even for their author
+   * and a moderator, who see them on the web. The App API reads as one
+   * person for an app that may show the result to others. Absent: the web's
+   * viewer-dependent page, unchanged.
+   */
+  visibleOnly?: boolean;
+}
+
+/**
+ * The page query of `groupFeedPage`, built apart so test/feed-plan.test.ts can
+ * EXPLAIN the statement the service actually issues. It asks for `limit + 1`
+ * rows. Served by `posts_feed_group_pinned_created_idx` and
+ * `posts_feed_group_pinned_bumped_idx` (drizzle/0171).
+ */
+export function groupFeedPageQuery(
   ctx: DataContext,
   groupId: number,
-  opts: {
-    sort: FeedSort;
-    limit: number;
-    after: FeedCursorPosition | null;
-    /**
-     * OSO-1192: only what EVERY reader of the group sees. A held post and the
-     * viewer's own still-transcoding one are left out even for their author
-     * and a moderator, who see them on the web. The App API reads as one
-     * person for an app that may show the result to others. Absent: the web's
-     * viewer-dependent page, unchanged.
-     */
-    visibleOnly?: boolean;
-  },
-): Promise<GroupFeedPage> {
+  opts: GroupFeedPageOptions,
+): SQL {
   const key = feedSortKeySql(opts.sort, "p");
   const after = opts.after;
   // The predicates' anonymous arm is the row everybody sees.
@@ -969,11 +977,7 @@ export async function groupFeedPage(
           )`;
         })();
 
-  const rows = await ctx.tx.execute<{
-    id: string | number;
-    unpinned: boolean;
-    sort_key: Date | string | number;
-  }>(sql`
+  return sql`
     SELECT p.id, (p.pinned_at IS NULL) AS unpinned, (${key})::text AS sort_key
       FROM posts p
      WHERE p.group_id = ${groupId}
@@ -983,7 +987,19 @@ export async function groupFeedPage(
        AND ${cursorPredicate}
      ORDER BY ${sortSql(opts.sort, "p")}
      LIMIT ${opts.limit + 1}
-  `);
+  `;
+}
+
+export async function groupFeedPage(
+  ctx: DataContext,
+  groupId: number,
+  opts: GroupFeedPageOptions,
+): Promise<GroupFeedPage> {
+  const rows = await ctx.tx.execute<{
+    id: string | number;
+    unpinned: boolean;
+    sort_key: Date | string | number;
+  }>(groupFeedPageQuery(ctx, groupId, opts));
 
   const all = [...rows];
   const hasMore = all.length > opts.limit;
