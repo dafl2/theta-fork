@@ -56,6 +56,18 @@ class AudioRouteTest {
         assertEquals(SPEAKER, AudioRoute.default(video = false, outputs = setOf(SPEAKER)), "no earpiece")
     }
 
+    /** Ruling N (spec §7.2, as iOS): a group call is on the speaker without video too; 1:1 voice keeps the earpiece. */
+    @Test
+    fun groupDefaultsToSpeaker() {
+        assertEquals(SPEAKER, AudioRoute.default(video = false, outputs = setOf(EARPIECE, SPEAKER), group = true))
+        assertEquals(SPEAKER, AudioRoute.default(video = true, outputs = setOf(EARPIECE, SPEAKER), group = true))
+        assertEquals(EARPIECE, AudioRoute.default(video = false, outputs = setOf(EARPIECE, SPEAKER), group = false))
+        assertEquals(BLUETOOTH, AudioRoute.default(video = false, outputs = setOf(EARPIECE, SPEAKER, BLUETOOTH), group = true))
+        assertEquals(WIRED, AudioRoute.default(video = false, outputs = setOf(EARPIECE, SPEAKER, WIRED), group = true))
+        // So the proximity lock (the earpiece only) never comes with a group's default.
+        assertEquals(PhoneState.Lock.HANDS_FREE, PhoneState.of(false, AudioRoute.default(false, setOf(EARPIECE, SPEAKER), group = true)))
+    }
+
     @Test
     fun bluetoothWinsDefault() {
         assertEquals(BLUETOOTH, AudioRoute.default(video = true, outputs = setOf(EARPIECE, SPEAKER, WIRED, BLUETOOTH)))

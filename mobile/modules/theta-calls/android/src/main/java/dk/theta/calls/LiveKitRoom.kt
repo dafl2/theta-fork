@@ -47,7 +47,8 @@ data class RemotePeer(
  */
 class LiveKitRoom(
     val room: Room,
-    private val video: Boolean,
+    /** A9's default order: the speaker before the earpiece (the camera on at connect, or a group call, ruling N). */
+    private val speakerFirst: Boolean,
     private val sink: (Event) -> Unit,
     private val remoteVideo: (VideoTrack?) -> Unit,
     private val localVideo: (LocalVideoTrack?) -> Unit,
@@ -67,7 +68,7 @@ class LiveKitRoom(
 
     /** Remotes already in the room join first, then `RoomConnected`; a failure is a lost connection. */
     fun connect(url: String, token: String) {
-        CallAudio.applyDefault(room, video)
+        CallAudio.applyDefault(room, speakerFirst)
         // Launched first: subscribed before the connect below starts.
         scope.launch { room.events.collect { onEvent(it) } }
         scope.launch {

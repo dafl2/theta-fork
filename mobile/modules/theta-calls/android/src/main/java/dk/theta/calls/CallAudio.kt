@@ -39,9 +39,10 @@ object CallAudio {
         AudioDevice.Speakerphone::class.java, AudioDevice.Earpiece::class.java,
     )
 
-    /** A9's default (`AudioRoute.default`) for the camera at connect, set before connect so it applies from the first sound. */
-    fun applyDefault(room: Room, video: Boolean) {
-        room.audioSwitchHandler?.preferredDeviceList = if (video) videoOrder else voiceOrder
+    /** A9's default (`AudioRoute.default`) for the camera at connect, or a group call (ruling N), set before connect so
+     *  it applies from the first sound. */
+    fun applyDefault(room: Room, speakerFirst: Boolean) {
+        room.audioSwitchHandler?.preferredDeviceList = if (speakerFirst) videoOrder else voiceOrder
     }
 
     /** The outputs and the one in use, on the main thread, from the handler's start on. Returns the unregister. */

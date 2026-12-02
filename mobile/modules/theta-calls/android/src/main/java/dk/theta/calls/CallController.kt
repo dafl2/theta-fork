@@ -568,7 +568,7 @@ class CallController(
                 s.phase == Phase.ACTIVE || s.phase == Phase.RECONNECTING
             )
         val video = s.cameraOn || remoteVideoOn
-        val output = audio.current ?: AudioRoute.default(s.media == Media.VIDEO, audio.known)
+        val output = audio.current ?: AudioRoute.default(s.media == Media.VIDEO, audio.known, group = s.isGroup)
         val l = if (live) PhoneState.of(video, output) else null
         locks.apply(l)
         lock = l
@@ -864,9 +864,9 @@ class CallController(
                 val lk = previewRoom ?: LiveKit.create(ctx.applicationContext)
                 previewRoom = null
                 adopt(lk)
-                // A9: the default route follows the camera as it is now, not the call's kind.
+                // A9: the default route follows the camera as it is now; a group call is on the speaker anyway (ruling N).
                 val r = LiveKitRoom(
-                    lk, video = machine.state.cameraOn, sink = { e -> handle(e) }, remoteVideo = ::remoteVideoChanged,
+                    lk, speakerFirst = machine.state.cameraOn || machine.state.isGroup, sink = { e -> handle(e) }, remoteVideo = ::remoteVideoChanged,
                     localVideo = { t ->
                         if (!closed && room?.room === lk) {
                             localVideo = t

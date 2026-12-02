@@ -24,11 +24,14 @@ object AudioRoute {
         return present[(i + 1) % present.size]
     }
 
-    /** Bluetooth, then wired, then the speaker for video and the earpiece for a voice call (speaker with no earpiece). */
-    fun default(video: Boolean, outputs: Set<Output>): Output = when {
+    /**
+     * Bluetooth, then wired, then the speaker for video or a group call (ruling N, spec §7.2, as iOS) and the
+     * earpiece for a 1:1 voice call (speaker with no earpiece).
+     */
+    fun default(video: Boolean, outputs: Set<Output>, group: Boolean = false): Output = when {
         Output.BLUETOOTH in outputs -> Output.BLUETOOTH
         Output.WIRED in outputs -> Output.WIRED
-        video -> Output.SPEAKER
+        video || group -> Output.SPEAKER
         Output.EARPIECE in outputs -> Output.EARPIECE
         else -> Output.SPEAKER
     }
