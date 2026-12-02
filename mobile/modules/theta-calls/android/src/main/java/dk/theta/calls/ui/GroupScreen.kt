@@ -50,7 +50,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -59,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dk.theta.calls.CallController
+import dk.theta.calls.DebugLine
 import dk.theta.calls.R
 import dk.theta.calls.RemotePeer
 import dk.theta.calls.core.AudioRoute
@@ -89,11 +93,14 @@ fun GroupScreen(c: CallController, actions: CallActions) {
     val strings = c.strings
     val over = s.phase == Phase.ENDING || s.phase == Phase.ENDED
     var picker by remember { mutableStateOf(false) }
-    val runs = AutoHide.runs(c.remoteVideoOn, s.phase, controlsForced = picker)
+    // A group's "video on" is anyone's camera in the room (its peers), not the 1:1's single remote track.
+    val anyVideo = c.peers.any { it.video != null }
+    val runs = AutoHide.runs(anyVideo, s.phase, controlsForced = picker)
     val mayHide by rememberUpdatedState(runs || over)
     val sheet = rememberControlsSheetState(hidden = over) { v -> v != SheetValue.Hidden || mayHide }
     val scope = rememberCoroutineScope()
     var poke by remember { mutableIntStateOf(0) }
+    var topBarAt by remember { mutableStateOf<String?>(null) }
     val open = sheet.currentValue == SheetValue.Expanded || sheet.targetValue == SheetValue.Expanded
     // An open list keeps the call out of the system PiP (CallActivity); back closes it first.
     LaunchedEffect(open) { c.infoOpen = open }
@@ -109,8 +116,8 @@ fun GroupScreen(c: CallController, actions: CallActions) {
     LaunchedEffect(over, runs) {
         if (over) sheet.hide() else if (!runs && sheet.currentValue == SheetValue.Hidden) sheet.partialExpand()
     }
-    LaunchedEffect(c.remoteVideoOn) {
-        if (c.remoteVideoOn && !over && sheet.currentValue == SheetValue.Hidden) sheet.partialExpand()
+    LaunchedEffect(anyVideo) {
+        if (anyVideo && !over && sheet.currentValue == SheetValue.Hidden) sheet.partialExpand()
     }
     val owner = LocalLifecycleOwner.current
     DisposableEffect(owner) {
@@ -123,7 +130,7 @@ fun GroupScreen(c: CallController, actions: CallActions) {
 
     val hidden = sheet.targetValue == SheetValue.Hidden
     val compact = LocalConfiguration.current.screenWidthDp < 600
-    val immersive = AutoHide.immersive(c.peers.size, c.remoteVideoOn, compact, hidden && !over)
+    val immersive = AutoHide.immersive(c.peers.size, anyVideo, compact, hidden && !over)
     LaunchedEffect(immersive) { actions.immersive(immersive) }
 
     val size = CallLayout.buttonSize(LocalConfiguration.current.smallestScreenWidthDp).dp
@@ -235,7 +242,11 @@ fun GroupScreen(c: CallController, actions: CallActions) {
                     OverflowStrip(overflow, c, compact, endRoom, Modifier.fillMaxWidth())
                 }
             }
-            AnimatedVisibility(!hidden || over || open, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(
+                !hidden || over || open,
+                if (DebugLine.enabled) Modifier.onGloballyPositioned { topBarAt = it.boundsInWindow().let { r -> "${r.top.toInt()}..${r.bottom.toInt()}" } } else Modifier,
+                enter = fadeIn(), exit = fadeOut(),
+            ) {
                 TopBar(c.peerName, status, strings("minimise"), actions::back) {
                     InfoButton(strings("participants")) { scope.launch { if (open) sheet.partialExpand() else sheet.expand() } }
                 }
@@ -252,9 +263,17 @@ fun GroupScreen(c: CallController, actions: CallActions) {
                 )
             }
             TogglePill(c.pill, c::clearPill, Modifier.fillMaxWidth().statusBarsPadding().padding(top = 72.dp))
-            // Debug builds: the spike's line and the sheet's state (Build C's dead controls).
+            // Debug builds: the spike's line, the sheet's state and where things are (Build C's dead header and controls).
             Column(Modifier.align(Alignment.CenterStart).padding(bottom = bottom)) {
-                Debug(c, "sheet ${sheet.currentValue}->${sheet.targetValue} open=$open ${s.phase} closed=${c.closed}")
+                val view = LocalView.current
+                val at = IntArray(2).also { view.getLocationInWindow(it) }
+                val sheetTop = runCatching { sheet.requireOffset().toInt() }.getOrNull()
+                Debug(
+                    c,
+                    "sheet ${sheet.currentValue}->${sheet.targetValue} open=$open ${s.phase} closed=${c.closed} video=$anyVideo\n" +
+                        "view ${at[0]},${at[1]} ${view.width}x${view.height} root ${view.rootView.width}x${view.rootView.height} " +
+                        "bar=${topBarAt ?: "-"} sheetTop=$sheetTop",
+                )
             }
             // Under an open list it would ride up with the sheet: it waits below.
             if (pip != null && !over && !open) {

@@ -246,7 +246,7 @@ internal fun Toggle(on: Boolean, onIcon: Int, offIcon: Int, label: String, state
 internal fun Debug(c: CallController, extra: String? = null) {
     if (!DebugLine.enabled) return
     Spacer(Modifier.height(24.dp))
-    val text = listOfNotNull(c.debugLines, extra, CallCenter.debugAction).joinToString("\n")
+    val text = listOfNotNull(c.debugLines, extra, CallCenter.debugAction, CallCenter.debugTouch).joinToString("\n")
     Text(text, color = Color(0xFF8BC34A), fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = 16.dp))
     if (c.state.phase == Phase.ACTIVE) {
         Spacer(Modifier.height(8.dp))

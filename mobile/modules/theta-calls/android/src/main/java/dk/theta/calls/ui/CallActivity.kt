@@ -29,6 +29,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -39,6 +42,7 @@ import dk.theta.calls.CallCenter
 import dk.theta.calls.CallController
 import dk.theta.calls.CallNotifications
 import dk.theta.calls.CallResources
+import dk.theta.calls.DebugLine
 import dk.theta.calls.SessionStore
 import dk.theta.calls.core.CallStrings
 import dk.theta.calls.core.Device
@@ -321,11 +325,24 @@ class CallActivity : ComponentActivity() {
     @Composable
     private fun Root(content: @Composable () -> Unit) {
         CallTheme {
-            Box(Modifier.fillMaxSize().background(Color.Black)) {
+            Box(Modifier.fillMaxSize().background(Color.Black).then(if (DebugLine.enabled) DebugTouches else Modifier)) {
                 content()
                 // Never in the PiP window (it cannot be entered with one open; one coming up meanwhile waits).
                 CallCenter.sheet?.takeIf { !inPip }?.let { r ->
                     PermissionSheet(r, openSettings = ::openSettings, close = { retry -> CallCenter.sheetClosed(retry) })
+                }
+            }
+        }
+    }
+
+    /** Debug builds: every finger that comes down anywhere in the call screen, seen first (and never consumed). */
+    private val DebugTouches = Modifier.pointerInput(Unit) {
+        awaitPointerEventScope {
+            while (true) {
+                val e = awaitPointerEvent(PointerEventPass.Initial)
+                if (e.type == PointerEventType.Press) {
+                    val p = e.changes.first().position
+                    CallCenter.debugTouch = "down ${p.x.toInt()},${p.y.toInt()} pointers=${e.changes.size}"
                 }
             }
         }

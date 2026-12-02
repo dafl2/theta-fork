@@ -172,6 +172,9 @@ object CallCenter {
     var debugAction: String? by mutableStateOf(null)
         private set
 
+    /** Debug builds: where the last finger came down, as Compose saw it (Build C: are the header's taps ours at all?). */
+    var debugTouch: String? by mutableStateOf(null)
+
     // Outgoing (JS `startCall`, `joinCall`)
 
     /**
