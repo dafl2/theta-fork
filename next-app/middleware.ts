@@ -359,6 +359,6 @@ export const config = {
      * which the app fetches with expo-image: a cookieless request with no
      * `Sec-Fetch-Dest`, the same for every caller.
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|email-header(-dark)?(-2)?\\.png|manifest\\.json|sw\\.js|icon-.*\\.png|fonts/|emoji/noto/|robots\\.txt|kanal$|\\.well-known/).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|email-header\\.png|email-header-dark\\.png|email-header-2\\.png|email-header-dark-2\\.png|manifest\\.json|sw\\.js|icon-.*\\.png|fonts/|emoji/noto/|robots\\.txt|kanal$|\\.well-known/).*)",
   ],
 };
