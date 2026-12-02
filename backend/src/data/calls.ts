@@ -5,7 +5,7 @@ import { featureOnSql } from "../db/feature-flags.ts";
 
 /**
  * CALLS IN DIRECT MESSAGES (OSO-1655, experiment `calls`). The rows
- * (db/schema/calls.ts, drizzle/0166) and every read and write of them.
+ * (db/schema/calls.ts, drizzle/0167) and every read and write of them.
  *
  * Two kinds of caller, and the names say which:
  *
@@ -237,7 +237,7 @@ export async function activeCallsFor(
 /**
  * Per conversation, how many OTHER accepted people could be rung: the `calls`
  * experiment on and a call-capable device (spec §3.1 rules 4 and 5). Through
- * `app_callable_others` (drizzle/0166), because another person's experiments
+ * `app_callable_others` (drizzle/0167), because another person's experiments
  * are not the viewer's to read; it counts only in conversations the viewer
  * holds a live seat in. A conversation with nobody is absent.
  */
@@ -254,7 +254,7 @@ export async function callableOthersFor(
 /**
  * Who a new call in this conversation is for, the caller included: its
  * accepted seats whose owner has the `calls` experiment on (spec §11). Through
- * `app_call_seats` (drizzle/0166), because another person's experiments are
+ * `app_call_seats` (drizzle/0167), because another person's experiments are
  * not the viewer's to read; empty unless the viewer's own seat is accepted.
  */
 export async function callSeats(ctx: DataContext, conversationId: number): Promise<number[]> {

@@ -554,3 +554,34 @@ export const pollVotes = pgTable(
     index("poll_votes_poll_id_user_id_idx").on(t.pollId, t.userId),
   ],
 );
+
+/**
+ * ONE COUNTER PER GROUP FEED — OSO-1668 step 1.
+ *
+ * The group feed's `?ifChanged=` token used to come from
+ * `groupFeedFingerprint`, ~25 aggregates over the group's posts, comments,
+ * reactions, polls, bookmarks, attachments and RSVPs, each through RLS. It
+ * ran on EVERY poll, changed or not, and the 2026-12-01 load test saturated
+ * the Postgres primary at ~50 polling members on it alone.
+ *
+ * Now triggers (migration 0166, `app_bump_group_feed_version`) bump `version`
+ * at commit for every write to a table that fingerprint read — a superset, so
+ * the token moves whenever the fingerprint would have, plus a few times it
+ * would not (one extra full read, harmless). The poll answers from one
+ * primary-key read.
+ *
+ * `poll_closes` is the one input no write moves: a poll crossing `close_at`
+ * flips `status`/`can.vote` on its card with nothing written. The token counts
+ * the deadlines in this array that have passed (`groupFeedVersion`).
+ *
+ * No FK to `groups`: the triggers fire at commit, after a cascade has already
+ * removed the group, and a leftover row for a deleted group is harmless.
+ * Written only by the SECURITY DEFINER trigger function; `theta_app` may only
+ * read, and only a group whose content it may see (the version is an activity
+ * signal, so a secret group's must not be readable from outside it).
+ */
+export const groupFeedVersions = pgTable("group_feed_versions", {
+  groupId: bigint({ mode: "number" }).primaryKey(),
+  version: bigint({ mode: "number" }).notNull().default(0),
+  pollCloses: ts().array().notNull().default(sql`'{}'`),
+});

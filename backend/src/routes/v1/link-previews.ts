@@ -46,7 +46,7 @@ import { hardenedHeaders } from "../../modules/media/serve.ts";
  * `GET /api/v1/link-previews?url=` — a rich card for a link back into Theta.
  *
  * Why this is a server endpoint and not a client parser. Rendering a link to a.
- * post as "«excerpt» — Niels, in Halsnæs Grønne Nabofællesskaber" publishes the
+ * post as "«excerpt» — Ida, in Halsnæs Grønne Gårdlaug" publishes the
  * excerpt, the author and the group name to whoever is looking at the message
  * the link was pasted into. Whether they may have those three facts is the same
  * question the group's own visibility answers, so the resolution has to happen
@@ -368,7 +368,7 @@ export async function linkPreviewRoutes(app: FastifyInstance): Promise<void> {
            * THE SAME LOOKUP `GET /invite-links/token/{token}` PERFORMS, and it
            * has to be: the reader may be anonymous, may be a stranger to the
            * group, and the group may be secret — all three are ordinary for a
-           * link posted in a Facebook group — so the capability function is
+           * link posted in a group elsewhere — so the capability function is
            * what resolves it, not the table (A10, drizzle/0027). A REVOKED
            * link resolves to nothing, falls to the 404 below, and the composer
            * renders a plain link: revocation takes the group's name back out
