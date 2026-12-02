@@ -1,6 +1,6 @@
 {
-  "id": "5f00fa45-183e-4e2f-bf2d-f69507cc1cf0",
-  "prevId": "00000000-0000-0000-0000-000000000000",
+  "id": "a71a7abc-ae47-447d-a72e-145f3b7ad4f9",
+  "prevId": "5f00fa45-183e-4e2f-bf2d-f69507cc1cf0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10068,6 +10068,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "news_email_opt_in_at": {
+          "name": "news_email_opt_in_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "daily_digest": {
           "name": "daily_digest",

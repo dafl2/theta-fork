@@ -1067,6 +1067,7 @@ function preferencePatch(
     "emailMessages",
     "emailPosts",
     "emailInvites",
+    "emailNews",
     "dailyDigest",
   ] as const;
   for (const key of booleans) {

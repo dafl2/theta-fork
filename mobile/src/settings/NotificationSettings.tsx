@@ -58,6 +58,7 @@ export function NotificationSettingsScreen() {
   const { dockSpace } = useShell();
   const push = useSettingsPush();
   const prefs = useNotificationPrefs();
+  const update = useUpdatePrefs();
   const permission = usePushPermission();
   const p = prefs.data;
   const pushOff = permission !== null && !permission.granted;
@@ -96,6 +97,9 @@ export function NotificationSettingsScreen() {
             {CATEGORIES.map((c) => (
               <NavRow key={c.id} label={tm.category(c.id)} value={categorySummary(p, c, tm)} onPress={() => push(`/indstillinger/kategori/${c.id}`)} />
             ))}
+          </Section>
+          <Section title={tm.newsHeading} footer={tm.newsHint}>
+            <SwitchRow label={tm.newsToggle} value={p.emailNews} disabled={!p.can.update} onChange={(v) => update({ emailNews: v })} />
           </Section>
           <Section title={tm.quietAndDigest}>
             <NavRow label={tm.quietHours} value={quietSummary(p, tm)} onPress={() => push("/indstillinger/stille-timer")} />

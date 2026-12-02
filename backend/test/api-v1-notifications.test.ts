@@ -1524,6 +1524,33 @@ describe("/api/v1/me/notification-preferences", () => {
     expect((await get(ada)).body.data).toMatchObject({ inAppReactions: false, inAppPosts: true, inAppMentions: true });
   });
 
+  // "Nyheder om Theta på e-mail": consent, so off by default and stored as when.
+  it("keeps the news opt-in off until ticked, and records when it was ticked", async () => {
+    expect((await get(cecilie)).body.data.emailNews).toBe(false);
+    const optedInAt = async () =>
+      (await admin<{ at: Date | null }[]>`
+        SELECT news_email_opt_in_at AS at FROM notification_preferences WHERE user_id = ${cecilie.id}`)[0]?.at;
+
+    // A row made by another switch does not opt in.
+    await patch(cecilie, { emailPosts: true });
+    expect(await optedInAt()).toBeNull();
+
+    expect((await patch(cecilie, { emailNews: true })).body.data.emailNews).toBe(true);
+    expect(await optedInAt()).toBeInstanceOf(Date);
+
+    // Ticking it again keeps the first consent's time.
+    await admin`UPDATE notification_preferences SET news_email_opt_in_at = now() - interval '1 day' WHERE user_id = ${cecilie.id}`;
+    const backdated = await optedInAt();
+    await patch(cecilie, { emailNews: true });
+    expect(await optedInAt()).toEqual(backdated);
+
+    expect((await patch(cecilie, { emailNews: false })).body.data.emailNews).toBe(false);
+    expect(await optedInAt()).toBeNull();
+
+    // On a first save, the row is born opted in.
+    expect((await patch(ada, { emailNews: true })).body.data.emailNews).toBe(true);
+  });
+
   const QUIET_EMAIL = {
     emailActivity: false,
     emailReactions: false,

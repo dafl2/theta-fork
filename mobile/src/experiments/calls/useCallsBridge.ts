@@ -32,6 +32,11 @@ export function useCurrentCall(): CallStateEvent | null {
   return useSyncExternalStore(subscribe, () => current);
 }
 
+/** A call ringing or live on this phone: no update reload under it (src/shell/OtaUpdates.tsx, OSO-1683). */
+export function inCall(): boolean {
+  return current !== null;
+}
+
 /**
  * The app navigated (a link, a notification tap) while the call is full screen: it shrinks to its
  * floating window (spec §6.7). Nothing without a call; a build from before `minimise` ignores it.

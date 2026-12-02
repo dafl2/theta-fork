@@ -116,3 +116,4 @@ they are referred to by number in the code. `callCapabilities` answers `["calls"
 - `mobile/src/experiments/news/NewsSettings.tsx` — `ExperimentsSection` also shows `CallsSwitch` when `calls` is granted and the module exists — remove the `calls` lines
 - `mobile/src/shell/Shell.tsx` — `openPath`/`openWeb`/`openOutside` call `minimiseCall()` (a full-screen call shrinks when the app navigates, §6.7); the bridge gets `openUnderCall` — remove them
 - `mobile/src/i18n/messages/calls.ts` — the RN strings (the web's keys) — delete with the components
+- `mobile/src/shell/OtaUpdates.tsx` — no update reload while `inCall()` (OSO-1683) — remove the import and that condition
