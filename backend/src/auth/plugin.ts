@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { withData, type DataContext, type Viewer } from "../data/context.ts";
+import { withData, withReplicaData, type DataContext, type Viewer } from "../data/context.ts";
 import type { VerificationMethod } from "../data/identity-verification.ts";
 import { notSignedIn } from "../http/errors.ts";
 import { verifyClientHeader } from "../http/client-header.ts";
@@ -118,6 +118,12 @@ export const installAuth = async (app: FastifyInstance): Promise<void> => {
   app.decorateRequest(
     "data",
     function <T>(this: FastifyRequest, fn: (ctx: DataContext) => Promise<T>) {
+      // A GET's body reads from the replica when one is configured; it falls
+      // back to the primary by itself if it turns out to write
+      // (src/data/context.ts `withReplicaData`).
+      if (this.method === "GET" || this.method === "HEAD") {
+        return withReplicaData(this.viewer, fn);
+      }
       return withData(this.viewer, fn);
     },
   );
