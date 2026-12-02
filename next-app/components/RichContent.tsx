@@ -436,9 +436,10 @@ export function RichContent({
           url={previewLink}
           gapClass={part === "card" ? "mt-1 w-[400px] max-w-full" : linkBlock}
           chat={chatCard}
-          // The post's own pictures are its big picture; the link card steps
-          // down to the side-by-side shape beside them (OSO-1675).
-          compact={density === "post" && !chat && (count > 0 || (videos?.length ?? 0) > 0)}
+          // The post's own pictures, video or YouTube player are its big
+          // picture; the link card steps down to the side-by-side shape
+          // beside them (OSO-1675).
+          compact={density === "post" && !chat && (count > 0 || (videos?.length ?? 0) > 0 || videoIds.length > 0)}
         />
       )}
 

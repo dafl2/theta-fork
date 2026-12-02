@@ -380,6 +380,12 @@ describe("RichContent", () => {
       expect(screen.getByText(/^Bart link/).closest("a")).toHaveClass("sm:block");
     });
 
+    it("draws the side-by-side card beside a YouTube player too", () => {
+      const yt = '<p><a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">https://www.youtube.com/watch?v=dQw4w9WgXcQ</a></p>';
+      render(<RichContent className={PROSE} html={yt + html} />);
+      expect(screen.getByText(/^Bart link/).closest("a")).toHaveClass("max-w-none");
+    });
+
     it("keeps the link where this render draws no card: a group's description, a DM", () => {
       const { container, unmount } = render(<RichContent className={PROSE} html={html} part="body" />);
       expect(within(body(container)!).getByRole("link")).toHaveTextContent(/^paulfwalsh\.substack\.com$/);

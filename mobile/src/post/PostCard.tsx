@@ -668,7 +668,7 @@ function PostCardBody(props: PostCardProps) {
           </Fold>
         )}
         {/* Beside the post's own pictures, the small card: they are the big picture (OSO-1675). */}
-        {preview && <LinkPreviewCard url={preview} t={t} onOpenPath={onOpenPath} compact={drawn.grid.length + drawn.videos.length > 0} />}
+        {preview && <LinkPreviewCard url={preview} t={t} onOpenPath={onOpenPath} compact={drawn.grid.length + drawn.videos.length + youtubeIds.length > 0} />}
       </View>
 
       <View style={[styles.media, muted && styles.dim]}>
