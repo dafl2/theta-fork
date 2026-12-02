@@ -88,7 +88,7 @@ final class ParticipantSheet: UIView {
         name.font = .preferredFont(forTextStyle: .body)
         name.adjustsFontForContentSizeCategory = true
         name.textColor = .white
-        let mic = UIImageView(image: UIImage(systemName: "mic.slash.fill"))
+        let mic = UIImageView(image: CallIcons.image("mic_off", size: 20))
         mic.tintColor = UIColor(white: 1, alpha: 0.7)
         mic.isHidden = !r.muted
         for x in [picture, name, mic] as [UIView] {

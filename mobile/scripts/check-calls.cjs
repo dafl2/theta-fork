@@ -382,6 +382,27 @@ test("call tones are up to date (both platforms)", () => {
   assert.ok(ios("busy.wav").equals(android("busy.wav")) && ios("end.wav").equals(android("end.wav")), "busy and end differ between the platforms");
 });
 
+test("call icons are up to date (both platforms)", () => {
+  const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-icons.cjs", "--check"], { encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+});
+
+test("every call icon the Swift draws is in CallIcons.json", () => {
+  // An unknown name is only an assertionFailure at run time (CallIcons.image), so it is caught here.
+  const icons = JSON.parse(fs.readFileSync("modules/theta-calls/ios/Resources/CallIcons.json", "utf8"));
+  const dir = "modules/theta-calls/ios/UI";
+  const used = new Set();
+  for (const f of fs.readdirSync(dir).filter((f) => f.endsWith(".swift"))) {
+    for (const line of fs.readFileSync(path.join(dir, f), "utf8").split("\n")) {
+      if (!/CallIcons\.image\(|CallButton\(icon:|\.setIcon\(|button\(strings\(/.test(line)) continue;
+      for (const m of line.replace(/strings\("[^"]*"\)|== "[^"]*"/g, "").matchAll(/"([a-z_]+)"/g)) used.add(m[1]);
+    }
+  }
+  assert.ok(used.size > 10, `found only ${[...used].join(", ")}`);
+  assert.deepStrictEqual([...used].filter((n) => !(n in icons)), []);
+  assert.strictEqual(fs.readdirSync(dir).some((f) => /systemName:/.test(fs.readFileSync(path.join(dir, f), "utf8"))), false, "an SF Symbol is back in the call UI");
+});
+
 test("gen-call-tones --check writes nothing on either platform", () => {
   // A copy of the script with no module beside it: everything is stale, and nothing is made.
   const root = fs.mkdtempSync(path.join(out, "tones-"));

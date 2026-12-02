@@ -12,11 +12,11 @@ final class CallButton: UIButton {
     static let green = UIColor(red: 0x34 / 255, green: 0xC7 / 255, blue: 0x59 / 255, alpha: 1)
 
     private let style: Style
-    private var symbol: String
+    private var icon: String
     private var size: NSLayoutConstraint?
 
     var diameter: CGFloat = 56 {
-        didSet { size?.constant = diameter; setSymbol(symbol) }
+        didSet { size?.constant = diameter; setIcon(icon) }
     }
 
     /// The selected look: white, black icon.
@@ -24,9 +24,9 @@ final class CallButton: UIButton {
     /// Looks off and says so, but stays tappable: a tap can explain why.
     var looksDisabled = false { didSet { restyle() } }
 
-    init(symbol: String, style: Style = .toggle) {
+    init(icon: String, style: Style = .toggle) {
         self.style = style
-        self.symbol = symbol
+        self.icon = icon
         super.init(frame: .zero)
         translatesAutoresizingMaskIntoConstraints = false
         let s = widthAnchor.constraint(equalToConstant: diameter)
@@ -41,7 +41,7 @@ final class CallButton: UIButton {
         config.contentInsets = .zero
         configuration = config
         automaticallyUpdatesConfiguration = false
-        setSymbol(symbol)
+        setIcon(icon)
         restyle()
     }
 
@@ -49,11 +49,10 @@ final class CallButton: UIButton {
 
     override var isHighlighted: Bool { didSet { restyle() } }
 
-    func setSymbol(_ name: String) {
-        symbol = name
-        // Icon inset 14 (10 small): about half the circle.
-        let config = UIImage.SymbolConfiguration(pointSize: diameter < 56 ? 20 : 24, weight: .medium)
-        configuration?.image = UIImage(systemName: name, withConfiguration: config)
+    func setIcon(_ name: String) {
+        icon = name
+        // The web's 24 pt icon (20 small): about half the circle.
+        configuration?.image = CallIcons.image(name, size: diameter < 56 ? 20 : 24)
     }
 
     override func layoutSubviews() {

@@ -132,7 +132,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         // The header: black 60% to clear, the chevron 40×40, the name, the status 3 pt under it.
         top.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(top)
-        back.setImage(UIImage(systemName: "chevron.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
+        back.setImage(CallIcons.image("back", size: 24), for: .normal)
         back.tintColor = .white
         back.accessibilityLabel = strings("minimise")
         back.addTarget(self, action: #selector(backTapped), for: .touchUpInside)
@@ -144,7 +144,7 @@ final class CallViewController: UIViewController, UIGestureRecognizerDelegate {
         status.layer.shadowOpacity = 0.25
         status.layer.shadowRadius = 4
         status.layer.shadowOffset = .zero
-        info.setImage(UIImage(systemName: "info.circle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
+        info.setImage(CallIcons.image("info", size: 24), for: .normal)
         info.tintColor = .white
         info.accessibilityLabel = strings("participants")
         info.addTarget(self, action: #selector(infoTapped), for: .touchUpInside)

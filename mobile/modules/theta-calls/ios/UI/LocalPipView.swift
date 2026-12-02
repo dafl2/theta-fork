@@ -43,7 +43,7 @@ final class LocalPipView: UIView {
         flipHint.layer.cornerRadius = 14
         flipHint.isUserInteractionEnabled = false
         flipHint.isAccessibilityElement = false
-        let hintIcon = UIImageView(image: UIImage(systemName: "arrow.triangle.2.circlepath", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16)))
+        let hintIcon = UIImageView(image: CallIcons.image("flip", size: 20))
         hintIcon.tintColor = .white
         hintIcon.contentMode = .center
         hintIcon.frame = CGRect(x: 0, y: 0, width: 28, height: 28)
@@ -55,7 +55,7 @@ final class LocalPipView: UIView {
         flipBlur.clipsToBounds = true
         flipBlur.backgroundColor = UIColor(white: 1, alpha: 0.4)
         flipButton.insertSubview(flipBlur, at: 0)
-        flipButton.setImage(UIImage(systemName: "arrow.triangle.2.circlepath", withConfiguration: UIImage.SymbolConfiguration(pointSize: 24)), for: .normal)
+        flipButton.setImage(CallIcons.image("flip", size: 28), for: .normal)
         flipButton.tintColor = .white
         flipButton.accessibilityLabel = strings("flipCamera")
         flipButton.addTarget(self, action: #selector(flipTapped), for: .touchUpInside)
@@ -66,7 +66,7 @@ final class LocalPipView: UIView {
         micBadge.backgroundColor = UIColor(white: 0, alpha: 0.7)
         micBadge.layer.cornerRadius = 14
         micBadge.isUserInteractionEnabled = false
-        let micIcon = UIImageView(image: UIImage(systemName: "mic.slash.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 16)))
+        let micIcon = UIImageView(image: CallIcons.image("mic_off", size: 20))
         micIcon.tintColor = .white
         micIcon.contentMode = .center
         micIcon.frame = CGRect(x: 0, y: 0, width: 28, height: 28)

@@ -24,6 +24,10 @@ number in the code.
   `Sounds/*.wav` (`scripts/gen-call-tones.cjs`, R11) and `Sounds/ringback.caf` + `ringback.json` (the web's rendered
   ringback as ALAC with its loop points, same script, Ruling D), `CallKitIcon.png` (120×120 template, the alpha of
   `mobile/assets/android-icon-monochrome.png`)
+- The call screens' icons are the web's (`next-app/experiments/calls/icons.tsx`), on both platforms: `scripts/gen-call-icons.cjs`
+  writes `ios/Resources/CallIcons.json` (drawn by `ios/UI/CallIcons.swift` through `ios/Core/SVGPath.swift`) and
+  `android/src/main/res/drawable/ic_call_*.xml` (`--check` in `check-calls.cjs`). No SF Symbols or Material Symbols in a call
+  screen; a new icon goes in the script, never by hand
 - `ios/CallCenter.swift` — the main-actor hub: CallKit before PushKit at launch (`ThetaCallsAppDelegate`), the one
   `CallController`, CallKit actions and audio activation routed by UUID; `JSBridge` is what JS reads and hears
 - `ios/PushRegistry.swift`, `ios/CallKitProvider.swift` — PushKit and CallKit; every VoIP push reports a call
