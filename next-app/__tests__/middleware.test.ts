@@ -300,6 +300,9 @@ describe("middleware: the assets an email client fetches", () => {
     expect(matcher.test("/email-header.png")).toBe(false);
     // The digest's dark-mode lockup (OSO-1130), fetched the same way.
     expect(matcher.test("/email-header-dark.png")).toBe(false);
+    // The violet lockups (2026-12-02): new names, so image proxies refetch.
+    expect(matcher.test("/email-header-2.png")).toBe(false);
+    expect(matcher.test("/email-header-dark-2.png")).toBe(false);
   });
 
   it("exempts the old header too — that is why THAT one worked", async () => {

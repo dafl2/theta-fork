@@ -340,9 +340,10 @@ export const config = {
      * (`… (via ggpht.com GoogleImageProxy)`) and Thunderbird send — so a
      * cookieless fetch of an unlisted asset is answered with a 307 to
      * `/login`, the proxy follows it, and the reader gets login HTML where the
-     * picture should be. `email-header.png` is the header of every system
-     * mail we send (`email-header-dark.png` the digest's, in dark mode) and
-     * is always fetched exactly that way.
+     * picture should be. `email-header-2.png` is the header of every system
+     * mail we send (`email-header-dark-2.png` the digest's, in dark mode) and
+     * is always fetched exactly that way. The un-suffixed indigo lockups stay
+     * listed: mail already sent still points at them.
      *
      * `/kanal` IS SENTRY'S TUNNEL (`app/kanal/route.ts`, and `SENTRY_TUNNEL`
      * in lib/sentry-shared.ts, which the middleware test holds this to). The
@@ -358,6 +359,6 @@ export const config = {
      * which the app fetches with expo-image: a cookieless request with no
      * `Sec-Fetch-Dest`, the same for every caller.
      */
-    "/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|email-header\\.png|email-header-dark\\.png|manifest\\.json|sw\\.js|icon-.*\\.png|fonts/|emoji/noto/|robots\\.txt|kanal$|\\.well-known/).*)",
+    "/((?!_next/static|_next/image|favicon\\.ico|favicon\\.png|email-header\\.png|email-header-dark\\.png|email-header-2\\.png|email-header-dark-2\\.png|manifest\\.json|sw\\.js|icon-.*\\.png|fonts/|emoji/noto/|robots\\.txt|kanal$|\\.well-known/).*)",
   ],
 };
