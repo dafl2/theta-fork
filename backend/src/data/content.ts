@@ -995,6 +995,7 @@ export async function groupFeedPage(
   groupId: number,
   opts: GroupFeedPageOptions,
 ): Promise<GroupFeedPage> {
+  // nosemgrep: theta-drizzle-execute-dynamic -- a sql`...` template, built by groupFeedPageQuery above
   const rows = await ctx.tx.execute<{
     id: string | number;
     unpinned: boolean;
