@@ -55,6 +55,11 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       DATABASE_URL: appUrl,
+      // THE READ-REPLICA PATH, ON FOR THE WHOLE SUITE: every GET's handler
+      // body runs on a pool that refuses writes (src/db/client.ts `readDb`,
+      // default_transaction_read_only), so each GET that writes proves the
+      // fallback to the primary works. Same database: no lag to model.
+      DATABASE_READ_URL: appUrl,
       DATABASE_ADMIN_URL: adminUrl,
       THETA_MASTER_KEYS: `k1:${Buffer.alloc(32, 0x5a).toString("base64")}`,
       THETA_ACTIVE_KEY_ID: "k1",

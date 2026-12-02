@@ -79,6 +79,19 @@ export const jobDuration = new Histogram({
   registers: [registry],
 });
 
+/**
+ * Request transactions on the read replica, by outcome: `replica` (served
+ * there), or the reason it fell back to the primary — `write` (the GET wrote:
+ * 25006/25P02), `conflict` (a hot-standby recovery conflict cancelled it),
+ * `unavailable` (no replica to connect to). See src/data/context.ts.
+ */
+export const replicaTransactions = new Counter({
+  name: "theta_db_replica_transactions_total",
+  help: "GET/HEAD request transactions on the read replica, by outcome (replica, or the fallback reason).",
+  labelNames: ["outcome"] as const,
+  registers: [registry],
+});
+
 export const slowRequests = new Counter({
   name: "theta_http_slow_requests_total",
   help: "Requests slower than SLOW_REQUEST_MS, each also logged at warn with its route.",

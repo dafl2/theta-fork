@@ -252,6 +252,12 @@ describe("the error shape", () => {
  * it. A load balancer polls it. Mounting the scope must not shadow it.
  */
 describe("the root instance, outside the v1 scope", () => {
+  it("answers /health/live without the database (the kubelet's probe)", async () => {
+    const live = await app.inject({ method: "GET", url: "/health/live" });
+    expect(live.statusCode).toBe(200);
+    expect(live.json<{ status: string }>().status).toBe("ok");
+  });
+
   it("still answers /health next to the mounted /api/v1 scope", async () => {
     const health = await app.inject({ method: "GET", url: "/health" });
     expect(health.statusCode).toBe(200);

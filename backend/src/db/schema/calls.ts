@@ -13,7 +13,7 @@ import {
 import { users } from "./users.ts";
 
 /**
- * CALLS IN DIRECT MESSAGES (OSO-1655, experiment `calls`, drizzle/0166).
+ * CALLS IN DIRECT MESSAGES (OSO-1655, experiment `calls`, drizzle/0167).
  *
  * One row per call, in one conversation. `id` is a public id and also names
  * the LiveKit room (`call_<id>`).
