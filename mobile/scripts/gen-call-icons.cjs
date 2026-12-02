@@ -25,7 +25,8 @@ const PHONE =
   "M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25c1.1.37 2.3.57 3.6.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.6 21 3 13.4 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.6a1 1 0 0 1-.25 1z";
 const BELL_SOUND = "M10.3 21a1.94 1.94 0 0 0 3.4 0";
 
-/** name → { d, fill?, rotate? }: `fill` draws the shape filled instead of stroked; `rotate` turns it about the centre (degrees). */
+/** name → { d, fill?, rotate?, mirror? }: `fill` draws the shape filled instead of stroked; `rotate` turns it about the centre
+ * (degrees); `mirror` flips it in a right-to-left layout. */
 const ICONS = {
   // The web's (icons.tsx).
   phone: { d: PHONE, fill: true },
@@ -36,7 +37,7 @@ const ICONS = {
   mic_off: { d: "M9 9v2a3 3 0 0 0 5 2.2M15 9V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11 5.7M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18" },
   speaker: { d: "M11 5L6 9H3v6h3l5 4zM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" },
   flip: { d: "M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" },
-  back: { d: "M15 18l-6-6 6-6" },
+  back: { d: "M15 18l-6-6 6-6", mirror: true },
   info: { d: `${RING}M12 11v5M12 8h.01` },
   // Native only, Lucide's (ISC) in the same style.
   bell: { d: `M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3c0 0 3-2 3-9${BELL_SOUND}` },
@@ -49,10 +50,10 @@ const ICONS = {
   chevron_down: { d: "M6 9l6 6 6-6" },
 };
 
-const mod = path.resolve("modules/theta-calls");
+const mod = path.resolve(__dirname, "../modules/theta-calls");
 const drawable = path.join(mod, "android/src/main/res/drawable");
 
-function vector(name, { d, fill, rotate }) {
+function vector(name, { d, fill, rotate, mirror }) {
   const paint = fill
     ? `        android:fillColor="#FFFFFFFF"`
     : [
@@ -71,7 +72,7 @@ function vector(name, { d, fill, rotate }) {
     `    android:height="24dp"`,
     `    android:viewportWidth="24"`,
     `    android:viewportHeight="24"`,
-    `    android:autoMirrored="false">`,
+    `    android:autoMirrored="${mirror ? "true" : "false"}">`,
     group + `    <path\n${paint}\n        android:pathData="${d}" />`,
     `  </group>`,
     `</vector>`,

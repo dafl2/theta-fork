@@ -9,7 +9,7 @@ enum PathOp: Equatable {
 }
 
 /// SVG path data, as far as the call icons use it (`ios/Resources/CallIcons.json`, scripts/gen-call-icons.cjs):
-/// M L H V C A Z, absolute and relative, with implicit repeats. Anything else is a `ParseError`,
+/// M L H V C A Z, absolute and relative, with implicit repeats and exponents. Anything else is a `ParseError`,
 /// so a new icon that needs more fails the Swift tests rather than drawing half a shape.
 enum SVGPath {
     struct ParseError: Error, Equatable { let message: String }
@@ -144,6 +144,15 @@ enum SVGPath {
                     break
                 }
                 i += 1
+            }
+            // An exponent ("1e-3"), as optimisers write: only when digits follow, so an "e" is never eaten alone.
+            if digits, i < chars.count, chars[i] == "e" || chars[i] == "E" {
+                var j = i + 1
+                if j < chars.count, chars[j] == "-" || chars[j] == "+" { j += 1 }
+                if j < chars.count, chars[j].isASCII, chars[j].isNumber {
+                    while j < chars.count, chars[j].isASCII, chars[j].isNumber { j += 1 }
+                    i = j
+                }
             }
             guard digits, let v = Double(String(chars[start ..< i])) else { throw ParseError(message: "expected a number at \(start)") }
             return v

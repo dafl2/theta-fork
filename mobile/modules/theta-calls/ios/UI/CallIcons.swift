@@ -9,6 +9,7 @@ enum CallIcons {
         let ops: [PathOp]
         let fill: Bool
         let rotate: Double
+        let mirror: Bool
     }
 
     private static let icons: [String: Icon] = {
@@ -17,7 +18,7 @@ enum CallIcons {
         var out: [String: Icon] = [:]
         for (name, icon) in raw {
             guard let d = icon["d"] as? String, let ops = try? SVGPath.parse(d) else { continue }
-            out[name] = Icon(ops: ops, fill: icon["fill"] as? Bool ?? false, rotate: icon["rotate"] as? Double ?? 0)
+            out[name] = Icon(ops: ops, fill: icon["fill"] as? Bool ?? false, rotate: icon["rotate"] as? Double ?? 0, mirror: icon["mirror"] as? Bool ?? false)
         }
         return out
     }()
@@ -49,10 +50,11 @@ enum CallIcons {
         path.lineWidth = 2 * scale
         path.lineCapStyle = .round
         path.lineJoinStyle = .round
-        let image = UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
+        let drawn = UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
             UIColor.black.set()
             if icon.fill { path.fill() } else { path.stroke() }
         }.withRenderingMode(.alwaysTemplate)
+        let image = icon.mirror ? drawn.imageFlippedForRightToLeftLayoutDirection() : drawn
         cache[key] = image
         return image
     }

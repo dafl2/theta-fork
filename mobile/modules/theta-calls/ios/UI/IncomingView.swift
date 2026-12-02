@@ -37,7 +37,8 @@ final class IncomingView: UIView {
         if video {
             var config = UIButton.Configuration.filled()
             config.title = strings("answerWithoutVideo")
-            config.image = CallIcons.image("video_off", size: 20)
+            // Grows with the title beside it (Dynamic Type), as the SF Symbol did.
+            config.image = CallIcons.image("video_off", size: UIFontMetrics(forTextStyle: .body).scaledValue(for: 20).rounded())
             config.imagePadding = 8
             config.baseBackgroundColor = UIColor(white: 1, alpha: 0.25)
             config.baseForegroundColor = .white

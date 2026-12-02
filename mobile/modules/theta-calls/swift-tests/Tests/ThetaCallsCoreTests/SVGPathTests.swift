@@ -15,6 +15,10 @@ final class SVGPathTests: XCTestCase {
         XCTAssertEqual(try SVGPath.parse("M1-.25l.5.5"), [.move(1, -0.25), .line(1.5, 0.25)])
     }
 
+    func testExponents() throws {
+        XCTAssertEqual(try SVGPath.parse("M1e1 2E-1l5e+0-1e0"), [.move(10, 0.2), .line(15, -0.8)])
+    }
+
     func testCloseGoesBackToTheSubpathStart() throws {
         XCTAssertEqual(try SVGPath.parse("M2 2h2zl1 1"), [.move(2, 2), .line(4, 2), .close, .line(3, 3)])
     }
