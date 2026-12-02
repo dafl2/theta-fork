@@ -252,6 +252,9 @@ export function WelcomeCard({ t, onDismiss }: { t: Theme; onDismiss: () => void 
 /** The × on the update card, for every member on this phone (src/appUpdate.ts). */
 const UPDATE_DISMISSED = "app-update-dismissed";
 const STORE_URL: Record<UpdateStore, string> = { appStore: APP_STORE_URL, googlePlay: PLAY_STORE_URL, apk: APK_URL };
+/** Who installed the app: a PackageManager call, so asked once per process, not on every render of the feed. */
+let installer: { name: string | null | undefined } | null = null;
+const installerPackage = () => (installer ??= { name: ThetaNotify?.installerPackage?.() }).name;
 
 /**
  * "Der er en ny version af Theta" (OSO-1682): the newest version in this
@@ -263,14 +266,15 @@ export function useAppUpdate(): { stores: UpdateStore[]; dismiss: () => void } |
   const api = useApi();
   const os = Platform.OS === "ios" || Platform.OS === "android" ? Platform.OS : null;
   const asks = !!os && Updates.channel === "production";
-  // Under the prompts' key, so the cold-start snapshot keeps it and the card does not push the cached feed down.
-  // A server from before `latestApp` has none: no card.
-  const latestApp = useQuery({ queryKey: [KEY, "latestApp"], queryFn: async () => (await api.meta()).latestApp ?? null, enabled: asks });
+  // Under the prompts' key, so the cold-start snapshot keeps it and the card does not push the cached feed down,
+  // and read again when the feed comes back in front once it is ten minutes old (`useFeedPrompts`), so a
+  // warm process sees a version set after it started. A server from before `latestApp` has none: no card.
+  const latestApp = useQuery({ queryKey: [KEY, "latestApp"], queryFn: () => api.latestApp(), enabled: asks, staleTime: 10 * 60_000 });
   const [dismissed, setDismissed] = useState(() => readStored<UpdateDismissal>(UPDATE_DISMISSED));
   const latest = os ? latestApp.data?.[os] : null;
   if (!os || !asks || !latest || !updateDue(Application.nativeApplicationVersion, latest, dismissed, Date.now())) return null;
   return {
-    stores: updateStores(os, ThetaNotify?.installerPackage?.()),
+    stores: updateStores(os, installerPackage()),
     dismiss: () => {
       const next = { version: latest, at: Date.now() };
       writeStored(UPDATE_DISMISSED, next);
@@ -291,7 +295,7 @@ export function UpdateCard({ t, stores, onDismiss }: { t: Theme; stores: UpdateS
         <Close color={t.muted} label={tm.hideUpdate} onPress={onDismiss} />
       </View>
       <Button label={label[main]} onPress={() => open(main)} variant="outline" size="small" style={styles.button} />
-      {other === "apk" && <TextButton label={tm.updateApkLink} onPress={() => open(other)} style={styles.button} />}
+      {other === "apk" && <TextButton label={tm.updateApkLink} onPress={() => open(other)} style={styles.button} hitSlop={12} role="link" />}
     </View>
   );
 }
