@@ -268,7 +268,7 @@ export const messages = pgTable(
 
     /**
      * THE MESSENGER IMPORT THIS CAME FROM (OSO-1016) — what undo deletes — and
-     * the Facebook name it was written under. The name is read when
+     * the display name it was written under in the export. The name is read when
      * `author_id` is NULL (somebody not on Theta, or not yet claimed); it is on
      * the row rather than joined because every participant renders it and the
      * import's own tables are its admins' alone.
@@ -297,7 +297,7 @@ export const messages = pgTable(
     sharedById: fk().references((): AnyPgColumn => users.id, { onDelete: "set null" }),
 
     /**
-     * THE CALL A CALL ITEM SHOWS (OSO-1655, experiment `calls`, drizzle/0166).
+     * THE CALL A CALL ITEM SHOWS (OSO-1655, experiment `calls`, drizzle/0167).
      * A `kind = 'system'` row with no sealed text: the item renders from the
      * call (media, end reason, caller, times).
      */
