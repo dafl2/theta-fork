@@ -149,7 +149,7 @@ function rateLimitedError(retryAfterSeconds: number): Error {
 /**
  * Never counted:
  *
- *  - `/health`: liveness and readiness must answer even while a caller is
+ *  - `/health`, `/health/live`: liveness and readiness must answer even while a caller is
  *    being throttled; a limiter that takes the instance out of rotation has
  *    turned an abuse control into an outage.
  *  - `/hooks/livekit` (OSO-1655): every LiveKit event arrives from the one
@@ -159,7 +159,7 @@ function rateLimitedError(retryAfterSeconds: number): Error {
  *    LiveKit API secret (verified first thing in the route), so only LiveKit
  *    can make them.
  */
-const UNLIMITED_PATHS = new Set(["/health", "/hooks/livekit"]);
+const UNLIMITED_PATHS = new Set(["/health", "/health/live", "/hooks/livekit"]);
 
 export async function installRateLimit(app: FastifyInstance): Promise<void> {
   const cfg = config();
@@ -197,7 +197,7 @@ export async function installRateLimit(app: FastifyInstance): Promise<void> {
         ? cfg.RATE_LIMIT_MAX * MEDIA_BUCKET_FACTOR
         : cfg.RATE_LIMIT_MAX,
 
-    /** `/health` and the LiveKit webhook: see `UNLIMITED_PATHS`. */
+    /** The health probes and the LiveKit webhook: see `UNLIMITED_PATHS`. */
     allowList: (request: FastifyRequest) => UNLIMITED_PATHS.has(request.url.split("?")[0] ?? ""),
 
     /**
