@@ -226,10 +226,20 @@ test("sentryDsn reads sentry-dsn.json, and is null without it or in the fixtures
   assert.strictEqual(plugin.sentryDsn({}, () => { throw new Error("Cannot find module"); }), null);
   assert.strictEqual(plugin.sentryDsn({}, () => ({})), null);
 });
-test("addSentryDsn writes ThetaCallsSentryDSN, and removes it without a DSN", () => {
-  const plist = plugin.addSentryDsn({ Other: 1 }, "https://k@o1.ingest.example.test/2");
+test("addSentryDsnMeta writes the DSN meta-data once, and removes it without a DSN", () => {
+  const m = { manifest: { application: [{ "meta-data": [{ $: { "android:name": "other", "android:value": "x" } }] }] } };
+  const once = plugin.addSentryDsnMeta(plugin.addSentryDsnMeta(m, "https://k@o1.ingest.example.test/2"), "https://k@o1.ingest.example.test/2");
+  const metas = once.manifest.application[0]["meta-data"];
+  assert.strictEqual(metas.filter((e) => e.$["android:name"] === plugin.SENTRY_DSN_META).length, 1);
+  assert.strictEqual(metas.length, 2);
+  const none = plugin.addSentryDsnMeta(once, null).manifest.application[0]["meta-data"];
+  assert.deepStrictEqual(none.map((e) => e.$["android:name"]), ["other"]);
+});
+
+test("addSentryDsnPlist writes ThetaCallsSentryDSN, and removes it without a DSN", () => {
+  const plist = plugin.addSentryDsnPlist({ Other: 1 }, "https://k@o1.ingest.example.test/2");
   assert.deepStrictEqual(plist, { Other: 1, ThetaCallsSentryDSN: "https://k@o1.ingest.example.test/2" });
-  assert.deepStrictEqual(plugin.addSentryDsn(plist, null), { Other: 1 });
+  assert.deepStrictEqual(plugin.addSentryDsnPlist(plist, null), { Other: 1 });
 });
 
 const permNames = (m) => (m.manifest["uses-permission"] || []).map((p) => p.$["android:name"]);
