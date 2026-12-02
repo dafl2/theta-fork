@@ -5,6 +5,7 @@ import type {
   HTTPMethods,
 } from "fastify";
 import { z } from "zod";
+import { jitterPollAfterMs, pollFloorMs } from "./adaptive-poll-floor.ts";
 import {
   envelope,
   ErrorSchema,
@@ -14,7 +15,6 @@ import {
   pollablePageEnvelope,
   type Enveloped,
 } from "./envelope.ts";
-import { config } from "../config.ts";
 import { enforceGroupScope } from "./group-scope.ts";
 import { verificationPolicy } from "../modules/verification/policy.ts";
 import { Problem } from "./problems.ts";
@@ -622,7 +622,10 @@ export function defineRoute<
       }
 
       void reply.code(status);
-      return finishEnvelope(result, String(request.id), config().THETA_POLL_AFTER_FLOOR_MS);
+      const body = finishEnvelope(result, String(request.id), pollFloorMs());
+      const meta = body.meta as { pollAfterMs?: number };
+      if (meta.pollAfterMs !== undefined) meta.pollAfterMs = jitterPollAfterMs(meta.pollAfterMs);
+      return body;
     },
   });
 }
