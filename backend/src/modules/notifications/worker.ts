@@ -3,8 +3,16 @@ import { requestRole, runPgBossSql } from "../../db/pgboss-tx.ts";
 import { databaseSsl } from "../../db/tls.ts";
 import PgBoss from "pg-boss";
 import { config } from "../../config.ts";
-import { ANONYMOUS, uploadsRepo, withData, type DataContext } from "../../data/index.ts";
 import {
+  ANONYMOUS,
+  dailyStatsRepo,
+  notificationsRepo,
+  uploadsRepo,
+  withData,
+  type DataContext,
+} from "../../data/index.ts";
+import {
+  setActiveUsersSource,
   setBunnyLeftSource,
   setProcessingSource,
   setQueueSource,
@@ -704,6 +712,10 @@ export async function startNotificationJobs(
     // theta_bunny_videos_left (OSO-1450 stage 4): the migration's progress,
     // read here so it is reported while the migration worker is scaled to 0.
     setBunnyLeftSource(() => withData(ANONYMOUS, (ctx) => uploadsRepo.bunnyRowsLeft(ctx)));
+    // theta_active_users: a count over every member, so the system context.
+    setActiveUsersSource(() =>
+      notificationsRepo.withSystemData((ctx) => dailyStatsRepo.activeUserCounts(ctx)),
+    );
   }
   return instance;
 }
@@ -717,6 +729,7 @@ export async function stopNotificationJobs(): Promise<void> {
   setProcessingSource(undefined);
   setScratchSource(undefined);
   setBunnyLeftSource(undefined);
+  setActiveUsersSource(undefined);
 
   // `starting` as well as `boss`, so a stop that lands while the boot is still
   // running stops the instance that boot has already set polling. `boss` first

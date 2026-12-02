@@ -27,6 +27,7 @@ import { renderDmMetrics } from "../crypto/dm/metrics.ts";
  *   theta_transcode_scratch_bytes            the job's /tmp use, worker only
  *   theta_bunny_videos_left                  host=bunny rows per status, worker
  *                                            only (OSO-1450 stage 4)
+ *   theta_active_users                       people seen per window, worker only
  *   nodejs_eventloop_lag_*, nodejs_gc_*, …   the library's defaults, entry
  *                                            points only (startRuntimeMetrics)
  *
@@ -312,3 +313,42 @@ export function startRuntimeMetrics(): void {
 export async function renderMetrics(): Promise<string> {
   return (await registry.metrics()) + renderDmMetrics();
 }
+
+let activeUsersSource: (() => Promise<Record<string, number>>) | undefined;
+
+/** Where theta_active_users reads from: the members' worker, like the four above. */
+export function setActiveUsersSource(
+  source: (() => Promise<Record<string, number>>) | undefined,
+): void {
+  activeUsersSource = source;
+}
+
+/**
+ * HOW MANY ARE HERE RIGHT NOW: people seen within each window (2m, 5m, 15m,
+ * 60m), from `users.last_seen_at` (`dailyStatsRepo.activeUserCounts`), read at
+ * scrape time. Counted in the database and reported by ONE process, because a
+ * member's requests land on any of the web pods: a per-pod count of distinct
+ * users would count the same person once per pod.
+ *
+ * Added for the launch on 2026-12-04, to read "where are we" against the load
+ * test's ceiling. `2m` is "has the app open" (the column is stamped at most
+ * once a minute); the wider windows smooth it.
+ */
+new Gauge({
+  name: "theta_active_users",
+  help: "People (no bots, no review accounts) seen within the window, from users.last_seen_at.",
+  labelNames: ["window"] as const,
+  registers: [registry],
+  async collect() {
+    this.reset();
+    if (!activeUsersSource) return;
+    try {
+      for (const [window, count] of Object.entries(await activeUsersSource())) {
+        this.set({ window }, count);
+      }
+    } catch (err) {
+      // eslint-disable-next-line no-console
+      console.error(`[theta-metrics] active users: ${(err as Error).message}`);
+    }
+  },
+});
