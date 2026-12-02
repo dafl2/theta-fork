@@ -270,17 +270,20 @@ fun GroupScreen(c: CallController, actions: CallActions) {
             }
             TogglePill(c.pill, c::clearPill, Modifier.fillMaxWidth().statusBarsPadding().padding(top = 72.dp))
             // Debug builds: the spike's line, the sheet's state and where things are (Build C's dead header and controls).
-            Column(Modifier.align(Alignment.CenterStart).padding(bottom = bottom)) {
-                val view = LocalView.current
-                val at = IntArray(2).also { view.getLocationInWindow(it) }
-                val sheetTop = runCatching { sheet.requireOffset().toInt() }.getOrNull()
-                Debug(
-                    c,
-                    "sheet ${sheet.currentValue}->${sheet.targetValue} open=$open ${s.phase} closed=${c.closed} video=$anyVideo\n" +
-                        "view ${at[0]},${at[1]} ${view.width}x${view.height} root ${view.rootView.width}x${view.rootView.height} " +
-                        "bar=${topBarAt ?: "-"} sheetTop=$sheetTop ins=${WindowInsets.statusBars.getTop(LocalDensity.current)}/" +
-                        "${WindowInsets.navigationBars.getBottom(LocalDensity.current)}",
-                )
+            // Gated here, state reads included: the sheet's offset would recompose the screen every frame of a drag.
+            if (DebugLine.enabled) {
+                Column(Modifier.align(Alignment.CenterStart).padding(bottom = bottom)) {
+                    val view = LocalView.current
+                    val at = IntArray(2).also { view.getLocationInWindow(it) }
+                    val sheetTop = runCatching { sheet.requireOffset().toInt() }.getOrNull()
+                    Debug(
+                        c,
+                        "sheet ${sheet.currentValue}->${sheet.targetValue} open=$open ${s.phase} closed=${c.closed} video=$anyVideo\n" +
+                            "view ${at[0]},${at[1]} ${view.width}x${view.height} root ${view.rootView.width}x${view.rootView.height} " +
+                            "bar=${topBarAt ?: "-"} sheetTop=$sheetTop ins=${WindowInsets.statusBars.getTop(LocalDensity.current)}/" +
+                            "${WindowInsets.navigationBars.getBottom(LocalDensity.current)}",
+                    )
+                }
             }
             // Under an open list it would ride up with the sheet: it waits below.
             if (pip != null && !over && !open) {
