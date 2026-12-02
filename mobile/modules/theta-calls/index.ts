@@ -26,6 +26,8 @@ export type CallStateEvent = {
   answeredOutside?: boolean;
 };
 export type VoipTokenEvent = { token: string; env: "sandbox" | "production" };
+/** A call that reached ACTIVE and ended: `seconds` it lasted, `endedAt` in epoch ms. For the feedback sheet. */
+export type EndedCall = { callId: number; media: CallMedia; seconds: number; endedAt: number };
 
 type ThetaCallsModule = {
   setSession(session: CallsSession | null): void;
@@ -49,7 +51,14 @@ type ThetaCallsModule = {
   debugTools?: boolean;
   /** Debug APKs: kills this process (not Force stop, so FCM still reaches it: spike T3). */
   debugKill?(): void;
+  /**
+   * The last call that reached ACTIVE, if it ended under 30 minutes ago, and forgets it: asked once, answered
+   * once, also after a process that ended before JS booted. Absent on builds from before 1.0.14.
+   */
+  takeEndedCall?(): EndedCall | null;
   addListener(e: "callState", f: (e: CallStateEvent) => void): { remove(): void };
+  /** Sent when a call that reached ACTIVE ends; only by builds that have `takeEndedCall`. */
+  addListener(e: "callEnded", f: (e: EndedCall) => void): { remove(): void };
   addListener(e: "voipToken", f: (e: VoipTokenEvent) => void): { remove(): void };
   addListener(e: "openConversation", f: (e: { conversationId: number }) => void): { remove(): void };
 };

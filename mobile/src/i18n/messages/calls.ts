@@ -63,6 +63,17 @@ const da = {
   turnOn: "Slå til",
   notNow: "Ikke nu",
   healthLine: "Opkald kan ikke ringe på denne telefon. Tryk for at rette det.",
+  // After a call (feedback sheet); "Ikke nu" is `notNow`
+  feedbackTitle: "Hvordan var opkaldet?",
+  feedbackGood: "Godt",
+  feedbackBad: "Dårligt",
+  reasonAudio: "Lyden",
+  reasonVideo: "Billedet",
+  reasonDropped: "Opkaldet blev afbrudt",
+  reasonOther: "Andet",
+  feedbackComment: "Vil du fortælle mere? (valgfrit)",
+  feedbackSend: "Send",
+  feedbackThanks: "Tak for din feedback",
 };
 
 const en: typeof da = {
@@ -100,6 +111,16 @@ const en: typeof da = {
   turnOn: "Turn on",
   notNow: "Not now",
   healthLine: "Calls can't ring on this phone. Tap to fix it.",
+  feedbackTitle: "How was the call?",
+  feedbackGood: "Good",
+  feedbackBad: "Bad",
+  reasonAudio: "Audio",
+  reasonVideo: "Video",
+  reasonDropped: "The call dropped",
+  reasonOther: "Something else",
+  feedbackComment: "Want to tell us more? (optional)",
+  feedbackSend: "Send",
+  feedbackThanks: "Thanks for your feedback",
 };
 
 /** Every `da` key: Greenlandic is unreviewed, so all are pending. Add new keys here. */
@@ -109,6 +130,8 @@ const CALLS_KL_PENDING = [
   "someoneStarted", "inCallItem", "callBack", "callAgain", "callBackTitle", "callBackBody",
   "call", "cancel", "returnToCall", "missedPreview", "unansweredPreview", "cardTitle", "cardIntro",
   "healthFsiTitle", "healthFsiBody", "healthNotifTitle", "healthNotifBody", "turnOn", "notNow", "healthLine",
+  "feedbackTitle", "feedbackGood", "feedbackBad", "reasonAudio", "reasonVideo", "reasonDropped", "reasonOther",
+  "feedbackComment", "feedbackSend", "feedbackThanks",
 ] as const;
 
 export default defineMessages({
