@@ -111,6 +111,8 @@ export function createApi(transport: Transport) {
      */
     goesOverTus,
     meta,
+    /** `/meta`'s `latestApp` (OSO-1682), asked afresh each time: `meta` keeps its first answer for the session. */
+    latestApp: async () => (await call<PlatformMeta>({ method: "GET", path: "/meta" })).data.latestApp ?? null,
 
     /** A file for a message in this conversation; the id then goes on `send`. */
     upload: (conversationId: number, file: LocalFile, onProgress?: OnProgress, signal?: AbortSignal): Promise<Upload> =>

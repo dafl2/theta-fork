@@ -1,6 +1,6 @@
 import { defineMessages } from "../core";
 
-/** The native feed's prompts: MitID banner, profile nudge, welcome card (src/screens/FeedPrompts.tsx). */
+/** The native feed's prompts: MitID banner, profile nudge, welcome card, update card (src/screens/FeedPrompts.tsx). */
 export default defineMessages({
   da: {
     mitidTitle: "Verificer din identitet",
@@ -26,6 +26,12 @@ export default defineMessages({
     stepCreateHint: "Start et nyt fællesskab, hvis du ikke finder det du søger",
     welcomeTitle: "Du er ikke med i nogen grupper",
     welcomeBody: "Find de fællesskaber, der passer til dig, eller start dit eget. Kom i gang med disse trin:",
+    updateTitle: "Der er en ny version af Theta",
+    hideUpdate: "Skjul beskeden om den nye version",
+    updateAppStore: "Opdater i App Store",
+    updateGooglePlay: "Opdater i Google Play",
+    updateApk: "Hent den nye version",
+    updateApkLink: "Hentet appen fra theta.dk? Hent den nye her",
   },
   en: {
     mitidTitle: "Verify your identity",
@@ -51,6 +57,12 @@ export default defineMessages({
     stepCreateHint: "Start a new community if you can't find what you're looking for",
     welcomeTitle: "You're not in any groups",
     welcomeBody: "Find the communities that suit you, or start your own. Get started with these steps:",
+    updateTitle: "There's a new version of Theta",
+    hideUpdate: "Hide the new version notice",
+    updateAppStore: "Update in the App Store",
+    updateGooglePlay: "Update in Google Play",
+    updateApk: "Download the new version",
+    updateApkLink: "Got the app from theta.dk? Download the new one here",
   },
   kl: {
     mitidTitle: "Kinaassutsit uppernarsaruk",
@@ -76,9 +88,16 @@ export default defineMessages({
     stepCreateHint: "Ujakkat nassaaarinngikkukku peqatigiinnermik nutaamik aallartitsigit.",
     welcomeTitle: "Eqimattanut ilaanngilatit",
     welcomeBody: "Peqatigiinnerit ilinnut naleqquttut nassaarikkit, imaluunniit nammineq aallartitsigit. Alloriarnerit ukua atorlugit aallartigit:",
+    updateTitle: "Theta-p nutaaq pigineqarpoq",
+    hideUpdate: "Nutaaq isertoruk",
+    updateAppStore: "App Store-mi nutarteruk",
+    updateGooglePlay: "Google Play-mi nutarteruk",
+    updateApk: "Nutaaq aajuk",
+    updateApkLink: "App theta.dk-mit aajuk? Nutaaq maani aajuk",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "hideNudge", "hideWelcome", "mitidBody", "stepProfileLabel", "welcomeBody",
+    "updateTitle", "hideUpdate", "updateAppStore", "updateGooglePlay", "updateApk", "updateApkLink",
   ],
 });

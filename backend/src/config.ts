@@ -880,6 +880,17 @@ const schema = z.object({
    */
   THETA_VERIFICATION_REQUIRED_FROM: z.string().optional(),
   /**
+   * THE NEWEST APP IN EACH STORE (OSO-1682), `1.0.13`: `GET /meta` publishes
+   * them as `latestApp`, and an app older than its platform's shows "Der er en
+   * ny version af Theta" at the top of the feed. Per platform, because the two
+   * stores go live on different days (Android is promoted from the internal
+   * track by hand): set each when its release is LIVE, not when it is
+   * submitted. Unset: no banner. The phone compares, so it sends nothing about
+   * its own version. Not a version number is a boot failure.
+   */
+  THETA_LATEST_APP_IOS: z.string().trim().regex(/^(\d+(\.\d+)*)?$/, "a version like 1.0.13").optional(),
+  THETA_LATEST_APP_ANDROID: z.string().trim().regex(/^(\d+(\.\d+)*)?$/, "a version like 1.0.13").optional(),
+  /**
    * HMAC key over a CPR number an admin types into the "Verificeret af Theta"
    * grant. ITS OWN KEY, not `IDURA_CPR_HMAC_SECRET`: that one hashes the MitID
    * subject, and the two hashes are never compared. Without it a grant with a
@@ -965,6 +976,8 @@ export type Config = z.infer<typeof schema> & {
    * it starts (00:00 in Denmark). Both null when unset.
    */
   verificationRequired: { date: string; from: Date } | null;
+  /** `THETA_LATEST_APP_IOS` / `_ANDROID`, each null when unset (`GET /meta`). */
+  latestApp: { ios: string | null; android: string | null };
   /** `THETA_VERIFICATION_CPR_HMAC_SECRET`, or null. */
   verificationCprHmacSecret: string | null;
   /** Linear settings, or null when the key or the team is missing. */
@@ -1365,6 +1378,7 @@ export function config(): Config {
           }
         : null,
     verificationRequired: verificationRequiredFrom(trimmed(env.THETA_VERIFICATION_REQUIRED_FROM)),
+    latestApp: { ios: trimmed(env.THETA_LATEST_APP_IOS), android: trimmed(env.THETA_LATEST_APP_ANDROID) },
     verificationCprHmacSecret: trimmed(env.THETA_VERIFICATION_CPR_HMAC_SECRET),
     // Both, or neither: see the note on THETA_LINEAR_API_KEY.
     linear:

@@ -17610,6 +17610,36 @@
           },
           "verification": {
             "$ref": "#/components/schemas/VerificationPolicy"
+          },
+          "latestApp": {
+            "type": "object",
+            "properties": {
+              "ios": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "android": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "ios",
+              "android"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [
@@ -17620,7 +17650,8 @@
           "uploads",
           "reservedEmojiShortcodes",
           "policy",
-          "verification"
+          "verification",
+          "latestApp"
         ],
         "additionalProperties": false
       },

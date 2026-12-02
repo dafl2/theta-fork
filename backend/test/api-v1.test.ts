@@ -1,6 +1,6 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { serializerCompiler, validatorCompiler } from "fastify-type-provider-zod";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import {
   AUTHENTICATED,
@@ -12,6 +12,7 @@ import {
 } from "../src/http/define-route.ts";
 import { ok } from "../src/http/envelope.ts";
 import { installProblemHandler } from "../src/http/problems.ts";
+import { config, resetConfig } from "../src/config.ts";
 import { platformMeta } from "../src/routes/v1/meta.ts";
 import { buildServer } from "../src/server.ts";
 import { admin, closeFactories, createUser, type SeededUser } from "./factories.ts";
@@ -76,6 +77,22 @@ describe("GET /api/v1/meta", () => {
     expect(data.policy.dmRequiresSharedGroup).toBe(false);
     expect(data.policy.maxGroupDepth).toBe(3);
     expect(data.reservedEmojiShortcodes).toContain("+1");
+  });
+
+  it("says the newest store app per platform, from config, and null when unset (OSO-1682)", () => {
+    try {
+      vi.stubEnv("THETA_LATEST_APP_IOS", " 1.0.13 ");
+      vi.stubEnv("THETA_LATEST_APP_ANDROID", "");
+      resetConfig();
+      expect(platformMeta().latestApp).toEqual({ ios: "1.0.13", android: null });
+      // A typo is a boot failure, not a banner that never shows.
+      vi.stubEnv("THETA_LATEST_APP_ANDROID", "1.0.13-beta");
+      resetConfig();
+      expect(() => config()).toThrow(/THETA_LATEST_APP_ANDROID/);
+    } finally {
+      vi.unstubAllEnvs();
+      resetConfig();
+    }
   });
 
   it("refuses an unknown query parameter instead of ignoring it (§1.4)", async () => {
