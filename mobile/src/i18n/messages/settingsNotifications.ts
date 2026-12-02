@@ -65,6 +65,11 @@ export default defineMessages({
     digestTime: "Tidspunkt",
     /** The title over the Stille timer and Daglig opsummering rows (OSO-1339). */
     quietAndDigest: "Stilletimer og daglig opsummering",
+    /** Mail from us about Theta itself, opted into; the web's words. */
+    newsHeading: "Nyheder om Theta",
+    newsToggle: "Nyheder om Theta på e-mail",
+    newsHint:
+      "Få en e-mail, når vi lancerer nye versioner eller ændrer noget vigtigt i projektet. Højst et par gange om måneden. Du kan altid slå det fra igen.",
     /** The groups whose notifications differ from the rest (OSO-1339). */
     groups: "Grupper med egne indstillinger",
     groupsFooter: "Vil du ændre notifikationsindstillingerne for en enkelt gruppe?",
@@ -139,6 +144,10 @@ export default defineMessages({
     digestToggle: "Get a daily summary",
     digestTime: "Time",
     quietAndDigest: "Quiet hours and daily summary",
+    newsHeading: "News about Theta",
+    newsToggle: "News about Theta by email",
+    newsHint:
+      "Get an email when we launch new versions or change something important in the project. At most a couple of times a month. You can always turn it off again.",
     groups: "Groups with their own settings",
     groupsFooter: "Want to change the notification settings for a single group?",
     unknownGroup: "Unknown group",
@@ -213,6 +222,10 @@ export default defineMessages({
     digestTime: "Piffissaq",
     // Unreviewed Greenlandic (OSO-1339)
     quietAndDigest: "Akunnerit nipaatsut eqikkaanerlu",
+    newsHeading: "Theta pillugu nutaarsiassat",
+    newsToggle: "Theta pillugu nutaarsiassat e-mailikkut",
+    newsHint:
+      "E-mail tigusaqassaatit, nutaamik saqqummiussigaangatta imaluunniit suliniummi pingaarutilimmik allanngortitsigaangatta. Qaammammut marloriarluni annerpaamik. Qaqugukkulluunniit qamissinnaavat.",
     groups: "Eqimattat namminneq inissiiffeqartut",
     groupsFooter: "Eqimattami ataatsimi nalunaarutinut inissiiffiit allanngortinniarpigit?",
     unknownGroup: "Eqimattat ilisimaneqanngitsut",
@@ -234,5 +247,6 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "and", "groups", "inApp", "inAppFor", "quietAndDigest", "quietHours", "quietToggle",
+    "newsHeading", "newsToggle", "newsHint",
   ],
 });

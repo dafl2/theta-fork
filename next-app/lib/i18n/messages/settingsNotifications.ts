@@ -86,6 +86,12 @@ export default defineMessages({
     digestTime: "Tidspunkt",
     digestHint: "En email med overblik over dagens aktivitet",
 
+    // Not a notification: mail from us about Theta itself, opted into (drizzle/0170).
+    newsHeading: "Nyheder om Theta",
+    newsToggle: "Nyheder om Theta på e-mail",
+    newsHint:
+      "Få en e-mail, når vi lancerer nye versioner eller ændrer noget vigtigt i projektet. Højst et par gange om måneden. Du kan altid slå det fra igen.",
+
     // The list of per-group rows.
     overridesHeading: "Grupper med egne indstillinger",
     overridesIntro: "Vil du ændre notifikationsindstillingerne for en enkelt gruppe?",
@@ -178,6 +184,11 @@ export default defineMessages({
     digestToggle: "Get a daily summary",
     digestTime: "Time",
     digestHint: "An email with an overview of the day's activity",
+
+    newsHeading: "News about Theta",
+    newsToggle: "News about Theta by email",
+    newsHint:
+      "Get an email when we launch new versions or change something important in the project. At most a couple of times a month. You can always turn it off again.",
 
     overridesHeading: "Groups with their own settings",
     overridesIntro: "Want to change the notification settings for a single group?",
@@ -273,6 +284,11 @@ export default defineMessages({
     digestTime: "Piffissaq",
     digestHint: "E-mail ullup pisuinik tamakkiisumik takutitsisoq",
 
+    newsHeading: "Theta pillugu nutaarsiassat",
+    newsToggle: "Theta pillugu nutaarsiassat e-mailikkut",
+    newsHint:
+      "E-mail tigusaqassaatit, nutaamik saqqummiussigaangatta imaluunniit suliniummi pingaarutilimmik allanngortitsigaangatta. Qaammammut marloriarluni annerpaamik. Qaqugukkulluunniit qamissinnaavat.",
+
     overridesHeading: "Eqimattat namminneq inissiiffeqartut",
     overridesIntro: "Eqimattanut ataatsinut nalunaarutinut inissiiffiit allanngortikkusuppigit?",
     unknownGroup: "Eqimattaq ilisimaneqanngitsoq",
@@ -293,5 +309,6 @@ export default defineMessages({
   klPending: [
     "columnInApp", "editOverride", "inAppFor", "inAppNote", "overridesHeading", "pushAppHow",
     "pushBlockedHow", "pushUnsupportedHow", "quietHoursHeading", "quietHoursToggle",
+    "newsHeading", "newsToggle", "newsHint",
   ],
 });

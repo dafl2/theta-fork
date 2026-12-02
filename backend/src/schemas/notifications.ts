@@ -599,6 +599,12 @@ export const NotificationPreferencesSchema = z
     emailMessages: z.boolean(),
     emailPosts: z.boolean(),
     emailInvites: z.boolean(),
+    /**
+     * "Nyheder om Theta på e-mail": mail about new versions and changes to the
+     * project, not about anything in it. Consent, so `false` until the member
+     * ticks it; stored as the time they did.
+     */
+    emailNews: z.boolean(),
 
     dailyDigest: z.boolean(),
     /** 0-23, in `timezone`. The settings page renders exactly those. */
@@ -684,6 +690,7 @@ export const UpdateNotificationPreferencesBodySchema = z
     emailMessages: z.boolean().optional(),
     emailPosts: z.boolean().optional(),
     emailInvites: z.boolean().optional(),
+    emailNews: z.boolean().optional(),
 
     dailyDigest: z.boolean().optional(),
     digestHour: hour.optional(),

@@ -30,6 +30,7 @@ const EMAIL_KEYS = [
   "emailMentions",
   "emailMessages",
   "emailModeration",
+  "emailNews",
   "emailPosts",
   "emailReactions",
 ];

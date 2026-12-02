@@ -730,6 +730,27 @@ export default function NotifikationerPage() {
 
       <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
         <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+          {t.newsHeading}
+        </h3>
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">{t.newsToggle}</p>
+            <p id={`${quietId}-news-hint`} className="text-xs text-muted-foreground">
+              {t.newsHint}
+            </p>
+          </div>
+          <BareToggle
+            checked={prefs?.emailNews ?? false}
+            onChange={(v) => updatePrefs.mutate({ emailNews: v })}
+            unknown={prefsLoading}
+            ariaLabel={t.newsToggle}
+            ariaDescribedBy={`${quietId}-news-hint`}
+          />
+        </div>
+      </div>
+
+      <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
           {t.quietHoursHeading}
         </h3>
         <p className="text-sm text-muted-foreground mb-4">

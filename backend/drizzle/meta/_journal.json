@@ -1191,6 +1191,13 @@
       "when": 1796198098079,
       "tag": "0169_reactions_rls_follow_post",
       "breakpoints": true
+    },
+    {
+      "idx": 170,
+      "version": "7",
+      "when": 1796198698079,
+      "tag": "0170_news_email_opt_in",
+      "breakpoints": true
     }
   ]
 }

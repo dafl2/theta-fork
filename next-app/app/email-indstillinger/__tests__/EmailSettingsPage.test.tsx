@@ -27,6 +27,7 @@ const ON = {
   emailMessages: true,
   emailPosts: false,
   emailInvites: false,
+  emailNews: false,
   dailyDigest: true,
 };
 const OFF = Object.fromEntries(Object.keys(ON).map((k) => [k, false]));
@@ -89,7 +90,7 @@ describe("email-indstillinger fra et signeret link", () => {
     const messages = await screen.findByRole("switch", { name: "Beskeder" });
     expect(messages).toHaveAttribute("aria-checked", "true");
     expect(screen.getByRole("switch", { name: "Daglig opsummering" })).toBeInTheDocument();
-    expect(screen.getAllByRole("switch")).toHaveLength(10);
+    expect(screen.getAllByRole("switch")).toHaveLength(11);
 
     await act(async () => {
       fireEvent.click(messages);

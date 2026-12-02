@@ -153,6 +153,8 @@ export interface PreferencesRow {
   emailMessages: boolean;
   emailPosts: boolean;
   emailInvites: boolean;
+  /** `news_email_opt_in_at IS NOT NULL` — see the column. */
+  emailNews: boolean;
   dailyDigest: boolean;
   digestHour: number;
   lastDigestAt: Date | null;
@@ -366,6 +368,7 @@ const preferenceColumns = {
   emailMessages: notificationPreferences.emailMessages,
   emailPosts: notificationPreferences.emailPosts,
   emailInvites: notificationPreferences.emailInvites,
+  emailNews: sql<boolean>`${notificationPreferences.newsEmailOptInAt} IS NOT NULL`,
   dailyDigest: notificationPreferences.dailyDigest,
   digestHour: notificationPreferences.digestHour,
   lastDigestAt: notificationPreferences.lastDigestAt,
@@ -1411,6 +1414,7 @@ export type PreferencesPatch = Partial<{
   emailMessages: boolean;
   emailPosts: boolean;
   emailInvites: boolean;
+  emailNews: boolean;
   dailyDigest: boolean;
   digestHour: number;
   quietHoursStart: number | null;
@@ -1436,14 +1440,24 @@ export async function upsertPreferences(
   const viewerId = ctx.viewer.id;
   if (viewerId == null) return null;
 
+  // `emailNews` is stored as the time of consent: ticking it again keeps the
+  // first time, unticking clears it.
+  const { emailNews, ...columns } = patch;
+  const optIn = (kept: SQL | Date) =>
+    emailNews === undefined ? {} : { newsEmailOptInAt: emailNews ? kept : null };
+
   const rows = await ctx.tx
     .insert(notificationPreferences)
-    .values({ userId: viewerId, ...patch })
+    .values({ userId: viewerId, ...columns, ...optIn(new Date()) })
     .onConflictDoUpdate({
       target: notificationPreferences.userId,
       // `updatedAt` is always set, so the SET clause is never empty even for a
       // no-op PUT — which the settings page does send, one field at a time.
-      set: { ...patch, updatedAt: new Date() },
+      set: {
+        ...columns,
+        ...optIn(sql`coalesce(${notificationPreferences.newsEmailOptInAt}, now())`),
+        updatedAt: new Date(),
+      },
     })
     .returning(preferenceColumns);
 

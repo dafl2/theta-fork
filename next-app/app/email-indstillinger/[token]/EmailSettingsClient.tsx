@@ -33,6 +33,7 @@ const ROWS: [keyof EmailPreferences, keyof T, keyof T | null][] = [
   ["emailModeration", "moderation", "moderationHint"],
   ["emailInvites", "invites", "invitesHint"],
   ["dailyDigest", "digestHeading", "digestHint"],
+  ["emailNews", "newsToggle", "newsHint"],
 ];
 
 /**

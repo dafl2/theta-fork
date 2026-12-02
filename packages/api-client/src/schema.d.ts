@@ -45849,6 +45849,7 @@ export interface components {
             emailMessages?: boolean;
             emailPosts?: boolean;
             emailInvites?: boolean;
+            emailNews?: boolean;
             dailyDigest?: boolean;
         };
         UpdateNotificationPreferencesBodyInput: {
@@ -45878,6 +45879,7 @@ export interface components {
             emailMessages?: boolean;
             emailPosts?: boolean;
             emailInvites?: boolean;
+            emailNews?: boolean;
             dailyDigest?: boolean;
             digestHour?: number;
             quietHoursStart?: number | null;
@@ -47748,6 +47750,7 @@ export interface components {
             emailMessages: boolean;
             emailPosts: boolean;
             emailInvites: boolean;
+            emailNews: boolean;
             dailyDigest: boolean;
             digestHour: number;
             quietHoursStart: number | null;
@@ -47766,6 +47769,7 @@ export interface components {
             emailMessages: boolean;
             emailPosts: boolean;
             emailInvites: boolean;
+            emailNews: boolean;
             dailyDigest: boolean;
         };
         PushSubscriptionCapabilities: {

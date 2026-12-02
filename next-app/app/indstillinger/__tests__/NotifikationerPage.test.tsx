@@ -41,4 +41,14 @@ describe("the notification settings table", () => {
     expect(screen.getAllByRole("switch", { name: /^I appen: / })).toHaveLength(8);
     expect(screen.queryByRole("switch", { name: "I appen: Beskeder" })).toBeNull();
   });
+
+  it("has news about Theta by e-mail, off until ticked, with its help text as description", () => {
+    render(<NotifikationerPage />);
+    const news = screen.getByRole("switch", { name: "Nyheder om Theta på e-mail" });
+    expect(news.getAttribute("aria-checked")).toBe("false");
+    expect(news.getAttribute("aria-describedby")).toBeTruthy();
+    expect(document.getElementById(news.getAttribute("aria-describedby")!)?.textContent).toMatch(/nye versioner/);
+    fireEvent.click(news);
+    expect(mutate).toHaveBeenCalledWith({ emailNews: true });
+  });
 });

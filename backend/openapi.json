@@ -1802,6 +1802,9 @@
           "emailInvites": {
             "type": "boolean"
           },
+          "emailNews": {
+            "type": "boolean"
+          },
           "dailyDigest": {
             "type": "boolean"
           }
@@ -1887,6 +1890,9 @@
             "type": "boolean"
           },
           "emailInvites": {
+            "type": "boolean"
+          },
+          "emailNews": {
             "type": "boolean"
           },
           "dailyDigest": {
@@ -12627,6 +12633,9 @@
           "emailInvites": {
             "type": "boolean"
           },
+          "emailNews": {
+            "type": "boolean"
+          },
           "dailyDigest": {
             "type": "boolean"
           },
@@ -12699,6 +12708,7 @@
           "emailMessages",
           "emailPosts",
           "emailInvites",
+          "emailNews",
           "dailyDigest",
           "digestHour",
           "quietHoursStart",
@@ -12739,6 +12749,9 @@
           "emailInvites": {
             "type": "boolean"
           },
+          "emailNews": {
+            "type": "boolean"
+          },
           "dailyDigest": {
             "type": "boolean"
           }
@@ -12753,6 +12766,7 @@
           "emailMessages",
           "emailPosts",
           "emailInvites",
+          "emailNews",
           "dailyDigest"
         ],
         "additionalProperties": false
