@@ -6,7 +6,7 @@ import Foundation
 
 enum Role { case caller, callee }
 
-enum Phase: Equatable { case lobby, preflight, connecting, ringing, incoming, accepting, active, reconnecting, ending, ended }
+enum Phase: String, Equatable { case lobby, preflight, connecting, ringing, incoming, accepting, active, reconnecting, ending, ended }
 
 extension Phase {
     /// The app navigated (openPath, a notification tap): only a call on its way or live shrinks to its
@@ -115,6 +115,8 @@ struct CallMachine {
     private var playing: Tone?
     /// A tone asked for before CallKit activated the audio session (Review Focus 4).
     private var pendingTone: Tone?
+    /// How the last dial ended, for its stats and log; nil until it ends, and again at the next Start.
+    private(set) var endCause: EndCause?
     private var fx: [Effect] = []
 
     private init(_ state: CallState) { self.state = state }
@@ -178,6 +180,7 @@ struct CallMachine {
         case let .startTapped(ring):
             guard state.phase == .lobby || state.phase == .preflight, awaiting == nil, !fromPush else { return }
             self.ring = ring
+            endCause = nil
             fromLobby = state.phase == .lobby
             state.phase = .preflight
             state.status = .connecting
@@ -323,6 +326,7 @@ struct CallMachine {
             guard !byUser, room, live else { return }
             if state.isGroup {
                 // The dead room goes (its stats sent if it was live); JS hears the call is over for now.
+                endCause = .failed
                 teardown()
                 endCallKit(.failed)
                 if emitted {
@@ -418,6 +422,8 @@ struct CallMachine {
                 return fx.append(.api(.join))
             }
             if fromLobby {
+                // A full call is an answer, not a failure.
+                if problem?.code != "callFull" { endCause = .failed }
                 cancelTimers()
                 endCallKit(.failed)
                 backToLobby()
@@ -532,7 +538,7 @@ struct CallMachine {
     private mutating func decline() {
         guard state.phase == .incoming else { return }
         fx.append(.api(.decline))
-        finishNow(.ended, .remoteEnded)
+        finishNow(.ended, .remoteEnded, cause: .hungUp)
     }
 
     /// A local end: no hold. A 1:1 caller nobody answered cancels; everyone else leaves.
@@ -542,7 +548,7 @@ struct CallMachine {
             // The answer is in flight: fail CallKit's answer action and decline on the server.
             report(.answerFailed)
             fx.append(.api(.decline))
-            return finishNow(.ended, .remoteEnded)
+            return finishNow(.ended, .remoteEnded, cause: .hungUp)
         }
         if state.phase == .ending {
             // A hang-up during the hold (or CallKit's end action) closes at once.
@@ -554,7 +560,7 @@ struct CallMachine {
         guard !over else { return }
         awaiting = nil
         if oneToOneCaller && !wasActive && state.callId != nil { fx.append(.api(.cancel)) }
-        finishNow(.ended, .remoteEnded)
+        finishNow(.ended, .remoteEnded, cause: .hungUp)
     }
 
     // MARK: - Ending
@@ -574,6 +580,7 @@ struct CallMachine {
         teardown()
         state.status = status
         heldEnd = status == .noAnswer ? .unanswered : status == .failed ? .failed : .remoteEnded
+        endCause = EndCause(heldEnd)
         if sound && status != .busy { fx.append(.vibrate) }
         if background {
             endCallKit(heldEnd)
@@ -590,7 +597,9 @@ struct CallMachine {
     }
 
     /// A local end, or one the person need not see (answered or declined elsewhere): closes at once.
-    private mutating func finishNow(_ status: StatusKey, _ reason: CallKitEnd) {
+    /// `cause` when it is not CallKit's `reason` (a local end is CallKit's `remoteEnded`).
+    private mutating func finishNow(_ status: StatusKey, _ reason: CallKitEnd, cause: EndCause? = nil) {
+        endCause = cause ?? EndCause(reason)
         teardown()
         state.status = status
         endCallKit(reason)

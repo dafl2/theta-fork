@@ -19,6 +19,20 @@ struct CallApi {
         case join(callId: Int)
         case stats(callId: Int, stats: CallStats)
         case conversation(id: Int)
+
+        /// The log's `api:<name>:<status>`.
+        var name: String {
+            switch self {
+            case .create: return "create"
+            case .get: return "get"
+            case .answer: return "answer"
+            case .decline: return "decline"
+            case .cancel: return "cancel"
+            case .join: return "join"
+            case .stats: return "stats"
+            case .conversation: return "conversation"
+            }
+        }
     }
 
     enum Outcome<T> {
