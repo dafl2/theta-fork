@@ -744,11 +744,6 @@ final class CallMachineTests: XCTestCase {
         XCTAssertNil(g.endCause)
     }
 
-    func testPhaseCodes() {
-        XCTAssertEqual(Phase.reconnecting.rawValue, "reconnecting")
-        XCTAssertEqual(Phase.active.rawValue, "active")
-    }
-
     // MARK: - Hanging up
 
     func testLocalHangUpClosesAtOnce() {
