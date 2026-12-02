@@ -80,9 +80,22 @@ const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"'
  */
 export function messageText(m: Pick<Message, "bodyHtml" | "bodyMarkdown">): string {
   if (m.bodyHtml) {
-    return m.bodyHtml
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|div|li|blockquote|h\d)>/gi, "\n")
+    let html = m.bodyHtml;
+    // A list keeps its markers (OSO-1678): "3. december" is markdown's list
+    // starting at 3, and without them the 3 was gone. Innermost lists first.
+    const LIST = /<(ol|ul)\b([^>]*)>((?:(?!<(?:ol|ul)\b)[\s\S])*?)<\/\1>/i;
+    for (let prev = ""; prev !== html; ) {
+      prev = html;
+      html = html.replace(LIST, (_, tag: string, attrs: string, items: string) => {
+        let n = Number(/\bstart="(\d+)"/.exec(attrs)?.[1] ?? 1);
+        return items.replace(/<li\b[^>]*>\s*(?:<p>)?/gi, () => (tag.toLowerCase() === "ol" ? `${n++}. ` : "• "));
+      });
+    }
+    return html
+      // The renderer writes a source newline after a <br> and a </li>: one line, not two.
+      .replace(/<br\s*\/?>\n?/gi, "\n")
+      .replace(/<\/li>\n?/gi, "\n")
+      .replace(/<\/(p|div|blockquote|h\d)>/gi, "\n")
       .replace(/<img[^>]*alt="([^"]*)"[^>]*>/gi, "$1")
       .replace(/<[^>]+>/g, "")
       .replace(/&(#?\w+);/g, (all, e: string) =>
