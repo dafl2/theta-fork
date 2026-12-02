@@ -8,10 +8,15 @@
  * as ALAC in `ringback.caf` (ffmpeg, lossless, sample-exact), with `ringback.json`
  * beside it: the loop points of next-app/experiments/calls/ringbackFile.ts (the
  * intro once, then the verse looped) and the hashes the check compares, so the
- * check needs no ffmpeg. From mobile/:
+ * check needs no ffmpeg.
  *
- *   node scripts/gen-call-tones.cjs           # writes modules/theta-calls/ios/Resources/Sounds/*
- *   node scripts/gen-call-tones.cjs --check   # fails when a committed file differs
+ * Android (A23) plays the same tune from `res/raw`: the flac split sample-exactly at
+ * RINGBACK_LOOP_START into `ringback_intro.flac` (played once) and `ringback_loop.flac`
+ * (looped), with `android/ringback-android.json` recording the loop point and their
+ * hashes; busy and end are the same WAVs as iOS. From mobile/:
+ *
+ *   node scripts/gen-call-tones.cjs           # writes both platforms' files
+ *   node scripts/gen-call-tones.cjs --check   # fails when a committed file differs; writes nothing
  */
 const fs = require("fs");
 const path = require("path");
@@ -65,16 +70,26 @@ function wav(segments) {
 }
 
 const dir = path.resolve(__dirname, "../modules/theta-calls/ios/Resources/Sounds");
+const androidDir = path.resolve(__dirname, "../modules/theta-calls/android");
+const raw = path.join(androidDir, "src/main/res/raw");
+/** The tones Android plays besides the ringback (no join or leave tones on Android, A19). */
+const ANDROID_TONES = ["busy", "end"];
 const check = process.argv.includes("--check");
 let stale = [];
-if (!check) fs.mkdirSync(dir, { recursive: true });
+if (!check) {
+  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(raw, { recursive: true });
+}
 for (const [name, segments] of Object.entries(TONES)) {
-  const file = path.join(dir, `${name}.wav`);
   const bytes = wav(segments);
-  if (check) {
-    if (!fs.existsSync(file) || !fs.readFileSync(file).equals(bytes)) stale.push(name);
-  } else {
-    fs.writeFileSync(file, bytes);
+  const files = [[path.join(dir, `${name}.wav`), name]];
+  if (ANDROID_TONES.includes(name)) files.push([path.join(raw, `${name}.wav`), `android ${name}`]);
+  for (const [file, label] of files) {
+    if (check) {
+      if (!fs.existsSync(file) || !fs.readFileSync(file).equals(bytes)) stale.push(label);
+    } else {
+      fs.writeFileSync(file, bytes);
+    }
   }
 }
 const repo = path.resolve(__dirname, "../..");
@@ -114,12 +129,13 @@ function fixPacketTable(caf, frames) {
   throw new Error("ringback.caf: no packet table");
 }
 
+function ffmpeg(args, input = flac) {
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-i", input, ...args], { maxBuffer: 64 << 20 });
+  if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.error ?? r.stderr}`);
+  return r.stdout;
+}
+
 function ringbackCaf() {
-  const ffmpeg = (args) => {
-    const r = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-i", flac, ...args], { maxBuffer: 64 << 20 });
-    if (r.status !== 0) throw new Error(`ffmpeg failed: ${r.error ?? r.stderr}`);
-    return r.stdout;
-  };
   const frames = ffmpeg(["-f", "s16le", "-"]).length / 2;
   // CAF's packet table needs a seekable output.
   const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "ringback-"));
@@ -143,6 +159,54 @@ if (check) {
   const caf = ringbackCaf();
   fs.writeFileSync(cafFile, caf);
   fs.writeFileSync(jsonFile, describe(caf));
+}
+
+/**
+ * A23: the intro (up to RINGBACK_LOOP_START) and the verse (from there to RINGBACK_LOOP_END), split at a
+ * whole sample and proven sample-exact: the two decoded back to back are the source, decoded.
+ */
+function ringbackSplit() {
+  const probe = spawnSync("ffprobe", ["-v", "error", "-show_entries", "stream=sample_rate", "-of", "csv=p=0", flac], { encoding: "utf8" });
+  if (probe.status !== 0) throw new Error(`ffprobe failed: ${probe.error ?? probe.stderr}`);
+  const rate = Number(probe.stdout.trim());
+  const { loopStart, loopEnd } = loopPoints();
+  const at = Math.round(loopStart * rate);
+  const end = Math.round(loopEnd * rate);
+  const tmp = fs.mkdtempSync(path.join(require("os").tmpdir(), "ringback-"));
+  try {
+    const part = (name, trim) => {
+      const out = path.join(tmp, name);
+      ffmpeg(["-y", "-af", `atrim=${trim},asetpts=N/SR/TB`, "-map_metadata", "-1", "-fflags", "+bitexact", "-flags:a", "+bitexact", "-c:a", "flac", out]);
+      return fs.readFileSync(out);
+    };
+    const intro = part("intro.flac", `end_sample=${at}`);
+    const loop = part("loop.flac", `start_sample=${at}:end_sample=${end}`);
+    const pcm = (f) => ffmpeg(["-f", "s16le", "-"], path.join(tmp, f));
+    const whole = ffmpeg(["-f", "s16le", "-"]).subarray(0, end * 2);
+    if (!Buffer.concat([pcm("intro.flac"), pcm("loop.flac")]).equals(whole)) throw new Error("ringback split is not sample-exact");
+    return { intro, loop };
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+const introFile = path.join(raw, "ringback_intro.flac");
+const loopFile = path.join(raw, "ringback_loop.flac");
+// Outside res/: a resource name may not have a hyphen, and the app needs no copy.
+const androidJson = path.join(androidDir, "ringback-android.json");
+const describeAndroid = (intro, loop) =>
+  `${JSON.stringify({ loopStart: loopPoints().loopStart, source: sha(fs.readFileSync(flac)), intro: sha(intro), loop: sha(loop) }, null, 2)}\n`;
+if (check) {
+  const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f) : null);
+  const [intro, loop] = [read(introFile), read(loopFile)];
+  if (!intro || !loop || !fs.existsSync(androidJson) || fs.readFileSync(androidJson, "utf8") !== describeAndroid(intro, loop)) {
+    stale.push("android ringback");
+  }
+} else {
+  const { intro, loop } = ringbackSplit();
+  fs.writeFileSync(introFile, intro);
+  fs.writeFileSync(loopFile, loop);
+  fs.writeFileSync(androidJson, describeAndroid(intro, loop));
 }
 
 if (stale.length > 0) {

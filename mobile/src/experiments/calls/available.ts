@@ -15,3 +15,8 @@ export function callsOn(me: Me | null): boolean {
 export function callsAvailable(me: Me | null, mod: typeof ThetaCalls = ThetaCalls): boolean {
   return mod != null && mod.callCapabilities().includes("calls") && callsOn(me);
 }
+
+/** A debug APK's spike tools (A3, Android only): the debug row under the Opkald switch. */
+export function debugToolsOn(mod: typeof ThetaCalls = ThetaCalls): boolean {
+  return mod?.debugTools === true;
+}

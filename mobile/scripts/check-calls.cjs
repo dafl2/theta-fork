@@ -48,7 +48,7 @@ function test(name, fn) {
   else done();
 }
 
-const { callsAvailable, callsOn } = load("src/experiments/calls/available.ts", {
+const { callsAvailable, callsOn, debugToolsOn } = load("src/experiments/calls/available.ts", {
   "../../../modules/theta-calls": { default: null },
 });
 const me = (enabled) => ({ enabledExperiments: enabled });
@@ -86,7 +86,11 @@ test("sessionFor is null without the calls experiment", () => {
   assert.strictEqual(sessionFor(signedIn, null, "da", true), null);
 });
 test("sessionFor carries API_BASE, the account locale and haptics", () => {
-  assert.deepStrictEqual(sessionFor(signedIn, me(["calls"]), "en", false), { token: "tok", apiBase: API, locale: "en", haptics: false });
+  assert.deepStrictEqual(sessionFor(signedIn, me(["calls"]), "en", false), { token: "tok", apiBase: API, locale: "en", haptics: false, avatar: null });
+});
+test("sessionFor carries the person's own large avatar (Android's camera-off self-PiP)", () => {
+  const withAvatar = { ...me(["calls"]), avatar: { small: "/s.jpg", medium: "/m.jpg", large: "/l.jpg" } };
+  assert.strictEqual(sessionFor(signedIn, withAvatar, "da", true).avatar, "/l.jpg");
 });
 test("voipBody omits bundleId when unknown", () => {
   const body = voipBody({ token: "ab12", env: "production" }, null);
@@ -216,9 +220,53 @@ test("addPodSources is idempotent and puts the CDN first", () => {
   assert.ok(once.endsWith(src));
 });
 
+const permNames = (m) => (m.manifest["uses-permission"] || []).map((p) => p.$["android:name"]);
+const permManifest = (...names) => ({ manifest: { "uses-permission": names.map((n) => ({ $: { "android:name": n } })) } });
+test("addCallPermissions adds the call permissions once and keeps the app's", () => {
+  const once = plugin.addCallPermissions(permManifest("android.permission.INTERNET"));
+  const names = permNames(once);
+  assert.ok(names.includes("android.permission.INTERNET"));
+  for (const p of plugin.CALL_PERMISSIONS) assert.strictEqual(names.filter((x) => x === p).length, 1, p);
+  assert.strictEqual(plugin.CALL_PERMISSIONS.length, 11);
+  assert.deepStrictEqual(permNames(plugin.addCallPermissions(once)), names);
+  assert.ok(permNames(plugin.addCallPermissions({ manifest: {} })).includes("android.permission.CAMERA"));
+});
+test("addCallPermissions refuses MANAGE_OWN_CALLS, FOREGROUND_SERVICE_PHONE_CALL and FOREGROUND_SERVICE_DATA_SYNC", () => {
+  assert.deepStrictEqual(plugin.FORBIDDEN, [
+    "android.permission.MANAGE_OWN_CALLS",
+    "android.permission.FOREGROUND_SERVICE_PHONE_CALL",
+    "android.permission.FOREGROUND_SERVICE_DATA_SYNC",
+  ]);
+  for (const f of plugin.FORBIDDEN) assert.throws(() => plugin.addCallPermissions(permManifest(f)), /theta-calls/);
+});
+test("addCallPermissions refuses a call permission the app blocks", () => {
+  assert.throws(() => plugin.addCallPermissions(permManifest(), ["android.permission.CAMERA"]), /blocked/);
+  assert.doesNotThrow(() => plugin.addCallPermissions(permManifest(), ["android.permission.READ_CONTACTS"]));
+});
+test("Kotlin Core imports nothing Android", () => {
+  const dir = path.resolve("modules/theta-calls/android/src/main/java/dk/theta/calls/core");
+  const kt = (d) =>
+    fs.readdirSync(d, { withFileTypes: true }).flatMap((e) =>
+      e.isDirectory() ? kt(path.join(d, e.name)) : e.name.endsWith(".kt") ? [path.join(d, e.name)] : [],
+    );
+  const files = kt(dir);
+  assert.ok(files.length > 0, "core/ has Kotlin files");
+  for (const f of files) {
+    // Imports and fully-qualified uses alike.
+    const bad = fs
+      .readFileSync(f, "utf8")
+      .split("\n")
+      .filter((l) => /^\s*import\s+(io\.livekit|kotlinx\.coroutines)/.test(l) || /(^|[^\w.])androidx?\./.test(l));
+    assert.deepStrictEqual(bad, [], `${path.relative(dir, f)} uses Android`);
+  }
+});
 test("strings JSON is up to date", () => {
+  // Both copies (ios/Resources and android/src/main/assets) are checked by the generator.
   const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-strings.cjs", "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  const a = fs.readFileSync("modules/theta-calls/ios/Resources/CallStrings.json", "utf8");
+  const b = fs.readFileSync("modules/theta-calls/android/src/main/assets/CallStrings.json", "utf8");
+  assert.strictEqual(a, b, "the two CallStrings.json differ");
 });
 
 test("every native string the Swift asks for is in CallStrings.json", () => {
@@ -245,12 +293,78 @@ test("every native string the Swift asks for is in CallStrings.json", () => {
   }
 });
 
-test("call tones are up to date", () => {
-  const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-tones.cjs", "--check"], { encoding: "utf8" });
-  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+test("every native string the Kotlin asks for is in CallStrings.json", () => {
+  const json = JSON.parse(fs.readFileSync("modules/theta-calls/android/src/main/assets/CallStrings.json", "utf8"));
+  const kt = (dir) =>
+    fs.existsSync(dir)
+      ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
+          e.isDirectory() ? kt(path.join(dir, e.name)) : e.name.endsWith(".kt") ? [path.join(dir, e.name)] : [],
+        )
+      : [];
+  const used = new Set();
+  for (const file of kt("modules/theta-calls/android/src/main/java")) {
+    for (const m of fs.readFileSync(file, "utf8").matchAll(/strings\("(\w+)"/g)) used.add(m[1]);
+  }
+  // The status line asks by `StatusKey.key` (endingCall is Android's, D3).
+  const machine = "modules/theta-calls/android/src/main/java/dk/theta/calls/core/CallMachine.kt";
+  if (fs.existsSync(machine)) {
+    const body = /enum class StatusKey\(val key: String\) \{([^}]*)\}/.exec(fs.readFileSync(machine, "utf8"));
+    assert.ok(body, "CallMachine.kt has no StatusKey");
+    for (const m of body[1].matchAll(/\("(\w+)"\)/g)) used.add(m[1]);
+  }
+  for (const locale of ["da", "en", "kl"]) {
+    const missing = [...used].filter((k) => !(k in json[locale]));
+    assert.deepStrictEqual(missing, [], `${locale} lacks ${missing.join(", ")}`);
+  }
 });
 
-test("gen-call-tones --check writes nothing, not even the Sounds folder", () => {
+// The Swift Core tests Android keeps. Never ported: ApsEnvironmentTests (iOS only), RingDecisionTests (Android's own
+// rules), AudioPolicyTests (AudioRoute), GeometryTests (PipGeometry), CallLayoutTests (the Android CallLayout).
+// A Swift test not ported goes in SKIP with its reason. The list grows with the tasks.
+const PORTED = [
+  "ConstantsTests", "ModelsTests", "CallApiTests", "CallStringsTests", "DirectoryTests",
+  "CallMachineTests", "EffectApiTests", "FormatTests", "AutoHideTests", "StatsSummaryTests",
+  "GridLayoutTests", "BannerQueueTests",
+];
+const SKIP = {
+  GeometryTests: "Android's PiP math is PipGeometry; the shared types are trivial",
+  GridLayoutTests: {
+    avatarSizeThresholds: "Android's tile avatar is one size, GridLayout.AVATAR_SIZE (112 dp, spec §7.3)",
+    crossFadePivotsAtTwentyPercent: "iOS's pivot; Android's cross-fade is linear in the drag (SheetMotionTest, appendix §3.2)",
+    releaseSnaps: "Android's sheet snaps by M3's thresholds, 56 dp and 125 dp/s (appendix §3.2)",
+    heightIsHalfTheScreenUpToTwoThirds: "Android's list is at least 66 % of the screen (appendix §3.2)",
+  },
+};
+test("ported Swift Core tests all have a Kotlin twin", () => {
+  const swiftDir = "modules/theta-calls/swift-tests/Tests/ThetaCallsCoreTests";
+  const ktDir = "modules/theta-calls/kotlin-tests/src/test/kotlin/dk/theta/calls/core";
+  for (const name of PORTED) {
+    const swift = fs.readFileSync(path.join(swiftDir, `${name}.swift`), "utf8");
+    const twin = path.join(ktDir, `${name.replace(/Tests$/, "Test")}.kt`);
+    assert.ok(fs.existsSync(twin), `${name} has no Kotlin twin ${path.basename(twin)}`);
+    const kotlin = fs.readFileSync(twin, "utf8");
+    const skipped = SKIP[name] || {};
+    for (const m of swift.matchAll(/func test(\w+)/g)) {
+      const fn = m[1][0].toLowerCase() + m[1].slice(1);
+      if (fn in skipped) continue;
+      assert.ok(new RegExp(`fun ${fn}\\(`).test(kotlin), `${name}: no fun ${fn}( in the Kotlin twin`);
+    }
+  }
+});
+
+test("call tones are up to date (both platforms)", () => {
+  const r = require("child_process").spawnSync(process.execPath, ["scripts/gen-call-tones.cjs", "--check"], { encoding: "utf8" });
+  assert.strictEqual(r.status, 0, r.stdout + r.stderr);
+  // Android plays the ringback split at its loop point (A23), and busy and end as on iOS.
+  for (const f of ["ringback_intro.flac", "ringback_loop.flac", "busy.wav", "end.wav"]) {
+    assert.ok(fs.existsSync(path.join("modules/theta-calls/android/src/main/res/raw", f)), `res/raw/${f} is missing`);
+  }
+  const ios = (f) => fs.readFileSync(path.join("modules/theta-calls/ios/Resources/Sounds", f));
+  const android = (f) => fs.readFileSync(path.join("modules/theta-calls/android/src/main/res/raw", f));
+  assert.ok(ios("busy.wav").equals(android("busy.wav")) && ios("end.wav").equals(android("end.wav")), "busy and end differ between the platforms");
+});
+
+test("gen-call-tones --check writes nothing on either platform", () => {
   // A copy of the script with no module beside it: everything is stale, and nothing is made.
   const root = fs.mkdtempSync(path.join(out, "tones-"));
   fs.mkdirSync(path.join(root, "scripts"));
@@ -258,7 +372,18 @@ test("gen-call-tones --check writes nothing, not even the Sounds folder", () => 
   const r = require("child_process").spawnSync(process.execPath, [path.join(root, "scripts/gen-call-tones.cjs"), "--check"], { encoding: "utf8" });
   assert.strictEqual(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /stale call tones/);
+  assert.match(r.stderr, /android/, "the Android tones are checked too");
   assert.strictEqual(fs.existsSync(path.join(root, "modules")), false);
+});
+
+test("CallsSwitch shows the debug row only with debugTools", () => {
+  // `debugTools` is true only in a debug APK (A3): the spike's Kill process (T3), never Force stop.
+  assert.strictEqual(debugToolsOn(null), false);
+  assert.strictEqual(debugToolsOn({}), false);
+  assert.strictEqual(debugToolsOn({ debugTools: false }), false);
+  assert.strictEqual(debugToolsOn({ debugTools: true }), true);
+  const src = fs.readFileSync("src/experiments/calls/CallsSwitch.tsx", "utf8");
+  assert.match(src, /debugToolsOn\(\)\s*&&\s*\(?\s*<ButtonRow[^>]*label="Debug: dræb processen"[^\n]*ThetaCalls\?\.debugKill\?\.\(\)/s);
 });
 
 // ---- Task 7: the RN touch points (call items, the header, the inbox line, buildRows) ----
@@ -381,6 +506,32 @@ test("systemLine: call_missed reads the preview with calls, the generic line wit
   assert.strictEqual(format.systemLine(m, "da", { calls: true, mine: true }), "📞 Ubesvaret opkald");
   assert.strictEqual(format.systemLine(m, "da", { calls: false, mine: false }), "x");
   assert.strictEqual(format.systemLine(m, "da"), "x");
+});
+
+// F13, Android: the inbox card (A11).
+const health = load("src/experiments/calls/callHealth.ts", {
+  "expo-secure-store": {},
+  "../../auth/AuthProvider": {},
+  "../../../modules/theta-calls": { default: null },
+  "./available": { callsAvailable },
+});
+const DAY = 24 * 60 * 60 * 1000;
+const healthMod = (problem) => ({ ...mod(["calls"]), callHealth: () => problem });
+test("healthCardState: hidden when the module has no callHealth (iOS)", () => {
+  assert.deepStrictEqual(health.healthCardState(mod(["calls"]), me(["calls"]), null, 0), { show: false });
+  assert.deepStrictEqual(health.healthCardState(null, me(["calls"]), null, 0), { show: false });
+});
+test("healthCardState: hidden without a problem", () => {
+  assert.deepStrictEqual(health.healthCardState(healthMod(null), me(["calls"]), null, 0), { show: false });
+  assert.deepStrictEqual(health.healthCardState(healthMod("fullScreenIntent"), me([]), null, 0), { show: false });
+});
+test("healthCardState: hidden for three days after Ikke nu", () => {
+  const at = 1_000_000;
+  assert.deepStrictEqual(health.healthCardState(healthMod("notifications"), me(["calls"]), at, at + 3 * DAY - 1), { show: false });
+  assert.deepStrictEqual(health.healthCardState(healthMod("notifications"), me(["calls"]), at, at + 3 * DAY), { show: true, problem: "notifications" });
+});
+test("healthCardState: shows the full-screen problem", () => {
+  assert.deepStrictEqual(health.healthCardState(healthMod("fullScreenIntent"), me(["calls"]), null, 0), { show: true, problem: "fullScreenIntent" });
 });
 
 Promise.all(pending).then(

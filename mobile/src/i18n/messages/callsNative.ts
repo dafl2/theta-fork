@@ -4,8 +4,8 @@ import { defineMessages } from "../core";
  * The strings the native call UI shows (OSO-1657, R4): CallKit's, the lobby's,
  * the controls'. Plain strings, with `%@` / `%d` placeholders for Swift's
  * `String(format:)`. `scripts/gen-call-strings.cjs` turns this into
- * `modules/theta-calls/ios/Resources/CallStrings.json`, which Swift (and later
- * Android) read; `check-calls.cjs` fails when that file drifts.
+ * `modules/theta-calls/ios/Resources/CallStrings.json` and the identical
+ * `modules/theta-calls/android/src/main/assets/CallStrings.json`, which Swift and Kotlin read; `check-calls.cjs` fails when that file drifts.
  *
  * The Danish of a key the web shares is the web's (next-app/experiments/calls/messages.ts).
  * Greenlandic is not reviewed: every key is on `klPending`, `kl` is the English
@@ -83,6 +83,37 @@ const da = {
   returnToCall: "Tilbage til opkald",
   join: "Deltag",
   back: "Tilbage",
+  // Android only (OSO-1658; the output, notification and step texts are proposals for Build B)
+  endingCall: "Afslutter…",
+  networkFailed: "Netværksfejl",
+  cantHearYou: "%@ kan ikke høre dig, før du åbner Theta",
+  appCallAudio: "Theta-opkald",
+  appCallVideo: "Theta videoopkald",
+  timer: "Theta %@",
+  audioOutput: "Lydudgang",
+  outputEarpiece: "Telefon",
+  outputSpeaker: "Højttaler",
+  outputWired: "Kablet headset",
+  outputBluetooth: "Bluetooth",
+  channelCalls: "Opkald",
+  channelCallStatus: "Igangværende opkald",
+  notifIncomingVoice: "Indgående taleopkald",
+  notifIncomingVideo: "Indgående videoopkald",
+  notifIncomingGroup: "Indgående gruppeopkald",
+  notifOngoingVoice: "Igangværende taleopkald",
+  notifOngoingVideo: "Igangværende videoopkald",
+  notifOngoingGroup: "Igangværende gruppeopkald",
+  swipeHintAndroid: "Stryg for at se den, der taler",
+  deniedBodyAndroid: "Du kan give Theta adgang under Tilladelser i appens indstillinger.",
+  stepPermissions: "Vælg Tilladelser.",
+  expandVideo: "Forstør din video",
+  shrinkVideo: "Formindsk din video",
+  callInfo: "Opkaldsinfo",
+  // TalkBack: the toggles' names and states
+  microphone: "Mikrofon",
+  camera: "Kamera",
+  stateOn: "Til",
+  stateOff: "Fra",
 };
 
 const en: typeof da = {
@@ -150,6 +181,35 @@ const en: typeof da = {
   returnToCall: "Back to call",
   join: "Join",
   back: "Back",
+  endingCall: "Ending…",
+  networkFailed: "Network error",
+  cantHearYou: "%@ cannot hear you until you open Theta",
+  appCallAudio: "Theta call",
+  appCallVideo: "Theta video call",
+  timer: "Theta %@",
+  audioOutput: "Audio output",
+  outputEarpiece: "Phone",
+  outputSpeaker: "Speaker",
+  outputWired: "Wired headset",
+  outputBluetooth: "Bluetooth",
+  channelCalls: "Calls",
+  channelCallStatus: "Ongoing call",
+  notifIncomingVoice: "Incoming voice call",
+  notifIncomingVideo: "Incoming video call",
+  notifIncomingGroup: "Incoming group call",
+  notifOngoingVoice: "Ongoing voice call",
+  notifOngoingVideo: "Ongoing video call",
+  notifOngoingGroup: "Ongoing group call",
+  swipeHintAndroid: "Swipe to see the person speaking",
+  deniedBodyAndroid: "You can give Theta access under Permissions in the app's settings.",
+  stepPermissions: "Choose Permissions.",
+  expandVideo: "Enlarge your video",
+  shrinkVideo: "Shrink your video",
+  callInfo: "Call info",
+  microphone: "Microphone",
+  camera: "Camera",
+  stateOn: "On",
+  stateOff: "Off",
 };
 
 /** Every `da` key: Greenlandic is unreviewed, so all are pending. Add new keys here. */
