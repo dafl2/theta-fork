@@ -19,6 +19,7 @@ export * from "./broadcasts.ts";
 export * from "./posts.ts";
 export * from "./events.ts";
 export * from "./conversations.ts";
+export * from "./calls.ts";
 export * from "./messenger-import.ts";
 export * from "./moderation.ts";
 export * from "./notifications.ts";

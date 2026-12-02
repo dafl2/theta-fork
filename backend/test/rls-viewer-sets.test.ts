@@ -3,14 +3,14 @@ import postgres from "postgres";
 
 /**
  * OSO-1676: `posts_all` asks "may this viewer see the content of group G /
- * event E?" through two once-per-statement SETS (drizzle/0167) instead of the
+ * event E?" through two once-per-statement SETS (drizzle/0168) instead of the
  * per-row functions it used to call. A set that drifts from the function it
  * stands for is a silent leak or a silent outage, so this pins them together
  * over a fixture that exercises every arm: the group set must equal
  * `app_can_see_group_content`, and the event set (a fast path in front of
  * `app_can_see_event`) must never admit what the function refuses.
  *
- * `reactions_all` (drizzle/0168) follows the reaction's post by reference
+ * `reactions_all` (drizzle/0169) follows the reaction's post by reference
  * instead of calling `app_can_see_post` / `app_is_public_post` per row, so
  * the same matrix pins it: what a viewer may READ, UPDATE and DELETE among
  * the reactions must match the per-row functions.
@@ -287,7 +287,7 @@ describe("the posts_all viewer sets match the per-row functions they restate", (
 
   // reactions_all admits a reaction whenever `posts`' SELECT policies admit its
   // post, so a new permissive SELECT policy on `posts` would silently widen
-  // reaction reads too. Adding one means revisiting 0168.
+  // reaction reads too. Adding one means revisiting 0169.
   it("posts has exactly the permissive SELECT policies reactions_all was written against", async () => {
     const rows = await admin<{ polname: string }[]>`
       SELECT polname FROM pg_policy

@@ -2202,6 +2202,45 @@ export async function notifyConversationMembership(
 }
 
 /**
+ * A MISSED CALL (OSO-1655, spec §8.2): "📞 Mistet taleopkald" under the
+ * caller's name, the item's message as its target. Built as
+ * `notifyConversationMembership` is: type 1016 through the normal DM push
+ * path (the 5 s hold, the `messages` preference, quiet hours), to the
+ * `dmRecipients` of the caller (not left, not muted, timed mutes included,
+ * not blocking the caller, no bots), and nobody behind the accept gate.
+ * `writeCallItem` calls it for a 1:1 call only, so the audience is the callee.
+ */
+export async function notifyMissedCall(
+  ctx: DataContext,
+  input: { conversationId: number; messageId: number; callId: number; media: "audio" | "video"; callerId: number },
+): Promise<void> {
+  const caller = await producersRepo.actorRef(ctx, input.callerId);
+  if (!caller) return;
+  const recipients = await producersRepo.dmRecipients(ctx, input.conversationId, input.callerId);
+  if (recipients.length === 0) return;
+  const participantCount = await producersRepo.dmParticipantCount(ctx, input.conversationId);
+  await notifyBatch(
+    ctx,
+    recipients.filter((recipient) => !recipient.gated).map((recipient) => ({
+      userId: recipient.userId,
+      actorId: caller.id,
+      notificationType: NOTIFICATION_TYPES.directMessage,
+      data: {
+        display_name: display(caller),
+        conversation_id: input.conversationId,
+        message_id: input.messageId,
+        participant_count: participantCount,
+        is_group: participantCount > 2,
+        missed_call: input.media,
+        call_id: input.callId,
+        excerpt: "",
+        gated: false,
+      },
+    })),
+  );
+}
+
+/**
  * A REACTION ON A MESSAGE YOU WROTE — OSO-847. Type 1016, like a new message,
  * because it is to surface like one: the push obeys the `messages` preference
  * and the conversation's mute (`dmRecipients`), it is not in the bell, and

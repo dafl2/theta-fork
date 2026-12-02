@@ -266,6 +266,9 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
           // reason a message request can say why a stranger may write.
           marks.tenureRows,
           marks.maxTenureAt,
+          // THE LIVE CALL (OSO-1655): `activeCall` on the row. A call starting,
+          // someone joining or leaving, and the call ending each move it.
+          marks.liveCalls,
         );
         // `stateHit`, not `===`: the token also carries the deadline of any
         // signed media URL in the payload it was minted for, and the echoed
@@ -538,6 +541,8 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
           // page; this catches the SENDER'S own line turning from "encoding"
           // into a real one, which moves no other mark in this list.
           marks.maxPublishedAt,
+          // OSO-1655: the calls the page's call items show live.
+          marks.callsMark,
         );
         /**
          * `stateHit`, not `===`. EVERY DM attachment is protected tier, so

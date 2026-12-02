@@ -93,8 +93,53 @@ export const ConversationCapabilitiesSchema = z
      */
     rename: z.boolean(),
     report: z.boolean(),
+    /**
+     * May I start a call here (OSO-1655, experiment `calls`)? My own seat is
+     * accepted, this is a DM (not a group's chat, not a note to myself), I
+     * have the experiment on, and at least one other accepted person has it
+     * on and a device that can ring. False for everyone outside the
+     * experiment. The call routes refuse on the same predicate.
+     */
+    call: z.boolean(),
   })
   .meta({ id: "ConversationCapabilities" });
+
+/**
+ * THE CONVERSATION'S RINGING OR ACTIVE CALL (OSO-1655): what the thread's
+ * Join pill and banner are drawn from. `participantCount` is the people in
+ * the call now; `joined` is whether the viewer is one of them.
+ */
+export const ActiveCallSchema = z
+  .object({
+    id: entityId("call"),
+    media: z.enum(["audio", "video"]),
+    kind: z.enum(["direct", "group"]),
+    participantCount: z.number().int(),
+    startedBy: entityId("user").nullable(),
+    joined: z.boolean(),
+  })
+  .meta({ id: "ActiveCall" });
+
+/**
+ * THE CALL A CALL ITEM SHOWS (OSO-1655, spec §8.1), read live off the call:
+ * a group call's item is written when the call starts and shows it ending.
+ * `participantCount` is the people in the call now (0 once it has ended);
+ * `joined` is whether the viewer is one of them.
+ */
+export const MessageCallSchema = z
+  .object({
+    id: entityId("call"),
+    kind: z.enum(["direct", "group"]),
+    media: z.enum(["audio", "video"]),
+    state: z.enum(["ringing", "active", "ended"]),
+    endReason: z
+      .enum(["completed", "missed", "declined", "busy", "cancelled", "failed", "unanswered"])
+      .nullable(),
+    createdBy: entityId("user").nullable(),
+    participantCount: z.number().int(),
+    joined: z.boolean(),
+  })
+  .meta({ id: "MessageCall" });
 
 /**
  * One seat in the roster. There is no per-seat `state` here, and its absence
@@ -153,11 +198,11 @@ export const ConversationLastMessageSchema = z
     attachmentKind: z.enum(ATTACHMENT_KINDS).nullable(),
     /**
      * `user_left` or `user_rejoined` when the last thing to happen was someone
-     * leaving or coming back (2026-10-21): `excerpt` is empty and the client
-     * writes the sentence, as it does for the line in the thread. `null` for a
-     * message.
+     * leaving or coming back (2026-10-21), `call_missed` for a missed call
+     * (OSO-1655): `excerpt` is empty and the client writes the sentence, as it
+     * does for the line in the thread. `null` for a message.
      */
-    actionCode: z.enum(["user_left", "user_rejoined"]).nullable(),
+    actionCode: z.enum(["user_left", "user_rejoined", "call_missed"]).nullable(),
   })
   .meta({ id: "ConversationLastMessage" });
 
@@ -359,6 +404,12 @@ export const ConversationSchema = z
     /** See `ParticipationSchema` — the signal beside the count, not part of it. */
     hasUnseenActivity: z.boolean(),
     lastReadMessageId: entityId("message").nullable(),
+    /**
+     * The ringing or active call here (OSO-1655), or `null`: none, or the
+     * viewer does not have the `calls` experiment. The inbox poll moves when
+     * it starts, when somebody joins or leaves, and when it ends.
+     */
+    activeCall: ActiveCallSchema.nullable(),
 
     can: ConversationCapabilitiesSchema,
   })
@@ -448,6 +499,14 @@ export const MessageSchema = z
     post: PostCardSchema.nullable(),
     /** Only on a system line: which sentence to render. */
     actionCode: z.string().nullable(),
+    /**
+     * ON A CALL ITEM (OSO-1655): the call, live. `actionCode` is
+     * `call_ended`, `call_missed`, `call_declined` (a 1:1 call, written when
+     * it ends) or `call_group` (written when a group call starts). `null` on
+     * every other line, and on a call item whose call the viewer may no
+     * longer see: the client then draws its generic system line.
+     */
+    call: MessageCallSchema.nullable(),
     /**
      * THE SENTENCE'S ONE VARIABLE, beyond the subject's name — the new title
      * on `renamed_conversation`, and `null` on every other code.

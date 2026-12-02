@@ -98,6 +98,7 @@ function makeMessage(overrides: Partial<Message> = {}): Message {
     actionText: null,
     sharedBy: null,
     importedAuthorName: null,
+    call: null,
     author: makeUser(7, "Niels"),
     bodyHtml: "<p>Hej</p>",
     bodyMarkdown: null,
@@ -142,6 +143,34 @@ describe("MessageBubble", () => {
 
     expect(screen.getByText("Niels forlod samtalen")).toBeInTheDocument();
     expect(container.querySelector(".rounded-2xl")).toBeNull();
+  });
+
+  // OSO-1656: with the experiment off (no grant on /me) a call's line is today's system line.
+  it("draws a call's line as the old system line without the calls experiment", () => {
+    renderBubble(
+      <MessageBubble
+        message={makeMessage({
+          kind: "system",
+          actionCode: "call_missed",
+          bodyHtml: null,
+          call: {
+            id: 5,
+            kind: "direct",
+            media: "audio",
+            state: "ended",
+            endReason: "missed",
+            createdBy: 7,
+            participantCount: 0,
+            joined: false,
+          } as unknown as Message["call"],
+        })}
+        conversationId={5}
+        showAuthor
+      />
+    );
+
+    expect(screen.getByText("Niels opdaterede samtalen")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ring tilbage" })).toBeNull();
   });
 
   // OSO-1612: a post in its group's chat. The card is the post's; the message has nothing of its own.
@@ -318,9 +347,9 @@ describe("MessageBubble", () => {
     expect(
       screen.getByText("Titel for https://example.com/artikel")
     ).toBeInTheDocument();
-    // Discourse's rewritten link text is gone; the href is what is shown.
+    // Discourse's rewritten link text is gone; the address is what is shown, short (OSO-1675).
     expect(container.innerHTML).not.toContain("Rewritten Page Title");
-    expect(container.innerHTML).toContain(">https://example.com/artikel</a>");
+    expect(container.innerHTML).toContain(">example.com/artikel</a>");
   });
 
   it("renders the gallery from `attachments`, not from a second image list", () => {

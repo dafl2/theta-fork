@@ -181,6 +181,11 @@ export const QUEUES = {
    * backstop for a completion interrupted after its verification committed.
    */
   completeHeld: "theta.complete-held",
+  /**
+   * End the calls nobody answered and the ones whose LiveKit room is gone
+   * (OSO-1655, experiment `calls`) — `call-sweep.ts`. Every minute.
+   */
+  callSweep: "theta.call-sweep",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

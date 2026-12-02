@@ -737,12 +737,13 @@ export const SetGroupOverrideBodySchema = z
 /**
  * Push subscriptions — §2.12 #119.
  *
- * ONE collection over two tables, discriminated by `kind`. The VAPID key is
- * NOT here: it is `GET /meta.pushPublicKey`, already implemented, and this
+ * ONE collection over three tables, discriminated by `kind`: `voip` is an
+ * iPhone's PushKit token in `apns_voip_tokens` (OSO-1655, experiment `calls`),
+ * listed and deleted like an Expo row. The VAPID key is NOT here: it is `GET /meta.pushPublicKey`, already implemented, and this
  * domain adds no route for it (`GET /theta/push-subscriptions/vapid-public-key`
  * is merged away).
  */
-export const PUSH_KINDS = ["web", "expo"] as const;
+export const PUSH_KINDS = ["web", "expo", "voip"] as const;
 
 /**
  * A prefixed string id — a deliberate, documented deviation from §1.2 / D8.
@@ -763,7 +764,7 @@ export const PUSH_KINDS = ["web", "expo"] as const;
  *
  * The id is MINTED by the GET and the POST and only ever echoed back.
  */
-export const PUSH_SUBSCRIPTION_ID = /^(web|expo)_[1-9][0-9]*$/;
+export const PUSH_SUBSCRIPTION_ID = /^(web|expo|voip)_[1-9][0-9]*$/;
 
 export const PushSubscriptionCapabilitiesSchema = z
   .object({ delete: z.boolean() })
@@ -771,7 +772,7 @@ export const PushSubscriptionCapabilitiesSchema = z
 
 export const PushSubscriptionSchema = z
   .object({
-    /** `web_12` / `expo_7`. See above — not a number, on purpose. */
+    /** `web_12` / `expo_7` / `voip_3`. See above — not a number, on purpose. */
     id: z.string().meta({ pattern: PUSH_SUBSCRIPTION_ID.source }),
     kind: z.enum(PUSH_KINDS),
     /**
@@ -780,11 +781,14 @@ export const PushSubscriptionSchema = z
      * about the row. `null` for an Expo subscription.
      */
     endpoint: z.string().nullable(),
-    /** The Expo device token, echoed back for the same reason. */
+    /** The Expo device token or the iPhone's VoIP token, echoed back for the same reason. */
     deviceToken: z.string().nullable(),
     /** Web only; what the browser called itself when it subscribed. */
     userAgent: z.string().nullable(),
-    /** Expo only. `null` when the shell reported a platform we do not store. */
+    /**
+     * Expo: `null` when the shell reported a platform we do not store. VoIP:
+     * always `ios`.
+     */
     platform: z.enum(["ios", "android"]).nullable(),
     /**
      * Consecutive delivery failures on this device (web only; always 0 for
@@ -839,6 +843,18 @@ export const CreatePushSubscriptionBodySchema = z
        * (`expoCapabilities`). Absent = nothing, every build from before it said.
        */
       capabilities: z.array(z.string()).optional(),
+    }),
+    /**
+     * An iPhone's PushKit token (OSO-1655, experiment `calls`): it rings
+     * through CallKit. `env` is the APNs environment the build talks to and
+     * `bundleId` the app that registered it, whose VoIP topic is
+     * `<bundleId>.voip` (the dev build and the store build differ).
+     */
+    z.strictObject({
+      kind: z.literal("voip"),
+      deviceToken: z.string().regex(/^[0-9a-f]{64,200}$/i),
+      env: z.enum(["sandbox", "production"]),
+      bundleId: z.string().regex(/^[A-Za-z0-9.-]{1,155}$/).optional(),
     }),
   ])
   .meta({ id: "CreatePushSubscriptionBody" });

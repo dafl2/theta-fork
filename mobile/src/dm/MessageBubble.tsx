@@ -11,6 +11,7 @@ import type { Attachment, Message } from "./types";
 import { MediaStack } from "./MediaStack";
 import { MEDIA_RADIUS, VideoAttachment } from "./VideoAttachment";
 import { bodyLinks, openLink, previewLink } from "../post/blocks";
+import { shortLinkText, stripTrackers } from "../../../next-app/lib/linkText";
 import { useLinkPreview, useSelfId } from "../post/hooks";
 import { authorLabel as postAuthorLabel } from "../post/Author";
 import { faceAt, ReactionChips, type BarFrame } from "../post/Reactions";
@@ -100,8 +101,9 @@ function Linked({ text, lead, style, linkColor, onOpenPath }: { text: string; le
       {lead}
       {parts.map((p, i) =>
         i % 2 === 1 ? (
-          <Text key={i} style={{ color: linkColor, textDecorationLine: "underline" }} onPress={() => openLink(p, onOpenPath)}>
-            {p}
+          // Short, and without its trackers (OSO-1675, the web's `tidyBodyLinks`).
+          <Text key={i} style={{ color: linkColor, textDecorationLine: "underline" }} onPress={() => openLink(stripTrackers(p), onOpenPath)}>
+            {shortLinkText(p)}
           </Text>
         ) : (
           p

@@ -55,9 +55,11 @@ import { NOTIFICATION_TYPES } from "../modules/notifications/types.ts";
 import type { Block } from "../lib/body-blocks.ts";
 import type { DataContext } from "./context.ts";
 import type { IllegalContentCategory } from "./content-reports.ts";
+import { activeCallsFor, callableOthersFor, callsForMessages, type ActiveCallView, type CallRow } from "./calls.ts";
 import { reservePublicId } from "./public-ids.ts";
 import { customEmojiMap } from "./reactions.ts";
 import type { UploadHost, UploadStatus } from "./uploads.ts";
+import { featureOnSql } from "../db/feature-flags.ts";
 
 /**
  * DIRECT MESSAGES — the repository.
@@ -207,12 +209,15 @@ function lastReadSeqSql() {
 
 /**
  * THE SYSTEM LINES THAT ARE NEWS LIKE A MESSAGE (2026-10-21): someone leaving
- * or coming back. They count as unread, are the inbox row's last message and
- * notify like one (`notifyConversationMembership`) — a person back who has not
- * written a word is still something the others must see. Every other system
- * line (a rename, someone added) stays out of the count.
+ * or coming back, and a missed call (OSO-1655, spec §8.3). They count as
+ * unread, are the inbox row's last message and notify like one
+ * (`notifyConversationMembership`, `notifyMissedCall`) — a person back who has
+ * not written a word is still something the others must see. Every other
+ * system line (a rename, someone added, a call that was answered) stays out of
+ * the count. Unread is "by somebody else", so a missed call is unread for the
+ * callee only: the caller is its author.
  */
-export const NEWS_SYSTEM_CODES = ["user_left", "user_rejoined"] as const;
+export const NEWS_SYSTEM_CODES = ["user_left", "user_rejoined", "call_missed"] as const;
 
 /** A person's message: a regular one, or a line in `NEWS_SYSTEM_CODES`. */
 function personMessage(alias: string): SQL {
@@ -614,6 +619,8 @@ async function insertMessage(
     bodyHtml?: string | null;
     bodyBlocks?: Block[] | null;
     replyToMessageId?: number | null;
+    /** A call item's call (OSO-1655): the row is `system` and holds no text. */
+    callId?: number | null;
     /**
      * OSO-490. `false` leaves `published_at` NULL for
      * `modules/dms/publish.ts` to stamp — the only way a message can be
@@ -721,6 +728,7 @@ async function insertMessage(
         ? null
         : (sealJson(key as Buffer, field("body_blocks"), input.bodyBlocks) as StoredBlocks),
     replyToMessageId: input.replyToMessageId ?? null,
+    callId: input.callId ?? null,
     ...(input.published ? { publishedAt: new Date() } : {}),
   });
 
@@ -933,6 +941,39 @@ export async function appendSystemMessage(
     ...(opts.bumpsThread === false ? { bumpsThread: false } : {}),
   });
   return id;
+}
+
+export type CallItemCode = "call_ended" | "call_missed" | "call_declined" | "call_group";
+
+/**
+ * A CALL'S ITEM IN THE THREAD (OSO-1655, spec §8.1): a born-published
+ * `system` line that holds the call's id and NO TEXT, so nothing on it is
+ * sealed; the client draws it from `Message.call`, read live. The author is
+ * the caller. A missed call moves the thread up the inbox. A group call
+ * starting does not: its push and the "Deltag" pill show it, and a bump would
+ * put a fresh time beside the previous message's excerpt. Neither does an
+ * answered or declined call.
+ */
+export async function appendCallItem(
+  ctx: DataContext,
+  input: { conversationId: number; callId: number; createdBy: number; actionCode: CallItemCode },
+): Promise<number> {
+  const { id } = await insertMessage(ctx, {
+    conversationId: input.conversationId,
+    authorId: input.createdBy,
+    kind: "system",
+    actionCode: input.actionCode,
+    callId: input.callId,
+    published: true,
+    bumpsThread: input.actionCode === "call_missed",
+  });
+  return id;
+}
+
+/** Whether the call already has its item (`writeCallItem` writes one at most). */
+export async function callItemExists(ctx: DataContext, callId: number): Promise<boolean> {
+  const rows = await ctx.tx.execute(sql`SELECT 1 FROM messages WHERE call_id = ${callId} LIMIT 1`);
+  return [...rows].length > 0;
 }
 
 /**
@@ -2737,6 +2778,13 @@ export interface MessageV1Row {
   kind: "regular" | "system" | "post_card";
   /** The post a card shows (OSO-1610); null on every other kind. */
   postId: number | null;
+  /** A call item's call id (OSO-1655); null on every other line. */
+  callId: number | null;
+  /**
+   * The call itself, as the viewer may see it (`callsForMessages`): `null`
+   * on every other line, and on a call item whose call the calls RLS hides.
+   */
+  call: CallRow | null;
   actionCode: string | null;
   /** The system line's one variable, frozen at write time. See the column. */
   actionText: string | null;
@@ -2847,6 +2895,7 @@ export async function messagesRange(
       conversationId: messages.conversationId,
       kind: messages.kind,
       postId: messages.postId,
+      callId: messages.callId,
       actionCode: messages.actionCode,
       actionText: messages.actionText,
       bodyHtml: messages.bodyHtml,
@@ -2918,9 +2967,13 @@ export async function messagesRange(
 
   // ONE key for the whole page — every row is this conversation's.
   const key = (await conversationKeys(ctx, [conversationId])).get(conversationId);
-  const [reactions, previews] = await Promise.all([
+  const [reactions, previews, calls] = await Promise.all([
     reactionTotals(ctx, ids),
     replyPreviewsV1(ctx, conversationId, targets, key),
+    callsForMessages(
+      ctx,
+      kept.map((r) => r.callId).filter((v): v is number => v != null),
+    ),
   ]);
 
   return {
@@ -2932,6 +2985,8 @@ export async function messagesRange(
         // A card is the row with a post; in the table it is a bare system line.
         kind: r.postId != null ? ("post_card" as const) : r.kind,
         postId: r.postId,
+        callId: r.callId,
+        call: r.callId == null ? null : (calls.get(r.callId) ?? null),
         actionCode: r.actionCode,
         actionText: text.actionText,
         author:
@@ -3088,6 +3143,16 @@ async function replyPreviewsV1(
  * the window where a deletion and an insertion land between the same two polls
  * and the count comes back to where it started.
  *
+ *   CALLS (OSO-1655). A call item renders its call LIVE (`Message.call`):
+ *   a group call's item is written when the call starts and then shows it
+ *   ringing, active, who is in it and that it ended, none of which touches
+ *   `messages`. `calls_mark` is every live call that has an item, with its
+ *   state, its joined count and whether the viewer is in it. An end needs no
+ *   mark of its own: a group call's item leaves the mark when its call ends,
+ *   and a direct call's item is written at the end, which moves `max_id` and
+ *   the count (an ended call never changes again). Read under the calls RLS,
+ *   as the page is.
+ *
  * All of it is scalar subqueries on a query that was already running, keyed on
  * indexes that already exist — this read happens once a second per open
  * thread, so nothing here may be a join that fans out.
@@ -3106,6 +3171,7 @@ export async function conversationMessagesFingerprint(
   maxUploadAt: string | null;
   maxPersonAt: string | null;
   maxPublishedAt: string | null;
+  callsMark: string | null;
 }> {
   const viewer = ctx.viewer.id;
   const empty = {
@@ -3119,6 +3185,7 @@ export async function conversationMessagesFingerprint(
     maxUploadAt: null,
     maxPersonAt: null,
     maxPublishedAt: null,
+    callsMark: null,
   };
   if (viewer == null) return empty;
 
@@ -3133,6 +3200,7 @@ export async function conversationMessagesFingerprint(
     max_upload_at: string | null;
     max_person_at: string | null;
     max_published_at: string | null;
+    calls_mark: string | null;
   }>(sql`
     SELECT
       COALESCE(max(m.id), 0)                     AS max_id,
@@ -3175,7 +3243,15 @@ export async function conversationMessagesFingerprint(
           UNION
           SELECT m3.author_id FROM messages m3
            WHERE m3.conversation_id = ${conversationId}
-             AND m3.author_id IS NOT NULL))                        AS max_person_at
+             AND m3.author_id IS NOT NULL))                        AS max_person_at,
+      (SELECT string_agg(concat(c.id, ':', c.state, ':',
+                (SELECT count(*) FROM call_participants p WHERE p.call_id = c.id AND p.state = 'joined'), ':',
+                EXISTS (SELECT 1 FROM call_participants p
+                         WHERE p.call_id = c.id AND p.user_id = ${viewer} AND p.state = 'joined')),
+                ',' ORDER BY c.id)
+         FROM calls c
+        WHERE c.conversation_id = ${conversationId} AND c.state <> 'ended'
+          AND EXISTS (SELECT 1 FROM messages cm WHERE cm.call_id = c.id)) AS calls_mark
       FROM messages m
      WHERE m.conversation_id = ${conversationId}
        AND ${conversationReadable(sql`m.conversation_id`, viewer)}
@@ -3203,6 +3279,7 @@ export async function conversationMessagesFingerprint(
     maxUploadAt: (row.max_upload_at as string | null) ?? null,
     maxPersonAt: (row.max_person_at as string | null) ?? null,
     maxPublishedAt: (row.max_published_at as string | null) ?? null,
+    callsMark: (row.calls_mark as string | null) ?? null,
   };
 }
 
@@ -3440,6 +3517,7 @@ export async function inboxFingerprint(
   maxMessagePublishedAt: string | null;
   tenureRows: number;
   maxTenureAt: string | null;
+  liveCalls: string | null;
 }> {
   const viewer = ctx.viewer.id;
   const empty = {
@@ -3460,6 +3538,7 @@ export async function inboxFingerprint(
     maxMessagePublishedAt: null,
     tenureRows: 0,
     maxTenureAt: null,
+    liveCalls: null,
   };
   if (viewer == null) return empty;
 
@@ -3559,7 +3638,20 @@ export async function inboxFingerprint(
       (SELECT count(*) FROM tenure)::int                                AS tenure_rows,
       (SELECT max(greatest(membership_at, group_at))::text FROM tenure) AS max_tenure_at,
       (SELECT count(*) FROM counted WHERE unread > 0)::int              AS unread_conversations,
-      COALESCE((SELECT sum(unread) FROM counted), 0)::int               AS unread_messages
+      COALESCE((SELECT sum(unread) FROM counted), 0)::int               AS unread_messages,
+      -- THE LIVE CALLS (OSO-1655): what activeCall renders that can change,
+      -- per ringing or active call. A call starting adds an entry, one ending
+      -- (state = 'ended') drops it, and a join or leave changes its count
+      -- or the viewer's own flag. None of it touches the rows above.
+      (SELECT string_agg(lc.id::text || ':' || lc.joined_count::text || ':' || lc.me::text, ',' ORDER BY lc.id)
+         FROM (SELECT c.id,
+                      count(*) FILTER (WHERE p.state = 'joined') AS joined_count,
+                      COALESCE(bool_or(p.user_id = ${viewer} AND p.state = 'joined'), false) AS me
+                 FROM calls c
+                 LEFT JOIN call_participants p ON p.call_id = c.id
+                WHERE c.conversation_id IN (SELECT conversation_id FROM mine)
+                  AND c.state <> 'ended'
+                GROUP BY c.id) lc)                                      AS live_calls
   `);
 
   const row = (result as unknown as Record<string, unknown>[])[0];
@@ -3582,6 +3674,7 @@ export async function inboxFingerprint(
     maxMessagePublishedAt: (row.max_message_published_at as string | null) ?? null,
     tenureRows: Number(row.tenure_rows ?? 0),
     maxTenureAt: (row.max_tenure_at as string | null) ?? null,
+    liveCalls: (row.live_calls as string | null) ?? null,
   };
 }
 
@@ -3643,6 +3736,8 @@ export interface ViewerSeat {
    * no card push whatever the switch says.
    */
   postCardPush: boolean | null;
+  /** The viewer has the `calls` experiment, granted and opted in (OSO-1655). */
+  callsEnabled: boolean;
 }
 
 /**
@@ -3721,6 +3816,13 @@ export interface ConversationV1View {
   sharedGroups: TenuredGroup[];
   /** Who the stranger is, on a 1:1 REQUEST with no shared group (OSO-1341); `null` otherwise. */
   senderContext: SenderContext | null;
+  /**
+   * OSO-1655, read only for a viewer with `calls` on (0 and `null` otherwise):
+   * how many other accepted people here could be rung (`can.call`), and the
+   * conversation's ringing or active call.
+   */
+  callableOthers: number;
+  activeCall: ActiveCallView | null;
 }
 
 /**
@@ -3889,6 +3991,7 @@ export async function conversationViewsV1(
            AND gsm.user_id = ${viewer}
            AND ${suspensionInForce(sql`gsm.status`, sql`gsm.suspended_until`)}
       )`.mapWith(memberships.suspendedUntil),
+      callsEnabled: featureOnSql(sql`${viewer}::bigint`, "calls"),
     })
     .from(conversations)
     .innerJoin(
@@ -4039,13 +4142,26 @@ export async function conversationViewsV1(
 
   // A group's chat shares its group with everyone in it: nothing to work out.
   const plainSeats = new Map([...seatsByConversation].filter(([id]) => !groupChatIds.includes(id)));
-  const [unread, people, sharedGroups] = await Promise.all([
+  /**
+   * CALLS (OSO-1655): asked only when the viewer has the experiment on, so
+   * everybody else's inbox pays nothing for it. Who could be rung is asked
+   * only where `can.call` could come out true: the viewer's accepted seat in
+   * a DM that is not a group's chat. The live call is shown on those same
+   * conversations only: a pending or declined seat sees none.
+   */
+  const callsOn = shells[0]!.callsEnabled;
+  const callIds = callsOn
+    ? shells.filter((s) => s.groupId == null && s.state === "accepted").map((s) => s.id)
+    : [];
+  const [unread, people, sharedGroups, callable, activeCalls] = await Promise.all([
     unreadRows(ctx, visibleIds),
     loadUserRefs(
       ctx,
       shells.flatMap((s) => [s.createdById, s.addedById]).filter((id): id is number => id != null),
     ),
     sharedGroupsWithTenureForConversations(ctx, plainSeats),
+    callableOthersFor(ctx, callIds),
+    activeCallsFor(ctx, callIds),
   ]);
 
   /**
@@ -4101,6 +4217,7 @@ export async function conversationViewsV1(
         addedBy: shell.addedById == null ? null : (people.get(shell.addedById) ?? null),
         suspendedUntil: shell.suspendedUntil,
         postCardPush: shell.postCardPush,
+        callsEnabled: shell.callsEnabled,
       },
       unreadCount: unread.get(shell.id) ?? 0,
       lastMessage: last
@@ -4136,6 +4253,8 @@ export async function conversationViewsV1(
         : null,
       sharedGroups: sharedGroups.get(shell.id) ?? [],
       senderContext: senderContexts.get(strangerSenders.get(shell.id) ?? 0) ?? null,
+      callableOthers: callable.get(shell.id) ?? 0,
+      activeCall: activeCalls.get(shell.id) ?? null,
     });
   }
 

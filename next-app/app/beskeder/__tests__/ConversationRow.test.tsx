@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { Conversation } from "@/lib/api/messages";
@@ -204,6 +205,16 @@ describe("ConversationRow preview sender (OSO-1059)", () => {
     unmount();
     render(<ConversationRow conversation={conversation({ lastMessage: last({ excerpt: "", actionCode: "user_rejoined" }) })} />);
     expect(screen.getByText("Mette Frederiksen kom tilbage til samtalen")).toBeDefined();
+  });
+
+  it("a missed call without the calls experiment is the thread's generic line, not a return", () => {
+    // `call_missed` asks the calls experiment (OSO-1656), which reads /me: off here.
+    render(
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <ConversationRow conversation={conversation({ lastMessage: last({ excerpt: "", actionCode: "call_missed" }) })} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText("Mette Frederiksen opdaterede samtalen")).toBeDefined();
   });
 
   it("a group names the sender by first name", () => {

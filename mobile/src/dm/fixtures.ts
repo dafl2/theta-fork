@@ -53,6 +53,7 @@ function msg(conversationId: number, author: UserSummary, minAgo: number, text: 
     post: null,
     sharedBy: null,
     importedAuthorName: null,
+    call: null,
     actionCode: null,
     actionText: null,
     author,
@@ -243,10 +244,11 @@ function conv(cid: number, others: UserSummary[], extra: Partial<Conversation> =
     isRequest: false,
     muted: false,
     postCardPush: null,
+    activeCall: null,
     unreadCount: 0,
     hasUnseenActivity: false,
     lastReadMessageId: last.id,
-    can: { reply: true, accept: false, decline: false, leave: true, mute: true, markRead: true, markUnread: true, addParticipants: true, rename: others.length > 1 || !!extra.name, report: true },
+    can: { reply: true, accept: false, decline: false, leave: true, mute: true, markRead: true, markUnread: true, addParticipants: true, rename: others.length > 1 || !!extra.name, report: true, call: false },
     ...extra,
   };
 }
@@ -254,7 +256,7 @@ function conv(cid: number, others: UserSummary[], extra: Partial<Conversation> =
 const conversations = new Map<number, Conversation>([
   [11, conv(11, [ANNA], { unreadCount: 1, lastReadMessageId: a[a.length - 2].id })],
   [12, conv(12, [JONAS, MAJA, PETER], { name: "Haveudvalget" })],
-  [13, conv(13, [PETER], { state: "pending", isRequest: true, unreadCount: 1, lastReadMessageId: null, can: { reply: true, accept: true, decline: true, leave: false, mute: false, markRead: true, markUnread: false, addParticipants: false, rename: false, report: true } })],
+  [13, conv(13, [PETER], { state: "pending", isRequest: true, unreadCount: 1, lastReadMessageId: null, can: { reply: true, accept: true, decline: true, leave: false, mute: false, markRead: true, markUnread: false, addParticipants: false, rename: false, report: true, call: false } })],
   [14, (() => {
     messages.set(14, [
       // Still with "Bunny": held back from Maja, shown only to its author.

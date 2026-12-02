@@ -35,6 +35,7 @@ function makeMessage(id: number, url = "/api/v1/media/1/card?exp=1&sig=a"): Mess
     actionText: null,
     sharedBy: null,
     importedAuthorName: null,
+    call: null,
     author: null,
     bodyHtml: `<p>${id}</p>`,
     bodyMarkdown: null,
