@@ -587,6 +587,7 @@ describe("answer, decline, cancel", () => {
         appVersion: null,
       },
     ],
+    ["feedback", { rating: "good", reasons: [], comment: null }],
   ])("%s by a non-participant is 404", async (verb, payload) => {
     const [caller, callee, stranger] = await Promise.all([person(), person(), person()]);
     const { call: c } = await start(caller, await dm(caller, callee));
@@ -726,6 +727,154 @@ describe("answer, decline, cancel", () => {
     expect(row!.stats).toEqual(stats);
     const bad = await call(caller, "POST", `/calls/${c.id}/stats`, { ...stats, lossInPct: 900 });
     expect(bad.statusCode).toBe(422);
+  });
+});
+
+describe("call telemetry: the stats log, feedback, and the admin list", () => {
+  const baseStats = {
+    rttMsP50: null,
+    rttMsP95: null,
+    jitterMsP95: null,
+    lossInPct: null,
+    lossOutPct: null,
+    candidate: null,
+    platform: "android",
+    appVersion: "1.0.14",
+  };
+  const logOf = (n: number) =>
+    Array.from({ length: n }, (_, i) => (i % 2 ? { t: i * 10, ev: "phase:active" } : { t: i * 10, ev: "room:disconnected", d: "SIGNAL_CLOSE" }));
+
+  const storedStats = async (callId: number, userId: number) => {
+    const [row] = await admin<{ stats: any }[]>`
+      SELECT stats FROM call_participants WHERE call_id = ${callId} AND user_id = ${userId}`;
+    return row!.stats;
+  };
+
+  it("stats carry the call's end cause and a log of up to 300 events", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+    const body = { ...baseStats, endCause: "failed", log: logOf(300) };
+    const res = await call(caller, "POST", `/calls/${c.id}/stats`, body);
+    expect(res.statusCode, res.body).toBe(204);
+    const stored = await storedStats(c.id, caller.id);
+    expect(stored.endCause).toBe("failed");
+    expect(stored.log).toHaveLength(300);
+    expect(stored.log[0]).toEqual({ t: 0, ev: "room:disconnected", d: "SIGNAL_CLOSE" });
+  });
+
+  it("an old client's stats (no log, no end cause) are still taken", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+    const res = await call(caller, "POST", `/calls/${c.id}/stats`, baseStats);
+    expect(res.statusCode, res.body).toBe(204);
+    expect(await storedStats(c.id, caller.id)).toEqual(baseStats);
+  });
+
+  it.each([
+    ["301 log entries", { log: logOf(301) }],
+    ["an event code with a capital", { log: [{ t: 0, ev: "Phase" }] }],
+    ["a negative time", { log: [{ t: -1, ev: "phase:active" }] }],
+    ["a detail over 160 characters", { log: [{ t: 0, ev: "connect:fail", d: "x".repeat(161) }] }],
+    ["an unknown end cause", { endCause: "exploded" }],
+  ])("stats with %s are refused, not a 500", async (_what, extra) => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+    const res = await call(caller, "POST", `/calls/${c.id}/stats`, { ...baseStats, ...extra });
+    expect(res.statusCode, res.body).toBe(422);
+    expect(await storedStats(c.id, caller.id)).toBeNull();
+  });
+
+  const storedFeedback = async (callId: number, userId: number) => {
+    const [row] = await admin<{ feedback: any; feedback_at: Date | null }[]>`
+      SELECT feedback, feedback_at FROM call_participants WHERE call_id = ${callId} AND user_id = ${userId}`;
+    return row!;
+  };
+
+  it("feedback: Godt with no reasons is stored, and the last answer wins", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+
+    const good = await call(caller, "POST", `/calls/${c.id}/feedback`, { rating: "good", reasons: [], comment: null });
+    expect(good.statusCode, good.body).toBe(204);
+    const first = await storedFeedback(c.id, caller.id);
+    expect(first.feedback).toEqual({ rating: "good", reasons: [], comment: null });
+    expect(first.feedback_at).toBeInstanceOf(Date);
+
+    const bad = await call(caller, "POST", `/calls/${c.id}/feedback`, {
+      rating: "bad",
+      reasons: ["audio", "dropped"],
+      comment: "  Lyden forsvandt  ",
+    });
+    expect(bad.statusCode, bad.body).toBe(204);
+    expect((await storedFeedback(c.id, caller.id)).feedback).toEqual({
+      rating: "bad",
+      reasons: ["audio", "dropped"],
+      comment: "Lyden forsvandt",
+    });
+    // The other seat is untouched.
+    expect((await storedFeedback(c.id, callee.id)).feedback).toBeNull();
+  });
+
+  it.each([
+    ["reasons with Godt", { rating: "good", reasons: ["audio"], comment: null }],
+    ["a repeated reason", { rating: "bad", reasons: ["audio", "audio"], comment: null }],
+    ["an unknown reason", { rating: "bad", reasons: ["smell"], comment: null }],
+    ["a comment over 1000 characters", { rating: "bad", reasons: [], comment: "x".repeat(1001) }],
+    ["an unknown rating", { rating: "meh", reasons: [], comment: null }],
+  ])("feedback with %s is refused", async (_what, body) => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+    const res = await call(caller, "POST", `/calls/${c.id}/feedback`, body);
+    expect(res.statusCode, res.body).toBe(422);
+    expect((await storedFeedback(c.id, caller.id)).feedback).toBeNull();
+  });
+
+  it("GET /admin/calls: 403 for a member, newest first with seats, stats and feedback for a site admin", async () => {
+    const [caller, callee, other] = await Promise.all([person(), person(), person()]);
+    const { call: older } = await start(caller, await dm(caller, callee), "audio");
+    const { call: newer } = await start(other, await dm(other, callee));
+    await call(other, "POST", `/calls/${newer.id}/stats`, { ...baseStats, log: logOf(2) });
+    await call(other, "POST", `/calls/${newer.id}/feedback`, { rating: "bad", reasons: ["video"], comment: "Sort" });
+
+    const member = await call(caller, "GET", "/admin/calls");
+    expect(member.statusCode, member.body).toBe(403);
+
+    const boss = await createUser({ name: uniq("Admin"), admin: true });
+    cookies[boss.id] = await signIn(boss.id);
+    const res = await call(boss, "GET", "/admin/calls?limit=100");
+    expect(res.statusCode, res.body).toBe(200);
+    const page = res.json<Body>().data as { calls: any[]; next: number | null };
+    const ids = page.calls.map((c) => c.id);
+    expect(ids).toContain(older.id);
+    expect(ids.indexOf(newer.id)).toBeLessThan(ids.indexOf(older.id));
+
+    const listed = page.calls.find((c) => c.id === newer.id)!;
+    expect(listed).toMatchObject({ kind: "direct", media: "video", state: "ringing", endedAt: null });
+    const seat = listed.participants.find((p: any) => p.userId === other.id);
+    expect(seat).toMatchObject({
+      state: "joined",
+      stats: { platform: "android", log: logOf(2) },
+      feedback: { rating: "bad", reasons: ["video"], comment: "Sort" },
+    });
+    expect(typeof seat.name).toBe("string");
+    expect(typeof seat.feedbackAt).toBe("string");
+    expect(listed.participants.find((p: any) => p.userId === callee.id)).toMatchObject({
+      stats: null,
+      feedback: null,
+      feedbackAt: null,
+    });
+
+    // Paged by `before`: one per page, and the next page starts after it.
+    const one = (await call(boss, "GET", "/admin/calls?limit=1")).json<Body>().data;
+    expect(one.calls).toHaveLength(1);
+    expect(one.next).toBe(one.calls[0].id);
+    const after = (await call(boss, "GET", `/admin/calls?before=${newer.id}&limit=100`)).json<Body>().data;
+    const afterIds = after.calls.map((c: any) => c.id);
+    expect(afterIds).toContain(older.id);
+    expect(afterIds).not.toContain(newer.id);
+
+    const tooMany = await call(boss, "GET", "/admin/calls?limit=101");
+    expect(tooMany.statusCode, tooMany.body).toBe(400);
   });
 });
 
