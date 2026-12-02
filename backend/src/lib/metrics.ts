@@ -314,11 +314,13 @@ export async function renderMetrics(): Promise<string> {
   return (await registry.metrics()) + renderDmMetrics();
 }
 
-let activeUsersSource: (() => Promise<Record<string, number>>) | undefined;
+let activeUsersSource:
+  | (() => Promise<{ kind: string; window: string; count: number }[]>)
+  | undefined;
 
 /** Where theta_active_users reads from: the members' worker, like the four above. */
 export function setActiveUsersSource(
-  source: (() => Promise<Record<string, number>>) | undefined,
+  source: (() => Promise<{ kind: string; window: string; count: number }[]>) | undefined,
 ): void {
   activeUsersSource = source;
 }
@@ -332,19 +334,20 @@ export function setActiveUsersSource(
  *
  * Added for the launch on 2026-12-04, to read "where are we" against the load
  * test's ceiling. `2m` is "has the app open" (the column is stamped at most
- * once a minute); the wider windows smooth it.
+ * once a minute); the wider windows smooth it. `kind="synthetic"` is the load
+ * test's accounts (`ActiveKind` in src/data/daily-stats.ts).
  */
 new Gauge({
   name: "theta_active_users",
-  help: "People (no bots, no review accounts) seen within the window, from users.last_seen_at.",
-  labelNames: ["window"] as const,
+  help: "People (no bots, no review accounts) seen within the window, from users.last_seen_at, per kind (member, synthetic = load test accounts).",
+  labelNames: ["kind", "window"] as const,
   registers: [registry],
   async collect() {
     this.reset();
     if (!activeUsersSource) return;
     try {
-      for (const [window, count] of Object.entries(await activeUsersSource())) {
-        this.set({ window }, count);
+      for (const { kind, window, count } of await activeUsersSource()) {
+        this.set({ kind, window }, count);
       }
     } catch (err) {
       // eslint-disable-next-line no-console
