@@ -33,7 +33,11 @@ export default defineMessages({
     /** OSO-1298: the bell and its badge. */
     columnInApp: "I appen",
     inAppFor: (category: string) => `I appen: ${category}`,
-    inAppNote: "I appen betyder klokken og tallet på den. Slår du alle tre fra, får du slet ikke den slags notifikation.",
+    /** OSO-1686: what each column means, above the table. */
+    pushMeans: "En besked på skærmen fra din browser eller Theta-appen på telefonen, også når Theta ikke er åben.",
+    emailMeans: "En mail i din indbakke.",
+    inAppMeans: "Klokken i Theta og tallet på den.",
+    allOffNote: "Slår du alle tre fra, får du slet ikke den slags notifikation.",
     activity: "Aktivitet på dine opslag",
     activityHint: "Svar og nye kommentarer på opslag, du har kommenteret",
     activityPush: "Push for aktivitet",
@@ -135,7 +139,10 @@ export default defineMessages({
     columnEmail: "Email",
     columnInApp: "In app",
     inAppFor: (category) => `In the app: ${category}`,
-    inAppNote: "In the app means the bell and the number on it. Switch all three off and you get none of that kind.",
+    pushMeans: "A message on your screen from your browser or the Theta app on your phone, even when Theta isn't open.",
+    emailMeans: "A mail in your inbox.",
+    inAppMeans: "The bell in Theta and the number on it.",
+    allOffNote: "Switch all three off and you get none of that kind.",
     activity: "Activity on your posts",
     activityHint: "Replies and new comments on posts you've commented on",
     activityPush: "Push for activity",
@@ -234,7 +241,11 @@ export default defineMessages({
     // "Nittartakkami app-imilu atuuppoq"; logged in docs/i18n/glossary-kl.md.
     columnInApp: "App-imi",
     inAppFor: (category) => `App-imi: ${category}`,
-    inAppNote: "App-imi tassaavoq sianeq kisitsisaalu. Pingasuusut tamaasa qamikkukkit, nalunaarutit taamaattut pissanngilatit.",
+    // OSO-1686: not translated yet, in klPending (shown in Danish).
+    pushMeans: "A message on your screen from your browser or the Theta app on your phone, even when Theta isn't open.",
+    emailMeans: "A mail in your inbox.",
+    inAppMeans: "The bell in Theta and the number on it.",
+    allOffNote: "Pingasuusut tamaasa qamikkukkit, nalunaarutit taamaattut pissanngilatit.",
     activity: "Allagarsiussatinni pisut",
     activityHint: "Allagarsiussanut oqaaseqaatigisimasannut akissutit oqaaseqaatillu nutaat",
     activityPush: "Pisunut push",
@@ -307,7 +318,8 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "columnInApp", "editOverride", "inAppFor", "inAppNote", "overridesHeading", "pushAppHow",
+    "columnInApp", "editOverride", "inAppFor", "overridesHeading", "pushAppHow",
+    "pushMeans", "emailMeans", "inAppMeans", "allOffNote",
     "pushBlockedHow", "pushUnsupportedHow", "quietHoursHeading", "quietHoursToggle",
     "newsHeading", "newsToggle", "newsHint",
   ],

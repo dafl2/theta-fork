@@ -399,7 +399,22 @@ export default function NotifikationerPage() {
           </div>
         )}
 
-        <p className="text-xs text-muted-foreground mb-3">{t.inAppNote}</p>
+        {/* What the three columns are (OSO-1686): "push" alone told a reader
+            nothing about where it shows up. */}
+        <div className="text-xs text-muted-foreground mb-3 space-y-1">
+          <dl className="space-y-1">
+            {([
+              [t.columnPush, t.pushMeans],
+              [t.columnEmail, t.emailMeans],
+              [t.columnInApp, t.inAppMeans],
+            ] as const).map(([term, means]) => (
+              <div key={term}>
+                <dt className="inline font-medium text-foreground">{term}:</dt> <dd className="inline">{means}</dd>
+              </div>
+            ))}
+          </dl>
+          <p>{t.allOffNote}</p>
+        </div>
 
         <div className="flex items-end mb-2">
           <div className="flex-1" />
