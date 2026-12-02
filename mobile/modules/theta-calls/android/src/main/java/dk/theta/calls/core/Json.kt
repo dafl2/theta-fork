@@ -24,13 +24,16 @@ internal fun JSONObject.arr(k: String): List<JSONObject> {
 }
 
 /** `{"a":1,"b":null}` with the keys sorted, as the Swift encoder's `.sortedKeys`: org.json's own order is not stable. */
-internal fun sortedJson(m: Map<String, Any?>): String =
-    m.toSortedMap().entries.joinToString(",", "{", "}") { (k, v) ->
-        JSONObject.quote(k) + ":" + when (v) {
-            null -> "null"
-            is String -> JSONObject.quote(v)
-            is Boolean -> v.toString()
-            is Number -> JSONObject.numberToString(v)
-            else -> throw IllegalArgumentException("unsupported ${v::class}")
-        }
-    }
+internal fun sortedJson(m: Map<String, Any?>): String = sortedJsonValue(m)
+
+/** A value as JSON, nested maps (keys sorted) and lists included (the stats' `log`). */
+internal fun sortedJsonValue(v: Any?): String = when (v) {
+    null -> "null"
+    is String -> JSONObject.quote(v)
+    is Boolean -> v.toString()
+    is Number -> JSONObject.numberToString(v)
+    is Map<*, *> -> v.entries.map { (k, x) -> (k as String) to x }.sortedBy { it.first }
+        .joinToString(",", "{", "}") { (k, x) -> JSONObject.quote(k) + ":" + sortedJsonValue(x) }
+    is List<*> -> v.joinToString(",", "[", "]") { sortedJsonValue(it) }
+    else -> throw IllegalArgumentException("unsupported ${v::class}")
+}
