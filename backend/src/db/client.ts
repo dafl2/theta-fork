@@ -1,6 +1,7 @@
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as schema from "./schema/index.ts";
+import { preparing } from "./prepared.ts";
 import { databaseSsl } from "./tls.ts";
 
 function required(name: string): string {
@@ -10,6 +11,14 @@ function required(name: string): string {
 }
 
 const transactionPooling = process.env.DATABASE_TRANSACTION_POOLING === "1";
+
+/**
+ * Drizzle's queries as named prepared statements (src/db/prepared.ts): RLS
+ * is expanded and the query planned once per connection, not once per call.
+ * On unless DATABASE_PREPARE=0, and never behind a transaction pooler.
+ */
+const prepareAll = !transactionPooling && process.env.DATABASE_PREPARE !== "0";
+const forDrizzle = <T extends postgres.Sql>(client: T): T => (prepareAll ? preparing(client) : client);
 
 /** Verified TLS to Postgres when DATABASE_CA_FILE is set (src/db/tls.ts). */
 const ssl = databaseSsl();
@@ -51,7 +60,7 @@ const appSql = postgres(required("DATABASE_URL"), {
   ssl,
 });
 
-export const db = drizzle(appSql, { schema, casing: "snake_case" });
+export const db = drizzle(forDrizzle(appSql), { schema, casing: "snake_case" });
 
 /**
  * THE READ POOL — a streaming replica, for the handler bodies of GET and HEAD
@@ -81,7 +90,9 @@ const readSql = readUrl
     })
   : null;
 
-export const readDb = readSql ? drizzle(readSql, { schema, casing: "snake_case" }) : null;
+export const readDb = readSql
+  ? drizzle(forDrizzle(readSql), { schema, casing: "snake_case" })
+  : null;
 
 /**
  * The ADMIN connection: table owner, BYPASSRLS. For migrations, pg-boss and
