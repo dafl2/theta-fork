@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+@file:OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package dk.theta.calls.ui
 
@@ -24,7 +24,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -187,40 +193,40 @@ fun GroupScreen(c: CallController, actions: CallActions) {
             ParticipantsList(rows, strings("inCallCount", rows.size), strings, onDone = { scope.launch { sheet.partialExpand() } }, modifier = m)
         },
     ) { bottom ->
-        // A tap on the call toggles the controls. A tap detector, not `clickable`: that would merge the whole screen
-        // (header, tiles, self-PiP) into one TalkBack node.
+        // A tap on the video toggles the controls. Only on the video itself (the background, the pages): the header,
+        // the sheet, the self-PiP and the strip are not inside it, so a tap on their buttons can never reach it.
         val tapRuns by rememberUpdatedState(runs)
         val tapOver by rememberUpdatedState(over)
-        Box(
-            Modifier
-                .fillMaxSize()
-                .pointerInput(sheet) {
-                    detectTapGestures {
-                        scope.launch {
-                            if (sheet.currentValue == SheetValue.Hidden) {
-                                if (!tapOver) sheet.partialExpand()
-                            } else if (tapRuns && sheet.currentValue == SheetValue.PartiallyExpanded) {
-                                sheet.hide()
-                            }
-                        }
+        val toggles = Modifier.pointerInput(sheet) {
+            detectTapGestures {
+                scope.launch {
+                    if (sheet.currentValue == SheetValue.Hidden) {
+                        if (!tapOver) sheet.partialExpand()
+                    } else if (tapRuns && sheet.currentValue == SheetValue.PartiallyExpanded) {
+                        sheet.hide()
                     }
-                },
-        ) {
+                }
+            }
+        }
+        Box(Modifier.fillMaxSize()) {
             if (pip == null) {
                 // Nobody else here yet: our camera full screen, or the group's picture.
                 val local = c.localVideo?.takeIf { s.cameraOn }
-                if (local != null && egl != null) LocalPreview(local, egl, c.localFront) { w, h -> c.localFrame = w to h }
-                else BlurredAvatar(c.avatar, 25.dp, dim = 0.4f)
+                Box(Modifier.fillMaxSize().then(toggles)) {
+                    if (local != null && egl != null) LocalPreview(local, egl, c.localFront) { w, h -> c.localFrame = w to h }
+                    else BlurredAvatar(c.avatar, 25.dp, dim = 0.4f)
+                }
             } else {
                 val stripRoom = if (overflow.isNotEmpty()) (strip.cell + PipGeometry.MARGIN).dp else 0.dp
                 VerticalPager(
                     pager,
-                    Modifier.fillMaxSize().statusBarsPadding().padding(top = 64.dp, bottom = bottom + stripRoom),
+                    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).padding(top = 64.dp, bottom = bottom + stripRoom),
                     userScrollEnabled = paging,
                 ) { page ->
                     if (page == 0) {
-                        Grid(tiles.grid.mapNotNull { byId[it.userId] }, c, indicator = paging)
+                        Grid(tiles.grid.mapNotNull { byId[it.userId] }, c, indicator = paging, Modifier.fillMaxSize().then(toggles))
                     } else {
+                        Box(Modifier.fillMaxSize().then(toggles))
                         c.speaker?.let { sp ->
                             key(sp.userId) {
                                 GroupTile(
@@ -272,7 +278,8 @@ fun GroupScreen(c: CallController, actions: CallActions) {
                     c,
                     "sheet ${sheet.currentValue}->${sheet.targetValue} open=$open ${s.phase} closed=${c.closed} video=$anyVideo\n" +
                         "view ${at[0]},${at[1]} ${view.width}x${view.height} root ${view.rootView.width}x${view.rootView.height} " +
-                        "bar=${topBarAt ?: "-"} sheetTop=$sheetTop",
+                        "bar=${topBarAt ?: "-"} sheetTop=$sheetTop ins=${WindowInsets.statusBars.getTop(LocalDensity.current)}/" +
+                        "${WindowInsets.navigationBars.getBottom(LocalDensity.current)}",
                 )
             }
             // Under an open list it would ride up with the sheet: it waits below.
@@ -317,8 +324,8 @@ private fun nextSlots(last: Map<Long, Slot>, peers: List<RemotePeer>, cells: Lis
  * scales out to 0.9 with a fade where it was. Tiles keep their renderer while they move (keyed by id).
  */
 @Composable
-private fun Grid(peers: List<RemotePeer>, c: CallController, indicator: Boolean) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+private fun Grid(peers: List<RemotePeer>, c: CallController, indicator: Boolean, modifier: Modifier) {
+    BoxWithConstraints(modifier) {
         val cells = GridLayout.frames(peers.size, maxWidth.value.toDouble(), maxHeight.value.toDouble())
         val radius by animateDpAsState(GridLayout.gridMetrics(peers.size).radius.dp, gridSpec(), label = "gridRadius")
         var slots by remember { mutableStateOf<Map<Long, Slot>>(emptyMap()) }

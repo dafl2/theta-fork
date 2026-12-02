@@ -7,7 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -23,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import dk.theta.calls.R
 
 /** The connected call's header (appendix §3.6): 240 dp, black 70 % to clear; back, the name, the status or timer, and a group's ⓘ ([action]). */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TopBar(
     title: String,
@@ -38,7 +42,8 @@ fun TopBar(
             .height(240.dp)
             .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.7f), Color.Transparent))),
     ) {
-        Row(Modifier.statusBarsPadding().height(64.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        // The status bar's height even while it is hidden: the header stays put as the bars come and go (immersive).
+        Row(Modifier.windowInsetsPadding(WindowInsets.statusBarsIgnoringVisibility).height(64.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BackArrow(backLabel, onBack)
             Column(Modifier.weight(1f).padding(end = 16.dp)) {
                 Text(title, style = MaterialTheme.typography.titleMedium.onVideo(), maxLines = 1, overflow = TextOverflow.Ellipsis)

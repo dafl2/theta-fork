@@ -17,7 +17,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
@@ -73,6 +74,7 @@ fun rememberControlsSheetState(hidden: Boolean, confirm: (SheetValue) -> Boolean
  * [info] (the participants): the sheet's Expanded state, at least 66 % of the screen, cross-faded with the
  * controls linearly in the drag (`SheetMotion`); each is composed only while it shows.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ControlsSheet(
     state: SheetState,
@@ -85,7 +87,8 @@ fun ControlsSheet(
     // The controls' own height (9 + the row + 16), measured while the row is there; the peek adds the handle and the
     // navigation bar as it is now (it comes and goes with the immersive mode, and is 0 on the very first frame).
     var controlsH by remember { mutableIntStateOf(0) }
-    val nav = WindowInsets.navigationBars.getBottom(density)
+    // The navigation bar's height even while it is hidden (immersive): the controls do not jump as it comes back.
+    val nav = WindowInsets.navigationBarsIgnoringVisibility.getBottom(density)
     val peek = if (controlsH == 0) 88.dp else 22.dp + with(density) { (controlsH + nav).toDp() }
     val peekPx by rememberUpdatedState(with(density) { peek.toPx() })
     var sheetH by remember { mutableIntStateOf(0) }
@@ -142,7 +145,7 @@ fun ControlsSheet(
                         }
                     }
                 }
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBarsIgnoringVisibility))
             }
         },
     ) { content(bottom) }
