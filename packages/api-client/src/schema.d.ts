@@ -48601,6 +48601,10 @@ export interface components {
             reservedEmojiShortcodes: string[];
             policy: components["schemas"]["PlatformPolicy"];
             verification: components["schemas"]["VerificationPolicy"];
+            latestApp: {
+                ios: string | null;
+                android: string | null;
+            };
         };
         VerificationRequest: {
             id: EntityId<"verificationRequest">;

@@ -26,7 +26,7 @@ import { useAnnounce } from "../ui/LiveText";
 import { Arrive, Loader, useLoadGate } from "../ui/Loading";
 
 const wordmark = require("../../assets/wordmark.png");
-import { ProfileNudge, useFeedPrompts, WelcomeCard } from "./FeedPrompts";
+import { ProfileNudge, UpdateCard, useAppUpdate, useFeedPrompts, WelcomeCard } from "./FeedPrompts";
 import { WelcomePosts } from "./WelcomePosts";
 import { useCardActions } from "./useCardActions";
 import { useT } from "../i18n";
@@ -360,6 +360,7 @@ export function FeedScreen() {
 
   // The web's banner and one-card slot (FeedPrompts.tsx).
   const prompts = useFeedPrompts(focused, q.data ? entries.length === 0 : undefined);
+  const update = useAppUpdate();
   /**
    * A NEW MEMBER'S WELCOME POSTS stand among the posts at their sign-up (the
    * web's FeedClient): before the first post older than it, by the time the
@@ -420,6 +421,7 @@ export function FeedScreen() {
         ListHeaderComponent={
           <>
             <HeaderSpace />
+            {update && <UpdateCard t={t} stores={update.stores} onDismiss={update.dismiss} />}
             {prompts.nudge && <ProfileNudge t={t} profile={prompts.nudge} verified={prompts.verified} onDismiss={() => prompts.dismiss("profileCard")} />}
           </>
         }
