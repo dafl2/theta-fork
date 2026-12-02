@@ -115,17 +115,19 @@ object CallNotifications {
         ctx.resources.getIdentifier("notification_icon", "drawable", ctx.packageName).takeIf { it != 0 }
             ?: R.drawable.ic_call_notification
 
-    fun activityIntent(ctx: Context, action: String, callId: Long, video: Boolean = false): Intent =
+    /** [group]: the ring is a group's; a ring this process no longer holds answers by its rules too (spec §7.2). */
+    fun activityIntent(ctx: Context, action: String, callId: Long, video: Boolean = false, group: Boolean = false): Intent =
         Intent(ctx, CallActivity::class.java)
             .setAction(action)
             .setData(callUri(callId))
             .putExtra(CallActivity.EXTRA_CALL_ID, callId)
             .putExtra(CallActivity.EXTRA_VIDEO, video)
+            .putExtra(CallActivity.EXTRA_GROUP, group)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    private fun activityPI(ctx: Context, action: String, callId: Long, video: Boolean = false): PendingIntent =
+    private fun activityPI(ctx: Context, action: String, callId: Long, video: Boolean = false, group: Boolean = false): PendingIntent =
         PendingIntent.getActivity(
-            ctx, requestCode(action, callId), activityIntent(ctx, action, callId, video),
+            ctx, requestCode(action, callId), activityIntent(ctx, action, callId, video, group),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
@@ -196,7 +198,7 @@ object CallNotifications {
         return n
     }
 
-    private fun answerPI(ctx: Context, p: RingPayload) = activityPI(ctx, CallActivity.ACTION_ANSWER, p.callId, p.isVideo)
+    private fun answerPI(ctx: Context, p: RingPayload) = activityPI(ctx, CallActivity.ACTION_ANSWER, p.callId, p.isVideo, p.isGroup)
 
     private fun base(ctx: Context, p: RingPayload, timeoutMs: Long, strings: CallStrings, silent: Boolean): NotificationCompat.Builder {
         val show = activityPI(ctx, CallActivity.ACTION_SHOW_INCOMING, p.callId)

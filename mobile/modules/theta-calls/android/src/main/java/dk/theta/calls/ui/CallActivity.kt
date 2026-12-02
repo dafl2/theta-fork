@@ -67,6 +67,8 @@ class CallActivity : ComponentActivity() {
     private var asking: Device? = null
     /** A ring this process does not hold (it died after the ring; spike §2): its id, until Besvar rebuilds it. */
     private var lostCallId: Long? = null
+    /** That ring was a group's (its answer intent says): answered from the notification, the group rule applies. */
+    private var lostIsGroup = false
     private var recovering by mutableStateOf(false)
     /** In the system picture-in-picture window: PipScreen draws. */
     private var inPip by mutableStateOf(false)
@@ -303,6 +305,7 @@ class CallActivity : ComponentActivity() {
         } else {
             // Spike §2, killed app: the ring outlived its process. Besvar asks the server (CallCenter.recoverAnswer).
             lostCallId = id
+            lostIsGroup = i.getBooleanExtra(EXTRA_GROUP, false)
             val video = i.getBooleanExtra(EXTRA_VIDEO, false)
             val strings = CallResources.strings(this, SessionStore.session(this)?.locale ?: "da")
             setContent {
@@ -425,9 +428,10 @@ class CallActivity : ComponentActivity() {
             return
         }
         // A group ring answered from the notification (spec §7.2): the camera only if it is already allowed, so no
-        // prompt but the mic's comes before the call.
+        // prompt but the mic's comes before the call. A ring whose process died too (its intent says it is a group's).
+        val group = c?.state?.isGroup ?: lostIsGroup
         @Suppress("NAME_SHADOWING")
-        val withVideo = if (c?.state?.isGroup == true && path == "notif-action") withVideo && granted(Manifest.permission.CAMERA) else withVideo
+        val withVideo = if (group && path == "notif-action") withVideo && granted(Manifest.permission.CAMERA) else withVideo
         if (!packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE)) {
             // No mic at all: listen-only, as iOS (A16).
             c?.handle(Event.MicrophoneMissing)
@@ -503,6 +507,7 @@ class CallActivity : ComponentActivity() {
         const val ACTION_ANSWER = "dk.theta.calls.ANSWER"
         const val EXTRA_CALL_ID = "callId"
         const val EXTRA_VIDEO = "video"
+        const val EXTRA_GROUP = "group"
     }
 }
 
