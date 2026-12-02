@@ -19,7 +19,7 @@ class ThetaCallsModule : Module() {
     override fun definition() = ModuleDefinition {
         Name("ThetaCalls")
 
-        Events("callState", "voipToken", "openConversation")
+        Events("callState", "voipToken", "openConversation", "callEnded")
 
         OnCreate {
             CallCenter.setEmitter(this@ThetaCallsModule) { name, body -> sendEvent(name, body) }
@@ -61,6 +61,9 @@ class ThetaCallsModule : Module() {
         Function("callCapabilities") { Capabilities.forSdk(Build.VERSION.SDK_INT) }
 
         Function("currentCall") { CallCenter.currentCall() }
+
+        // The last call that reached ACTIVE, if it ended less than 30 minutes ago; once (the feedback prompt).
+        Function("takeEndedCall") { appContext.reactContext?.applicationContext?.let { CallCenter.takeEndedCall(it) } }
 
         // No PushKit on Android (A3): the ring comes through FCM, so there is no VoIP token.
         Function("currentVoipToken") { null as Map<String, Any?>? }
