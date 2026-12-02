@@ -4509,6 +4509,13 @@ export async function commentPreviewsFor(
   // Hydrate the survivors by primary key. The VALUES list carries each row's
   // root for the anonymous-author test and gives the planner the real row
   // count, so `users` is probed per row rather than scanned whole.
+  //
+  // RE-CHECKED, NOT TRUSTED: under READ COMMITTED this statement has its own
+  // snapshot, so a row can change after the walk above. `walkable` again —
+  // a comment a moderator held, or that went back to unpublished, in between
+  // must not ship its body to a reader the walk would now prune — and the
+  // deleted/hidden state re-read, so a comment deleted in between ships as a
+  // tombstone (serializeComment discards its body) rather than as itself.
   const kept = [...byRoot.values()].flat();
   if (kept.length === 0) return { previews: byRoot, unreadCounts, topLevelCounts };
   const bodies = await ctx.tx.execute<{
@@ -4521,19 +4528,23 @@ export async function commentPreviewsFor(
     body_blocks: Block[] | null;
     dismissed_link_preview_url: string | null;
     edited_at: string | Date | null;
+    deleted: boolean;
+    hidden_at: string | Date | null;
   }>(sql`
     SELECT p.id, u.name AS author_name,
            u.avatar_upload_id AS author_avatar_upload_id,
            u.is_bot AS author_is_bot,
            ${byAnonymousRootAuthorSql({ isAnonymous: sql`p.is_anonymous`, authorId: sql`p.author_id` }, sql`k.root_id`)}
              AS by_anonymous_post_author,
-           p.body_html, p.body_blocks, p.dismissed_link_preview_url, p.edited_at
+           p.body_html, p.body_blocks, p.dismissed_link_preview_url, p.edited_at,
+           p.deleted_at IS NOT NULL AS deleted, p.hidden_at
     FROM (VALUES ${sql.join(
       kept.map((c) => sql`(${c.id}::bigint, ${c.rootId}::bigint)`),
       sql`, `,
     )}) AS k(id, root_id)
     JOIN posts p ON p.id = k.id
     LEFT JOIN users u ON u.id = p.author_id
+    WHERE ${walkable}
   `);
   const hydrated = new Set<number>();
   for (const raw of bodies) {
@@ -4548,12 +4559,27 @@ export async function commentPreviewsFor(
     node.bodyBlocks = raw.body_blocks;
     node.dismissedLinkPreviewUrl = raw.dismissed_link_preview_url;
     node.editedAt = raw.edited_at == null ? null : date(raw.edited_at);
+    // Deleted in between: a tombstone now, never un-deleted by this.
+    if (raw.deleted) node.isDeleted = true;
+    node.isHidden = raw.hidden_at != null;
   }
-  // A row that left between the two statements (READ COMMITTED: each has its
-  // own snapshot) is dropped rather than shipped without a body.
+  // A row that left between the two statements (gone, moved out of reach, or
+  // now pruned by `walkable`) is dropped rather than shipped without a body —
+  // and so are its kept replies, which would otherwise point at a parent the
+  // card does not have. A dropped top-level comment leaves the "+N" count.
   if (hydrated.size < kept.length) {
+    const dropped = new Set(kept.filter((c) => !hydrated.has(c.id)).map((c) => c.id));
+    for (const c of kept) {
+      if (!dropped.has(c.id) && ancestors(c.id).some((a) => dropped.has(a))) dropped.add(c.id);
+    }
     for (const [rootId, list] of byRoot) {
-      const left = list.filter((c) => hydrated.has(c.id));
+      const gone = list.filter((c) => dropped.has(c.id));
+      if (gone.length === 0) continue;
+      const topGone = gone.filter((c) => parentOf.get(c.id) === rootId).length;
+      if (topGone > 0) {
+        topLevelCounts.set(rootId, Math.max(0, (topLevelCounts.get(rootId) ?? 0) - topGone));
+      }
+      const left = list.filter((c) => !dropped.has(c.id));
       if (left.length > 0) byRoot.set(rootId, left);
       else byRoot.delete(rootId);
     }

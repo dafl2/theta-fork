@@ -43,7 +43,7 @@ const MEMBER = 9167001; // active in PRIVATE and PARENT
 const PENDING = 9167002; // pending in PRIVATE
 const PARENT_ONLY = 9167003; // active in PARENT only: sees its members-only public child
 const INVITEE = 9167004; // on INVITE_EVENT's list
-const RSVPER = 9167005; // going to OPEN_EVENT, interested in PRIVATE_PUBLIC_EVENT, not_going to OPEN_EVENT_2
+const RSVPER = 9167005; // interested in PRIVATE_PUBLIC_EVENT, going to PRIVATE_FLAG_PUBLIC_EVENT, not_going to OPEN_EVENT_2
 const AUTHOR = 9167006; // wrote AUTHORED_EVENT, member of nothing
 const STAGED = 9167007; // on INVITE_EVENT's list too, but a staged account
 const OUTSIDER = 9167008;
@@ -107,14 +107,14 @@ beforeAll(async () => {
   await cleanup();
   await admin.begin(async (tx) => {
     await tx`INSERT INTO users (id, first_name, last_name, email, active, staged) VALUES
-      (${MEMBER},      'Set', 'Member',     'set-member@example.test',     true, false),
-      (${PENDING},     'Set', 'Pending',    'set-pending@example.test',    true, false),
-      (${PARENT_ONLY}, 'Set', 'ParentOnly', 'set-parent@example.test',     true, false),
-      (${INVITEE},     'Set', 'Invitee',    'Set-Invitee@Example.test',    true, false),
-      (${RSVPER},      'Set', 'Rsvper',     'set-rsvper@example.test',     true, false),
-      (${AUTHOR},      'Set', 'Author',     'set-author@example.test',     true, false),
-      (${STAGED},      'Set', 'Staged',     'set-staged@example.test',     true, true),
-      (${OUTSIDER},    'Set', 'Outsider',   'set-outsider@example.test',   true, false)`;
+      (${MEMBER},      'Set', 'Member',     'set-member@example.org',     true, false),
+      (${PENDING},     'Set', 'Pending',    'set-pending@example.org',    true, false),
+      (${PARENT_ONLY}, 'Set', 'ParentOnly', 'set-parent@example.org',     true, false),
+      (${INVITEE},     'Set', 'Invitee',    'Set-Invitee@Example.org',    true, false),
+      (${RSVPER},      'Set', 'Rsvper',     'set-rsvper@example.org',     true, false),
+      (${AUTHOR},      'Set', 'Author',     'set-author@example.org',     true, false),
+      (${STAGED},      'Set', 'Staged',     'set-staged@example.org',     true, true),
+      (${OUTSIDER},    'Set', 'Outsider',   'set-outsider@example.org',   true, false)`;
 
     await tx`INSERT INTO groups (id, name, legacy_slug, privacy_level, allow_public_posts) VALUES
       (${PUBLIC_G},             'set public',   'set-public',   'public_group',  true),
@@ -156,8 +156,8 @@ beforeAll(async () => {
       (${PRIVATE_FLAG_PUBLIC_EVENT}, ${PRIVATE_SHOWS_PUBLIC}),
       (${OPEN_EVENT_2},              ${SECRET_G})`;
     await tx`INSERT INTO event_invitees (event_id, email) VALUES
-      (${INVITE_EVENT}, 'set-invitee@example.test'),
-      (${INVITE_EVENT}, 'set-staged@example.test')`;
+      (${INVITE_EVENT}, 'set-invitee@example.org'),
+      (${INVITE_EVENT}, 'set-staged@example.org')`;
     await tx`INSERT INTO event_rsvps (event_id, user_id, status) VALUES
       (${PRIVATE_PUBLIC_EVENT},      ${RSVPER}, 'interested'),
       (${PRIVATE_FLAG_PUBLIC_EVENT}, ${RSVPER}, 'going'),
