@@ -6,11 +6,11 @@
  *
  *   node scripts/check-calls-android.cjs
  *
- * How: rsyncs mobile/ (node_modules hardlinked) into a disposable copy at
- * ~/.cache/theta-android-gate/work, runs `expo prebuild --platform android`
+ * How: rsyncs mobile/ (node_modules hardlinked, copied again after every
+ * `pnpm install`) into a disposable copy at ~/.cache/theta-android-gate/work, runs `expo prebuild --platform android`
  * there and `gradlew :theta-calls:compileDebugKotlin :theta-notify:compileDebugKotlin`
  * (theta-notify hands call pushes to theta-calls, A6) in the
- * reactnativecommunity/react-native-android image. The SDK (platform 36 +
+ * reactnativecommunity/react-native-android image (pinned by digest). The SDK (platform 36 +
  * build-tools, minSdk 24 / compileSdk 36 as the app) lives in
  * ~/.cache/theta-android-sdk, gradle's home in ~/.cache/theta-calls-gradle-android.
  * Runs as this user and writes nothing into the repo (an earlier gate left a
@@ -21,7 +21,8 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 
-const IMAGE = "reactnativecommunity/react-native-android:latest";
+// Pinned by digest (the `latest` this gate was built on, 2026-10-08): a moved tag must not change the toolchain under it.
+const IMAGE = "reactnativecommunity/react-native-android@sha256:e817ea1959719c97c05adbc55348ebe21d286cec2caed1f18ad3c4b88c08cbf7";
 const mobile = path.resolve(__dirname, "..");
 const cache = path.join(os.homedir(), ".cache");
 const work = path.join(cache, "theta-android-gate", "work");
@@ -76,9 +77,22 @@ const before = guarded();
 
 // 2. Disposable copy of mobile/ (node_modules hardlinked: gradle writes its build dirs into the copy only).
 run("rsync", ["-a", "--delete", "--exclude", "/node_modules", "--exclude", "/android", "--exclude", "/ios", `${mobile}/`, `${work}/`]);
-if (!fs.existsSync(path.join(work, "node_modules", ".modules.yaml"))) {
+// The copy is made again whenever the install changed (a `pnpm install` since): the stamp is a hash of the source's
+// lockfile and `.modules.yaml`, kept outside the copy (the copy's own `.modules.yaml` may be a hardlink to the source's).
+const stampFile = path.join(cache, "theta-android-gate", "node_modules.sha256");
+const stamp = crypto.createHash("sha256");
+for (const f of ["pnpm-lock.yaml", path.join("node_modules", ".modules.yaml")]) {
+  const p = path.join(mobile, f);
+  stamp.update(`${f}\0${fs.existsSync(p) ? fs.readFileSync(p) : ""}\0`);
+}
+const installed = stamp.digest("hex");
+const copied = fs.existsSync(stampFile) ? fs.readFileSync(stampFile, "utf8").trim() : "";
+if (copied !== installed || !fs.existsSync(path.join(work, "node_modules", ".modules.yaml"))) {
+  console.log("copying node_modules (hardlinked) for this install");
+  fs.rmSync(stampFile, { force: true });
   fs.rmSync(path.join(work, "node_modules"), { recursive: true, force: true });
   run("cp", ["-al", path.join(mobile, "node_modules"), path.join(work, "node_modules")]);
+  fs.writeFileSync(stampFile, `${installed}\n`);
 }
 
 // Every file gradle/prebuild may edit (anything under */android/*) becomes a real copy, never a hardlink.
