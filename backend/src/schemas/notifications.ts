@@ -599,6 +599,12 @@ export const NotificationPreferencesSchema = z
     emailMessages: z.boolean(),
     emailPosts: z.boolean(),
     emailInvites: z.boolean(),
+    /**
+     * "Nyheder om Theta på e-mail": mail about new versions and changes to the
+     * project, not about anything in it. Consent, so `false` until the member
+     * ticks it; stored as the time they did.
+     */
+    emailNews: z.boolean(),
 
     dailyDigest: z.boolean(),
     /** 0-23, in `timezone`. The settings page renders exactly those. */
@@ -632,8 +638,16 @@ export const EmailPreferencesSchema = NotificationPreferencesSchema.pick(
   >,
 ).meta({ id: "EmailPreferences" });
 
+/**
+ * `emailNews` is consent, and the link in a mail can be forwarded: whoever
+ * holds it may take the member OFF the news list, never put them on it.
+ * Opting in takes a signed-in session.
+ */
 export const UpdateEmailPreferencesBodySchema = z
-  .strictObject(EmailPreferencesSchema.partial().shape)
+  .strictObject({
+    ...EmailPreferencesSchema.partial().shape,
+    emailNews: z.literal(false).optional(),
+  })
   .meta({ id: "UpdateEmailPreferencesBody" });
 
 const hour = z.number().int().min(0).max(23);
@@ -684,6 +698,7 @@ export const UpdateNotificationPreferencesBodySchema = z
     emailMessages: z.boolean().optional(),
     emailPosts: z.boolean().optional(),
     emailInvites: z.boolean().optional(),
+    emailNews: z.boolean().optional(),
 
     dailyDigest: z.boolean().optional(),
     digestHour: hour.optional(),

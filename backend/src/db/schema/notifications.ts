@@ -172,6 +172,13 @@ export const notificationPreferences = pgTable(
     /** Off by default, for the reason spelled out on `pushPosts` above. */
     emailPosts: boolean().notNull().default(false),
     emailInvites: boolean().notNull().default(false),
+    /**
+     * "Nyheder om Theta på e-mail" — new versions and changes to the project,
+     * not a notification about anything in it (drizzle/0170). A timestamp, not
+     * a boolean, because it is consent: NULL is off, and the time is when the
+     * member ticked it. Off by default; the wire calls it `emailNews`.
+     */
+    newsEmailOptInAt: ts(),
 
     dailyDigest: boolean().notNull().default(true),
     digestHour: smallint().notNull().default(8),

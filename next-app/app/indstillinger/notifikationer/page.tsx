@@ -304,6 +304,7 @@ function GroupOverrideModal({
 export default function NotifikationerPage() {
   const t = useT(m);
   const quietId = useId();
+  const newsHintId = useId();
   const locale = useLocale();
   useTitle(t.title);
 
@@ -725,6 +726,27 @@ export default function NotifikationerPage() {
               ? t.allEmailsOffDone
               : ""}
           </p>
+        </div>
+      </div>
+
+      <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm">
+        <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide mb-4">
+          {t.newsHeading}
+        </h3>
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-foreground">{t.newsToggle}</p>
+            <p id={newsHintId} className="text-xs text-muted-foreground">
+              {t.newsHint}
+            </p>
+          </div>
+          <BareToggle
+            checked={prefs?.emailNews ?? false}
+            onChange={(v) => updatePrefs.mutate({ emailNews: v })}
+            unknown={prefsLoading}
+            ariaLabel={t.newsToggle}
+            ariaDescribedBy={newsHintId}
+          />
         </div>
       </div>
 

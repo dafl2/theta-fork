@@ -78,6 +78,8 @@ export interface PreferenceValues {
   emailMessages: boolean;
   emailPosts: boolean;
   emailInvites: boolean;
+  /** "Nyheder om Theta på e-mail" — consent, so always off until ticked (drizzle/0170). */
+  emailNews: boolean;
   dailyDigest: boolean;
   digestHour: number;
   quietHoursStart: number | null;
@@ -161,6 +163,7 @@ export const DEFAULT_PREFERENCES: PreferenceValues = Object.freeze({
   emailMessages: true,
   emailPosts: false,
   emailInvites: false,
+  emailNews: false,
   dailyDigest: true,
   digestHour: 8,
   quietHoursStart: null,
@@ -189,6 +192,7 @@ export const EMAIL_PREFERENCE_FIELDS = [
   "emailMessages",
   "emailPosts",
   "emailInvites",
+  "emailNews",
   "dailyDigest",
 ] as const satisfies readonly (keyof PreferenceValues)[];
 

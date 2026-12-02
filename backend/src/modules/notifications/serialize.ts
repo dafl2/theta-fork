@@ -507,6 +507,7 @@ export function serializePreferences(input: {
     emailMessages: p.emailMessages,
     emailPosts: p.emailPosts,
     emailInvites: p.emailInvites,
+    emailNews: p.emailNews,
     dailyDigest: p.dailyDigest,
     digestHour: p.digestHour,
     quietHoursStart: p.quietHoursStart,
