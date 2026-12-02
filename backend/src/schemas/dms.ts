@@ -416,6 +416,29 @@ export const ConversationSchema = z
   .meta({ id: "Conversation" });
 
 /**
+ * A MESSAGE THAT CONTAINS THE SEARCHED WORDS (OSO-815): where it is, who wrote
+ * it, and a cut of its text around the match. The excerpt is made for this
+ * answer and stored nowhere.
+ */
+export const MessageSearchHitSchema = z
+  .object({
+    messageId: entityId("message"),
+    /** The conversation as the inbox row draws it. */
+    conversation: ConversationSchema,
+    createdAt: timestamp(),
+    author: UserSummarySchema.nullable(),
+    /** A name from an imported chat history, when `author` is null. */
+    importedAuthorName: z.string().nullable(),
+    isMine: z.boolean(),
+    /** Plain text around the match, with "…" where it was cut. */
+    excerpt: z.string(),
+    /** Where the match sits in `excerpt`, in UTF-16 code units. */
+    matchStart: z.number().int().nonnegative(),
+    matchLength: z.number().int().nonnegative(),
+  })
+  .meta({ id: "MessageSearchHit" });
+
+/**
  * A DM reaction pill.
  *
  * NOT `ReactionSummary` from schemas/posts.ts, and the difference is not
