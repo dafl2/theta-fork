@@ -33,7 +33,14 @@ beforeAll(async () => {
   await admin`UPDATE users SET review_account = true WHERE id = ${reviewer.id}`;
   const deleted = await createUser({ deletedAt: new Date() });
   for (const u of [bot, reviewer, deleted]) await seenAgo(u.id, "10 seconds");
+
+  // Load test accounts (resend.dev): counted, but as `synthetic`.
+  await seenAgo((await createUser({ email: "delivered+lt1@resend.dev" })).id, "30 seconds");
+  await seenAgo((await createUser({ email: "Delivered+LT2@Resend.dev" })).id, "20 minutes");
 });
+
+const byKey = (rows: { kind: string; window: string; count: number }[]) =>
+  Object.fromEntries(rows.map((r) => [`${r.kind}/${r.window}`, r.count]));
 
 afterAll(async () => {
   setActiveUsersSource(undefined);
@@ -42,12 +49,16 @@ afterAll(async () => {
 });
 
 describe("active user counts", () => {
-  it("counts people per window, each window including the narrower ones", async () => {
-    expect(await withSystemData((ctx) => activeUserCounts(ctx))).toEqual({
-      "2m": 1,
-      "5m": 2,
-      "15m": 3,
-      "60m": 4,
+  it("counts people per window and kind, each window including the narrower ones", async () => {
+    expect(byKey(await withSystemData((ctx) => activeUserCounts(ctx)))).toEqual({
+      "member/2m": 1,
+      "member/5m": 2,
+      "member/15m": 3,
+      "member/60m": 4,
+      "synthetic/2m": 1,
+      "synthetic/5m": 1,
+      "synthetic/15m": 1,
+      "synthetic/60m": 2,
     });
   });
 
@@ -57,9 +68,9 @@ describe("active user counts", () => {
 
     setActiveUsersSource(() => withSystemData((ctx) => activeUserCounts(ctx)));
     const metrics = await registry.metrics();
-    expect(metrics).toContain('theta_active_users{window="2m"} 1');
-    expect(metrics).toContain('theta_active_users{window="5m"} 2');
-    expect(metrics).toContain('theta_active_users{window="15m"} 3');
-    expect(metrics).toContain('theta_active_users{window="60m"} 4');
+    expect(metrics).toContain('theta_active_users{kind="member",window="2m"} 1');
+    expect(metrics).toContain('theta_active_users{kind="member",window="60m"} 4');
+    expect(metrics).toContain('theta_active_users{kind="synthetic",window="2m"} 1');
+    expect(metrics).toContain('theta_active_users{kind="synthetic",window="60m"} 2');
   });
 });
