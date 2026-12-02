@@ -140,7 +140,7 @@ export default defineMessages({
     columnInApp: "In app",
     inAppFor: (category) => `In the app: ${category}`,
     pushMeans: "A message on your screen from your browser or the Theta app on your phone, even when Theta isn't open.",
-    emailMeans: "A mail in your inbox.",
+    emailMeans: "An email in your inbox.",
     inAppMeans: "The bell in Theta and the number on it.",
     allOffNote: "Switch all three off and you get none of that kind.",
     activity: "Activity on your posts",
@@ -243,7 +243,7 @@ export default defineMessages({
     inAppFor: (category) => `App-imi: ${category}`,
     // OSO-1686: not translated yet, in klPending (shown in Danish).
     pushMeans: "A message on your screen from your browser or the Theta app on your phone, even when Theta isn't open.",
-    emailMeans: "A mail in your inbox.",
+    emailMeans: "An email in your inbox.",
     inAppMeans: "The bell in Theta and the number on it.",
     allOffNote: "Pingasuusut tamaasa qamikkukkit, nalunaarutit taamaattut pissanngilatit.",
     activity: "Allagarsiussatinni pisut",

@@ -54,6 +54,8 @@ export default defineMessages({
     emailFor: (category: string) => `E-mail for ${category.toLowerCase()}`,
     /** OSO-1298: the bell and its badge. */
     inAppFor: (category: string) => `Klokken og tallet på den for ${category.toLowerCase()}`,
+    /** OSO-1686: under a category's three switches, what each one is. */
+    channelsNote: "Push er en besked på telefonens skærm, også når Theta ikke er åben. E-mail er en mail i din indbakke. I appen er klokken i Theta og tallet på den.",
     quietHours: "Stilletimer",
     quietFooter: "Ingen push-notifikationer i dette tidsrum",
     quietToggle: "Aktivér stilletimer",
@@ -134,6 +136,7 @@ export default defineMessages({
     pushFor: (category) => `Push for ${category.toLowerCase()}`,
     emailFor: (category) => `Email for ${category.toLowerCase()}`,
     inAppFor: (category) => `The bell and its number for ${category.toLowerCase()}`,
+    channelsNote: "Push is a message on your phone's screen, even when Theta isn't open. Email lands in your inbox. In the app is the bell in Theta and the number on it.",
     quietHours: "Quiet hours",
     quietFooter: "No push notifications during these hours",
     quietToggle: "Turn on quiet hours",
@@ -211,6 +214,8 @@ export default defineMessages({
     emailFor: (category) => `E-mail: ${category.toLowerCase()}`,
     // Unreviewed Greenlandic (2026-11-11, OSO-1298), docs/i18n/glossary-kl.md.
     inAppFor: (category) => `App-imi: ${category.toLowerCase()}`,
+    // OSO-1686: not translated yet, in klPending (shown in Danish).
+    channelsNote: "Push is a message on your phone's screen, even when Theta isn't open. Email lands in your inbox. In the app is the bell in Theta and the number on it.",
     quietHours: "Akunnerit nipaatsut",
     quietFooter: "Piffissami matumani push-nalunaaruteqassanngilaq",
     quietToggle: "Akunnerit nipaatsut ikikkit",
@@ -247,6 +252,6 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "and", "groups", "inApp", "inAppFor", "quietAndDigest", "quietHours", "quietToggle",
-    "newsHeading", "newsToggle", "newsHint",
+    "newsHeading", "newsToggle", "newsHint", "channelsNote",
   ],
 });

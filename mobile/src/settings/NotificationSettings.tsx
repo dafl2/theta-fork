@@ -197,6 +197,7 @@ export function CategoryScreen({ id }: { id: string }) {
           <SwitchRow label={tm.inApp} value={!!p?.[inApp]} disabled={off} accessibilityHint={tm.inAppFor(label)} onChange={(v) => update({ [inApp]: v })} />
         )}
       </Section>
+      <Section footer={tm.channelsNote} />
     </ListScreen>
   );
 }
