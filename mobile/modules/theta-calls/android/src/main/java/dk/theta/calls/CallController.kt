@@ -371,9 +371,14 @@ class CallController(
         room?.let { CallAudio.cameraOn(it.room, audio) }
     }
 
-    /** Signal §3.12: the call screen stopped (not into the system PiP, not beside another app): our camera goes off. */
+    /**
+     * Signal §3.12: the call screen stopped (not into the system PiP, not beside another app): our camera goes off.
+     * Not the lobby's choice while nothing is joined yet (the lobby, its Start at the permission check): its preview
+     * already stops with the screen (previewWanted), and Start after Home must join with the camera as it was.
+     */
     fun cameraOffForStop() {
         if (!state.cameraOn || state.phase == Phase.INCOMING) return
+        if (machine.showsLobby && state.phase != Phase.CONNECTING) return
         handle(Event.CameraTapped)
         serviceCamera(false)
     }
