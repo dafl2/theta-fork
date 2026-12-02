@@ -315,11 +315,12 @@ class CallController(
         refreshDebug()
     }
 
-    /** The call screen (or the app) is in front: a refused service may start now (A2). */
+    /** The call screen (or the app) is in front: a refused service may start now (A2), with the camera as it is
+     *  (its `camera` type only with CAMERA granted, CallService.types). */
     fun retryService() {
         if (closed || !micGate.blocked || serviceUp) return
         val t = serviceToken ?: return
-        CallService.start(ctx, t, video = false, mic = state.micAvailable)
+        CallService.start(ctx, t, video = state.cameraOn, mic = state.micAvailable)
     }
 
     /** Spike T8 (debug builds): CallService goes now and starts again in 5 s, from the background if Home was pressed. */
