@@ -62,9 +62,9 @@ import type { ComposedEmail } from "./transport.ts";
  * `srcset`. THEY ARE NOT DERIVED FROM THE FILE — if the generator's `WIDTH`
  * and `HEIGHT` change, these change with them by hand.
  */
-const HEADER_PATH = "/email-header.png";
-/** The same lockup on the dark page ground, light mark and indigo-300 word (OSO-1130). */
-const HEADER_DARK_PATH = "/email-header-dark.png";
+const HEADER_PATH = "/email-header-2.png";
+/** The same lockup on the dark page ground, light mark and violet-400 word (OSO-1130). */
+const HEADER_DARK_PATH = "/email-header-dark-2.png";
 const HEADER_W = 156;
 const HEADER_H = 40;
 
@@ -85,17 +85,16 @@ export const BRAND = {
   border: "#e5e7eb",
   /** `--foreground` (gray-900). Headings and emphasis. */
   text: "#111827",
-  /** `--muted-foreground` (gray-500). Body copy. 4.83:1 on the card. */
-  textSecondary: "#6b7280",
+  /** `--muted-foreground` (gray-700). Body copy. 10.3:1 on the card. */
+  textSecondary: "#374151",
   /**
    * gray-600. Fine print, and the footer OUTSIDE the card.
    *
-   * IT IS DARKER THAN THE BODY COPY IT SITS UNDER, WHICH LOOKS BACKWARDS AND
-   * IS NOT (OSO-455). The footer is on the PAGE ground (`page`, gray-100), not
-   * on the white card, and it is 13px. Measured: gray-500 is 4.39:1 there —
-   * under WCAG AA's 4.5 for small text — and gray-600 is 6.87:1. The level of
-   * hierarchy fine print needs comes from its SIZE, which is what it always
-   * was; the colour's job is to be readable.
+   * NOT LIGHTER THAN gray-600 (OSO-455). The footer is on the PAGE ground
+   * (`page`, gray-100), not on the white card, and it is 13px. Measured:
+   * gray-500 is 4.39:1 there — under WCAG AA's 4.5 for small text — and
+   * gray-600 is 6.87:1. The level of hierarchy fine print needs comes from its
+   * SIZE, which is what it always was; the colour's job is to be readable.
    *
    * WHAT THIS REPLACES: `--subtle-foreground` (gray-400, #9ca3af), which set
    * the footer, the fallback link and three hand-rolled `<span>`s of fine
@@ -104,10 +103,15 @@ export const BRAND = {
    * has gone wrong ("virker knappen ikke?", "har du ikke bedt om det?").
    */
   textFine: "#4b5563",
-  /** `--primary` (indigo-600). Buttons, wordmark, links. */
-  primary: "#4f46e5",
-  /** The app's accent gradient — the login wordmark, indigo → purple → pink. */
-  gradient: "linear-gradient(to right, #6366f1, #a855f7, #ec4899)",
+  /** `--primary` (violet-600, Deep Violet). Buttons, wordmark, links. 5.9:1 under white. */
+  primary: "#6e31ff",
+  /**
+   * The card's top hairline: Deep Violet into Havgrøn (`--color-violet-600` →
+   * `--color-havgroen-300`), the two brand colours of the Os & Data palette.
+   * The app has no gradient token; the old indigo → purple → pink one went
+   * with the palette (it read as Meta's).
+   */
+  gradient: "linear-gradient(to right, #6e31ff, #66cbad)",
   font: "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif",
 } as const;
 
@@ -153,7 +157,7 @@ export interface LayoutOptions {
  * away, and the alt text is what puts it back. Every style on the `<img>`
  * below the sizing exists for the blocked case — a client that suppresses the
  * image renders the alt string in the element's own font, so the fallback
- * comes out at 32px in indigo, which is very close to the wordmark this
+ * comes out at 32px in violet, which is very close to the wordmark this
  * replaced. Do not drop them as dead styling for an image that "always loads".
  *
  * The bottom margin is 24 rather than the 28 the text header carried: the PNG
@@ -205,7 +209,7 @@ const CARD_OPEN = [
   '<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="520"',
   ` style="max-width:520px;width:100%;background-color:${BRAND.card};border:1px solid ${BRAND.border};border-radius:16px;overflow:hidden;">`,
   // `background-color` before `background-image` so a client that drops the
-  // gradient is left holding an indigo rule rather than nothing.
+  // gradient is left holding a violet rule rather than nothing.
   `<tr><td style="height:4px;line-height:4px;font-size:0;background-color:${BRAND.primary};`,
   `background-image:${BRAND.gradient};border-radius:16px 16px 0 0;">&nbsp;</td></tr>`,
   // 32 all round except at the foot, where every block inside already
@@ -382,7 +386,7 @@ const FEED_DARK = {
   border: "#374151", // --border
   text: "#f3f4f6", // --foreground
   body: "#d1d5db", // --muted-foreground
-  link: "#818cf8", // --primary
+  link: "#a783ff", // --primary
 } as const;
 const feedDarkRules = (colour: string, background: string): string =>
   [

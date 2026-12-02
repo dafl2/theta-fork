@@ -887,7 +887,7 @@ describe("templates", () => {
       // The header is fetched over the network by the client, so the src has
       // to be absolute and has to resolve against FRONTEND_URL like every link.
       expect(mail.html, mail.kind).toContain(
-        'src="https://theta.example.test/email-header.png"',
+        'src="https://theta.example.test/email-header-2.png"',
       );
       /**
        * The wordmark is now inside the image, so the alt text is the wordmark.
@@ -907,7 +907,7 @@ describe("templates", () => {
       // alone opts into dark (OSO-1130), with a lockup drawn for the dark ground.
       if (mail.kind === "digest") {
         expect(mail.html).toContain('name="color-scheme" content="light dark"');
-        expect(mail.html).toContain('src="https://theta.example.test/email-header-dark.png"');
+        expect(mail.html).toContain('src="https://theta.example.test/email-header-dark-2.png"');
       } else {
         expect(mail.html, mail.kind).toContain('name="color-scheme" content="light"');
         expect(mail.html, mail.kind).not.toContain("prefers-color-scheme");
@@ -939,7 +939,7 @@ describe("templates", () => {
    * THE `<img>` SIZE IS A CLAIM ABOUT A FILE IN THE OTHER PACKAGE
    *
    * `HEADER_W`/`HEADER_H` in `templates.ts` say the header is 156x40 and that
-   * `next-app/public/email-header.png` is three times that — 3x because no
+   * `next-app/public/email-header-2.png` is three times that — 3x because no
    * mail client can be relied on for `srcset`, so sharpness on a phone comes
    * from shipping the big one and pinning the tag to the small size.
    *
@@ -953,10 +953,10 @@ describe("templates", () => {
     // Resolved against THIS file: vitest runs from the repo root as often as
     // from `backend/`, and a cwd-relative path throws ENOENT there instead.
     const png = readFileSync(
-      new URL("../../next-app/public/email-header.png", import.meta.url),
+      new URL("../../next-app/public/email-header-2.png", import.meta.url),
     );
     const tag = buildPasswordResetEmail({ to: "a@x.test", url: "https://x/4" }).html.match(
-      /email-header\.png" width="(\d+)" height="(\d+)"/,
+      /email-header-2\.png" width="(\d+)" height="(\d+)"/,
     );
     expect(tag, "the header <img> carries explicit width and height").not.toBeNull();
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
@@ -967,14 +967,14 @@ describe("templates", () => {
 
   it("ships the dark lockup at the same size (OSO-1130)", () => {
     const png = readFileSync(
-      new URL("../../next-app/public/email-header-dark.png", import.meta.url),
+      new URL("../../next-app/public/email-header-dark-2.png", import.meta.url),
     );
     const digest = buildDigestEmail(
       [{ heading: "A", clusters: [{ lead: { title: "t", url: "/x" } }] }],
       "a@x.test",
       1,
     )!;
-    const tag = digest.html.match(/email-header-dark\.png" width="(\d+)" height="(\d+)"/);
+    const tag = digest.html.match(/email-header-dark-2\.png" width="(\d+)" height="(\d+)"/);
     expect(tag).not.toBeNull();
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([
       Number(tag![1]) * 3,
