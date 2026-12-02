@@ -44,7 +44,7 @@ describe("the notification settings table", () => {
 
   it("has news about Theta by e-mail, off until ticked, with its help text as description", () => {
     render(<NotifikationerPage />);
-    const news = screen.getByRole("switch", { name: "Nyheder om Theta på e-mail" });
+    const news = screen.getByRole("switch", { name: "Nyheder om Theta på email" });
     expect(news.getAttribute("aria-checked")).toBe("false");
     expect(news.getAttribute("aria-describedby")).toBeTruthy();
     expect(document.getElementById(news.getAttribute("aria-describedby")!)?.textContent).toMatch(/nye versioner/);

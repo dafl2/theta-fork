@@ -304,6 +304,7 @@ function GroupOverrideModal({
 export default function NotifikationerPage() {
   const t = useT(m);
   const quietId = useId();
+  const newsHintId = useId();
   const locale = useLocale();
   useTitle(t.title);
 
@@ -735,7 +736,7 @@ export default function NotifikationerPage() {
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-sm font-medium text-foreground">{t.newsToggle}</p>
-            <p id={`${quietId}-news-hint`} className="text-xs text-muted-foreground">
+            <p id={newsHintId} className="text-xs text-muted-foreground">
               {t.newsHint}
             </p>
           </div>
@@ -744,7 +745,7 @@ export default function NotifikationerPage() {
             onChange={(v) => updatePrefs.mutate({ emailNews: v })}
             unknown={prefsLoading}
             ariaLabel={t.newsToggle}
-            ariaDescribedBy={`${quietId}-news-hint`}
+            ariaDescribedBy={newsHintId}
           />
         </div>
       </div>

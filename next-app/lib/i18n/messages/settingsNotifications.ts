@@ -88,9 +88,9 @@ export default defineMessages({
 
     // Not a notification: mail from us about Theta itself, opted into (drizzle/0170).
     newsHeading: "Nyheder om Theta",
-    newsToggle: "Nyheder om Theta på e-mail",
+    newsToggle: "Nyheder om Theta på email",
     newsHint:
-      "Få en e-mail, når vi lancerer nye versioner eller ændrer noget vigtigt i projektet. Højst et par gange om måneden. Du kan altid slå det fra igen.",
+      "Få en email, når vi lancerer nye versioner eller ændrer noget vigtigt i projektet. Højst et par gange om måneden. Du kan altid slå det fra igen.",
 
     // The list of per-group rows.
     overridesHeading: "Grupper med egne indstillinger",

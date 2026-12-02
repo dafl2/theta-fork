@@ -67,9 +67,9 @@ export default defineMessages({
     quietAndDigest: "Stilletimer og daglig opsummering",
     /** Mail from us about Theta itself, opted into; the web's words. */
     newsHeading: "Nyheder om Theta",
-    newsToggle: "Nyheder om Theta på e-mail",
+    newsToggle: "Nyheder om Theta på email",
     newsHint:
-      "Få en e-mail, når vi lancerer nye versioner eller ændrer noget vigtigt i projektet. Højst et par gange om måneden. Du kan altid slå det fra igen.",
+      "Få en email, når vi lancerer nye versioner eller ændrer noget vigtigt i projektet. Højst et par gange om måneden. Du kan altid slå det fra igen.",
     /** The groups whose notifications differ from the rest (OSO-1339). */
     groups: "Grupper med egne indstillinger",
     groupsFooter: "Vil du ændre notifikationsindstillingerne for en enkelt gruppe?",

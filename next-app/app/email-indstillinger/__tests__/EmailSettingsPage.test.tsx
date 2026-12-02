@@ -98,6 +98,13 @@ describe("email-indstillinger fra et signeret link", () => {
     expect(patches).toEqual([{ emailMessages: false }]);
   });
 
+  it("lets a forwarded link turn news mail off, never on", async () => {
+    await renderPage();
+    const news = await screen.findByRole("switch", { name: "Nyheder om Theta på email" });
+    expect(news).toHaveAttribute("aria-checked", "false");
+    expect(news).toBeDisabled();
+  });
+
   it("turns every email off in one go, and says so", async () => {
     await renderPage();
     await screen.findByRole("switch", { name: "Beskeder" });

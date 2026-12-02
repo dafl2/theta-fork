@@ -1443,12 +1443,13 @@ export async function upsertPreferences(
   // `emailNews` is stored as the time of consent: ticking it again keeps the
   // first time, unticking clears it.
   const { emailNews, ...columns } = patch;
-  const optIn = (kept: SQL | Date) =>
+  // One clock for the consent time on both paths: the database's.
+  const optIn = (kept: SQL) =>
     emailNews === undefined ? {} : { newsEmailOptInAt: emailNews ? kept : null };
 
   const rows = await ctx.tx
     .insert(notificationPreferences)
-    .values({ userId: viewerId, ...columns, ...optIn(new Date()) })
+    .values({ userId: viewerId, ...columns, ...optIn(sql`now()`) })
     .onConflictDoUpdate({
       target: notificationPreferences.userId,
       // `updatedAt` is always set, so the SET clause is never empty even for a

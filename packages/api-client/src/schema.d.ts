@@ -45849,7 +45849,8 @@ export interface components {
             emailMessages?: boolean;
             emailPosts?: boolean;
             emailInvites?: boolean;
-            emailNews?: boolean;
+            /** @constant */
+            emailNews?: false;
             dailyDigest?: boolean;
         };
         UpdateNotificationPreferencesBodyInput: {

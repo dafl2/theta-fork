@@ -638,8 +638,16 @@ export const EmailPreferencesSchema = NotificationPreferencesSchema.pick(
   >,
 ).meta({ id: "EmailPreferences" });
 
+/**
+ * `emailNews` is consent, and the link in a mail can be forwarded: whoever
+ * holds it may take the member OFF the news list, never put them on it.
+ * Opting in takes a signed-in session.
+ */
 export const UpdateEmailPreferencesBodySchema = z
-  .strictObject(EmailPreferencesSchema.partial().shape)
+  .strictObject({
+    ...EmailPreferencesSchema.partial().shape,
+    emailNews: z.literal(false).optional(),
+  })
   .meta({ id: "UpdateEmailPreferencesBody" });
 
 const hour = z.number().int().min(0).max(23);

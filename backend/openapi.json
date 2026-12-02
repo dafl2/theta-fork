@@ -1803,7 +1803,8 @@
             "type": "boolean"
           },
           "emailNews": {
-            "type": "boolean"
+            "type": "boolean",
+            "const": false
           },
           "dailyDigest": {
             "type": "boolean"
