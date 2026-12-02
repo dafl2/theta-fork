@@ -41,9 +41,11 @@ export function preparing<T extends Sql>(sql: T): T {
   return new Proxy(sql, {
     get(target, prop, receiver) {
       if (prop === "unsafe") {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const unsafe = target.unsafe as any;
         return (query: string, args?: unknown[], options?: Record<string, unknown>) =>
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          (target.unsafe as any)(query, args ?? [], { ...(options ?? {}), prepare: true });
+          // nosemgrep: theta-postgres-unsafe-dynamic -- a pass-through: `query` is the text Drizzle already built from a sql`...` template, its values in `args`; only `prepare` changes
+          unsafe(query, args ?? [], { ...(options ?? {}), prepare: true });
       }
       if (prop === "begin" || prop === "savepoint") {
         return (...rest: unknown[]) => {
