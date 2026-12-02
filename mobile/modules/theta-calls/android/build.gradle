@@ -41,4 +41,6 @@ dependencies {
   // The versions theta-notify builds with.
   implementation 'androidx.core:core:1.17.0'
   implementation 'androidx.lifecycle:lifecycle-process:2.9.3'
+  // Native Sentry from the process's start (SentryBoot); the app's runtime copy is @sentry/react-native's, this version.
+  compileOnly 'io.sentry:sentry-android-core:8.31.0'
 }
