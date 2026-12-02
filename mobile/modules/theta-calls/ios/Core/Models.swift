@@ -118,7 +118,8 @@ struct ProblemEnvelope: Decodable {
 /// A 204 body.
 struct Empty: Decodable, Equatable {}
 
-/// What a client reports when it leaves a call (`CallStatsSchema`). Every key is sent, null when unknown.
+/// What a client reports when it leaves a call (`CallStatsSchema`). Every key is sent, null when unknown,
+/// except `log`, which is left out when there is none.
 struct CallStats: Encodable, Equatable {
     var rttMsP50: Double?
     var rttMsP95: Double?
@@ -128,13 +129,16 @@ struct CallStats: Encodable, Equatable {
     var candidate: String?
     var platform = "ios"
     var appVersion: String?
+    /// `EndCause`'s raw value.
+    var endCause: String?
+    var log: [CallLog.Entry]?
 
     init(rttMsP50: Double?, rttMsP95: Double?, jitterMsP95: Double?, lossInPct: Double?, lossOutPct: Double?, candidate: String?, appVersion: String?) {
         self.rttMsP50 = rttMsP50; self.rttMsP95 = rttMsP95; self.jitterMsP95 = jitterMsP95
         self.lossInPct = lossInPct; self.lossOutPct = lossOutPct; self.candidate = candidate; self.appVersion = appVersion
     }
 
-    enum CodingKeys: String, CodingKey { case rttMsP50, rttMsP95, jitterMsP95, lossInPct, lossOutPct, candidate, platform, appVersion }
+    enum CodingKeys: String, CodingKey { case rttMsP50, rttMsP95, jitterMsP95, lossInPct, lossOutPct, candidate, platform, appVersion, endCause, log }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -146,5 +150,7 @@ struct CallStats: Encodable, Equatable {
         try c.encode(candidate, forKey: .candidate)
         try c.encode(platform, forKey: .platform)
         try c.encode(appVersion, forKey: .appVersion)
+        try c.encode(endCause, forKey: .endCause)
+        try c.encodeIfPresent(log, forKey: .log)
     }
 }

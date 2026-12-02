@@ -64,6 +64,27 @@ function addBackgroundModes(plist) {
   return { ...plist, UIBackgroundModes: [...new Set([...modes, ...BACKGROUND_MODES])] };
 }
 
+/**
+ * The app's Sentry DSN from `mobile/sentry-dsn.json` (`{ "dsn": "..." }`, also read by src/sentry.ts), for
+ * the native Sentry that starts before JS. Null without the file, with no `dsn`, or in the fixtures build
+ * (`EXPO_PUBLIC_DM_FIXTURES=1`), which reports nothing.
+ */
+function sentryDsn(env = process.env, read = () => require("../../sentry-dsn.json")) {
+  if (env.EXPO_PUBLIC_DM_FIXTURES === "1") return null;
+  try {
+    const dsn = read()?.dsn;
+    return typeof dsn === "string" && dsn.length > 0 ? dsn : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Info.plist's `ThetaCallsSentryDSN` (read by ios/CallSentry.swift); without a DSN, no key. */
+function addSentryDsn(plist, dsn) {
+  const { ThetaCallsSentryDSN: _old, ...rest } = plist;
+  return dsn ? { ...rest, ThetaCallsSentryDSN: dsn } : rest;
+}
+
 /** The CDN and LiveKit's podspec repo as the Podfile's first lines, once (R5). */
 function addPodSources(podfile) {
   const missing = POD_SOURCES.filter((s) => !podfile.includes(s));
@@ -84,7 +105,7 @@ function withThetaCalls(config) {
     if (!c.ios?.entitlements?.["aps-environment"]) {
       throw new Error("theta-calls: ios.entitlements['aps-environment'] is missing; expo-notifications must run before this plugin");
     }
-    c.modResults = addBackgroundModes(c.modResults);
+    c.modResults = addSentryDsn(addBackgroundModes(c.modResults), sentryDsn());
     return c;
   });
   return withPodfile(config, (c) => {
@@ -96,6 +117,8 @@ function withThetaCalls(config) {
 module.exports = withThetaCalls;
 module.exports.addBackgroundModes = addBackgroundModes;
 module.exports.addPodSources = addPodSources;
+module.exports.addSentryDsn = addSentryDsn;
+module.exports.sentryDsn = sentryDsn;
 module.exports.addCallPermissions = addCallPermissions;
 module.exports.CALL_PERMISSIONS = CALL_PERMISSIONS;
 module.exports.FORBIDDEN = FORBIDDEN;

@@ -13,6 +13,8 @@ Pod::Spec.new do |s|
 
   s.dependency 'ExpoModulesCore'
   s.dependency 'LiveKitClient', '2.20.1'
+  # The version @sentry/react-native's RNSentry pins: one Sentry in the app, started here first.
+  s.dependency 'Sentry/HybridSDK', '8.58.0'
   s.frameworks = 'CallKit', 'PushKit', 'AVFoundation', 'AVKit', 'AudioToolbox', 'UIKit'
 
   s.source_files = "**/*.{h,m,swift}"

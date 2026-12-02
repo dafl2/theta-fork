@@ -611,7 +611,9 @@ final class CallMachineTests: XCTestCase {
 
     func testOneToOneDisconnectFails() {
         var m = activeCaller()
-        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0), [.start(.hold, seconds: 1.5)])
+        // The dead room still goes through teardown: its leave and, for a call that was live, its stats.
+        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0),
+                       [.disconnect, .api(.stats), .start(.hold, seconds: 1.5)])
         XCTAssertEqual(m.state.status, .failed)
         XCTAssertEqual(m.state.phase, .ending)
         XCTAssertEqual(m.handle(.timerFired(.hold), now: t0),
@@ -700,6 +702,46 @@ final class CallMachineTests: XCTestCase {
         _ = l.handle(.roomConnected, now: t0)
         _ = l.handle(.disconnected(byUser: false), now: t0)
         XCTAssertEqual(l.handle(.hangUpTapped, now: t0), [.close(immediately: true)], "JS already heard the end")
+    }
+
+    // MARK: - End causes (the stats' endCause)
+
+    func testEndCauses() {
+        var lost = activeCaller()
+        _ = lost.handle(.disconnected(byUser: false), now: t0)
+        XCTAssertEqual(lost.endCause, .failed)
+
+        var hung = activeCaller()
+        XCTAssertNil(hung.endCause)
+        _ = hung.handle(.hangUpTapped, now: t0)
+        XCTAssertEqual(hung.endCause, .hungUp)
+
+        var left = activeCaller()
+        _ = left.handle(.remoteLeft(userId: 12), now: t0)
+        XCTAssertEqual(left.endCause, .remoteEnded)
+
+        var unanswered = ringingCaller()
+        _ = unanswered.handle(.timerFired(.ring), now: t0)
+        XCTAssertEqual(unanswered.endCause, .unanswered)
+
+        var declined = ringingCallee()
+        _ = declined.handle(.declineTapped, now: t0)
+        XCTAssertEqual(declined.endCause, .hungUp)
+
+        var elsewhere = ringingCallee()
+        _ = elsewhere.handle(.polled(call(you: Viewer(state: "joined", answeredHere: false))), now: t0)
+        XCTAssertEqual(elsewhere.endCause, .answeredElsewhere)
+
+        // A group's lost room fails; the next Start clears it.
+        var g = joiningLobby()
+        _ = g.handle(.startTapped(ring: nil), now: t0)
+        _ = g.handle(.permissionResult(.microphone, granted: true), now: t0)
+        _ = g.handle(.created(join(call(id: 5, kind: .group))), now: t0)
+        _ = g.handle(.roomConnected, now: t0)
+        _ = g.handle(.disconnected(byUser: false), now: t0)
+        XCTAssertEqual(g.endCause, .failed)
+        _ = g.handle(.startTapped(ring: nil), now: t0)
+        XCTAssertNil(g.endCause)
     }
 
     // MARK: - Hanging up

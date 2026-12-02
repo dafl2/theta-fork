@@ -51,6 +51,7 @@ final class CallCenter {
             if let idle = controller, !busy { idle.handle(.hangUpTapped) }
             let avatar = CallController.avatarURL(p.isGroup ? p.group?.avatar : p.caller.avatar, session: session)
             let c = CallController(uuid: uuid, machine: .incoming(p), session: session, peer: Peer(name: p.callKitName, avatar: avatar))
+            c.log.add("push:ring")
             controller = c
             if p.isGroup {
                 // "%@ ringer til gruppen", and the names and pictures of the grid (R15).
@@ -142,6 +143,7 @@ final class CallCenter {
 
     func callKitReset() {
         // Every call is gone from CallKit: a hang-up closes ours at once, whatever its phase.
+        controller?.log.add("callkit:reset")
         controller?.handle(.hangUpTapped)
     }
 
@@ -229,6 +231,13 @@ final class CallCenter {
         let body: [String: Any] = ["callId": callId, "conversationId": conversationId, "state": state, "answeredOutside": answeredOutside]
         JSBridge.shared.setCurrentCall(state == "ended" ? nil : body)
         JSBridge.shared.send("callState", body)
+    }
+
+    /// A call that reached `active` ended: kept for `takeEndedCall` (a process that ends before JS starts
+    /// still prompts next time), and JS hears of it now if it is up.
+    func callEnded(_ c: EndedCall) {
+        c.save(UserDefaults.standard)
+        JSBridge.shared.send("callEnded", c.body)
     }
 
     func openConversation(_ id: Int) {

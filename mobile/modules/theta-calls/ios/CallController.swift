@@ -30,6 +30,12 @@ final class CallController {
     private(set) var peer: Peer
     private var room: LiveKitRoom?
     private let sampler = StatsSampler()
+    /// This controller's event log (codes only): the stats' `log`, and Sentry's breadcrumbs.
+    let log = CallLog(sink: CallSentry.breadcrumb)
+    /// When the current dial reached `active`: a call that did and ends is the feedback prompt's.
+    private var activeSince: Date?
+    /// The last `audio:` logged.
+    private var loggedRoute: String?
     private var timers: [CallTimer: DispatchWorkItem] = [:]
     /// The poll's `meta.state`, sent back as `ifChanged`.
     private var pollState: String?
@@ -102,6 +108,7 @@ final class CallController {
         api = CallApi(base: session.apiBase, token: session.token, userAgent: HttpClient.userAgent)
         // A push wakes the app in the background: a remote end there closes at once, without a tone.
         _ = self.machine.handle(.appActive(UIApplication.shared.applicationState == .active), now: Date())
+        log.add("phase:\(machine.state.phase.rawValue)")
     }
 
     /// The site's origin (`apiBase` without `/api/v1`), which avatar paths are relative to.
@@ -117,7 +124,10 @@ final class CallController {
 
     func handle(_ e: Event) {
         let micWasOn = state.micOn
+        let (phaseWas, causeWas) = (state.phase, machine.endCause)
         let fx = machine.handle(e, now: Date())
+        // Logged before the effects: the stats they send carry the end.
+        noteChanges(phase: phaseWas, cause: causeWas)
         for f in fx { perform(f) }
         if state.micOn != micWasOn { micChangedByMachine(e) }
         let lobbyNow = state.phase == .lobby
@@ -126,6 +136,26 @@ final class CallController {
         syncPreview()
         peopleChanged()
         render()
+    }
+
+    /// The phase and the end in the log; a failed call to Sentry; a call that was active and ended to the
+    /// feedback prompt (`CallCenter.callEnded`).
+    private func noteChanges(phase: Phase, cause: EndCause?) {
+        let now = state.phase
+        if now != phase { log.add("phase:\(now.rawValue)") }
+        if let c = machine.endCause, c != cause {
+            log.add("end:\(c.rawValue)")
+            if c == .failed { CallSentry.callFailed(c, log: log) }
+        }
+        if now == .active && activeSince == nil { activeSince = Date() }
+        if let since = activeSince, [.ending, .ended, .lobby].contains(now) {
+            activeSince = nil
+            if let id = state.callId {
+                let end = Date()
+                CallCenter.shared.callEnded(EndedCall(
+                    callId: id, media: state.media, seconds: max(0, Int(end.timeIntervalSince(since).rounded())), endedAt: end))
+            }
+        }
     }
 
     /// R8: an idle lobby or an end hold lets a ring in (it closes for it); anything else turns the ring away.
@@ -180,7 +210,7 @@ final class CallController {
     func loadDirectory() {
         let request = api.request(.conversation(id: state.conversationId))
         Task { @MainActor in
-            let o: CallApi.Outcome<Directory> = await HttpClient.send(request)
+            let o: CallApi.Outcome<Directory> = await HttpClient.send(request, log: log, endpoint: "conversation")
             guard case let .ok(d, _) = o, !closed else { return }
             directory = d
             if state.isGroup {
@@ -205,7 +235,7 @@ final class CallController {
         guard let id = machine.joinCallId else { lobbyCall = nil; return render() }
         let request = api.request(.get(callId: id, ifChanged: nil, deviceId: deviceId))
         Task { @MainActor in
-            let o: CallApi.Outcome<Call> = await HttpClient.send(request)
+            let o: CallApi.Outcome<Call> = await HttpClient.send(request, log: log, endpoint: "get")
             guard !closed, machine.joinCallId == id else { return }
             if case let .ok(call, _) = o { lobbyCall = call.state == .ended ? nil : call }
             render()
@@ -289,7 +319,7 @@ final class CallController {
     private func lobbyCamera() {
         guard state.cameraOn else { return }
         guard Permission.cameraPresent else { return handle(.cameraTapped) }
-        Permission.ask(.camera) { [weak self] granted in
+        Permission.ask(.camera, log: log) { [weak self] granted in
             guard let self, !self.closed, self.state.phase == .lobby else { return }
             if granted {
                 self.syncPreview()
@@ -335,6 +365,7 @@ final class CallController {
 
     /// CallKit's answer: fulfilled or failed by the machine (R9).
     func answer(_ action: CXAnswerCallAction) {
+        log.add("callkit:answer")
         answerAction?.fail()
         answerAction = action
         answeredOutside = UIApplication.shared.applicationState != .active
@@ -350,6 +381,7 @@ final class CallController {
     /// CallKit's end: a decline while ringing, else a hang-up; fulfilled when the machine tells CallKit
     /// of the end, or at once when CallKit had already heard of it.
     func end(_ action: CXEndCallAction) {
+        log.add("callkit:end")
         endAction?.fulfill()
         endAction = action
         handle(.hangUpTapped)
@@ -367,6 +399,7 @@ final class CallController {
 
     /// CallKit's mute button, or ours through CallKit.
     func mute(_ action: CXSetMutedCallAction) {
+        log.add("callkit:mute")
         if action.isMuted == state.micOn { handle(.micTapped) }
         action.fulfill()
     }
@@ -379,13 +412,14 @@ final class CallController {
         if !Permission.microphonePresent {
             handle(.microphoneMissing)
         } else if status == .denied || status == .restricted {
+            log.add("perm:mic:denied")
             handle(.permissionResult(.microphone, granted: false))
         }
         handle(.audioActivated)
         guard !closed else { return }
         applyRoute()
         if Permission.microphonePresent && status == .notDetermined {
-            Permission.ask(.microphone) { [weak self] granted in self?.handle(.permissionResult(.microphone, granted: granted)) }
+            Permission.ask(.microphone, log: log) { [weak self] granted in self?.handle(.permissionResult(.microphone, granted: granted)) }
         }
     }
 
@@ -419,7 +453,7 @@ final class CallController {
             handle(.microphoneMissing)
             return cameraForAnswer(withVideo, go)
         }
-        Permission.ask(.microphone) { [weak self] granted in
+        Permission.ask(.microphone, log: log) { [weak self] granted in
             guard let self else { return }
             guard granted else {
                 self.answering = false
@@ -432,7 +466,7 @@ final class CallController {
     /// A denied camera answers without video, with the camera sheet over the call; no camera, without video.
     private func cameraForAnswer(_ wanted: Bool, _ done: @escaping (Bool) -> Void) {
         guard wanted, Permission.cameraPresent else { return done(false) }
-        Permission.ask(.camera) { [weak self] granted in
+        Permission.ask(.camera, log: log) { [weak self] granted in
             done(granted)
             if !granted { self?.showSheet(.camera) { [weak self] in self?.cameraButtonTapped() } }
         }
@@ -442,7 +476,7 @@ final class CallController {
     func micButtonTapped() {
         guard state.micAvailable else { return notice(strings("noMicNotice")) }
         guard !state.micOn else { return muteTapped() }
-        Permission.ask(.microphone) { [weak self] granted in
+        Permission.ask(.microphone, log: log) { [weak self] granted in
             guard let self else { return }
             if granted { self.muteTapped() } else { self.showSheet(.microphone) { [weak self] in self?.micButtonTapped() } }
         }
@@ -452,7 +486,7 @@ final class CallController {
     func cameraButtonTapped() {
         guard !state.cameraOn else { return toggleCamera() }
         guard Permission.cameraPresent else { return }
-        Permission.ask(.camera) { [weak self] granted in
+        Permission.ask(.camera, log: log) { [weak self] granted in
             guard let self else { return }
             if granted { self.toggleCamera() } else { self.showSheet(.camera) { [weak self] in self?.cameraButtonTapped() } }
         }
@@ -537,6 +571,8 @@ final class CallController {
     private func applyRoute() {
         if state.audioActive {
             AudioSession.route(mode: AudioPolicy.mode(media: state.cameraOn ? .video : .audio, speaker: speaker), speaker: speaker)
+            let route = AudioSession.hasExternalRoute ? "external" : speaker ? "speaker" : "receiver"
+            if route != loggedRoute { loggedRoute = route; log.add("audio:\(route)") }
         }
         render()
     }
@@ -546,6 +582,7 @@ final class CallController {
     func minimise() {
         guard !minimised, !machine.showsLobby, let s = screen else { return }
         minimised = s.minimise()
+        if minimised { log.add("pip:enter") }
     }
 
     /// The app navigated (a notification tap, a link, `openPath`): a full-screen call shrinks (§6.7).
@@ -561,6 +598,7 @@ final class CallController {
             return
         }
         minimised = false
+        log.add("pip:exit")
         render()
         screen?.restore()
     }
@@ -588,7 +626,7 @@ final class CallController {
         case .api(.stats): sendStats()
         case let .api(call): send(call)
         case let .connect(url, token):
-            let r = LiveKitRoom(controller: self)
+            let r = LiveKitRoom(controller: self, log: log)
             room = r
             r.connect(url: url, token: token)
             sampler.start(r.room)
@@ -598,8 +636,11 @@ final class CallController {
             room = nil
             handedPreview = nil
             videoChanged(remote: nil, local: nil)
-        case let .publishMic(on): room?.setMicrophone(on)
+        case let .publishMic(on):
+            log.add(on ? "mic:on" : "mic:off")
+            room?.setMicrophone(on)
         case let .publishCamera(on):
+            log.add(on ? "cam:on" : "cam:off")
             // The preview is published as it is (one capture); off, `syncPreview` stops it.
             cameraHandedOver = true
             let handed = on ? preview : nil
@@ -619,7 +660,7 @@ final class CallController {
         case let .requestPermission(d):
             if d == .microphone && !Permission.microphonePresent { return later(.microphoneMissing) }
             if d == .camera && !Permission.cameraPresent { return later(.cameraMissing) }
-            Permission.ask(d) { [weak self] granted in self?.handle(.permissionResult(d, granted: granted)) }
+            Permission.ask(d, log: log) { [weak self] granted in self?.handle(.permissionResult(d, granted: granted)) }
         case let .permissionSheet(d):
             if state.phase == .ended {
                 // The call could not start: "Prøv igen" starts it again.
@@ -636,7 +677,7 @@ final class CallController {
                 showSheet(d) { [weak self] in self?.cameraButtonTapped() }
             } else {
                 showSheet(d) { [weak self] in
-                    Permission.ask(d) { granted in self?.handle(.permissionResult(d, granted: granted)) }
+                    Permission.ask(d, log: self?.log) { granted in self?.handle(.permissionResult(d, granted: granted)) }
                 }
             }
         case .close:
@@ -707,31 +748,34 @@ final class CallController {
         switch call {
         case .create, .join, .answer:
             Task { @MainActor in
-                let o: CallApi.Outcome<CallJoin> = await HttpClient.send(request)
+                let o: CallApi.Outcome<CallJoin> = await HttpClient.send(request, log: log, endpoint: endpoint.name)
                 if case let .ok(join, _) = o { lastCall = join.call }
                 handle(call.event(o))
             }
         case .get:
             Task { @MainActor in
-                let o: CallApi.Outcome<Call> = await HttpClient.send(request)
+                let o: CallApi.Outcome<Call> = await HttpClient.send(request, log: log, endpoint: endpoint.name)
                 if case let .ok(c, s) = o { pollState = s; lastCall = c }
                 handle(ApiCall.polled(o))
             }
         case .decline, .cancel, .stats:
             // Sent as CallKit ends the call, maybe from the lock screen: the app may be suspended next.
-            BackgroundTask.run("theta.call.api") {
-                let _: CallApi.Outcome<Empty> = await HttpClient.send(request)
+            BackgroundTask.run("theta.call.api") { [log] in
+                let _: CallApi.Outcome<Empty> = await HttpClient.send(request, log: log, endpoint: endpoint.name)
             }
         }
     }
 
-    /// The call's quality, after the leave: best-effort, never awaited by the screen.
+    /// The call's quality, how it ended and its log, after the leave: best-effort, never awaited by the screen.
     private func sendStats() {
         guard let id = state.callId else { return }
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
-        let request = api.request(.stats(callId: id, stats: sampler.summary.stats(appVersion: version)))
-        BackgroundTask.run("theta.call.stats") {
-            let _: CallApi.Outcome<Empty> = await HttpClient.send(request)
+        var stats = sampler.summary.stats(appVersion: version)
+        stats.endCause = machine.endCause?.rawValue
+        stats.log = log.entries
+        let request = api.request(.stats(callId: id, stats: stats))
+        BackgroundTask.run("theta.call.stats") { [log] in
+            let _: CallApi.Outcome<Empty> = await HttpClient.send(request, log: log, endpoint: "stats")
         }
     }
 
@@ -776,6 +820,7 @@ final class CallController {
     }
 
     func appActive(_ active: Bool) {
+        log.add(active ? "app:foreground" : "app:background")
         handle(.appActive(active))
         if active { screen?.showControls() }
     }
@@ -814,17 +859,21 @@ enum Permission {
 
     static func status(_ d: Device) -> AVAuthorizationStatus { AVCaptureDevice.authorizationStatus(for: type(d)) }
 
-    /// Granted or not; the system prompt only when never asked.
-    static func ask(_ d: Device, _ done: @escaping @MainActor (Bool) -> Void) {
+    /// Granted or not; the system prompt only when never asked. `log` hears `perm:<mic|camera>:<granted|denied>`.
+    static func ask(_ d: Device, log: CallLog? = nil, _ done: @escaping @MainActor (Bool) -> Void) {
+        let answer: @MainActor (Bool) -> Void = { granted in
+            log?.add("perm:\(d == .microphone ? "mic" : "camera"):\(granted ? "granted" : "denied")")
+            done(granted)
+        }
         switch status(d) {
         case .authorized:
-            Task { @MainActor in done(true) }
+            Task { @MainActor in answer(true) }
         case .notDetermined:
             AVCaptureDevice.requestAccess(for: type(d)) { granted in
-                Task { @MainActor in done(granted) }
+                Task { @MainActor in answer(granted) }
             }
         default:
-            Task { @MainActor in done(false) }
+            Task { @MainActor in answer(false) }
         }
     }
 }

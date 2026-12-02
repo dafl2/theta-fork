@@ -6,7 +6,7 @@ public class ThetaCallsModule: Module {
   public func definition() -> ModuleDefinition {
     Name("ThetaCalls")
 
-    Events("callState", "voipToken", "openConversation")
+    Events("callState", "voipToken", "openConversation", "callEnded")
 
     OnCreate {
       JSBridge.shared.setEmitter(self) { [weak self] name, body in self?.sendEvent(name, body) }
@@ -47,6 +47,10 @@ public class ThetaCallsModule: Module {
     Function("currentCall") { () -> [String: Any]? in JSBridge.shared.currentCall }
 
     Function("currentVoipToken") { () -> [String: Any]? in JSBridge.shared.voipToken }
+
+    // The last call that reached active, if it ended within 30 minutes; cleared as it is read (the
+    // feedback prompt asks once).
+    Function("takeEndedCall") { () -> [String: Any]? in EndedCall.take(UserDefaults.standard, now: Date())?.body }
   }
 
   /// Runs on the main actor; a `CallRefusal` reaches JS as a rejection with its `code`.

@@ -219,6 +219,18 @@ test("addPodSources is idempotent and puts the CDN first", () => {
   assert.strictEqual(plugin.addPodSources(once), once);
   assert.ok(once.endsWith(src));
 });
+test("sentryDsn reads sentry-dsn.json, and is null without it or in the fixtures build", () => {
+  const file = () => ({ dsn: "https://k@o1.ingest.example.test/2" });
+  assert.strictEqual(plugin.sentryDsn({}, file), "https://k@o1.ingest.example.test/2");
+  assert.strictEqual(plugin.sentryDsn({ EXPO_PUBLIC_DM_FIXTURES: "1" }, file), null);
+  assert.strictEqual(plugin.sentryDsn({}, () => { throw new Error("Cannot find module"); }), null);
+  assert.strictEqual(plugin.sentryDsn({}, () => ({})), null);
+});
+test("addSentryDsn writes ThetaCallsSentryDSN, and removes it without a DSN", () => {
+  const plist = plugin.addSentryDsn({ Other: 1 }, "https://k@o1.ingest.example.test/2");
+  assert.deepStrictEqual(plist, { Other: 1, ThetaCallsSentryDSN: "https://k@o1.ingest.example.test/2" });
+  assert.deepStrictEqual(plugin.addSentryDsn(plist, null), { Other: 1 });
+});
 
 const permNames = (m) => (m.manifest["uses-permission"] || []).map((p) => p.$["android:name"]);
 const permManifest = (...names) => ({ manifest: { "uses-permission": names.map((n) => ({ $: { "android:name": n } })) } });
@@ -345,6 +357,9 @@ const PORTED = [
   "GridLayoutTests", "BannerQueueTests",
 ];
 const SKIP = {
+  CallMachineTests: {
+    endCauses: "iOS's endCause (calls telemetry); drop this skip once Android's CallMachineTest has endCauses",
+  },
   GeometryTests: "Android's PiP math is PipGeometry; the shared types are trivial",
   GridLayoutTests: {
     avatarSizeThresholds: "Android's tile avatar is one size, GridLayout.AVATAR_SIZE (112 dp, spec §7.3)",
