@@ -19,9 +19,9 @@ final class IncomingView: UIView {
             return
         }
 
-        let decline = Self.round(CallButton(symbol: "phone.down.fill", style: .danger), label: strings("decline"))
+        let decline = Self.round(CallButton(icon: "hang_up", style: .danger), label: strings("decline"))
         decline.button.addTarget(self, action: #selector(declineTapped), for: .touchUpInside)
-        let answer = Self.round(CallButton(symbol: video ? "video.fill" : "phone.fill", style: .accept), label: strings("answer"))
+        let answer = Self.round(CallButton(icon: video ? "video" : "phone", style: .accept), label: strings("answer"))
         answer.button.addTarget(self, action: #selector(answerTapped), for: .touchUpInside)
         answer.button.tag = video ? 1 : 0
 
@@ -37,7 +37,8 @@ final class IncomingView: UIView {
         if video {
             var config = UIButton.Configuration.filled()
             config.title = strings("answerWithoutVideo")
-            config.image = UIImage(systemName: "video.slash.fill")
+            // Grows with the title beside it (Dynamic Type), as the SF Symbol did.
+            config.image = CallIcons.image("video_off", size: UIFontMetrics(forTextStyle: .body).scaledValue(for: 20).rounded())
             config.imagePadding = 8
             config.baseBackgroundColor = UIColor(white: 1, alpha: 0.25)
             config.baseForegroundColor = .white
@@ -71,10 +72,10 @@ final class IncomingView: UIView {
 
     private func buildGroup(_ strings: CallStrings) {
         groupRow = true
-        func button(_ title: String, _ symbol: String, _ color: UIColor, _ action: Selector) -> UIButton {
+        func button(_ title: String, _ icon: String, _ color: UIColor, _ action: Selector) -> UIButton {
             var config = UIButton.Configuration.filled()
             config.title = title
-            config.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold))
+            config.image = CallIcons.image(icon, size: 18)
             config.imagePlacement = .top
             config.imagePadding = 4
             config.baseBackgroundColor = color
@@ -93,9 +94,9 @@ final class IncomingView: UIView {
             return b
         }
         let row = UIStackView(arrangedSubviews: [
-            button(strings("decline"), "phone.down.fill", CallButton.red, #selector(declineTapped)),
-            button(strings("answer"), "video.fill", CallButton.green, #selector(answerGroupTapped)),
-            button(strings("answerWithoutVideo"), "video.slash.fill", UIColor(white: 1, alpha: 0.25), #selector(answerWithoutVideoTapped)),
+            button(strings("decline"), "hang_up", CallButton.red, #selector(declineTapped)),
+            button(strings("answer"), "video", CallButton.green, #selector(answerGroupTapped)),
+            button(strings("answerWithoutVideo"), "video_off", UIColor(white: 1, alpha: 0.25), #selector(answerWithoutVideoTapped)),
         ])
         row.axis = .horizontal
         row.distribution = .fillEqually

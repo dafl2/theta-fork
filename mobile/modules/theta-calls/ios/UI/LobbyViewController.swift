@@ -29,10 +29,10 @@ final class LobbyViewController: UIViewController {
     private let status = UILabel()
     private let row = UIStackView()
     private let audio: AudioRouteButton
-    private let flip = CallButton(symbol: "arrow.triangle.2.circlepath.camera")
-    private let video = CallButton(symbol: "video.fill")
-    private let mic = CallButton(symbol: "mic.fill")
-    private let bell = CallButton(symbol: "bell.fill")
+    private let flip = CallButton(icon: "flip")
+    private let video = CallButton(icon: "video")
+    private let mic = CallButton(icon: "mic")
+    private let bell = CallButton(icon: "bell")
     private let start = UIButton(type: .custom)
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let pill = TogglePill()
@@ -68,7 +68,7 @@ final class LobbyViewController: UIViewController {
         }
 
         // Camera off: the video-slash icon and "Dit kamera er slukket" in the middle.
-        let icon = UIImageView(image: UIImage(systemName: "video.slash.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28)))
+        let icon = UIImageView(image: CallIcons.image("video_off", size: 32))
         icon.tintColor = .white
         let offLabel = UILabel()
         offLabel.text = strings("cameraIsOff")
@@ -88,7 +88,7 @@ final class LobbyViewController: UIViewController {
         container.alpha = 0
         if !Spring.reduced { container.transform = CGAffineTransform(scaleX: 1.5, y: 1.5) }
 
-        back.setImage(UIImage(systemName: "chevron.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)), for: .normal)
+        back.setImage(CallIcons.image("back", size: 24), for: .normal)
         back.tintColor = .white
         back.accessibilityLabel = strings("close")
         back.addTarget(self, action: #selector(backTapped), for: .touchUpInside)
@@ -266,23 +266,23 @@ final class LobbyViewController: UIViewController {
         for b in [flip, video, mic, bell] { b.diameter = size }
         audio.render(diameter: size, external: external, speakerOn: c.speaker, output: AudioSession.output)
         video.isOn = !s.cameraOn
-        video.setSymbol(s.cameraOn ? "video.fill" : "video.slash.fill")
+        video.setIcon(s.cameraOn ? "video" : "video_off")
         video.accessibilityLabel = strings(s.cameraOn ? "cameraOff" : "cameraOn")
         if s.micAvailable {
             mic.isOn = !s.micOn
             mic.looksDisabled = false
-            mic.setSymbol(s.micOn ? "mic.fill" : "mic.slash.fill")
+            mic.setIcon(s.micOn ? "mic" : "mic_off")
             mic.accessibilityLabel = strings(s.micOn ? "micOff" : "micOn")
         } else {
             mic.isOn = false
             mic.looksDisabled = true
-            mic.setSymbol("mic.slash.fill")
+            mic.setIcon("mic_off")
             mic.accessibilityLabel = strings("noMicrophone")
         }
         // The bell: white while it rings everyone; drawn disabled above eight members.
         bell.isOn = l.bell == .on
         bell.looksDisabled = l.bell == .disabled
-        bell.setSymbol(l.bell == .on ? "bell.fill" : "bell.slash.fill")
+        bell.setIcon(l.bell == .on ? "bell" : "bell_off")
         bell.accessibilityLabel = strings(l.bell == .on ? "ringOn" : "ringOff")
 
         // The green button: a spinner while joining (not tappable); full, grey and still tappable.

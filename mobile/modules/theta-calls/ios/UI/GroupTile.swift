@@ -38,7 +38,7 @@ final class GroupTile: UIView {
     private let spinner = UIActivityIndicatorView(style: .large)
     private let noMedia = UILabel()
     private let badge = UIView()
-    private let badgeMic = UIImageView(image: UIImage(systemName: "mic.slash.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: 11)))
+    private let badgeMic = UIImageView(image: CallIcons.image("mic_off", size: 12))
     private let badgeName = UILabel()
     private var avatarURL: URL?
     private var name = ""

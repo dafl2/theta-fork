@@ -26,10 +26,10 @@ final class ControlsSheet: UIView {
     private let strings: CallStrings
     private let row = UIStackView()
     private let audio: AudioRouteButton
-    private let flip = CallButton(symbol: "arrow.triangle.2.circlepath.camera")
-    private let video = CallButton(symbol: "video.fill")
-    private let mic = CallButton(symbol: "mic.fill")
-    private let hangUp = CallButton(symbol: "phone.down.fill", style: .danger)
+    private let flip = CallButton(icon: "flip")
+    private let video = CallButton(icon: "video")
+    private let mic = CallButton(icon: "mic")
+    private let hangUp = CallButton(icon: "hang_up", style: .danger)
     private var bottomInset: NSLayoutConstraint?
     private var drawn: (model: Model, width: CGFloat, compact: Bool)?
 
@@ -107,17 +107,17 @@ final class ControlsSheet: UIView {
 
         // Selected (white) means off, as the slash icon says.
         video.isOn = !m.cameraOn
-        video.setSymbol(m.cameraOn ? "video.fill" : "video.slash.fill")
+        video.setIcon(m.cameraOn ? "video" : "video_off")
         video.accessibilityLabel = strings(m.cameraOn ? "cameraOff" : "cameraOn")
         if m.micAvailable {
             mic.isOn = !m.micOn
             mic.looksDisabled = false
-            mic.setSymbol(m.micOn ? "mic.fill" : "mic.slash.fill")
+            mic.setIcon(m.micOn ? "mic" : "mic_off")
             mic.accessibilityLabel = strings(m.micOn ? "micOff" : "micOn")
         } else {
             mic.isOn = false
             mic.looksDisabled = true
-            mic.setSymbol("mic.slash.fill")
+            mic.setIcon("mic_off")
             mic.accessibilityLabel = strings("noMicrophone")
         }
     }
@@ -135,12 +135,12 @@ final class ControlsSheet: UIView {
 }
 
 /// The audio button. With an external route (a headset, AirPods, a car) it is the system route picker
-/// with a 12 pt down-triangle and the current output's icon; without one, a speaker toggle.
+/// with a 12 pt down-chevron and the current output's icon; without one, a speaker toggle.
 @MainActor
 final class AudioRouteButton: UIView {
-    let button = CallButton(symbol: "speaker.wave.2.fill")
+    let button = CallButton(icon: "speaker")
     private let picker = AVRoutePickerView()
-    private let triangle = UIImageView(image: UIImage(systemName: "arrowtriangle.down.fill"))
+    private let triangle = UIImageView(image: CallIcons.image("chevron_down", size: 12))
 
     init(label: String) {
         super.init(frame: .zero)
@@ -152,7 +152,6 @@ final class AudioRouteButton: UIView {
         picker.activeTintColor = .clear
         picker.prioritizesVideoDevices = false
         triangle.tintColor = .white
-        triangle.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 12)
         triangle.isUserInteractionEnabled = false
         for v in [button, picker, triangle] as [UIView] {
             v.translatesAutoresizingMaskIntoConstraints = false
@@ -181,10 +180,10 @@ final class AudioRouteButton: UIView {
         button.isUserInteractionEnabled = !external
         if external {
             button.isOn = false
-            button.setSymbol(output == "speaker" ? "speaker.wave.2.fill" : output == "receiver" ? "iphone" : "headphones")
+            button.setIcon(output == "speaker" ? "speaker" : output == "receiver" ? "earpiece" : "headset")
         } else {
             button.isOn = speakerOn
-            button.setSymbol("speaker.wave.2.fill")
+            button.setIcon("speaker")
         }
     }
 }
