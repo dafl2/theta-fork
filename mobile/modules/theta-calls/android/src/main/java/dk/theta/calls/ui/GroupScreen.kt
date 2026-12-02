@@ -173,15 +173,15 @@ fun GroupScreen(c: CallController, actions: CallActions) {
         row = {
             for (control in controls) {
                 when (control) {
-                    CallLayout.Control.AUDIO -> AudioButton(c.audio, strings, size, onCycle = c::cycleOutput, onPicker = { picker = true })
+                    CallLayout.Control.AUDIO -> AudioButton(c.audio, strings, size, onCycle = { c.cycleOutput(); poke++ }, onPicker = { picker = true })
                     CallLayout.Control.VIDEO -> Toggle(
                         on = s.cameraOn, onIcon = R.drawable.ic_call_video, offIcon = R.drawable.ic_call_video_off,
                         label = strings("camera"), state = if (s.cameraOn) strings("stateOn") else strings("stateOff"), size = size,
-                    ) { if (!over) actions.toggleCamera() }
+                    ) { if (!over) actions.toggleCamera(); poke++ }
                     CallLayout.Control.MIC -> Toggle(
                         on = s.micOn, onIcon = R.drawable.ic_call_mic, offIcon = R.drawable.ic_call_mic_off,
                         label = strings("microphone"), state = if (s.micOn) strings("stateOn") else strings("stateOff"), size = size,
-                    ) { if (!over) c.micTapped() }
+                    ) { if (!over) c.micTapped(); poke++ }
                     CallLayout.Control.HANG_UP -> CallButton(
                         R.drawable.ic_call_hang_up, strings("hangUp"), size, 24.dp, CallColors.HangUp, Color.White,
                     ) { c.handle(Event.HangUpTapped) }
@@ -200,9 +200,10 @@ fun GroupScreen(c: CallController, actions: CallActions) {
         val toggles = Modifier.pointerInput(sheet) {
             detectTapGestures {
                 scope.launch {
-                    if (sheet.currentValue == SheetValue.Hidden) {
+                    // Where it is heading, not where it is: a tap during the hide animation brings them back.
+                    if (sheet.targetValue == SheetValue.Hidden) {
                         if (!tapOver) sheet.partialExpand()
-                    } else if (tapRuns && sheet.currentValue == SheetValue.PartiallyExpanded) {
+                    } else if (tapRuns && sheet.targetValue == SheetValue.PartiallyExpanded) {
                         sheet.hide()
                     }
                 }
@@ -226,14 +227,16 @@ fun GroupScreen(c: CallController, actions: CallActions) {
                     if (page == 0) {
                         Grid(tiles.grid.mapNotNull { byId[it.userId] }, c, indicator = paging, Modifier.fillMaxSize().then(toggles))
                     } else {
-                        Box(Modifier.fillMaxSize().then(toggles))
-                        c.speaker?.let { sp ->
-                            key(sp.userId) {
-                                GroupTile(
-                                    sp, c.name(sp.userId), rememberAvatar(c.avatarUrl(sp.userId)), egl, audioIndicator = true, strings = strings,
-                                    modifier = Modifier.fillMaxSize().padding(16.dp).clip(RoundedCornerShape(32.dp)),
-                                    level = { c.level(sp.userId) },
-                                )
+                        // The tile inside the tapping box, not over it as a sibling: on top, its video took the tap.
+                        Box(Modifier.fillMaxSize().then(toggles)) {
+                            c.speaker?.let { sp ->
+                                key(sp.userId) {
+                                    GroupTile(
+                                        sp, c.name(sp.userId), rememberAvatar(c.avatarUrl(sp.userId)), egl, audioIndicator = true, strings = strings,
+                                        modifier = Modifier.fillMaxSize().padding(16.dp).clip(RoundedCornerShape(32.dp)),
+                                        level = { c.level(sp.userId) },
+                                    )
+                                }
                             }
                         }
                     }
