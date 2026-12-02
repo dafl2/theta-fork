@@ -113,7 +113,8 @@ object CallCenter {
             return done()
         }
         val p = (d as RingDecision.Ring).p
-        // R8: an idle lobby, or a call's end or busy hold, is not a call: it closes for the ring.
+        // R8: an idle lobby, a dial at its permission check (D6), or a call's end or busy hold, is not a call: it
+        // closes for the ring.
         sheet = null
         controller?.let { idle ->
             idle.handle(Event.HangUpTapped)
@@ -218,8 +219,9 @@ object CallCenter {
     }
 
     /**
-     * true: the live call is this conversation's and its screen is in front again. Another conversation's idle lobby
-     * or end hold is no call (R8, as for a ring): it closes and the new one goes ahead. Any other call refuses.
+     * true: the live call is this conversation's and its screen is in front again. Another conversation's idle lobby,
+     * dial at its permission check (D6) or end hold is no call (R8, as for a ring): it closes and the new one goes
+     * ahead. Any other call refuses.
      */
     private fun bringBack(ctx: Context, conversationId: Long): Boolean {
         val c = controller?.takeIf { !it.closed } ?: return false

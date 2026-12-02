@@ -234,12 +234,18 @@ class CallMachine private constructor(state: CallState) {
         get() = state.isGroup && (state.phase == Phase.LOBBY || (fromLobby && (state.phase == Phase.PREFLIGHT || state.phase == Phase.CONNECTING)))
 
     /** R8: a ring is turned away only while this phone has a call. An idle lobby (Start not pressed) is not
-     *  one, nor the end or busy hold (it only shows how a call ended): the ring closes it. */
-    val blocksRing: Boolean get() = state.phase != Phase.LOBBY && state.phase != Phase.ENDING && state.phase != Phase.ENDED
+     *  one, nor a dial at its permission prompt (D6, [unsent]), nor the end or busy hold (it only shows how a call
+     *  ended): the ring closes it. */
+    val blocksRing: Boolean get() = !unsent && state.phase != Phase.ENDING && state.phase != Phase.ENDED
 
     /** The lobby before Start ("Deltag" included): nothing to leave. Its screen gone, or another conversation's call
      *  asked for, it closes (Android; a ring already does, R8). */
     val idleLobby: Boolean get() = state.phase == Phase.LOBBY
+
+    /** D6 (Android): nothing has gone out yet, the lobby or a dial at its permission prompt (the create or join is
+     *  sent only past it). The call screen is out of Recents, so a prompt left with Home may never answer: such a
+     *  dial is no call either. A ring or another conversation's call closes it, and so does its screen going away. */
+    val unsent: Boolean get() = state.phase == Phase.LOBBY || state.phase == Phase.PREFLIGHT
 
     private val over: Boolean get() = state.phase == Phase.ENDING || state.phase == Phase.ENDED
     private val live: Boolean

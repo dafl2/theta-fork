@@ -93,8 +93,13 @@ class CallActivity : ComponentActivity() {
     private val effectPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { _ ->
         val d = asking ?: return@registerForActivityResult
         asking = null
-        controller?.permissionResult(d, granted(permission(d)))
+        // Only for the call that asked: a ring may have closed a dial left at its prompt (D6) meanwhile.
+        val by = askedBy
+        askedBy = null
+        by?.takeIf { it === controller }?.permissionResult(d, granted(permission(d)))
     }
+    /** The controller whose permission [effectPermissions] asked for. */
+    private var askedBy: CallController? = null
 
     private val cameraPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
         controller?.cameraTapped(ok)
@@ -158,6 +163,12 @@ class CallActivity : ComponentActivity() {
         // our camera goes off, except beside another app in multi-window.
         if (c != null && !isInMultiWindowMode) c.cameraOffForStop()
         c?.screenVisible(false)
+        // D6: a dial at its permission check (nothing sent) whose screen went behind with no prompt up for it: this
+        // screen is out of Recents and nothing would bring it back to ask, so it closes. With the prompt up it
+        // stays, and turns nothing away (`blocksRing`); its conversation's call button shows it again.
+        if (c != null && !c.closed && c.state.phase == Phase.PREFLIGHT && asking == null && !isChangingConfigurations) {
+            c.handle(Event.HangUpTapped)
+        }
     }
 
     override fun onUserLeaveHint() {
@@ -197,11 +208,11 @@ class CallActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        // A sheet that outlived its call goes with the screen that showed it; an idle lobby (swiped from Recents) with it:
-        // nothing else would ever close it, and it would turn every other call away.
+        // A sheet that outlived its call goes with the screen that showed it; an idle lobby (swiped from Recents), or a
+        // dial still at its permission check (D6), with it: nothing else would ever close it.
         if (isFinishing) {
             CallCenter.dropOwnerlessSheet()
-            controller?.takeIf { !it.closed && it.machine.idleLobby }?.handle(Event.HangUpTapped)
+            controller?.takeIf { !it.closed && it.machine.unsent }?.handle(Event.HangUpTapped)
         }
         CallCenter.detach(this)
         super.onDestroy()
@@ -467,8 +478,10 @@ class CallActivity : ComponentActivity() {
     /** A `RequestPermission` the machine made while this screen was not resumed (or now, when it is). */
     fun askPendingPermission() {
         if (asking != null) return
-        val d = controller?.takePendingPermission() ?: return
+        val c = controller ?: return
+        val d = c.takePendingPermission() ?: return
         asking = d
+        askedBy = c
         val list = if (d == Device.MICROPHONE && Build.VERSION.SDK_INT >= 31) {
             arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.BLUETOOTH_CONNECT)
         } else {

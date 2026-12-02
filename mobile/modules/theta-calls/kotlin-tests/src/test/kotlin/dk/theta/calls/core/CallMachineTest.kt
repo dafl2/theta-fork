@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 // The twin of swift-tests/.../CallMachineTests.swift, test for test. Holds and busy are read from CallConstants,
 // so their Android values (D1: END_HOLD 1.0, BUSY_RESET 2.0) apply wherever a test names them; a test whose
-// expected list differs from Swift's names its delta (D1-D5, task 3 of the Android plan).
+// expected list differs from Swift's names its delta (D1-D6, task 3 of the Android plan).
 
 private const val T0 = 1_800_000_000_000L
 private val conn = Connection("wss://lk.test", "tok")
@@ -1002,6 +1002,10 @@ class CallMachineTest {
         assertFalse(m.blocksRing)
         m.handle(StartTapped(null), T0)
         assertFalse(m.idleLobby, "joining: a call on its way")
+        // D6: at the prompts nothing has gone out yet; the join does once they are answered.
+        assertFalse(m.blocksRing)
+        m.handle(PermissionResult(MICROPHONE, true), T0)
+        m.handle(PermissionResult(CAMERA, true), T0)
         assertTrue(m.blocksRing)
         assertFalse(CallMachine.outgoing(7, Media.AUDIO, false).idleLobby)
     }
@@ -1027,8 +1031,14 @@ class CallMachineTest {
         val m = CallMachine.lobby(7, null)
         assertFalse(m.blocksRing)
         m.handle(StartTapped(true), T0)
+        // D6: Swift blocks from Start on; Android only once the create has gone out (past the permission prompts).
+        m.handle(PermissionResult(MICROPHONE, true), T0)
+        m.handle(PermissionResult(CAMERA, true), T0)
         assertTrue(m.blocksRing, "Start pressed: on its way to a call")
-        assertTrue(CallMachine.outgoing(7, Media.AUDIO, false).blocksRing)
+        val dial = CallMachine.outgoing(7, Media.AUDIO, false)
+        dial.handle(StartTapped(null), T0)
+        dial.handle(PermissionResult(MICROPHONE, true), T0)
+        assertTrue(dial.blocksRing)
         assertTrue(ringingCallee().blocksRing)
         assertTrue(activeCaller().blocksRing)
     }
@@ -1334,6 +1344,47 @@ class CallMachineTest {
         val over = ringingCallee()
         over.handle(DeclineTapped, T0)
         assertEquals(emptyList(), over.handle(RingCancelled, T0))
+    }
+
+    /**
+     * D6: a dial at its permission prompt has sent nothing (the create or join goes out only past it). The call
+     * screen is out of Recents, so a prompt left with Home may never answer: such a dial is no call. A ring or
+     * another conversation's call closes it, and so does its screen going away; once the request is out, it is one.
+     */
+    @Test
+    fun aDialAtItsPermissionPromptIsDisposable() {
+        val dial = CallMachine.outgoing(7, Media.VIDEO, false)
+        assertTrue(dial.unsent)
+        assertEquals(listOf(RequestPermission(MICROPHONE)), dial.handle(StartTapped(null), T0))
+        assertEquals(Phase.PREFLIGHT, dial.state.phase)
+        assertTrue(dial.unsent)
+        assertFalse(dial.blocksRing, "at the mic prompt: nothing sent")
+        assertEquals(listOf(RequestPermission(CAMERA)), dial.handle(PermissionResult(MICROPHONE, true), T0))
+        assertFalse(dial.blocksRing, "at the camera prompt: nothing sent")
+        // Closed for a ring: nothing to cancel on the server, nothing told to the OS.
+        assertEquals(listOf(Close(true)), dial.handle(HangUpTapped, T0))
+        assertEquals(Phase.ENDED, dial.state.phase)
+
+        val sent = CallMachine.outgoing(7, Media.AUDIO, false)
+        sent.handle(StartTapped(null), T0)
+        assertTrue(Api(ApiCall.Create(null)) in sent.handle(PermissionResult(MICROPHONE, true), T0))
+        assertFalse(sent.unsent)
+        assertTrue(sent.blocksRing, "the create is out: a call")
+
+        // The lobby's Start at its prompts: the same.
+        val lobby = CallMachine.lobby(7, 5)
+        assertTrue(lobby.unsent)
+        lobby.handle(StartTapped(null), T0)
+        assertTrue(lobby.unsent)
+        assertFalse(lobby.blocksRing)
+        lobby.handle(PermissionResult(MICROPHONE, true), T0)
+        assertTrue(lobby.unsent, "at the camera prompt")
+        assertTrue(Api(ApiCall.Join) in lobby.handle(PermissionResult(CAMERA, true), T0))
+        assertFalse(lobby.unsent)
+        assertTrue(lobby.blocksRing)
+
+        assertFalse(ringingCallee().unsent)
+        assertFalse(activeCaller().unsent)
     }
 
     /** RF3: the service (Os(StartOutgoing)) is up before the create goes out, and long before the room connects. */
