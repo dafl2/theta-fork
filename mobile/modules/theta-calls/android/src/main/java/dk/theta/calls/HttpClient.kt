@@ -5,6 +5,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import dk.theta.calls.core.CallApi
+import dk.theta.calls.core.CallLog
 import dk.theta.calls.core.Outcome
 import dk.theta.calls.core.Request
 import java.net.HttpURLConnection
@@ -23,14 +24,26 @@ object HttpClient {
     private val urgentExecutor = Executors.newSingleThreadExecutor { r -> Thread(r, "theta-calls-http-urgent").apply { isDaemon = true } }
     private val main = Handler(Looper.getMainLooper())
 
-    fun <T> send(request: Request, parse: (JSONObject) -> T, urgent: Boolean = false, done: (Outcome<T>) -> Unit) {
+    /** With [log], the outcome goes into the call's log as `api:<tag>:<status|transport>`. */
+    fun <T> send(
+        request: Request,
+        parse: (JSONObject) -> T,
+        urgent: Boolean = false,
+        tag: String? = null,
+        log: CallLog? = null,
+        done: (Outcome<T>) -> Unit,
+    ) {
         (if (urgent) urgentExecutor else executor).execute {
-            val o = perform(request, parse)
-            main.post { done(o) }
+            var status: Int? = null
+            val o = perform(request, parse) { status = it }
+            main.post {
+                if (log != null && tag != null) log.add("api:$tag:${status ?: "transport"}")
+                done(o)
+            }
         }
     }
 
-    private fun <T> perform(request: Request, parse: (JSONObject) -> T): Outcome<T> {
+    private fun <T> perform(request: Request, parse: (JSONObject) -> T, seen: (Int) -> Unit): Outcome<T> {
         var c: HttpURLConnection? = null
         return try {
             c = URL(request.url).openConnection() as HttpURLConnection
@@ -44,6 +57,7 @@ object HttpClient {
                 c.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
             }
             val status = c.responseCode
+            seen(status)
             val stream = if (status >= 400) c.errorStream else c.inputStream
             val text = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
             CallApi.decode(status, text, parse)

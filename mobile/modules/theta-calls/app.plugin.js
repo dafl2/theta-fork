@@ -58,6 +58,30 @@ function removeScreenCapture(manifest) {
   return manifest;
 }
 
+// Native Sentry (SentryBoot.kt) reads its DSN here; mobile/sentry-dsn.json is the one source (mobile/src/sentry.ts reads it too).
+const SENTRY_DSN_META = "dk.theta.calls.SENTRY_DSN";
+
+/** The DSN from mobile/sentry-dsn.json; null when the file is missing or has none, or for the fixtures build. */
+function sentryDsn(env = process.env) {
+  if (env.EXPO_PUBLIC_DM_FIXTURES === "1") return null;
+  try {
+    const dsn = require("../../sentry-dsn.json").dsn;
+    return typeof dsn === "string" && dsn ? dsn : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The DSN as the application's meta-data, once; no DSN removes ours. */
+function addSentryDsn(manifest, dsn) {
+  const mine = manifest.manifest;
+  const app = mine.application?.[0] ?? {};
+  const others = (app["meta-data"] ?? []).filter((m) => m.$?.["android:name"] !== SENTRY_DSN_META);
+  app["meta-data"] = dsn ? [...others, { $: { "android:name": SENTRY_DSN_META, "android:value": dsn } }] : others;
+  mine.application = [app, ...(mine.application?.slice(1) ?? [])];
+  return manifest;
+}
+
 /** UIBackgroundModes plus voip and audio, once each; what was there stays. */
 function addBackgroundModes(plist) {
   const modes = Array.isArray(plist.UIBackgroundModes) ? plist.UIBackgroundModes : [];
@@ -93,12 +117,12 @@ function addPodSources(podfile) {
 
 /**
  * Calls: on iOS the voip and audio background modes and LiveKit's podspec
- * source; on Android the call permissions, without LiveKit's screen capture. PushKit needs `aps-environment`, which expo-notifications adds, so
+ * source; on Android the call permissions, without LiveKit's screen capture, and the native Sentry DSN. PushKit needs `aps-environment`, which expo-notifications adds, so
  * it must run before this plugin (app.json order).
  */
 function withThetaCalls(config) {
   config = withAndroidManifest(config, (c) => {
-    c.modResults = removeScreenCapture(addCallPermissions(c.modResults, c.android?.blockedPermissions ?? []));
+    c.modResults = addSentryDsn(removeScreenCapture(addCallPermissions(c.modResults, c.android?.blockedPermissions ?? [])), sentryDsn());
     return c;
   });
   config = withInfoPlist(config, (c) => {
@@ -123,3 +147,6 @@ module.exports.addCallPermissions = addCallPermissions;
 module.exports.CALL_PERMISSIONS = CALL_PERMISSIONS;
 module.exports.FORBIDDEN = FORBIDDEN;
 module.exports.removeScreenCapture = removeScreenCapture;
+module.exports.addSentryDsn = addSentryDsn;
+module.exports.sentryDsn = sentryDsn;
+module.exports.SENTRY_DSN_META = SENTRY_DSN_META;

@@ -21,8 +21,11 @@ class StatsSampler {
     private val main = Handler(Looper.getMainLooper())
     private var room: Room? = null
     private val samples = mutableListOf<StatsSummary.Sample>()
-    /** Bumped by start and stop: a reading of an earlier room is dropped. */
-    private var generation = 0
+    /**
+     * Bumped by start and stop: a reading of an earlier room is dropped, and a queued one never touches it (the
+     * executor reads it, Fable #7). Callers stop the sampler before the room is released.
+     */
+    @Volatile private var generation = 0
     private val tick = object : Runnable {
         override fun run() {
             sample()
@@ -51,6 +54,8 @@ class StatsSampler {
         val r = room ?: return
         val gen = generation
         executor.execute {
+            // Stopped since (its room may be released): not touched.
+            if (gen != generation) return@execute
             val reports = arrayOfNulls<RTCStatsReport>(2)
             val latch = CountDownLatch(2)
             try {
