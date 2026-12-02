@@ -21,6 +21,7 @@ import { VerificationSheet } from "../verification/VerificationSheet";
 import type { TabWebViewHandle } from "../TabWebView";
 import { useIncomingShares } from "../share/incoming";
 import { minimiseCall, useCallsBridge } from "../experiments/calls/useCallsBridge";
+import { noteOutsideOpen, OtaUpdates, UPDATES_ON } from "./OtaUpdates";
 import {
   beskederStackRoute,
   heldLink,
@@ -256,7 +257,7 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
     [open],
   );
   const openWeb = useCallback((path: string) => (minimiseCall(), open(path, undefined, true)), [open]);
-  const openOutside = useCallback((path: string) => (minimiseCall(), open(path, undefined, false, true)), [open]);
+  const openOutside = useCallback((path: string) => (minimiseCall(), noteOutsideOpen(), open(path, undefined, false, true)), [open]);
   // The thread of a call answered outside the app opens UNDER the full-screen call: no minimise.
   const openUnderCall = useCallback((path: string) => open(path, undefined, false), [open]);
   const mitid = useMitidFlow(me, openWeb);
@@ -301,6 +302,7 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
   useEffect(() => {
     if (!signedIn) return;
     const onTap = (r: Notifications.NotificationResponse) => {
+      noteOutsideOpen();
       Notifications.clearLastNotificationResponse();
       const id = r.notification.request.content.data?.notification_id;
       if (typeof id === "number") markPushRead(id);
@@ -450,6 +452,8 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
       <PathsContext.Provider value={paths}>{children}</PathsContext.Provider>
       {/* Read-only until verified (OSO-1577): the one sheet every gated press opens. */}
       <VerificationSheet />
+      {/* EAS Updates while the app stays alive (OSO-1683). */}
+      {UPDATES_ON && signedIn && <OtaUpdates mitidBusy={mitid.busy} />}
     </ShellContext.Provider>
   );
 }
