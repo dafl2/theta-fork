@@ -1,4 +1,5 @@
 import { config } from "./config.ts";
+import { startAdaptivePollFloor } from "./http/adaptive-poll-floor.ts";
 import { startKeyProviderProbe } from "./crypto/dm/kek.ts";
 import { checkMigrationsAtBoot } from "./db/migrations-check.ts";
 import { renderMetrics, startRuntimeMetrics } from "./lib/metrics.ts";
@@ -51,6 +52,8 @@ if (cfg.METRICS_PORT > 0) {
   startMetricsServer(cfg.METRICS_PORT, renderMetrics);
 }
 startKeyProviderProbe();
+// THETA_POLL_FLOOR_ADAPTIVE: a no-op unless it is on (src/http/adaptive-poll-floor.ts).
+startAdaptivePollFloor();
 const app = await buildServer();
 
 /**
