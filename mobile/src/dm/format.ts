@@ -88,12 +88,14 @@ export function messageText(m: Pick<Message, "bodyHtml" | "bodyMarkdown">): stri
       prev = html;
       html = html.replace(LIST, (_, tag: string, attrs: string, items: string) => {
         let n = Number(/\bstart="(\d+)"/.exec(attrs)?.[1] ?? 1);
-        return items.replace(/<li\b[^>]*>/gi, () => (tag.toLowerCase() === "ol" ? `${n++}. ` : "• "));
+        return items.replace(/<li\b[^>]*>\s*(?:<p>)?/gi, () => (tag.toLowerCase() === "ol" ? `${n++}. ` : "• "));
       });
     }
     return html
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<\/(p|div|li|blockquote|h\d)>/gi, "\n")
+      // The renderer writes a source newline after a <br> and a </li>: one line, not two.
+      .replace(/<br\s*\/?>\n?/gi, "\n")
+      .replace(/<\/li>\n?/gi, "\n")
+      .replace(/<\/(p|div|blockquote|h\d)>/gi, "\n")
       .replace(/<img[^>]*alt="([^"]*)"[^>]*>/gi, "$1")
       .replace(/<[^>]+>/g, "")
       .replace(/&(#?\w+);/g, (all, e: string) =>
