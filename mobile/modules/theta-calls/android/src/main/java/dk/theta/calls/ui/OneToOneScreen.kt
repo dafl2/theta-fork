@@ -134,15 +134,15 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
         row = {
             for (control in controls) {
                 when (control) {
-                    CallLayout.Control.AUDIO -> AudioButton(c.audio, strings, size, onCycle = c::cycleOutput, onPicker = { picker = true })
+                    CallLayout.Control.AUDIO -> AudioButton(c.audio, strings, size, onCycle = { c.cycleOutput(); poke++ }, onPicker = { picker = true })
                     CallLayout.Control.VIDEO -> Toggle(
                         on = s.cameraOn, onIcon = R.drawable.ic_call_video, offIcon = R.drawable.ic_call_video_off,
                         label = strings("camera"), state = if (s.cameraOn) strings("stateOn") else strings("stateOff"), size = size,
-                    ) { if (!over) actions.toggleCamera() }
+                    ) { if (!over) actions.toggleCamera(); poke++ }
                     CallLayout.Control.MIC -> Toggle(
                         on = s.micOn, onIcon = R.drawable.ic_call_mic, offIcon = R.drawable.ic_call_mic_off,
                         label = strings("microphone"), state = if (s.micOn) strings("stateOn") else strings("stateOff"), size = size,
-                    ) { if (!over) c.micTapped() }
+                    ) { if (!over) c.micTapped(); poke++ }
                     CallLayout.Control.HANG_UP -> CallButton(
                         R.drawable.ic_call_hang_up, strings("hangUp"), size, 24.dp, CallColors.HangUp, Color.White,
                     ) { c.handle(Event.HangUpTapped) }
@@ -157,7 +157,8 @@ fun OneToOneScreen(c: CallController, actions: CallActions) {
                 .fillMaxSize()
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     scope.launch {
-                        if (sheet.currentValue == SheetValue.Hidden) {
+                        // Where it is heading, not where it is: a tap during the hide animation brings them back.
+                        if (sheet.targetValue == SheetValue.Hidden) {
                             if (!over) sheet.partialExpand()
                         } else if (runs) {
                             sheet.hide()
