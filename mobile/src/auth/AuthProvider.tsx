@@ -4,9 +4,12 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from "react-native";
 
 import { forgetEverything, ME, readStored, writeStored } from "../cache";
+import ThetaCalls from "../../modules/theta-calls";
+import { forgetVoipSubscription } from "../experiments/calls/voip";
 import { forgetDmNotifications, getPushToken, pushCapabilities, pushProblem } from "../push";
 import { takeOldLoginLinks } from "../shell/routes";
 import { apiFetch, errorCode } from "./http";
+import { afterRead, readStoredSession } from "./storedSession";
 import { noSavedLoginsSheet } from "./savedLogins";
 import { forgetDockCounts, freshCounts, waitForFreshCounts } from "../shell/dockCounts";
 
@@ -63,7 +66,7 @@ export type LoginError = "invalidCredentials" | "invalidCode" | "rateLimited" | 
 /** What open sign-up's form can be refused for, beyond a login's: a field the server named (`422`). */
 export type SignupError = LoginError | { field: "firstName" | "lastName" | "email" | "password" | null; message: string };
 
-type AuthState =
+export type AuthState =
   | { status: "loading" }
   /** A stored session that could not be checked — no network. Not a logout. */
   | { status: "offline" }
@@ -110,6 +113,12 @@ type AuthApi = {
   refreshMe: () => Promise<void>;
   /** Register this device for push if it is not yet (after the phone's permission was granted). */
   registerPush: () => void;
+  /**
+   * The guard `registerPush` keeps (OSO-839), for a registration made elsewhere
+   * (calls' VoIP row): taken when it starts, it answers false once a logout has
+   * begun or the session was signed out since.
+   */
+  sessionGuard: () => () => boolean;
 };
 
 const TOKEN_KEY = "theta.session";
@@ -204,8 +213,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOutLocally = useCallback(async (notice?: SignedOutNotice) => {
     pushSession.current++;
+    const s = stateRef.current;
     await SecureStore.deleteItemAsync(TOKEN_KEY).catch(() => {});
     await SecureStore.deleteItemAsync(PUSH_KEY).catch(() => {});
+    // Calls (OSO-1657): the native copy of the session goes, and the VoIP row with
+    // the token that made it, best-effort and not waited for (a logout already took it, before the revoke).
+    ThetaCalls?.setSession(null);
+    void forgetVoipSubscription(s.status === "signedIn" ? s.token : null);
     // forgetEverything removes the file: the next sign-in writes it again.
     keptMe.current = null;
     forgetDockCounts();
@@ -223,6 +237,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     forgetDmNotifications();
   }, [state.status]);
 
+  // The stored session could not be read on a locked phone (OSO-1657): how many
+  // launches waited for the front, and whether one waits now.
+  const lockedRetries = useRef(0);
+  const unreadable = useRef(false);
+
   // A stored token is only a session if the server still agrees. No answer at
   // all is "offline", not "logged out": the token stays, and logging in again
   // would only make a second session.
@@ -232,8 +251,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // launch after an update), the launch waits for the answer, as before.
   const check = useCallback(async () => {
     setState({ status: "loading" });
-    const token = await SecureStore.getItemAsync(TOKEN_KEY).catch(() => null);
-    if (!token) return setState({ status: "signedOut" });
+    const stored = await readStoredSession(TOKEN_KEY);
+    // A locked phone (a VoIP push launched the app in the background, OSO-1657):
+    // not signed out. It stays loading and reads again when the app comes to the
+    // front; any other refused read is a sign-out, as before.
+    const next = afterRead(stored, { os: Platform.OS, appState: AppState.currentState, retries: lockedRetries.current });
+    if (next === "wait") {
+      lockedRetries.current++;
+      unreadable.current = true;
+      return;
+    }
+    if (stored.status !== "found") return setState({ status: "signedOut" });
+    lockedRetries.current = 0;
+    const token = stored.token;
     const kept = readStored<Me>(ME);
     if (kept) {
       // The dock waits for the server's counts before it compares (OSO-1339).
@@ -283,6 +313,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     check();
+  }, [check]);
+
+  // The session could not be read at launch (locked): again once the app is in front.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (s) => {
+      if (s !== "active" || !unreadable.current) return;
+      unreadable.current = false;
+      check();
+    });
+    return () => sub.remove();
   }, [check]);
 
   const refreshMe = useCallback(async () => {
@@ -402,6 +442,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     registerPush();
   }, [state.status === "signedIn" ? state.token : null, registerPush]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const sessionGuard = useCallback(() => {
+    const session = pushSession.current;
+    return () => !loggingOut.current && pushSession.current === session;
+  }, []);
+
   // A password, a code and a link end the same way: an AuthenticatedSession whose
   // bearer token goes to SecureStore.
   const signIn = useCallback(async (path: string, body: unknown): Promise<LoginError | null> => {
@@ -498,6 +543,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const late = !!pending && !(await Promise.race([pending.then(() => true), wait(PUSH_SETTLE_MS, false)]));
         const pushId = (await savedPush())?.id;
         if (pushId) await apiFetch(`/me/push-subscriptions/${encodeURIComponent(pushId)}`, { method: "DELETE", token: s.token });
+        await forgetVoipSubscription(s.token, { wait: true });
         const revoke = () => apiFetch("/sessions/current", { method: "DELETE", token: s.token });
         if (late) void Promise.race([pending, wait(PUSH_LATE_MS, null)]).then(revoke);
         else await revoke();
@@ -521,8 +567,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOutLocally]);
 
   const api = useMemo(
-    () => ({ state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, retry: check, refreshMe, registerPush }),
-    [state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, check, refreshMe, registerPush],
+    () => ({ state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, retry: check, refreshMe, registerPush, sessionGuard }),
+    [state, offline, login, requestCode, loginWithCode, requestSignup, signupWithCode, requestPasswordReset, logout, expired, accountDeleted, check, refreshMe, registerPush, sessionGuard],
   );
   return <AuthContext.Provider value={api}>{children}</AuthContext.Provider>;
 }

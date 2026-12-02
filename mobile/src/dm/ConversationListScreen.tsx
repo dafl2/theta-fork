@@ -18,6 +18,8 @@ import { ContextMenu, measureTarget, type ContextAction, type ContextTarget } fr
 import { useDebounced, useOnReturn } from "../group/ui";
 import { SearchField } from "../ui/SearchField";
 import { useShell } from "../shell/Shell";
+import { callsOn } from "../experiments/calls/available";
+import { CallHealthCard } from "../experiments/calls/CallHealthCard";
 import { HeaderIconButton } from "../ui/HeaderButtons";
 import { HeaderSpace, HidingHeader, PullRefresh, type Scroll } from "../ui/HidingHeader";
 import { PAGE_HEADER_H, PageHeader } from "../ui/PageHeader";
@@ -154,6 +156,8 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
                 <SearchField value={query} onChangeText={setQuery} placeholder={tm.searchHint} maxLength={100} style={{ marginHorizontal: CARD_INSET }} />
               </View>
             )}
+            {/* F13: why a call would not ring (Android, calls on), on the inbox only; nothing otherwise. */}
+            {!requestsOnly && !signedOut && <CallHealthCard />}
             {/* Alle / Ulæste, on its own line under the search (`ui/UnreadSwitch`). */}
             {!requestsOnly && !signedOut && <UnreadSwitch unreadOnly={unreadOnly} onChange={setUnreadOnly} label={tm.showLabel} />}
             {gate.show && !requestsOnly && requests.length > 0 && (
@@ -218,13 +222,15 @@ function ConversationRow({ conversation: c, now, onPress }: { conversation: Conv
   const api = useApi();
   const patch = usePatchConversation();
   const refreshMe = useAuthMaybe()?.refreshMe;
+  const { me } = useShell();
   const swipe = useRef<SwipeableMethods>(null);
   const row = useRef<View>(null);
   const [menu, setMenu] = useState<ContextTarget | null>(null);
   const unread = c.unreadCount > 0 || c.hasUnseenActivity;
   const last = c.lastMessage;
   // Someone left or came back: the thread's own sentence, nobody's name in front (the web's LastMessagePreview).
-  const line = last?.actionCode ? systemLine({ actionCode: last.actionCode, actionText: null, author: last.author }, locale) : null;
+  // A missed call reads "📞 Mistet opkald" with the calls experiment on (the caller's own: "Ubesvaret").
+  const line = last?.actionCode ? systemLine({ actionCode: last.actionCode, actionText: null, author: last.author }, locale, { calls: callsOn(me), mine: last.isMine }) : null;
   const who = last && !line ? (last.isMine ? tm.previewMine : c.isGroup && last.author ? `${firstName(last.author, locale)}: ` : "") : "";
   // An attachment: its icon, and the caption or the kind's name (OSO-708).
   // A kind this build does not know (a newer server) reads as a file.
