@@ -51,4 +51,14 @@ describe("the notification settings table", () => {
     fireEvent.click(news);
     expect(mutate).toHaveBeenCalledWith({ emailNews: true });
   });
+
+  it("says what each of the three columns is (OSO-1686)", () => {
+    render(<NotifikationerPage />);
+    const terms = screen.getAllByRole("term").map((t) => t.textContent);
+    expect(terms).toEqual(["Push:", "Email:", "I appen:"]);
+    const means = screen.getAllByRole("definition").map((d) => d.textContent);
+    expect(means[0]).toMatch(/browser eller Theta-appen på telefonen/);
+    expect(means[1]).toMatch(/indbakke/);
+    expect(means[2]).toMatch(/Klokken/);
+  });
 });
