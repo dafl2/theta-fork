@@ -76,6 +76,9 @@ class CallLogTest {
         )
         assertEquals("SocketTimeoutException: from <ip> to <ip>", CallLog.scrub("SocketTimeoutException: from 10.0.2.15 to 192.168.1.20"))
         assertEquals("ICE: <ip> failed", CallLog.scrub("ICE: 2001:db8:85a3:0:0:8a2e:370:7334 failed"))
+        // Compressed, as a phone's cellular address usually is.
+        assertEquals("ConnectException: from /<ip> to <ip>", CallLog.scrub("ConnectException: from /2a02:aa7:4600::1f to 2001:db8::7"))
+        assertEquals("loopback <ip>", CallLog.scrub("loopback ::1"))
         assertEquals(160, CallLog.scrub("y".repeat(500)).length)
         // Times stay readable.
         assertEquals("at 12:30:45", CallLog.scrub("at 12:30:45"))

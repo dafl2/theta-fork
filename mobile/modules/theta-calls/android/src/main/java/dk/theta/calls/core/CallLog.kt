@@ -39,7 +39,8 @@ class CallLog(private val clock: () -> Long) {
         private val notInCode = Regex("[^a-z0-9_.:-]")
         private val query = Regex("""\?\S*""")
         private val ipv4 = Regex("""\b\d{1,3}(\.\d{1,3}){3}\b""")
-        private val ipv6 = Regex("""\b([0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b""")
+        // Full (three or more groups) or compressed with "::" ("2a02:aa7:4600::1f", "::1").
+        private val ipv6 = Regex("""\b([0-9a-fA-F]{1,4}:){3,7}[0-9a-fA-F]{1,4}\b|([0-9a-fA-F]{0,4}:){1,7}:[0-9a-fA-F]{0,4}(:[0-9a-fA-F]{1,4})*""")
 
         /** Fits the route's `ev`, /^[a-z][a-z0-9_.:-]{0,47}$/: lower case, anything else an underscore. */
         fun code(ev: String): String {

@@ -557,7 +557,7 @@ class CallController(
                 LiveKit.create(ctx.applicationContext).also { adopt(it); previewRoom = it }
             } catch (e: Exception) {
                 // No room, no preview; a call that is connecting fails as a lost connection (Fable #1).
-                log.add("connect:fail", CallService.describe(e, 120))
+                log.add("connect:fail", e.javaClass.simpleName)
                 later(Event.Disconnected(byUser = false))
                 return
             }
@@ -1013,7 +1013,7 @@ class CallController(
                     previewRoom ?: LiveKit.create(ctx.applicationContext)
                 } catch (e: Exception) {
                     // Fable #1: the machine hears a lost connection instead of the process crashing.
-                    log.add("connect:fail", CallService.describe(e, 120))
+                    log.add("connect:fail", e.javaClass.simpleName)
                     return later(Event.Disconnected(byUser = false))
                 }
                 previewRoom = null

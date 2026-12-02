@@ -20,6 +20,10 @@ enum CallSentry {
             options.attachScreenshot = false
             options.attachViewHierarchy = false
             options.enableWatchdogTerminationTracking = true
+            // Until RN starts the SDK again: request URLs carry a member's search words in their query, and the
+            // JS scrub (`withoutQuery`) is not running yet.
+            options.enableCaptureFailedRequests = false
+            options.enableNetworkBreadcrumbs = false
         }
         #endif
     }

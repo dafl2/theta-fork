@@ -28,7 +28,10 @@ export function useCallFeedback() {
 
   useEffect(() => {
     if (typeof ThetaCalls?.takeEndedCall !== "function") return;
+    // Only in front: a call taken in the background would live only in React state, and a process the OS
+    // reclaims before the member opens the app would lose it. The `change -> active` listener asks then.
     const ask = () => {
+      if (AppState.currentState !== "active") return;
       const e = nextFeedbackCall(ThetaCalls, seen);
       if (e) setPending(e);
     };

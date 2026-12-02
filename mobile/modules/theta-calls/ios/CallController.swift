@@ -34,6 +34,10 @@ final class CallController {
     let log = CallLog(sink: CallSentry.breadcrumb)
     /// When the current dial reached `active`: a call that did and ends is the feedback prompt's.
     private var activeSince: Date?
+    /// `state.connectedAt` as last seen (the machine clears it in the lobby).
+    private var liveSince: Date?
+    /// Whether this controller's call ever reached active: then the machine sends the stats itself.
+    private var reachedActive = false
     /// The last `audio:` logged.
     private var loggedRoute: String?
     private var timers: [CallTimer: DispatchWorkItem] = [:]
@@ -148,14 +152,23 @@ final class CallController {
             if c == .failed { CallSentry.callFailed(c, log: log) }
         }
         if now == .active && activeSince == nil { activeSince = Date() }
-        if let since = activeSince, [.ending, .ended, .lobby].contains(now) {
+        // The call's timer start (someone else is there), kept past the lobby clearing it: the feedback prompt's
+        // seconds count from it, as on Android, so being alone in a group call is 0 and asks nothing.
+        if let c = state.connectedAt { liveSince = c }
+        if activeSince != nil, [.ending, .ended, .lobby].contains(now) {
             activeSince = nil
+            let since = liveSince
+            liveSince = nil
             if let id = state.callId {
                 let end = Date()
-                CallCenter.shared.callEnded(EndedCall(
-                    callId: id, media: state.media, seconds: max(0, Int(end.timeIntervalSince(since).rounded())), endedAt: end))
+                let seconds = since.map { max(0, Int(end.timeIntervalSince($0).rounded())) } ?? 0
+                CallCenter.shared.callEnded(EndedCall(callId: id, media: state.media, seconds: seconds, endedAt: end))
             }
         }
+        // A call that never reached active (unanswered, declined, failed while connecting) still reports its
+        // end and its log; the machine's own stats effect only fires for a room that was active. Last report wins.
+        if let c = machine.endCause, c != cause, !reachedActive { sendStats() }
+        if now == .active { reachedActive = true }
     }
 
     /// R8: an idle lobby or an end hold lets a ring in (it closes for it); anything else turns the ring away.
