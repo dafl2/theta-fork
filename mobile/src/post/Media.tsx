@@ -145,7 +145,8 @@ export function ImageGrid({ images, t, onOpen, whole = false, bubble = false, ta
         accessibilityRole={video ? "button" : "imagebutton"}
         accessibilityLabel={video ? withAltText(tm.playVideoN(i + 1, n), a.altText) : withAltText(tm.showImage(i + 1, n), a.altText)}
       >
-        {uri && <Image source={{ uri: mediaUrl(uri)! }} style={StyleSheet.absoluteFill} contentFit={whole && n === 1 ? "contain" : "cover"} transition={120} />}
+        {/* Cropped from the top (OSO-1675): a screenshot of text shows where it starts, a portrait keeps its head. */}
+        {uri && <Image source={{ uri: mediaUrl(uri)! }} style={StyleSheet.absoluteFill} contentFit={whole && n === 1 ? "contain" : "cover"} contentPosition="top" transition={120} />}
         {video && !more && <PlayBadge />}
         {video && !more && <DurationBadge seconds={a.durationSeconds} raised={bubble} />}
         {more > 0 && (
