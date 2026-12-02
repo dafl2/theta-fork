@@ -611,7 +611,9 @@ final class CallMachineTests: XCTestCase {
 
     func testOneToOneDisconnectFails() {
         var m = activeCaller()
-        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0), [.start(.hold, seconds: 1.5)])
+        // The dead room still goes through teardown: its leave and, for a call that was live, its stats.
+        XCTAssertEqual(m.handle(.disconnected(byUser: false), now: t0),
+                       [.disconnect, .api(.stats), .start(.hold, seconds: 1.5)])
         XCTAssertEqual(m.state.status, .failed)
         XCTAssertEqual(m.state.phase, .ending)
         XCTAssertEqual(m.handle(.timerFired(.hold), now: t0),

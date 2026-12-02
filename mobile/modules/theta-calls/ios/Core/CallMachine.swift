@@ -331,8 +331,7 @@ struct CallMachine {
                 }
                 backToLobby()
             } else {
-                room = false
-                roomConnected = false
+                // `room` stays set for teardown: the dead room is still left and a live call's stats sent.
                 finishHeld(.failed, sound: false)
             }
 
