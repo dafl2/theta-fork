@@ -68,6 +68,9 @@ export default defineMessages({
     newsFeature: "Nyheder-fanen",
     newsFeatureIntro:
       "En Nyheder-fane ved siden af personens feed, med lokale og landsdækkende nyheder, hvis de selv slår den til.",
+    callsFeature: "Opkald",
+    callsFeatureIntro:
+      "Lyd- og videoopkald i beskeder, med folk der også har adgang, hvis de selv slår det til.",
     grant: "Giv adgang",
     revoke: "Fjern adgang",
     // OSO-454: the person's personal invitation links.
@@ -149,6 +152,9 @@ export default defineMessages({
     newsFeature: "The News tab",
     newsFeatureIntro:
       "A News tab beside the person's feed, with local and national news, if they turn it on themselves.",
+    callsFeature: "Calls",
+    callsFeatureIntro:
+      "Voice and video calls in messages, with people who also have access, if they turn it on themselves.",
     grant: "Give access",
     revoke: "Remove access",
     experimentsHeading: "Experiments",
@@ -232,6 +238,9 @@ export default defineMessages({
     newsFeature: "Nutaarsiassat",
     newsFeatureIntro:
       "Inuup saqqaata saniani nutaarsiassanut immikkoortoq, najukkami nunamilu nutaarsiassat, namminerlu ikikkuniuk.",
+    callsFeature: "Sianerneq",
+    callsFeatureIntro:
+      "Allagarsiani sianerneq nipilik videolillu, inunnut aamma periarfissaqartunut, namminerlu ikikkuniuk.",
     grant: "Ammaruk",
     revoke: "Matuuk",
     experimentsHeading: "Misiliutit",
@@ -247,4 +256,6 @@ export default defineMessages({
     reviewAccountHint:
       "Kontoq App Store aamma Google Play-p misiliutigisartagaat. Ikikkukku eqimattani maannakkut ilaaffigisamini kisimi atorneqarsinnaavoq.",
   },
+  // OSO-1655: drafts, shown in Danish until the translator approves them.
+  klPending: ["callsFeature", "callsFeatureIntro"],
 });

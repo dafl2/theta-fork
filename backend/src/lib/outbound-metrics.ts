@@ -90,6 +90,8 @@ function configuredHosts(): Map<string, string> {
   add(cfg.THETA_EXPO_PUSH_URL, "expo");
   add(cfg.BUNNY_CDN_HOST, "bunny");
   add(cfg.IDURA_DOMAIN ?? "", "mitid");
+  add(cfg.livekit?.apiUrl ?? "", "livekit");
+  add(cfg.apnsVoip?.url ?? "", "apns");
   return configured;
 }
 

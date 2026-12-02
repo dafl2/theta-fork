@@ -3605,7 +3605,11 @@ describe("admin — per-user experiment grants", () => {
   it("lists every experiment, off, for a person nobody has considered", async () => {
     const res = await get(`/api/v1/admin/users/${member.id}/features`, siteAdmin);
     expect(res.statusCode).toBe(200);
-    expect(res.json().data.features).toEqual([{ feature: "news", enabled: false }, { feature: "channels", enabled: false }]);
+    expect(res.json().data.features).toEqual([
+      { feature: "news", enabled: false },
+      { feature: "channels", enabled: false },
+      { feature: "calls", enabled: false },
+    ]);
     expect(await experimentsOf(member)).toEqual([]);
   });
 
@@ -3614,7 +3618,11 @@ describe("admin — per-user experiment grants", () => {
       enabled: true,
     });
     expect(res.statusCode).toBe(200);
-    expect(res.json().data.features).toEqual([{ feature: "news", enabled: true }, { feature: "channels", enabled: false }]);
+    expect(res.json().data.features).toEqual([
+      { feature: "news", enabled: true },
+      { feature: "channels", enabled: false },
+      { feature: "calls", enabled: false },
+    ]);
     expect(await experimentsOf(member)).toEqual(["news"]);
     // Somebody else's grant is not yours.
     expect(await experimentsOf(bystander)).toEqual([]);
@@ -3624,7 +3632,11 @@ describe("admin — per-user experiment grants", () => {
     const res = await put(`/api/v1/admin/users/${member.id}/features/news`, siteAdmin, {
       enabled: false,
     });
-    expect(res.json().data.features).toEqual([{ feature: "news", enabled: false }, { feature: "channels", enabled: false }]);
+    expect(res.json().data.features).toEqual([
+      { feature: "news", enabled: false },
+      { feature: "channels", enabled: false },
+      { feature: "calls", enabled: false },
+    ]);
     expect(await experimentsOf(member)).toEqual([]);
   });
 

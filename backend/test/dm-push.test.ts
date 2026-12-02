@@ -371,4 +371,27 @@ describe("dmPushPayload — someone left or came back (2026-10-21)", () => {
     );
     expect(back.body).toBe("Jonas kom tilbage til jeres gruppesamtale");
   });
+
+  it("a group call started (OSO-1655) says so", () => {
+    const started = build(
+      dm({ conversation_id: 4182, display_name: "Jonas Lund", excerpt: "", call_started: "video", is_group: true }),
+      facts({ isGroup: true }),
+    );
+    expect(started.body).toBe("Jonas startede et opkald");
+    expect(started.data.comm?.text).toBe("Jonas startede et opkald");
+  });
+
+  it("a missed call (OSO-1655) says so under the caller's name", () => {
+    const audio = build(
+      dm({ conversation_id: 4182, display_name: "Jonas Lund", excerpt: "", missed_call: "audio", is_group: false }),
+      facts({}),
+    );
+    expect(audio.body).toBe("📞 Mistet taleopkald");
+    expect(audio.data.comm?.text).toBe("📞 Mistet taleopkald");
+    const video = build(
+      dm({ conversation_id: 4182, display_name: "Jonas Lund", excerpt: "", missed_call: "video", is_group: false }),
+      facts({}),
+    );
+    expect(video.body).toBe("📹 Mistet videoopkald");
+  });
 });

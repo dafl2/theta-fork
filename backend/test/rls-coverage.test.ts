@@ -519,6 +519,8 @@ describe("RLS coverage", () => {
    * names the table it dropped.
    */
   const PROTECTED = [
+    "call_participants",
+    "calls",
     "conversation_participants",
     "conversations",
     "custom_emojis",

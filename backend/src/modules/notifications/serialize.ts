@@ -558,7 +558,7 @@ export function serializeGroupOverride(
  * `null` in the other one, so a client matching its own device reads one field
  * and a client that does not care reads neither.
  */
-export function pushSubscriptionId(kind: "web" | "expo", id: number): string {
+export function pushSubscriptionId(kind: PushSubscriptionRow["kind"], id: number): string {
   return `${kind}_${id}`;
 }
 
@@ -567,7 +567,7 @@ export function serializePushSubscription(row: PushSubscriptionRow): PushSubscri
     id: pushSubscriptionId(row.kind, row.id),
     kind: row.kind,
     endpoint: row.kind === "web" ? row.handle : null,
-    deviceToken: row.kind === "expo" ? row.handle : null,
+    deviceToken: row.kind === "web" ? null : row.handle,
     userAgent: row.userAgent,
     platform: row.platform,
     errorCount: row.errorCount,

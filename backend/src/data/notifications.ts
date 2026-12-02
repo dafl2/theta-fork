@@ -63,6 +63,7 @@ import { excerptRef, openText, sealText } from "../modules/dms/sealed.ts";
 import { EMAIL_PREFERENCE_FIELDS } from "../modules/notifications/policy.ts";
 import { holdLockId, type HoldKey } from "../modules/notifications/push-hold.ts";
 import type { Block } from "../lib/body-blocks.ts";
+import { deleteVoipToken } from "./calls.ts";
 import type { DataContext, Viewer } from "./context.ts";
 import { reservePublicId } from "./public-ids.ts";
 import { rootPostIdSql } from "./thread.ts";
@@ -1806,17 +1807,17 @@ export async function upsertExpoPushSubscription(
  * than derived from it.
  */
 
-export type PushSubscriptionKind = "web" | "expo";
+export type PushSubscriptionKind = "web" | "expo" | "voip";
 
 export interface PushSubscriptionRow {
   kind: PushSubscriptionKind;
-  /** The per-table id. `web` 12 and `expo` 12 are different devices. */
+  /** The per-table id. `web` 12, `expo` 12 and `voip` 12 are different devices. */
   id: number;
-  /** The endpoint (web) or the Expo device token. */
+  /** The endpoint (web), the Expo device token or the VoIP token. */
   handle: string;
   userAgent: string | null;
   platform: "ios" | "android" | null;
-  /** Web only; always 0 for Expo, which has no per-device error counter. */
+  /** Web only; always 0 for Expo and VoIP, which have no per-device error counter. */
   errorCount: number;
   createdAt: string;
   updatedAt: string;
@@ -1834,7 +1835,7 @@ export async function listPushSubscriptionsPage(
     kind?: PushSubscriptionKind;
     /** The web endpoint to match exactly — the old `…/check?endpoint=`. */
     endpoint?: string;
-    /** The Expo device token to match exactly — the old `…/check?expo_token=`. */
+    /** The Expo or VoIP token to match exactly — the old `…/check?expo_token=`. */
     deviceToken?: string;
     /**
      * A per-table id. NOT reachable from the wire — `GET /me/push-subscriptions`
@@ -1857,9 +1858,11 @@ export async function listPushSubscriptionsPage(
    * is how a list shows everything). `?endpoint=` therefore returns no Expo
    * rows even without `?kind=web`, which is what the caller meant.
    */
-  const wantWeb = opts.kind !== "expo" && opts.deviceToken === undefined;
-  const wantExpo = opts.kind !== "web" && opts.endpoint === undefined;
-  if (!wantWeb && !wantExpo) return { rows: [], hasMore: false, last: null };
+  const wantWeb = (opts.kind ?? "web") === "web" && opts.deviceToken === undefined;
+  const wantExpo = (opts.kind ?? "expo") === "expo" && opts.endpoint === undefined;
+  // OSO-1655: an iPhone's VoIP token (experiment `calls`), listed as an Expo row.
+  const wantVoip = (opts.kind ?? "voip") === "voip" && opts.endpoint === undefined;
+  if (!wantWeb && !wantExpo && !wantVoip) return { rows: [], hasMore: false, last: null };
 
   const fetch = opts.limit + 1;
 
@@ -1885,8 +1888,21 @@ export async function listPushSubscriptionsPage(
       ${opts.deviceToken === undefined ? sql`` : sql`AND es.expo_token = ${opts.deviceToken}`}
       ${opts.byId === undefined ? sql`` : sql`AND es.id = ${opts.byId}`}`;
 
-  const union =
-    wantWeb && wantExpo ? sql`${webArm} UNION ALL ${expoArm}` : wantWeb ? webArm : expoArm;
+  const voipArm = sql`
+    SELECT 'voip'::text AS kind, v.id AS id, v.token AS handle,
+           NULL::text AS user_agent, 'ios'::text AS platform,
+           0 AS error_count,
+           v.created_at AS created_at, v.created_at::text AS created_at_text,
+           v.updated_at::text AS updated_at_text
+    FROM apns_voip_tokens v
+    WHERE v.user_id = ${viewerId}
+      ${opts.deviceToken === undefined ? sql`` : sql`AND v.token = ${opts.deviceToken}`}
+      ${opts.byId === undefined ? sql`` : sql`AND v.id = ${opts.byId}`}`;
+
+  const arms = [wantWeb && webArm, wantExpo && expoArm, wantVoip && voipArm].filter(
+    (arm): arm is SQL => arm !== false,
+  );
+  const union = sql.join(arms, sql` UNION ALL `);
 
   const raw = await ctx.tx.execute(sql`
     SELECT * FROM (${union}) d
@@ -1901,7 +1917,7 @@ export async function listPushSubscriptionsPage(
 
   const all = (raw as unknown as Record<string, unknown>[]).map(
     (row): PushSubscriptionRow => ({
-      kind: row["kind"] === "expo" ? "expo" : "web",
+      kind: row["kind"] === "expo" ? "expo" : row["kind"] === "voip" ? "voip" : "web",
       id: Number(row["id"]),
       handle: String(row["handle"]),
       userAgent: (row["user_agent"] as string | null) ?? null,
@@ -1983,6 +1999,7 @@ export async function deletePushSubscriptionById(
       .returning({ id: pushSubscriptions.id });
     return deleted.length;
   }
+  if (kind === "voip") return deleteVoipToken(ctx, id);
 
   const deleted = await ctx.tx
     .delete(expoPushSubscriptions)

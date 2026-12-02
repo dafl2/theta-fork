@@ -1,10 +1,12 @@
-import type {
-  ConversationV1View,
-  MessageAttachmentRow,
-  MessageV1Row,
-  ReactionTotal,
-  ReportRow,
-  UserRef,
+import type { CallRow } from "../../data/calls.ts";
+import {
+  NEWS_SYSTEM_CODES,
+  type ConversationV1View,
+  type MessageAttachmentRow,
+  type MessageV1Row,
+  type ReactionTotal,
+  type ReportRow,
+  type UserRef,
 } from "../../data/dms.ts";
 import { serializeAttachment } from "../content/serialize.ts";
 import { relocateEmojiBlocks, relocateEmojiHtml, relocateEmojiUrl } from "../media/relocate.ts";
@@ -140,6 +142,8 @@ export function viewerOf(
     isGroupChat: view.groupId != null,
     suspendedInGroup: view.viewer.suspendedUntil != null,
     isSelfConversation: isSelfConversation(view, viewerId),
+    callsEnabledForViewer: view.viewer.callsEnabled,
+    callableOthers: view.callableOthers,
   };
 }
 
@@ -308,10 +312,7 @@ export function serializeConversation(
             : null,
           isMine: view.lastMessage.author?.id === viewerId,
           attachmentKind: view.lastMessage.attachmentKind,
-          actionCode:
-            view.lastMessage.actionCode === "user_left" || view.lastMessage.actionCode === "user_rejoined"
-              ? view.lastMessage.actionCode
-              : null,
+          actionCode: newsCode(view.lastMessage.actionCode),
         }
       : null,
     sharedGroups: view.sharedGroups.map((group) => ({
@@ -328,6 +329,9 @@ export function serializeConversation(
         joinedAt: m.joinedAt?.toISOString() ?? null,
       })),
     })),
+    // OSO-1655: the ringing or active call, for the Join pill. `null` for a
+    // viewer without the `calls` experiment.
+    activeCall: view.activeCall,
     senderContext: view.senderContext
       ? {
           mitIdVerified: view.senderContext.mitIdVerified,
@@ -402,6 +406,31 @@ export function postCardFallbackBody(post: {
   return { bodyHtml, bodyBlocks };
 }
 
+/** The inbox row's `actionCode`: a news line's code (`NEWS_SYSTEM_CODES`), else `null`. */
+function newsCode(code: string | null): (typeof NEWS_SYSTEM_CODES)[number] | null {
+  return NEWS_SYSTEM_CODES.find((c) => c === code) ?? null;
+}
+
+/**
+ * A CALL ITEM'S CALL (OSO-1655, spec §8.1), as `viewerId` sees it. Nobody is
+ * in a call that has ended, whatever its seats still say (a cancelled call
+ * leaves the caller's `joined`).
+ */
+function messageCall(call: CallRow, viewerId: number): NonNullable<Message["call"]> {
+  const live = call.state !== "ended";
+  const inIt = call.participants.filter((p) => p.state === "joined");
+  return {
+    id: call.id,
+    kind: call.kind,
+    media: call.media,
+    state: call.state,
+    endReason: call.endReason,
+    createdBy: call.createdBy,
+    participantCount: live ? inIt.length : 0,
+    joined: live && inIt.some((p) => p.userId === viewerId),
+  };
+}
+
 /** What a card's row carries besides the row: the post itself, or the words that stand in for it. */
 export type PostCardPayload =
   | { post: PostCard }
@@ -422,6 +451,7 @@ function serializePostCardMessage(row: MessageV1Row, payload: PostCardPayload): 
     conversationId: row.conversationId,
     kind: fallback ? "regular" : "post_card",
     post: "post" in payload ? payload.post : null,
+    call: null,
     actionCode: null,
     actionText: null,
     author: null,
@@ -518,6 +548,8 @@ export function serializeMessage(
     conversationId: row.conversationId,
     kind: row.kind,
     post: null,
+    // A call the viewer may no longer see is `null`: the generic line.
+    call: row.call ? messageCall(row.call, viewerId) : null,
     actionCode: row.actionCode,
     /**
      * The system line's one variable, READ OFF THE ROW and never off the

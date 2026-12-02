@@ -14,6 +14,7 @@ import { HeldBackError } from "../data/identity-verification.ts";
 import { t } from "../lib/i18n.ts";
 import problemMessages from "../messages/problems.ts";
 import { checkViolationConstraint } from "../lib/pg-errors.ts";
+import { entityId } from "../schemas/common.ts";
 import { reportError } from "../sentry.ts";
 
 /**
@@ -137,6 +138,18 @@ const CATALOGUE = {
   audienceChangeRemovesMembers: 409,
   shortcodeTaken: 409,
   eventAtCapacity: 409,
+  /**
+   * OSO-1655 (experiment `calls`): the conversation already has a live call
+   * (`calls_one_live_per_conversation`). The client joins that one instead:
+   * the body's `callId` names it.
+   */
+  callInProgress: 409,
+  /** OSO-1655: the caller is already in another live call (spec §5.2 step 2). */
+  alreadyInCall: 409,
+  /** OSO-1655: another of the person's devices answered first. */
+  callAlreadyAnswered: 409,
+  /** OSO-1655: the call has as many people as it can hold (`CALL_MAX_PARTICIPANTS`). */
+  callFull: 409,
   idempotencyKeyReused: 409,
   /**
    * Another request is already creating this feedback's Linear issue — the
@@ -162,6 +175,8 @@ const CATALOGUE = {
    */
   appRefused: 409,
   gone: 410,
+  /** OSO-1655: the call is over; it never comes back. */
+  callEnded: 410,
   versionMismatch: 412,
 
   // 413 / 415.
@@ -320,6 +335,8 @@ export class Problem extends Error {
   readonly retryAfter: number | undefined;
   readonly provider: ProblemProvider | undefined;
   readonly takeover: ProblemTakeover | undefined;
+  /** `callInProgress` only (OSO-1655): the conversation's live call. */
+  readonly callId: number | undefined;
   /** An expected refusal the operator already knows about: answered, but not logged or reported as a fault. */
   readonly expected: boolean;
 
@@ -332,6 +349,7 @@ export class Problem extends Error {
       retryAfter?: number;
       provider?: ProblemProvider;
       takeover?: ProblemTakeover;
+      callId?: number;
       expected?: boolean;
     } = {},
   ) {
@@ -343,6 +361,7 @@ export class Problem extends Error {
     this.retryAfter = options.retryAfter;
     this.provider = options.provider;
     this.takeover = options.takeover;
+    this.callId = options.callId;
     this.expected = options.expected ?? false;
   }
 }
@@ -407,6 +426,12 @@ export const ProblemBodySchema = z
       .object({ maskedEmail: z.string(), token: z.string() })
       .meta({ id: "ErrorTakeover" })
       .optional(),
+    /**
+     * `callInProgress` only (OSO-1655, experiment `calls`): the live call the
+     * conversation already has, so the client can join it instead. ABSENT
+     * otherwise, as `provider` is.
+     */
+    callId: entityId("call").optional(),
   })
   .meta({ id: "ErrorDetail" });
 
@@ -714,6 +739,7 @@ export function installProblemHandler(scope: FastifyInstance): void {
       retryAfter: p.retryAfter ?? null,
       ...(p.provider ? { provider: p.provider } : {}),
       ...(p.takeover ? { takeover: p.takeover } : {}),
+      ...(p.callId != null ? { callId: p.callId } : {}),
     },
     meta: { requestId: String(request.id) },
   });

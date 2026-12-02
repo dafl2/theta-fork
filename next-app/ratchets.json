@@ -17,7 +17,8 @@
     "components/BodyPortal.tsx"
   ],
   "rawFetchAllowlist": [
-    "components/AudioPlayer.tsx"
+    "components/AudioPlayer.tsx",
+    "experiments/calls/tones.ts"
   ],
   "legacySurfaceAllowlist": [],
   "i18nIgnoreFiles": [

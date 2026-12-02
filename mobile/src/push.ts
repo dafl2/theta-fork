@@ -4,6 +4,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 
+import ThetaCalls from "../modules/theta-calls";
 import ThetaNotify from "../modules/theta-notify";
 import { FIXTURES, THETA_ORIGIN, THETA_URL } from "./config";
 
@@ -121,7 +122,7 @@ export function pushProblem(step: PushStep, message: string, extra: Record<strin
  * face as a direct message, and the server sends it none.
  */
 export function pushCapabilities(): string[] {
-  return ThetaNotify?.pushCapabilities ?? [];
+  return [...(ThetaNotify?.pushCapabilities ?? []), ...(ThetaCalls?.callCapabilities() ?? [])];
 }
 
 /** `data.url` from a tapped notification, as a path on this instance — or null. */

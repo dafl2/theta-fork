@@ -1,7 +1,9 @@
 import { translate, type Locale } from "../i18n/core";
 import common from "../i18n/messages/common";
+import calls from "../i18n/messages/calls";
 import dm from "../i18n/messages/dm";
 import time from "../i18n/messages/time";
+import { callPreview } from "../experiments/calls/callItemText";
 import type { Conversation, Message, UserSummary } from "./types";
 
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -184,8 +186,10 @@ export function otherUsers(c: Pick<Conversation, "participants">): UserSummary[]
  * A system line's sentence — "Niels forlod samtalen". `actionCode` picks it
  * and the author is its SUBJECT; `actionText` is only the rename's new name,
  * never the sentence (it was rendered as one, so a leave read as a blank row).
+ * `opts.calls` (the calls experiment is on): a missed call reads "📞 Mistet opkald", or
+ * "📞 Ubesvaret opkald" when it is the reader's own (`mine`); else the generic line.
  */
-export function systemLine(m: Pick<Message, "actionCode" | "actionText" | "author">, locale: Locale): string {
+export function systemLine(m: Pick<Message, "actionCode" | "actionText" | "author">, locale: Locale, opts: { calls?: boolean; mine?: boolean } = {}): string {
   const t = translate(dm, locale);
   const name = m.author?.name?.trim() || translate(common, locale).unknown;
   switch (m.actionCode) {
@@ -199,6 +203,9 @@ export function systemLine(m: Pick<Message, "actionCode" | "actionText" | "autho
       return t.systemAdded(name);
     case "renamed_conversation":
       return m.actionText ? t.systemRenamed(name, m.actionText) : t.systemNameCleared(name);
+    case "call_missed":
+      if (opts.calls) return callPreview(!!opts.mine, translate(calls, locale));
+      return t.systemUpdated(name);
     default:
       return t.systemUpdated(name);
   }
@@ -213,6 +220,8 @@ export type Row =
   | { kind: "time"; key: string; label: string }
   | { kind: "unread"; key: string }
   | { kind: "system"; key: string; text: string }
+  /** A call's line (OSO-1657), where the calls experiment is on: `message.call`, with its buttons. */
+  | { kind: "call"; key: string; message: Message }
   /** A post or event in its group's chat (OSO-1610): `message.post`, drawn as a card, not a bubble. */
   | { kind: "card"; key: string; message: Message }
   | {
@@ -236,8 +245,9 @@ const SEPARATOR_MS = 45 * 60_000;
  * the caller reverses. `lastReadId` places the "Nye beskeder" divider before
  * the first unread message that is not the reader's own; a card of the
  * reader's own post is their own too (the server sends every card `isMine: false`).
+ * `calls`: a message with a `call` is a call row, not the generic system line.
  */
-export function buildRows(messages: Message[], opts: { isGroup: boolean; lastReadId: number | null; locale: Locale; selfId?: number | null }): Row[] {
+export function buildRows(messages: Message[], opts: { isGroup: boolean; lastReadId: number | null; locale: Locale; selfId?: number | null; calls?: boolean }): Row[] {
   const rows: Row[] = [];
   let unreadPlaced = opts.lastReadId === null;
   const breaksBefore: boolean[] = [];
@@ -264,6 +274,10 @@ export function buildRows(messages: Message[], opts: { isGroup: boolean; lastRea
       return;
     }
     if (m.kind !== "regular") {
+      if (m.call && opts.calls) {
+        rows.push({ kind: "call", key: `c${m.id}`, message: m });
+        return;
+      }
       rows.push({ kind: "system", key: `s${m.id}`, text: systemLine(m, opts.locale) });
       return;
     }

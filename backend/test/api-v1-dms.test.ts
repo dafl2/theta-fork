@@ -5914,6 +5914,10 @@ describe("capabilities and the refusal matrix", () => {
       // where the label IS the other person. It flips once `third` is seated.
       rename: false,
       report: true,
+      // Neither has the `calls` experiment (OSO-1655): no call button, and
+      // the call routes refuse. test/experiments/calls/eligibility.test.ts
+      // covers the true side.
+      call: false,
     });
 
     const refusedRename = await send(

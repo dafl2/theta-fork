@@ -5,6 +5,7 @@ import { ConversationAvatar } from "@/components/ConversationAvatar";
 import { BackLink } from "@/components/BackLink";
 import { useRouter } from "next/navigation";
 import type { Conversation } from "@/lib/api/messages";
+import { HeaderCallButtons } from "@/experiments/calls/HeaderCallButtons";
 import { ConversationMenu } from "./ConversationMenu";
 import {
   conversationTitle,
@@ -109,6 +110,8 @@ export function ConversationHeader({
             </svg>
           </button>
         )}
+
+        <HeaderCallButtons conversation={conversation} />
 
         {/* Leaving/blocking/deleting from the full page has nowhere else to
             go but back to the inbox — there is no dock window under it. */}

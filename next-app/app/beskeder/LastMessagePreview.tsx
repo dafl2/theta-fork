@@ -5,6 +5,7 @@ import type { Conversation } from "@/lib/api/messages";
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/dms";
 import bubble from "@/lib/i18n/messages/dmsBubble";
+import { MissedCallPreview } from "@/experiments/calls/MissedCallPreview";
 import { firstName, personName } from "./participants";
 
 type LastMessage = NonNullable<Conversation["lastMessage"]>;
@@ -52,7 +53,12 @@ export function LastMessagePreview({ last, isGroup }: { last: LastMessage; isGro
   // or name in front of it — the name is in the sentence.
   if (last.actionCode) {
     const name = last.author ? personName(last.author, locale) : t.deletedPerson;
-    return last.actionCode === "user_left" ? tb.systemLeft(name) : tb.systemRejoined(name);
+    if (last.actionCode === "user_left") return tb.systemLeft(name);
+    if (last.actionCode === "user_rejoined") return tb.systemRejoined(name);
+    // A missed call (OSO-1656): its own line with the experiment on, else the generic line below.
+    if (last.actionCode === "call_missed") return <MissedCallPreview mine={last.isMine} fallback={tb.systemUpdated(name)} />;
+    // A code this tab does not draw: the thread's generic line.
+    return tb.systemUpdated(name);
   }
   const kind = last.attachmentKind;
   const text = kind ? (
