@@ -43,10 +43,11 @@ enum CallSentry {
             if let d = e.d { row["d"] = d }
             return row
         }
-        _ = SentrySDK.capture(message: "[calls] call failed: \(cause.rawValue)") { scope in
-            scope.setLevel(.warning)
-            scope.setExtra(value: entries, key: "log")
-            scope.setFingerprint(["calls", cause.rawValue, "ios"])
-        }
+        // An Event, not `capture(message:block:)`: the HybridSDK pod exposes no block overload to Swift. Qualified: CallMachine has its own `Event`.
+        let event = Sentry.Event(level: .warning)
+        event.message = SentryMessage(formatted: "[calls] call failed: \(cause.rawValue)")
+        event.extra = ["log": entries]
+        event.fingerprint = ["calls", cause.rawValue, "ios"]
+        _ = SentrySDK.capture(event: event)
     }
 }
