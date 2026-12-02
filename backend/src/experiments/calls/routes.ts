@@ -248,7 +248,8 @@ export async function callRoutes(app: FastifyInstance): Promise<void> {
       "is true (else 403) and answers the call with the caller's LiveKit " +
       "token. A 1:1 call, or a group DM of at most 8 accepted members, rings " +
       "every other accepted member; a bigger group gets a push instead " +
-      "(`ringMode: notify`). More than 16 accepted members is `callFull`. A " +
+      "(`ringMode: notify`); `ring: false` on a group DM does the same at any " +
+      "size (the lobby's bell) and is ignored on a 1:1 call. More than 16 accepted members is `callFull`. A " +
       "caller already in a call gets `alreadyInCall`; a conversation that " +
       "already has a live call gets `callInProgress`, whose `error.callId` " +
       "names it. `Idempotency-Key` is accepted: a repeat answers the same " +
@@ -278,7 +279,9 @@ export async function callRoutes(app: FastifyInstance): Promise<void> {
           if (accepted.length > CALL_MAX_PARTICIPANTS) throw new Problem("callFull");
           const kind: CallKind = isGroupConversation(view.participantCount) ? "group" : "direct";
           const ringMode: CallRingMode =
-            kind === "group" && accepted.length > GROUP_RING_MAX_MEMBERS ? "notify" : "ring";
+            kind === "group" && (request.body.ring === false || accepted.length > GROUP_RING_MAX_MEMBERS)
+              ? "notify"
+              : "ring";
 
           let callId: number;
           try {
@@ -336,6 +339,35 @@ export async function callRoutes(app: FastifyInstance): Promise<void> {
         await requireCallsEnabled(ctx, user.id);
         const call = seatedIn(await callsRepo.getCall(ctx, request.params.id), user.id);
         return serializeCall(call, user.id, request.query.deviceId ?? null);
+      });
+      const state = stateOfPayload(document);
+      if (stateHit(request.query.ifChanged, state)) {
+        return unchanged(request.query.ifChanged as string, CALL_POLL_AFTER_MS);
+      }
+      return ok(document, { state, pollAfterMs: CALL_POLL_AFTER_MS });
+    },
+  });
+
+  defineRoute(app, {
+    method: "GET",
+    url: "/me/incoming-call",
+    visibility: AUTHENTICATED,
+    tier: "beta",
+    pollable: true,
+    summary: "Opkaldet, der ringer hos mig.",
+    description:
+      "Experiment `calls` (OSO-1656). The newest call ringing the viewer " +
+      "right now (their seat is `ringing`, the call is under 60 s old), or " +
+      "`null`. A web page polls it (`?ifChanged=`) to ring in the browser. " +
+      "`?deviceId=` is this device's own id, for `you.answeredHere`.",
+    schema: { querystring: CallQuerySchema },
+    response: { data: CallSchema.nullable() },
+    handler: async (request) => {
+      const user = requireUser(request);
+      const document = await request.data(async (ctx) => {
+        await requireCallsEnabled(ctx, user.id);
+        const call = await callsRepo.incomingCallFor(ctx, user.id);
+        return call ? serializeCall(call, user.id, request.query.deviceId ?? null) : null;
       });
       const state = stateOfPayload(document);
       if (stateHit(request.query.ifChanged, state)) {

@@ -175,7 +175,7 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
+            value: "camera=(self), microphone=(self), geolocation=(), payment=(), usb=()",
           },
         ],
       },
@@ -217,6 +217,10 @@ const nextConfig: NextConfig = {
         // Bunny POSTs here and the browser never does. The backend verifies the
         // HMAC, so an unsigned request that reaches it is a 401, not a hole.
         { source: "/hooks/bunny-stream", destination: `${BACKEND_URL}/hooks/bunny-stream` },
+        // LiveKit's webhook (OSO-1655), for a LiveKit outside the cluster that
+        // reaches the backend through this app (a dev box sharing prod's
+        // LiveKit). Signed with the API key; an unsigned request is a 401.
+        { source: "/hooks/livekit", destination: `${BACKEND_URL}/hooks/livekit` },
         // Theta as an OIDC provider for connected apps (backend
         // src/routes/oidc.ts): discovery, authorize, token, userinfo, JWKS,
         // logout, and the interaction routes the consent page `/forbind/[uid]`

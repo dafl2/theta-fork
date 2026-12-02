@@ -145,6 +145,34 @@ describe("MessageBubble", () => {
     expect(container.querySelector(".rounded-2xl")).toBeNull();
   });
 
+  // OSO-1656: with the experiment off (no grant on /me) a call's line is today's system line.
+  it("draws a call's line as the old system line without the calls experiment", () => {
+    renderBubble(
+      <MessageBubble
+        message={makeMessage({
+          kind: "system",
+          actionCode: "call_missed",
+          bodyHtml: null,
+          call: {
+            id: 5,
+            kind: "direct",
+            media: "audio",
+            state: "ended",
+            endReason: "missed",
+            createdBy: 7,
+            participantCount: 0,
+            joined: false,
+          } as unknown as Message["call"],
+        })}
+        conversationId={5}
+        showAuthor
+      />
+    );
+
+    expect(screen.getByText("Niels opdaterede samtalen")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Ring tilbage" })).toBeNull();
+  });
+
   // OSO-1612: a post in its group's chat. The card is the post's; the message has nothing of its own.
   it("draws a post's card as the post, not as a bubble or a system line", () => {
     const post = {

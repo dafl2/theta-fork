@@ -426,6 +426,34 @@ describe("POST /conversations/:id/calls", () => {
     expect(res.statusCode, res.body).toBe(409);
     expect(res.json<Body>().error.code).toBe("callFull");
   });
+
+  it("ring false makes a small group call notify and rings no one", async () => {
+    const [caller, a, b] = await Promise.all([person(), person(), person()]);
+    const res = await call(caller, "POST", `/conversations/${await dm(caller, a, b)}/calls`, {
+      media: "video",
+      ring: false,
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    await settleDetachedForTest();
+    const made = res.json<Body>().data.call as CallDoc;
+    expect(made).toMatchObject({ kind: "group", ringMode: "notify" });
+    expect(sent).toEqual({ apns: [], expo: [], web: [] });
+    const rows = await admin`SELECT user_id FROM notifications
+                              WHERE notification_type = 1016 AND (data->>'conversation_id')::bigint = ${made.conversationId}`;
+    expect(rows.map((r) => Number(r.user_id)).sort()).toEqual([a.id, b.id].sort());
+  });
+
+  it("ring false is ignored on a 1:1 call", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const res = await call(caller, "POST", `/conversations/${await dm(caller, callee)}/calls`, {
+      media: "video",
+      ring: false,
+    });
+    expect(res.statusCode, res.body).toBe(201);
+    await settleDetachedForTest();
+    expect(res.json<Body>().data.call).toMatchObject({ kind: "direct", ringMode: "ring" });
+    expect(sent.web).toHaveLength(1);
+  });
 });
 
 describe("GET /calls/:id", () => {
@@ -477,6 +505,66 @@ describe("GET /calls/:id", () => {
     await call(caller, "POST", `/calls/${c.id}/cancel`);
     const moved = await poll(callee, c.id, `?ifChanged=${encodeURIComponent(token)}`);
     expect(moved.json<Body>().data).toMatchObject({ state: "ended", endReason: "cancelled" });
+  });
+});
+
+describe("GET /me/incoming-call", () => {
+  const incoming = (as: SeededUser, query = "") => call(as, "GET", `/me/incoming-call${query}`);
+
+  it("returns the ringing 1:1 call for the callee, null for the caller", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+    const res = await incoming(callee);
+    expect(res.statusCode, res.body).toBe(200);
+    expect(res.json<Body>().data).toMatchObject({ id: c.id, you: { state: "ringing" } });
+    expect((await incoming(caller)).json<Body>().data).toBeNull();
+  });
+
+  it.each([
+    ["answered elsewhere", (c: CallDoc, _a: SeededUser, b: SeededUser) => call(b, "POST", `/calls/${c.id}/answer`, { deviceId: "web-x" })],
+    ["declined", (c: CallDoc, _a: SeededUser, b: SeededUser) => call(b, "POST", `/calls/${c.id}/decline`, { deviceId: "web-x" })],
+    ["cancelled", (c: CallDoc, a: SeededUser) => call(a, "POST", `/calls/${c.id}/cancel`)],
+  ])("returns null once %s", async (_name, act) => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+    const res = await act(c, caller, callee);
+    expect(res.statusCode, res.body).toBeLessThan(300);
+    expect((await incoming(callee)).json<Body>().data).toBeNull();
+  });
+
+  it("returns null for a ring older than 60 s", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const { call: c } = await start(caller, await dm(caller, callee));
+    await admin`UPDATE calls SET created_at = now() - interval '61 seconds' WHERE id = ${c.id}`;
+    expect((await incoming(callee)).json<Body>().data).toBeNull();
+  });
+
+  it("does not return an invited (never rung) seat", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    const conversationId = await dm(caller, callee);
+    await admin`UPDATE conversation_participants SET muted = true
+                 WHERE conversation_id = ${conversationId} AND user_id = ${callee.id}`;
+    const { call: c } = await start(caller, conversationId);
+    // The document shows an invited seat as ringing; the row is what counts.
+    const [seatRow] = await admin<{ state: string }[]>`
+      SELECT state FROM call_participants WHERE call_id = ${c.id} AND user_id = ${callee.id}`;
+    expect(seatRow!.state).toBe("invited");
+    expect((await incoming(callee)).json<Body>().data).toBeNull();
+  });
+
+  it("honours ifChanged", async () => {
+    const [caller, callee] = await Promise.all([person(), person()]);
+    await start(caller, await dm(caller, callee));
+    const token = (await incoming(callee)).json<Body>().meta.state as string;
+    const same = await incoming(callee, `?ifChanged=${encodeURIComponent(token)}`);
+    expect(same.json<Body>()).toMatchObject({ data: null, meta: { unchanged: true } });
+  });
+
+  it("403 without the experiment", async () => {
+    const outsider = await person({ calls: false });
+    const res = await incoming(outsider);
+    expect(res.statusCode, res.body).toBe(403);
+    expect(res.json<Body>().error.code).toBe("forbidden");
   });
 });
 

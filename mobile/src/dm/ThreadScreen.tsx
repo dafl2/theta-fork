@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ConversationAvatar } from "../ui/Avatar";
 import { Composer, type ComposerHandle } from "./Composer";
 import { EmojiPickerSheet } from "./EmojiPickerSheet";
-import { authorLabel, buildRows, conversationTitle, firstName, isOwn, messageText, separatorLabel, titleUsers, type ClusterPos, type Row } from "./format";
+import { authorLabel, buildRows, conversationTitle, firstName, isOwn, messageText, separatorLabel, systemLine, titleUsers, type ClusterPos, type Row } from "./format";
 import { useApi, useConversation, useOnScreen, usePatchConversation, useThread, type PendingMessage } from "./hooks";
 import { ChatScroll, StickyComposer, useKeyboardLift } from "./keyboard";
 import { MORE_BUTTON, MORE_SLOT, MessageBubble, bubbleCorners, type BubbleRect } from "./MessageBubble";
@@ -57,6 +57,9 @@ import { formatMonthYear } from "../../../next-app/lib/dates";
 import common from "../i18n/messages/common";
 import postMessages from "../i18n/messages/post";
 import { Ionicons } from "../ui/icons";
+import { callsAvailable, callsOn } from "../experiments/calls/available";
+import { CallItem } from "../experiments/calls/CallItem";
+import { HeaderCallButtons } from "../experiments/calls/HeaderCallButtons";
 import { HEADER_END_ICON, HeaderEnd } from "../ui/HeaderButtons";
 import { MoreButton } from "../ui/MoreButton";
 import { useActionSheet } from "../ui/ActionSheet";
@@ -89,7 +92,10 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
   const onScreen = useOnScreen(focused);
   const api = useApi();
   const queryClient = useQueryClient();
-  const { openPath } = useShell();
+  const { openPath, me } = useShell();
+  // Calls (OSO-1657): call rows with the experiment on; their buttons and the header's only with the native module too.
+  const callRows = callsOn(me);
+  const callButtons = callsAvailable(me);
   const { readOnly } = useVerificationGate();
   const tv = useT(verificationMessages);
   const patchConversation = usePatchConversation();
@@ -165,15 +171,28 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
           <HeaderTitle c={conversation} t={t} />
         </Pressable>
       ),
-      headerRight: () => (
-        <HeaderEnd>
+      headerRight: () => {
+        const about = (
           <Pressable onPress={() => router.push(`/beskeder/om/${id}`)} hitSlop={10} accessibilityLabel={tm.aboutConversation} style={HEADER_END_ICON}>
             <Ionicons name="ellipsis-horizontal-circle" size={26} color={t.primary} />
           </Pressable>
-        </HeaderEnd>
-      ),
+        );
+        // Without calls, exactly the header there was before them.
+        return (
+          <HeaderEnd>
+            {callButtons ? (
+              <View style={styles.headerButtons}>
+                <HeaderCallButtons conversation={conversation} />
+                {about}
+              </View>
+            ) : (
+              about
+            )}
+          </HeaderEnd>
+        );
+      },
     });
-  }, [navigation, conversation, t, tm, locale, embedded]);
+  }, [navigation, conversation, t, tm, locale, embedded, callButtons]);
 
   // Mark read as messages arrive while the thread is open and in front — once
   // the server has answered: kept messages (OSO-1068) may be behind its marker.
@@ -206,10 +225,10 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
   }, [newest?.id, scrolledUp]);
 
   const items: ListItem[] = useMemo(() => {
-    const rows = buildRows(thread.messages, { isGroup: !!conversation?.isGroup, lastReadId: frozenLastRead.current ?? null, locale, selfId });
+    const rows = buildRows(thread.messages, { isGroup: !!conversation?.isGroup, lastReadId: frozenLastRead.current ?? null, locale, selfId, calls: callRows });
     const pending: ListItem[] = thread.pending.map((p) => ({ kind: "pending", key: p.tempId, pending: p }));
     return [...pending.reverse(), ...rows.reverse()];
-  }, [thread.messages, thread.pending, conversation?.isGroup, locale, selfId]);
+  }, [thread.messages, thread.pending, conversation?.isGroup, locale, selfId, callRows]);
 
   // iOS: while the keyboard is open the list carries it as contentInset.top
   // (keyboard minus ChatScroll's offset), and the newest message sits at offset
@@ -487,6 +506,9 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
         );
       case "system":
         return <Text style={[styles.system, { color: t.muted }]}>{item.text}</Text>;
+      case "call":
+        // Without a conversation there is no one to name or call: the old line.
+        return conversation ? <CallItem message={item.message} conversation={conversation} buttons={callButtons} /> : <Text style={[styles.system, { color: t.muted }]}>{systemLine(item.message, locale)}</Text>;
       case "pending":
         return <PendingBubble p={item.pending} t={t} onRetry={() => thread.retry(item.pending)} onDiscard={() => thread.discard(item.pending.tempId)} />;
       case "card":
@@ -873,6 +895,7 @@ const styles = StyleSheet.create({
   menuRoom: { width: 36, height: 36 },
   center: { flex: 1, alignItems: "center", justifyContent: "center" },
   time: { textAlign: "center", fontSize: 12, fontWeight: "500", marginTop: 16, marginBottom: 4 },
+  headerButtons: { flexDirection: "row", alignItems: "center" },
   system: { textAlign: "center", fontSize: 13, marginVertical: 10, paddingHorizontal: 32 },
   unreadRow: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 16, marginVertical: 10 },
   unreadLine: { flex: 1, height: StyleSheet.hairlineWidth * 2, opacity: 0.4 },

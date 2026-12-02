@@ -3345,6 +3345,9 @@
               "audio",
               "video"
             ]
+          },
+          "ring": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -49015,7 +49018,7 @@
     "/conversations/{id}/calls": {
       "post": {
         "summary": "Ring op i en samtale.",
-        "description": "Experiment `calls` (OSO-1655). Starts a call in a DM where `can.call` is true (else 403) and answers the call with the caller's LiveKit token. A 1:1 call, or a group DM of at most 8 accepted members, rings every other accepted member; a bigger group gets a push instead (`ringMode: notify`). More than 16 accepted members is `callFull`. A caller already in a call gets `alreadyInCall`; a conversation that already has a live call gets `callInProgress`, whose `error.callId` names it. `Idempotency-Key` is accepted: a repeat answers the same call, with a fresh token, and rings nobody again.",
+        "description": "Experiment `calls` (OSO-1655). Starts a call in a DM where `can.call` is true (else 403) and answers the call with the caller's LiveKit token. A 1:1 call, or a group DM of at most 8 accepted members, rings every other accepted member; a bigger group gets a push instead (`ringMode: notify`); `ring: false` on a group DM does the same at any size (the lobby's bell) and is ignored on a 1:1 call. More than 16 accepted members is `callFull`. A caller already in a call gets `alreadyInCall`; a conversation that already has a live call gets `callInProgress`, whose `error.callId` names it. `Idempotency-Key` is accepted: a repeat answers the same call, with a fresh token, and rings nobody again.",
         "requestBody": {
           "required": true,
           "content": {
@@ -49209,6 +49212,176 @@
             "in": "path",
             "name": "id",
             "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "beta",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/Call"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/me/incoming-call": {
+      "get": {
+        "summary": "Opkaldet, der ringer hos mig.",
+        "description": "Experiment `calls` (OSO-1656). The newest call ringing the viewer right now (their seat is `ringing`, the call is under 60 s old), or `null`. A web page polls it (`?ifChanged=`) to ring in the browser. `?deviceId=` is this device's own id, for `you.answeredHere`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "query",
+            "name": "ifChanged",
+            "required": false
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "in": "query",
+            "name": "deviceId",
+            "required": false
           }
         ],
         "x-theta-visibility": "authenticated",

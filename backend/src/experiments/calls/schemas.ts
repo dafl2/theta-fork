@@ -62,7 +62,13 @@ export const CallJoinSchema = z
   .object({ call: CallSchema, connection: CallConnectionSchema.nullable() })
   .meta({ id: "CallJoin" });
 
-export const CreateCallBodySchema = z.strictObject({ media: CallMedia }).meta({ id: "CreateCallBody" });
+export const CreateCallBodySchema = z
+  .strictObject({
+    media: CallMedia,
+    /** `false` on a group DM: notify instead of ringing, whatever its size. Ignored on a 1:1 call. */
+    ring: z.boolean().optional(),
+  })
+  .meta({ id: "CreateCallBody" });
 
 /** The device's own opaque id: which of the person's devices answered. */
 const deviceId = z.string().trim().min(1).max(255);

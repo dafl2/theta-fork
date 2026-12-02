@@ -457,6 +457,7 @@ describe("GET /api/v1/openapi.json", () => {
       "/me/identity-verification/app-flow",
       "/me/identity-verification/app-flow/complete",
       "/me/identity-verification/takeover",
+      "/me/incoming-call",
       "/me/invite-links",
       "/me/invite-links/{id}",
       "/me/invite-links/{id}/link",
