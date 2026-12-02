@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -211,6 +212,7 @@ fun GroupScreen(c: CallController, actions: CallActions) {
                                 GroupTile(
                                     sp, c.name(sp.userId), rememberAvatar(c.avatarUrl(sp.userId)), egl, audioIndicator = true, strings = strings,
                                     modifier = Modifier.fillMaxSize().padding(16.dp).clip(RoundedCornerShape(32.dp)),
+                                    level = { c.level(sp.userId) },
                                 )
                             }
                         }
@@ -260,28 +262,23 @@ fun GroupScreen(c: CallController, actions: CallActions) {
 }
 
 /** A tile in the grid: still here at its cell, or leaving, frozen at its last one. */
-private class Slot(val peer: RemotePeer, val cell: Geometry.Rect, val here: Boolean, val enters: Boolean)
+private data class Slot(val peer: RemotePeer, val cell: Geometry.Rect, val here: Boolean, val enters: Boolean)
 
-/** The grid's tiles by id across recompositions; a dropped leaver recomposes whoever read [update]. */
-private class Slots {
-    private val slots = LinkedHashMap<Long, Slot>()
-    private val version = mutableIntStateOf(0)
-
-    fun update(peers: List<RemotePeer>, cells: List<Geometry.Rect>): List<Slot> {
-        version.intValue
-        val first = slots.isEmpty()
-        val ids = peers.map { it.userId }.toSet()
-        peers.forEachIndexed { i, p ->
-            val cell = cells.getOrNull(i) ?: return@forEachIndexed
-            slots[p.userId] = Slot(p, cell, here = true, enters = slots[p.userId]?.enters ?: !first)
-        }
-        for ((id, sl) in slots.entries.toList()) if (id !in ids && sl.here) slots[id] = Slot(sl.peer, sl.cell, here = false, enters = sl.enters)
-        return slots.values.toList()
+/**
+ * The grid's tiles after [last], by id in first-seen order: everyone here at their cell; a leaver frozen at its last
+ * cell until its exit is over. A newcomer enters animated unless the grid had nobody (the first ones); someone
+ * still here keeps how they came. Pure: the grid keeps the result as snapshot state.
+ */
+private fun nextSlots(last: Map<Long, Slot>, peers: List<RemotePeer>, cells: List<Geometry.Rect>): Map<Long, Slot> {
+    val out = LinkedHashMap(last)
+    val ids = peers.map { it.userId }.toSet()
+    peers.forEachIndexed { i, p ->
+        val cell = cells.getOrNull(i) ?: return@forEachIndexed
+        val was = last[p.userId]
+        out[p.userId] = Slot(p, cell, here = true, enters = if (was?.here == true) was.enters else last.isNotEmpty())
     }
-
-    fun drop(id: Long) {
-        if (slots[id]?.here == false && slots.remove(id) != null) version.intValue++
-    }
+    for ((id, sl) in last) if (id !in ids && sl.here) out[id] = sl.copy(here = false)
+    return out
 }
 
 /**
@@ -294,13 +291,18 @@ private fun Grid(peers: List<RemotePeer>, c: CallController, indicator: Boolean)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val cells = GridLayout.frames(peers.size, maxWidth.value.toDouble(), maxHeight.value.toDouble())
         val radius by animateDpAsState(GridLayout.gridMetrics(peers.size).radius.dp, gridSpec(), label = "gridRadius")
-        val slots = remember { Slots() }
-        for (sl in slots.update(peers, cells)) {
+        var slots by remember { mutableStateOf<Map<Long, Slot>>(emptyMap()) }
+        val next = nextSlots(slots, peers, cells)
+        // Kept after the frame is composed (equal maps invalidate nothing).
+        SideEffect { slots = next }
+        for (sl in next.values) {
             key(sl.peer.userId) {
                 val visible = remember { MutableTransitionState(!sl.enters) }
                 visible.targetState = sl.here
                 val gone = !visible.targetState && !visible.currentState && visible.isIdle
-                LaunchedEffect(gone) { if (gone) slots.drop(sl.peer.userId) }
+                LaunchedEffect(gone) {
+                    if (gone) slots = slots.filterNot { (id, s) -> id == sl.peer.userId && !s.here }
+                }
                 val x by animateDpAsState(sl.cell.x.dp, gridSpec(), label = "tileX")
                 val y by animateDpAsState(sl.cell.y.dp, gridSpec(), label = "tileY")
                 val w by animateDpAsState(sl.cell.width.dp, gridSpec(), label = "tileW")
@@ -313,6 +315,7 @@ private fun Grid(peers: List<RemotePeer>, c: CallController, indicator: Boolean)
                     GroupTile(
                         sl.peer, c.name(sl.peer.userId), rememberAvatar(c.avatarUrl(sl.peer.userId)), c.egl, audioIndicator = indicator,
                         strings = c.strings, modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(radius)),
+                        level = { c.level(sl.peer.userId) },
                     )
                 }
             }

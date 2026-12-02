@@ -194,7 +194,9 @@ class CallController(
         private set
     /** The participants list is open: the call does not shrink to the system PiP under it. */
     var infoOpen: Boolean by mutableStateOf(false)
-    private val banners = BannerQueue()
+    private var banners = BannerQueue()
+    /** The machine was in the lobby after the last event: coming back to it (a lost connection) clears the banners. */
+    private var inLobby = machine.state.phase == Phase.LOBBY
     private var knownRemotes: List<Long> = emptyList()
     private var avatarPath: String? = null
     private val bannerTimeout = Runnable { dismissBanner() }
@@ -232,8 +234,18 @@ class CallController(
         updateOngoing()
         updateLocks()
         syncPreview()
+        val lobbyNow = state.phase == Phase.LOBBY
+        if (lobbyNow && !inLobby) backInLobby()
+        inLobby = lobbyNow
         peopleChanged()
         syncLobbyPoll()
+    }
+
+    /** Back in the lobby (a lost connection, a failed start): no banner of the call that was. */
+    private fun backInLobby() {
+        main.removeCallbacks(bannerTimeout)
+        banner = null
+        banners = BannerQueue()
     }
 
     /** Fed on the next main-loop turn: an effect's answer never re-enters the machine mid-effect. */
@@ -388,6 +400,7 @@ class CallController(
     fun screenVisible(on: Boolean) {
         screenShown = on
         syncPreview()
+        syncLobbyPoll()
     }
 
     // The preview (appendix §2.7, §3.10)
@@ -502,7 +515,10 @@ class CallController(
             val other = d.participants.firstOrNull { !it.isSelf }
             peerName = d.title(strings) { it.user.name ?: "" }
             if (state.phase == Phase.LOBBY) {
-                handle(Event.LobbyCall(d.activeCall?.takeIf { it.kind == Call.Kind.GROUP }?.id))
+                val running = d.activeCall?.takeIf { it.kind == Call.Kind.GROUP }?.id
+                // Another call than the one that was full (or none): Start may try again.
+                if (running != machine.joinCallId) refusedFull = false
+                handle(Event.LobbyCall(running))
                 loadLobbyCall()
             }
             val path = if (d.isGroup) d.avatar.large else other?.user?.avatar?.large
@@ -566,18 +582,18 @@ class CallController(
 
     // A group (spec §7)
 
-    /** F9: the lobby opens, camera on (off for good on a phone without one), and reads its conversation. */
+    /** F9: the lobby opens, camera on (off for good on a phone without one); it reads its conversation once its
+     *  screen shows, then every 5 s while it does (syncLobbyPoll). */
     fun openLobby() {
         if (!ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)) handle(Event.CameraTapped)
-        loadDirectory()
-        syncLobbyPoll()
     }
 
+    /** Only while the lobby is on screen: Home or a stopped screen stops it, and a resumed one reads at once. */
     private fun syncLobbyPoll() {
-        val wanted = !closed && state.phase == Phase.LOBBY
+        val wanted = !closed && state.phase == Phase.LOBBY && screenShown
         if (wanted == lobbyPolling) return
         lobbyPolling = wanted
-        if (wanted) main.postDelayed(lobbyPoll, LOBBY_POLL_MS) else main.removeCallbacks(lobbyPoll)
+        if (wanted) main.post(lobbyPoll) else main.removeCallbacks(lobbyPoll)
     }
 
     /** The lobby asked for the camera as it opened (its background is the preview): denied, it goes off and the sheet says why. */
@@ -613,6 +629,9 @@ class CallController(
     /** Everyone else in the group, by name. */
     val others: List<String> get() = directory?.participants.orEmpty().filter { !it.isSelf }.map { name(it.user.id) }
 
+    /** Someone's audio level now, 0–1: read by the tiles, never through Compose state (it changes all the time). */
+    fun level(userId: Long): Float = room?.level(userId) ?: 0f
+
     /** Who spoke last (never: who joined first): the speaker page and the system PiP. */
     val speaker: RemotePeer? get() = GridLayout.speaker(peers.map { it.remote })?.let { r -> peers.firstOrNull { it.userId == r.userId } }
 
@@ -647,8 +666,9 @@ class CallController(
     fun groupRinging(): String? {
         val s = state
         if (s.phase != Phase.RINGING || s.remotes.isNotEmpty()) return null
-        val rung = lastCall?.participants.orEmpty().filter { it.state == "ringing" || it.state == "invited" }.map { name(it.userId) }
-        return strings("ringingGroup", strings.names(rung.ifEmpty { others }))
+        // The group until the server has said who it rings; then only who is still rung, never who declined.
+        val rung = GridLayout.rung(lastCall?.participants)?.map(::name) ?: others
+        return if (rung.isEmpty()) "" else strings("ringingGroup", strings.names(rung))
     }
 
     /** The big button: start or join; a full call says so for 8 s instead. */

@@ -21,8 +21,11 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
-/** One remote person in a group call, as the grid draws them (spec §7.3). Times are epoch ms. */
-class RemotePeer(
+/**
+ * One remote person in a group call, as the grid draws them (spec §7.3). Times are epoch ms. Compared by value: the
+ * room tells the screen only of a change (their audio level, which changes all the time, is read by id: [LiveKitRoom.level]).
+ */
+data class RemotePeer(
     val userId: Long,
     val joinedAt: Long,
     val lastSpokeAt: Long?,
@@ -31,8 +34,6 @@ class RemotePeer(
     val audioOn: Boolean,
     /** false only while a publication of theirs has no track yet (`GridLayout.hasMedia`). */
     val hasMedia: Boolean,
-    /** Their audio level now, 0–1 (the tile's bars poll it, appendix §4.7). */
-    val level: () -> Float,
 ) {
     val remote: GridLayout.Remote get() = GridLayout.Remote(userId, joinedAt, lastSpokeAt)
 }
@@ -61,6 +62,7 @@ class LiveKitRoom(
     private var shownRemote: VideoTrack? = null
     /** When a remote the server gave no `joinedAt` was first seen. */
     private val firstSeen = mutableMapOf<Long, Long>()
+    private var shownPeers: List<RemotePeer>? = null
     private val stopListening = CallAudio.listen(room) { if (!leaving) audio(it) }
 
     /** Remotes already in the room join first, then `RoomConnected`; a failure is a lost connection. */
@@ -95,26 +97,30 @@ class LiveKitRoom(
         remoteVideo(track)
     }
 
-    /** Everyone in the room, read again after anything that may change the grid: told on every such event. */
+    /** Everyone in the room, read again after anything that may change the grid: told on a change only. */
     private fun checkPeers() {
         val now = System.currentTimeMillis()
-        peers(
-            room.remoteParticipants.values.mapNotNull { p ->
-                val id = userId(p) ?: return@mapNotNull null
-                val pubs = p.trackPublications.values
-                RemotePeer(
-                    userId = id,
-                    joinedAt = p.joinedAt ?: firstSeen.getOrPut(id) { now },
-                    lastSpokeAt = p.lastSpokeAt,
-                    video = pubs.firstOrNull { it.kind == Track.Kind.VIDEO && it.source == Track.Source.CAMERA && it.track != null && !it.muted }
-                        ?.track as? VideoTrack,
-                    audioOn = p.isMicrophoneEnabled,
-                    hasMedia = GridLayout.hasMedia(pubs.size, pubs.count { it.track != null }),
-                    level = { p.audioLevel },
-                )
-            },
-        )
+        val list = room.remoteParticipants.values.mapNotNull { p ->
+            val id = userId(p) ?: return@mapNotNull null
+            val pubs = p.trackPublications.values
+            RemotePeer(
+                userId = id,
+                joinedAt = p.joinedAt ?: firstSeen.getOrPut(id) { now },
+                lastSpokeAt = p.lastSpokeAt,
+                video = pubs.firstOrNull { it.kind == Track.Kind.VIDEO && it.source == Track.Source.CAMERA && it.track != null && !it.muted }
+                    ?.track as? VideoTrack,
+                audioOn = p.isMicrophoneEnabled,
+                hasMedia = GridLayout.hasMedia(pubs.size, pubs.count { it.track != null }),
+            )
+        }
+        if (list == shownPeers) return
+        shownPeers = list
+        peers(list)
     }
+
+    /** Someone's audio level now, 0–1 (the tiles' bars poll it every 200 ms, appendix §4.7). */
+    fun level(userId: Long): Float =
+        room.remoteParticipants.values.firstOrNull { userId(it) == userId }?.audioLevel ?: 0f
 
     fun setMicrophone(on: Boolean) {
         scope.launch {

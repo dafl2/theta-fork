@@ -237,6 +237,10 @@ class CallMachine private constructor(state: CallState) {
      *  one, nor the end or busy hold (it only shows how a call ended): the ring closes it. */
     val blocksRing: Boolean get() = state.phase != Phase.LOBBY && state.phase != Phase.ENDING && state.phase != Phase.ENDED
 
+    /** The lobby before Start ("Deltag" included): nothing to leave. Its screen gone, or another conversation's call
+     *  asked for, it closes (Android; a ring already does, R8). */
+    val idleLobby: Boolean get() = state.phase == Phase.LOBBY
+
     private val over: Boolean get() = state.phase == Phase.ENDING || state.phase == Phase.ENDED
     private val live: Boolean
         get() = state.phase == Phase.CONNECTING || state.phase == Phase.RINGING || state.phase == Phase.ACTIVE || state.phase == Phase.RECONNECTING

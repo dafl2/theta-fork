@@ -44,6 +44,10 @@ object GridLayout {
     fun speaker(r: List<Remote>): Remote? =
         r.filter { it.lastSpokeAt != null }.maxByOrNull { it.lastSpokeAt!! } ?: byJoin(r).firstOrNull()
 
+    /** "Ringer til …": who the server says is still rung (not who declined or is busy); null before it has said. */
+    fun rung(participants: List<Participant>?): List<Long>? =
+        participants?.filter { it.state == "ringing" || it.state == "invited" }?.map { it.userId }
+
     /** Tiles per row, two at most; two are stacked; a lone tile in its row is full width. */
     fun gridShape(n: Int): List<Int> {
         if (n == 2) return listOf(1, 1)

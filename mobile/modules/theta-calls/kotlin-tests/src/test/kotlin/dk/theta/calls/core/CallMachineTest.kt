@@ -994,6 +994,18 @@ class CallMachineTest {
         assertEquals(listOf(Os(StartOutgoing), Api(ApiCall.Join)), m.handle(PermissionResult(MICROPHONE, true), T0))
     }
 
+    /** An idle lobby, "Deltag" for a running call included, is no call: its screen gone, or another call asked for, it closes. */
+    @Test
+    fun anIdleLobbyIsDisposable() {
+        val m = CallMachine.lobby(7, 482_915_736_104_827L)
+        assertTrue(m.idleLobby)
+        assertFalse(m.blocksRing)
+        m.handle(StartTapped(null), T0)
+        assertFalse(m.idleLobby, "joining: a call on its way")
+        assertTrue(m.blocksRing)
+        assertFalse(CallMachine.outgoing(7, Media.AUDIO, false).idleLobby)
+    }
+
     @Test
     fun onlyAnIdleLobbyLetsARingIn() {
         val m = CallMachine.lobby(7, null)

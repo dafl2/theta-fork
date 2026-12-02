@@ -159,6 +159,15 @@ class GridLayoutTest {
         assertEquals(PipState.SMALL, GridLayout.selfPipState(remotes = 1, speakerPage = false, compact = true))
     }
 
+    /** "Ringer til …" names only who is still rung; before the server has said (null), the group. */
+    @Test
+    fun ringingNamesOnlyWhoIsStillRung() {
+        val ps = listOf(Participant(1, "joined"), Participant(2, "ringing"), Participant(3, "invited"), Participant(4, "declined"), Participant(5, "busy"))
+        assertEquals(listOf(2L, 3L), GridLayout.rung(ps))
+        assertEquals(emptyList(), GridLayout.rung(listOf(Participant(1, "joined"), Participant(4, "declined"))), "all declined: nobody, never them")
+        assertNull(GridLayout.rung(null))
+    }
+
     /** The speaker page: who spoke last; nobody spoke yet, who joined first. */
     @Test
     fun speakerIsWhoSpokeLast() {

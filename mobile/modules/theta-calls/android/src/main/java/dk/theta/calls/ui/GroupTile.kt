@@ -55,7 +55,8 @@ fun rememberAvatar(url: String?): Bitmap? {
 /**
  * One person in the group grid (spec §7.3, appendix §3.9): their video, or their picture ([avatarSize], 112 dp
  * in the grid) over a blurred copy of it. Someone none of whose media has arrived shows a spinner, and after
- * `NO_MEDIA_TIMEOUT` says so. [audioIndicator]: the 28 dp mic or level bars, bottom-start (more than 1 remote).
+ * `NO_MEDIA_TIMEOUT` says so. [audioIndicator]: the 28 dp mic or level bars, bottom-start (more than 1 remote),
+ * the bars polling [level].
  */
 @Composable
 fun GroupTile(
@@ -67,6 +68,7 @@ fun GroupTile(
     strings: CallStrings,
     modifier: Modifier = Modifier,
     avatarSize: Dp = GridLayout.AVATAR_SIZE.dp,
+    level: () -> Float = { 0f },
 ) {
     val video = peer.video
     val waiting = !peer.hasMedia && video == null
@@ -89,7 +91,7 @@ fun GroupTile(
             waiting -> CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
             else -> Box(Modifier.align(Alignment.Center)) { Avatar(avatar, name, avatarSize) }
         }
-        if (audioIndicator) AudioIndicator(peer, Modifier.align(Alignment.BottomStart).padding(12.dp))
+        if (audioIndicator) AudioIndicator(peer.audioOn, level, Modifier.align(Alignment.BottomStart).padding(12.dp))
     }
 }
 
@@ -98,17 +100,17 @@ fun GroupTile(
  * apart whose heights follow the level, polled every 200 ms and animated over 200 ms FastOutSlowIn.
  */
 @Composable
-private fun AudioIndicator(peer: RemotePeer, modifier: Modifier) {
-    val current by rememberUpdatedState(peer)
+private fun AudioIndicator(audioOn: Boolean, level: () -> Float, modifier: Modifier) {
+    val current by rememberUpdatedState(level)
     var bucket by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
         while (true) {
-            bucket = Speaking.bucketOf(current.level())
+            bucket = Speaking.bucketOf(current())
             delay(Speaking.POLL_MS)
         }
     }
     Box(modifier.size(28.dp).background(CallColors.Surface70, CircleShape).padding(6.dp), contentAlignment = Alignment.Center) {
-        if (!peer.audioOn) {
+        if (!audioOn) {
             Icon(painterResource(R.drawable.ic_call_mic_off), contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
         } else {
             val target = Speaking.barHeights(bucket)

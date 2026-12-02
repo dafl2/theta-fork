@@ -207,10 +207,18 @@ object CallCenter {
         showScreen(ctx)
     }
 
-    /** true: the live call is this conversation's and its screen is in front again; refused for any other. */
+    /**
+     * true: the live call is this conversation's and its screen is in front again. Another conversation's idle lobby
+     * or end hold is no call (R8, as for a ring): it closes and the new one goes ahead. Any other call refuses.
+     */
     private fun bringBack(ctx: Context, conversationId: Long): Boolean {
         val c = controller?.takeIf { !it.closed } ?: return false
-        if (c.state.conversationId != conversationId) throw CallRefusal("alreadyInCall")
+        if (c.state.conversationId != conversationId) {
+            if (c.machine.blocksRing) throw CallRefusal("alreadyInCall")
+            c.handle(Event.HangUpTapped)
+            c.discard()
+            return false
+        }
         showScreen(ctx)
         return true
     }

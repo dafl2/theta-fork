@@ -193,8 +193,12 @@ class CallActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        // A sheet that outlived its call goes with the screen that showed it.
-        if (isFinishing) CallCenter.dropOwnerlessSheet()
+        // A sheet that outlived its call goes with the screen that showed it; an idle lobby (swiped from Recents) with it:
+        // nothing else would ever close it, and it would turn every other call away.
+        if (isFinishing) {
+            CallCenter.dropOwnerlessSheet()
+            controller?.takeIf { !it.closed && it.machine.idleLobby }?.handle(Event.HangUpTapped)
+        }
         CallCenter.detach(this)
         super.onDestroy()
     }
