@@ -685,7 +685,8 @@ class CallMachineTest {
     fun oneToOneDisconnectFails() {
         // D1: hold 1.0.
         val m = activeCaller()
-        assertEquals(listOf(hold), m.handle(Disconnected(false), T0))
+        // The dead room still goes through teardown: its leave and, for a call that was live, its stats.
+        assertEquals(listOf(Disconnect, Api(ApiCall.Stats), hold), m.handle(Disconnected(false), T0))
         assertEquals(StatusKey.FAILED, m.state.status)
         assertEquals(Phase.ENDING, m.state.phase)
         assertEquals(listOf(ended(FAILED), Close(false), Emit("ended")), m.handle(TimerFired(HOLD), T0))

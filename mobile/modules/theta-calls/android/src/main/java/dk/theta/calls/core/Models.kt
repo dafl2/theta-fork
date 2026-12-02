@@ -103,12 +103,22 @@ data class CallStats(
     val candidate: String?,
     val appVersion: String?,
     val platform: String = "android",
+    /** How the call ended for us: an `EndCause.wire`, or [HUNG_UP]; null when unknown. */
+    val endCause: String? = null,
+    /** The call's `CallLog`, oldest first, at most `CallLog.MAX`. */
+    val log: List<CallLog.Entry> = emptyList(),
 ) {
     internal fun toMap(): Map<String, Any?> = mapOf(
         "rttMsP50" to rttMsP50, "rttMsP95" to rttMsP95, "jitterMsP95" to jitterMsP95,
         "lossInPct" to lossInPct, "lossOutPct" to lossOutPct, "candidate" to candidate,
         "platform" to platform, "appVersion" to appVersion,
+        "endCause" to endCause, "log" to log.takeLast(CallLog.MAX).map { it.toMap() },
     )
 
-    fun toJson(): JSONObject = JSONObject().also { j -> toMap().forEach { (k, v) -> j.put(k, v ?: JSONObject.NULL) } }
+    fun toJson(): JSONObject = JSONObject(sortedJson(toMap()))
+
+    companion object {
+        /** We ended it: a hang-up or a decline, here or from the notification. */
+        const val HUNG_UP = "hungUp"
+    }
 }

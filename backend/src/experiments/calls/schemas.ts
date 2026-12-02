@@ -85,7 +85,31 @@ export const CallQuerySchema = z.strictObject({
 const ms = () => z.number().min(0).max(60_000).nullable();
 const pct = () => z.number().min(0).max(100).nullable();
 
-/** What a client reports when it leaves a call (spec §10). */
+/** At most this many log entries per call; the client keeps the newest. */
+export const CALL_LOG_MAX = 300;
+
+/**
+ * One entry of a call's event log (1.0.14): codes only. `t` is milliseconds
+ * since the client's call controller opened; `ev` an event code such as
+ * `phase:active` or `api:answer:409`; `d` a detail (an SDK reason, an
+ * exception class). Never a name, a message, a token or an address.
+ */
+export const CallLogEntrySchema = z
+  .strictObject({
+    t: z.number().int().min(0),
+    ev: z.string().regex(/^[a-z][a-z0-9_.:-]{0,47}$/),
+    d: z.string().max(160).optional(),
+  })
+  .meta({ id: "CallLogEntry" });
+
+/** How the call ended for this client, as the app saw it. */
+const CallEndCause = z.enum(["remoteEnded", "unanswered", "answeredElsewhere", "declinedElsewhere", "failed", "hungUp"]);
+
+/**
+ * What a client reports when it leaves a call (spec §10). `endCause` and
+ * `log` came with 1.0.14 and are optional, so an older app's report is
+ * still taken.
+ */
 export const CallStatsSchema = z
   .strictObject({
     rttMsP50: ms(),
@@ -96,5 +120,69 @@ export const CallStatsSchema = z
     candidate: z.enum(["udp", "tcp", "relay-tls"]).nullable(),
     platform: z.enum(["ios", "android", "web"]),
     appVersion: z.string().max(64).nullable(),
+    endCause: CallEndCause.nullable().optional(),
+    log: z.array(CallLogEntrySchema).max(CALL_LOG_MAX).optional(),
   })
   .meta({ id: "CallStats" });
+
+const CallFeedbackReason = z.enum(["audio", "video", "dropped", "other"]);
+
+/**
+ * "Hvordan var opkaldet?" after a call. `reasons` only with `bad`, each at
+ * most once; a blank `comment` is stored as `null`.
+ */
+export const CallFeedbackSchema = z
+  .strictObject({
+    rating: z.enum(["good", "bad"]),
+    reasons: z.array(CallFeedbackReason).max(4),
+    comment: z.string().trim().max(1000).nullable(),
+  })
+  .refine((f) => new Set(f.reasons).size === f.reasons.length, { message: "Each reason once.", path: ["reasons"] })
+  .refine((f) => f.rating === "bad" || f.reasons.length === 0, { message: "Reasons only with `bad`.", path: ["reasons"] })
+  .meta({ id: "CallFeedback" });
+
+export const AdminCallsQuerySchema = z.strictObject({
+  /** A call id from `next`: the calls older than that one. */
+  before: z.coerce.number().int().positive().optional(),
+  limit: z.coerce.number().int().min(1).max(100).default(50),
+});
+
+const AdminCallSeatSchema = z
+  .object({
+    userId: entityId("user"),
+    name: z.string(),
+    state: CallParticipantState,
+    joinedAt: timestamp().nullable(),
+    leftAt: timestamp().nullable(),
+    /** As the client posted it (`CallStats`), or `null` when it never did. */
+    stats: CallStatsSchema.nullable(),
+    feedback: z
+      .object({ rating: z.enum(["good", "bad"]), reasons: z.array(CallFeedbackReason), comment: z.string().nullable() })
+      .nullable(),
+    feedbackAt: timestamp().nullable(),
+  })
+  .meta({ id: "AdminCallSeat" });
+
+export const AdminCallsPageSchema = z
+  .object({
+    calls: z.array(
+      z
+        .object({
+          id: entityId("call"),
+          kind: z.enum(["direct", "group"]),
+          media: CallMedia,
+          state: z.enum(["ringing", "active", "ended"]),
+          endReason: z
+            .enum(["completed", "missed", "declined", "busy", "cancelled", "failed", "unanswered"])
+            .nullable(),
+          createdAt: timestamp(),
+          answeredAt: timestamp().nullable(),
+          endedAt: timestamp().nullable(),
+          participants: z.array(AdminCallSeatSchema),
+        })
+        .meta({ id: "AdminCall" }),
+    ),
+    /** `?before=` for the next page, or `null` on the last. */
+    next: entityId("call").nullable(),
+  })
+  .meta({ id: "AdminCallsPage" });

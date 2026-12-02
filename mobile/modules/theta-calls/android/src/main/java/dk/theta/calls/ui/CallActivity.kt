@@ -77,6 +77,29 @@ class CallActivity : ComponentActivity() {
 
     private class PendingAnswer(val video: Boolean, val path: String, val askedCamera: Boolean)
 
+    /**
+     * Fable #3: a screen recreated while the answer's permission prompt is up (rotation, the system reclaiming it) gets
+     * the prompt's result, so it keeps the answer waiting for it; and it keeps the answer intent's rewrite, since the
+     * system hands a recreated Activity its intent as first delivered and an ACTION_ANSWER must not answer twice.
+     */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        intent?.action?.let { outState.putString(STATE_ACTION, it) }
+        pendingAnswer?.let { a ->
+            outState.putBoolean(STATE_ANSWER_VIDEO, a.video)
+            outState.putString(STATE_ANSWER_PATH, a.path)
+            outState.putBoolean(STATE_ANSWER_CAMERA, a.askedCamera)
+        }
+    }
+
+    private fun restore(saved: Bundle?) {
+        if (saved == null) return
+        saved.getString(STATE_ACTION)?.let { intent?.action = it }
+        saved.getString(STATE_ANSWER_PATH)?.let { path ->
+            pendingAnswer = PendingAnswer(saved.getBoolean(STATE_ANSWER_VIDEO), path, saved.getBoolean(STATE_ANSWER_CAMERA))
+        }
+    }
+
     private val answerPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
         val a = pendingAnswer ?: return@registerForActivityResult
         pendingAnswer = null
@@ -144,6 +167,7 @@ class CallActivity : ComponentActivity() {
             override fun handleOnBackPressed() = back()
         })
         CallCenter.attach(this)
+        restore(savedInstanceState)
         show(intent)
     }
 
@@ -197,6 +221,7 @@ class CallActivity : ComponentActivity() {
         inPip = isInPictureInPictureMode
         // No pill in the window, and none waiting for the screen's return (appendix §3.12).
         val c = controller ?: return
+        c.pipChanged(isInPictureInPictureMode)
         if (isInPictureInPictureMode) c.pill?.let(c::clearPill)
     }
 
@@ -261,7 +286,8 @@ class CallActivity : ComponentActivity() {
         if (!canEnterPip || Build.VERSION.SDK_INT < 26) return false
         return try {
             enterPictureInPictureMode(pipParams()!!)
-        } catch (e: IllegalStateException) {
+        } catch (e: Exception) {
+            // IllegalStateException, or IllegalArgumentException for a ratio the system will not take (Fable #2).
             false
         }
     }
@@ -279,8 +305,8 @@ class CallActivity : ComponentActivity() {
             frame?.let { (w, h) -> PipAspect.of(w, h) }?.takeIf { PipAspect.changed(pipAspect, it) }?.let { pipAspect = it }
             try {
                 setPictureInPictureParams(pipParams()!!)
-            } catch (e: IllegalStateException) {
-                // A ratio the system will not take: the last one stays.
+            } catch (e: Exception) {
+                // A ratio the system will not take (IllegalArgumentException), or no PiP now: the last one stays (Fable #2).
             }
         }
     }
@@ -508,6 +534,10 @@ class CallActivity : ComponentActivity() {
         const val EXTRA_CALL_ID = "callId"
         const val EXTRA_VIDEO = "video"
         const val EXTRA_GROUP = "group"
+        private const val STATE_ACTION = "action"
+        private const val STATE_ANSWER_VIDEO = "answerVideo"
+        private const val STATE_ANSWER_PATH = "answerPath"
+        private const val STATE_ANSWER_CAMERA = "answerCamera"
     }
 }
 

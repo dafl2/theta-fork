@@ -111,8 +111,8 @@ class CallService : Service() {
         private fun types(ctx: Context, video: Boolean, mic: Boolean): Int =
             (if (mic) MIC else 0) or (if (video && granted(ctx, Manifest.permission.CAMERA)) CAMERA else 0)
 
-        /** "ExceptionName: the message's first 60 characters" (spike §5). */
-        fun describe(e: Throwable): String = "${e.javaClass.simpleName}: ${(e.message ?: "").take(60)}"
+        /** "ExceptionName: the message's first [chars] characters" (spike §5; the call log takes 120). */
+        fun describe(e: Throwable, chars: Int = 60): String = "${e.javaClass.simpleName}: ${(e.message ?: "").take(chars)}"
 
         /**
          * Synchronously in the answer or start handler (A2). A refusal here (the background start rule) reaches
@@ -135,16 +135,16 @@ class CallService : Service() {
         }
 
         /**
-         * The `camera` type follows the camera: added only from the visible call screen (a later startForeground
-         * recomputes while-in-use, spike §4), never without CAMERA granted (on 34+ that throws); dropped when it
-         * goes off. False when refused or not ours (the service keeps the types it had); a phone with neither
-         * mic nor camera keeps its service as it is.
+         * The `camera` type joins the service: only from the visible call screen (a later startForeground recomputes
+         * while-in-use, spike §4), never without CAMERA granted (on 34+ that throws). It stays until the call ends: no
+         * second startForeground to drop it, which from the background may be refused (Fable #6). False when refused
+         * or not ours (the service keeps the types it had).
          */
-        fun setCamera(ctx: Context, token: String, on: Boolean, mic: Boolean): Boolean {
+        fun addCamera(ctx: Context, token: String, mic: Boolean): Boolean {
             val s = instance?.takeIf { it.running == token } ?: return false
-            if (on && !granted(ctx, Manifest.permission.CAMERA)) return false
-            val t = types(ctx, video = on, mic = mic)
-            return t != 0 && s.foreground(t) == null
+            if (!granted(ctx, Manifest.permission.CAMERA)) return false
+            if (Build.VERSION.SDK_INT >= 29 && s.foregroundServiceType and CAMERA != 0) return true
+            return s.foreground(types(ctx, video = true, mic = mic)) == null
         }
 
         /** The foreground types now, as names (the debug line). */

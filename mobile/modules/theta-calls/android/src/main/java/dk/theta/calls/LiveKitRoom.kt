@@ -14,9 +14,11 @@ import io.livekit.android.room.track.LocalVideoTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoTrack
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
@@ -53,9 +55,12 @@ class LiveKitRoom(
     private val remoteVideo: (VideoTrack?) -> Unit,
     private val localVideo: (LocalVideoTrack?) -> Unit,
     private val peers: (List<RemotePeer>) -> Unit,
+    /** The call's log (`CallLog.add`): connect and room codes, never the URL or the token. */
+    private val log: (String, String?) -> Unit,
     audio: (AudioOutputs) -> Unit,
 ) {
     private val scope = MainScope()
+    private var connecting: Job? = null
 
     /** Every mic change runs in the order asked: a fast retry cannot interleave with a pending unpublish. */
     private val micLock = Mutex()
@@ -71,10 +76,12 @@ class LiveKitRoom(
         CallAudio.applyDefault(room, speakerFirst)
         // Launched first: subscribed before the connect below starts.
         scope.launch { room.events.collect { onEvent(it) } }
-        scope.launch {
+        log("connect:start", null)
+        connecting = scope.launch {
             try {
                 room.connect(url, token)
                 if (leaving) return@launch
+                log("connect:ok", null)
                 for (p in room.remoteParticipants.values) userId(p)?.let { sink(Event.RemoteJoined(it)) }
                 sink(Event.RoomConnected)
                 checkPeers()
@@ -82,7 +89,11 @@ class LiveKitRoom(
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "connect failed: ${e.javaClass.simpleName}")
-                if (!leaving) sink(Event.Disconnected(byUser = false))
+                if (!leaving) {
+                    // The log scrubs a URL's query (the token) and addresses out of the message.
+                    log("connect:fail", CallService.describe(e, 120))
+                    sink(Event.Disconnected(byUser = false))
+                }
             }
         }
     }
@@ -170,18 +181,31 @@ class LiveKitRoom(
     /** Our local mic level, 0–100 (the debug line). */
     val localLevel: Int get() = (room.localParticipant.audioLevel * 100).toInt().coerceIn(0, 100)
 
-    /** The leave goes out (`disconnect` sends it), then everything the room holds is released. */
+    /**
+     * Nothing more reaches the machine (the scope goes first), the leave goes out (`disconnect` sends it), and the
+     * room is released once a connect still running has ended, at most [RELEASE_WAIT_MS] later (Fable #5): released
+     * under a running connect, LiveKit would use what it had just freed. The wait suspends, never blocks the main thread.
+     */
     fun leave() {
         if (leaving) return
         leaving = true
         stopListening()
+        val running = connecting
+        scope.cancel()
         try {
             room.disconnect()
-            room.release()
         } catch (e: Exception) {
             Log.w(TAG, "leave: ${e.javaClass.simpleName}")
         }
-        scope.cancel()
+        MainScope().launch {
+            if (running != null) withTimeoutOrNull(RELEASE_WAIT_MS) { running.join() }
+            try {
+                room.release()
+            } catch (e: Exception) {
+                Log.w(TAG, "release: ${e.javaClass.simpleName}")
+            }
+            cancel()
+        }
     }
 
     private fun onEvent(e: RoomEvent) {
@@ -212,16 +236,25 @@ class LiveKitRoom(
                 }
                 if (type != null) sink(Event.Signal(type))
             }
-            is RoomEvent.Reconnecting -> sink(Event.Reconnecting)
-            is RoomEvent.Reconnected -> sink(Event.Reconnected)
-            is RoomEvent.Disconnected ->
+            is RoomEvent.Reconnecting -> {
+                log("room:reconnecting", null)
+                sink(Event.Reconnecting)
+            }
+            is RoomEvent.Reconnected -> {
+                log("room:reconnected", null)
+                sink(Event.Reconnected)
+            }
+            is RoomEvent.Disconnected -> {
+                log("room:disconnected", e.reason?.name)
                 sink(if (e.reason == DisconnectReason.ROOM_DELETED) Event.RoomDeleted else Event.Disconnected(byUser = false))
+            }
             else -> Unit
         }
     }
 
     private companion object {
         const val TAG = "ThetaCalls"
+        const val RELEASE_WAIT_MS = 2_000L
 
         /** The server's identity is the user's public id. */
         fun userId(p: RemoteParticipant): Long? = p.identity?.value?.toLongOrNull()

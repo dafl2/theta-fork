@@ -9,6 +9,7 @@ export default defineMessages({
     navDashboard: "Dashboard",
     navFeedbackLog: "Feedback log",
     navExperiments: "Eksperimenter",
+    navCalls: "Opkald",
     navReports: "Anmeldelser",
     waiting: (n: number) => `${n} venter`,
     reportsPageTitle: "Anmeldelser – Admin",
@@ -94,6 +95,7 @@ export default defineMessages({
     navDashboard: "Dashboard",
     navFeedbackLog: "Feedback log",
     navExperiments: "Experiments",
+    navCalls: "Calls",
     navReports: "Reports",
     waiting: (n) => `${n} waiting`,
     reportsPageTitle: "Reports – Admin",
@@ -178,6 +180,7 @@ export default defineMessages({
     navFeedbackLog: "Isummersuutit",
     // Unreviewed Greenlandic (OSO-1031).
     navExperiments: "Misiliutit",
+    navCalls: "Opkald",
     navReports: "Nalunaarutit",
     waiting: (n) => `Utaqqisut ${n}`,
     reportsPageTitle: "Nalunaarutit – Admin",
@@ -257,5 +260,5 @@ export default defineMessages({
       "Kontoq App Store aamma Google Play-p misiliutigisartagaat. Ikikkukku eqimattani maannakkut ilaaffigisamini kisimi atorneqarsinnaavoq.",
   },
   // OSO-1655: drafts, shown in Danish until the translator approves them.
-  klPending: ["callsFeature", "callsFeatureIntro"],
+  klPending: ["callsFeature", "callsFeatureIntro", "navCalls"],
 });

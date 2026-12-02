@@ -58,10 +58,44 @@ function removeScreenCapture(manifest) {
   return manifest;
 }
 
+// Native Sentry (SentryBoot.kt) reads its DSN here; mobile/sentry-dsn.json is the one source (mobile/src/sentry.ts reads it too).
+const SENTRY_DSN_META = "dk.theta.calls.SENTRY_DSN";
+
+/** The DSN as the application's meta-data, once; no DSN removes ours. */
+function addSentryDsnMeta(manifest, dsn) {
+  const mine = manifest.manifest;
+  const app = mine.application?.[0] ?? {};
+  const others = (app["meta-data"] ?? []).filter((m) => m.$?.["android:name"] !== SENTRY_DSN_META);
+  app["meta-data"] = dsn ? [...others, { $: { "android:name": SENTRY_DSN_META, "android:value": dsn } }] : others;
+  mine.application = [app, ...(mine.application?.slice(1) ?? [])];
+  return manifest;
+}
+
 /** UIBackgroundModes plus voip and audio, once each; what was there stays. */
 function addBackgroundModes(plist) {
   const modes = Array.isArray(plist.UIBackgroundModes) ? plist.UIBackgroundModes : [];
   return { ...plist, UIBackgroundModes: [...new Set([...modes, ...BACKGROUND_MODES])] };
+}
+
+/**
+ * The app's Sentry DSN from `mobile/sentry-dsn.json` (`{ "dsn": "..." }`, also read by src/sentry.ts), for
+ * the native Sentry that starts before JS. Null without the file, with no `dsn`, or in the fixtures build
+ * (`EXPO_PUBLIC_DM_FIXTURES=1`), which reports nothing.
+ */
+function sentryDsn(env = process.env, read = () => require("../../sentry-dsn.json")) {
+  if (env.EXPO_PUBLIC_DM_FIXTURES === "1") return null;
+  try {
+    const dsn = read()?.dsn;
+    return typeof dsn === "string" && dsn.length > 0 ? dsn : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Info.plist's `ThetaCallsSentryDSN` (read by ios/CallSentry.swift); without a DSN, no key. */
+function addSentryDsnPlist(plist, dsn) {
+  const { ThetaCallsSentryDSN: _old, ...rest } = plist;
+  return dsn ? { ...rest, ThetaCallsSentryDSN: dsn } : rest;
 }
 
 /** The CDN and LiveKit's podspec repo as the Podfile's first lines, once (R5). */
@@ -72,19 +106,20 @@ function addPodSources(podfile) {
 
 /**
  * Calls: on iOS the voip and audio background modes and LiveKit's podspec
- * source; on Android the call permissions, without LiveKit's screen capture. PushKit needs `aps-environment`, which expo-notifications adds, so
+ * source; on Android the call permissions, without LiveKit's screen capture; on both the native Sentry DSN.
+ * PushKit needs `aps-environment`, which expo-notifications adds, so
  * it must run before this plugin (app.json order).
  */
 function withThetaCalls(config) {
   config = withAndroidManifest(config, (c) => {
-    c.modResults = removeScreenCapture(addCallPermissions(c.modResults, c.android?.blockedPermissions ?? []));
+    c.modResults = addSentryDsnMeta(removeScreenCapture(addCallPermissions(c.modResults, c.android?.blockedPermissions ?? [])), sentryDsn());
     return c;
   });
   config = withInfoPlist(config, (c) => {
     if (!c.ios?.entitlements?.["aps-environment"]) {
       throw new Error("theta-calls: ios.entitlements['aps-environment'] is missing; expo-notifications must run before this plugin");
     }
-    c.modResults = addBackgroundModes(c.modResults);
+    c.modResults = addSentryDsnPlist(addBackgroundModes(c.modResults), sentryDsn());
     return c;
   });
   return withPodfile(config, (c) => {
@@ -96,7 +131,11 @@ function withThetaCalls(config) {
 module.exports = withThetaCalls;
 module.exports.addBackgroundModes = addBackgroundModes;
 module.exports.addPodSources = addPodSources;
+module.exports.addSentryDsnPlist = addSentryDsnPlist;
+module.exports.addSentryDsnMeta = addSentryDsnMeta;
+module.exports.sentryDsn = sentryDsn;
 module.exports.addCallPermissions = addCallPermissions;
 module.exports.CALL_PERMISSIONS = CALL_PERMISSIONS;
 module.exports.FORBIDDEN = FORBIDDEN;
 module.exports.removeScreenCapture = removeScreenCapture;
+module.exports.SENTRY_DSN_META = SENTRY_DSN_META;

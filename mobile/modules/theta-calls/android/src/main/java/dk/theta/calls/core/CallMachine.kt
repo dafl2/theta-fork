@@ -42,8 +42,11 @@ sealed interface ApiCall {
     data object Get : ApiCall
 }
 
-/** How a call ended, as the OS hears it (Swift's CallKitEnd). */
-enum class EndCause { REMOTE_ENDED, UNANSWERED, ANSWERED_ELSEWHERE, DECLINED_ELSEWHERE, FAILED }
+/** How a call ended, as the OS hears it (Swift's CallKitEnd); [wire] is the stats' `endCause`. */
+enum class EndCause(val wire: String) {
+    REMOTE_ENDED("remoteEnded"), UNANSWERED("unanswered"), ANSWERED_ELSEWHERE("answeredElsewhere"),
+    DECLINED_ELSEWHERE("declinedElsewhere"), FAILED("failed"),
+}
 
 /** Swift's `.callKit(…)`: on Android the foreground service and its notification (Task 5 maps each). */
 sealed interface OsReport {
@@ -435,8 +438,7 @@ class CallMachine private constructor(state: CallState) {
                     }
                     backToLobby()
                 } else {
-                    room = false
-                    roomConnected = false
+                    // `room` stays set for teardown: the dead room is still left and a live call's stats sent.
                     finishHeld(StatusKey.FAILED, sound = false)
                 }
             }

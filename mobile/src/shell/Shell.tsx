@@ -20,6 +20,7 @@ import "../verification/quietAlerts";
 import { VerificationSheet } from "../verification/VerificationSheet";
 import type { TabWebViewHandle } from "../TabWebView";
 import { useIncomingShares } from "../share/incoming";
+import { CallFeedbackSheet } from "../experiments/calls/CallFeedbackSheet";
 import { minimiseCall, useCallsBridge } from "../experiments/calls/useCallsBridge";
 import { noteOutsideOpen, OtaUpdates, UPDATES_ON } from "./OtaUpdates";
 import {
@@ -452,6 +453,8 @@ export function ShellProvider({ me, token, children }: { me: Me | null; token: s
       <PathsContext.Provider value={paths}>{children}</PathsContext.Provider>
       {/* Read-only until verified (OSO-1577): the one sheet every gated press opens. */}
       <VerificationSheet />
+      {/* After a call that connected: "Hvordan var opkaldet?" (calls telemetry). Nothing without the native module. */}
+      {signedIn && <CallFeedbackSheet />}
       {/* EAS Updates while the app stays alive (OSO-1683). */}
       {UPDATES_ON && signedIn && <OtaUpdates mitidBusy={mitid.busy} />}
     </ShellContext.Provider>

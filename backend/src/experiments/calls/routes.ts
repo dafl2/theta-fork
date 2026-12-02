@@ -3,10 +3,11 @@ import { z } from "zod";
 import { afterCommit } from "../../db/after-commit.ts";
 import type { CallKind, CallRingMode, CallRow } from "../../data/calls.ts";
 import { callsRepo, dmsRepo, type DataContext } from "../../data/index.ts";
-import { AUTHENTICATED, defineRoute } from "../../http/define-route.ts";
+import { AUTHENTICATED, defineRoute, STAFF } from "../../http/define-route.ts";
 import { ok, unchanged } from "../../http/envelope.ts";
 import { once, optionalIdempotencyKey, requestFingerprint } from "../../http/idempotency.ts";
 import { Problem } from "../../http/problems.ts";
+import { requireSiteAdmin } from "../../http/site-admin.ts";
 import { stateHit, stateOfPayload } from "../../http/state.ts";
 import { canCall, isGroupConversation } from "../../modules/dms/capabilities.ts";
 import { viewerOf } from "../../modules/dms/serialize.ts";
@@ -19,7 +20,10 @@ import { settle } from "./effects.ts";
 import { requireCallsEnabled } from "./eligibility.ts";
 import { createRoom, deleteRoom, mintCallToken, requireLivekit, roomName, sendCallSignal } from "./livekit.ts";
 import {
+  AdminCallsPageSchema,
+  AdminCallsQuerySchema,
   CallDeviceBodySchema,
+  CallFeedbackSchema,
   CallJoinSchema,
   CallQuerySchema,
   CallSchema,
@@ -37,7 +41,9 @@ import {
  *   POST /calls/{id}/decline        a callee says no; a 1:1 call ends there
  *   POST /calls/{id}/cancel         the caller hangs up before anyone answered
  *   POST /calls/{id}/join           into a group call, or back into your own
- *   POST /calls/{id}/stats          what the client measured, at leave
+ *   POST /calls/{id}/stats          what the client measured, at leave, and its event log
+ *   POST /calls/{id}/feedback       "Hvordan var opkaldet?"
+ *   GET  /admin/calls               the newest calls with every seat's stats and feedback
  *
  * Every route asks for the experiment first. A call is the business of the
  * people seated in it (`call_participants`): anybody else gets 404, as a
@@ -548,6 +554,76 @@ export async function callRoutes(app: FastifyInstance): Promise<void> {
         await requireCallsEnabled(ctx, user.id);
         seatedIn(await callsRepo.getCall(ctx, callId), user.id);
         await callsRepo.saveStats(ctx, callId, user.id, request.body);
+      });
+    },
+  });
+
+  defineRoute(app, {
+    method: "POST",
+    url: "/calls/:id/feedback",
+    visibility: AUTHENTICATED,
+    tier: "beta",
+    summary: "Hvordan var opkaldet?",
+    description:
+      "Experiment `calls` (1.0.14). 204. The person's answer after a call: " +
+      "`good` or `bad`, with reasons only for `bad` (each once) and an " +
+      "optional comment (trimmed, a blank one is `null`). Only somebody " +
+      "seated in the call (else 404). The last answer wins.",
+    schema: { params: IdParams, body: CallFeedbackSchema },
+    response: { noContent: true },
+    handler: async (request) => {
+      const user = requireUser(request);
+      const callId = request.params.id;
+      const { rating, reasons, comment } = request.body;
+      await request.data(async (ctx) => {
+        await requireCallsEnabled(ctx, user.id);
+        seatedIn(await callsRepo.getCall(ctx, callId), user.id);
+        await callsRepo.saveFeedback(ctx, callId, user.id, { rating, reasons, comment: comment || null });
+      });
+    },
+  });
+
+  defineRoute(app, {
+    method: "GET",
+    url: "/admin/calls",
+    visibility: STAFF,
+    tier: "internal",
+    summary: "De nyeste opkald med målinger, log og feedback.",
+    description:
+      "Site admins only (`users.admin`). Experiment `calls`: the newest " +
+      "calls first, each with every seat, what its client reported at leave " +
+      "(`CallStats`, with the event log since 1.0.14) and its feedback, to " +
+      "diagnose a failed call afterwards. `?before=` takes `next` from the " +
+      "previous page; `?limit=` is 1 to 100, 50 by default.",
+    schema: { querystring: AdminCallsQuerySchema },
+    response: { data: AdminCallsPageSchema },
+    handler: async (request) => {
+      requireSiteAdmin(request);
+      const page = await request.data((ctx) =>
+        callsRepo.listCallsForAdmin(ctx, { before: request.query.before ?? null, limit: request.query.limit }),
+      );
+      return ok({
+        calls: page.calls.map((c) => ({
+          id: c.id,
+          kind: c.kind,
+          media: c.media,
+          state: c.state,
+          endReason: c.endReason,
+          createdAt: c.createdAt.toISOString(),
+          answeredAt: c.answeredAt?.toISOString() ?? null,
+          endedAt: c.endedAt?.toISOString() ?? null,
+          participants: c.participants.map((p) => ({
+            userId: p.userId,
+            name: displayName({ id: p.userId, name: p.name }),
+            state: p.state,
+            joinedAt: p.joinedAt?.toISOString() ?? null,
+            leftAt: p.leftAt?.toISOString() ?? null,
+            stats: p.stats,
+            feedback: p.feedback,
+            feedbackAt: p.feedbackAt?.toISOString() ?? null,
+          })),
+        })),
+        next: page.next,
       });
     },
   });

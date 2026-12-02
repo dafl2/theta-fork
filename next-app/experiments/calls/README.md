@@ -38,6 +38,7 @@ mini window), the thread's call items and the inbox's missed-call line.
 | `Lobby.tsx`, `GroupGrid.tsx`, `GroupTile.tsx`, `OverflowStrip.tsx`, `JoinLeaveBanner.tsx`, `ParticipantSheet.tsx` | the group lobby, the group call (grid, strip, speaker page), one tile, join/leave banners, the participant sheet |
 | `gridLayout.ts`, `useEntered.ts`, `useFlip.ts` | which tiles, in what shape, how big their pictures; the first-frame flag for mount transitions; the 300 ms slide of moved tiles |
 | `CallItem.tsx`, `callItemText.ts`, `MissedCallPreview.tsx` | a call's line in the thread (with call back / Deltag), its text mapping, the inbox's missed-call line |
+| `admin/` (`AdminCallsPage.tsx`, `useAdminCalls.ts`, `messages.ts`) | `/admin/opkald`: the newest calls (`GET /admin/calls`), each with its participants' stats, feedback and event log; its hook and its text |
 | `__tests__/` | tests for the above |
 
 The ringback is a four-bar intro, then the first verse of Carl Nielsen's "Jens Vejmand" (1907) looped as a bossa chiptune: Nielsen died in 1931, so the melody is public domain, and no lyrics are used.
@@ -58,6 +59,9 @@ The ringback is a four-bar intro, then the first verse of Carl Nielsen's "Jens V
 - `next-app/scripts/render-ringback.mjs` — renders `ringbackTune.ts` to the ringback file and writes `ringbackFile.ts` (`cd next-app && node scripts/render-ringback.mjs`, needs ffmpeg) — delete the script
 - `next-app/public/sounds/ringback.flac` — the rendered ringback, intro + one verse, 44.1 kHz mono — delete the file
 - `next-app/ratchets.json` — `rawFetchAllowlist` lists `experiments/calls/tones.ts`, which fetches the ringback file (not a backend call) — drop the entry
+- `next-app/app/admin/opkald/page.tsx` — re-exports `AdminCallsPage`; delete the folder
+- `next-app/components/AdminSection.tsx` — the "Opkald" row in the admin menu and `AdminCallsLoading`; remove both
+- `next-app/lib/i18n/messages/admin.ts` — `navCalls` (and the grant row's label, see the backend README); remove the key
 - `next-app/package.json` — the `livekit-client` dependency, used by the call screens — remove the dependency
 
 ## Removing it

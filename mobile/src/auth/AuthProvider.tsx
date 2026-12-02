@@ -219,6 +219,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Calls (OSO-1657): the native copy of the session goes, and the VoIP row with
     // the token that made it, best-effort and not waited for (a logout already took it, before the revoke).
     ThetaCalls?.setSession(null);
+    // The call kept for "Hvordan var opkaldet?" was this account's: the next one must not be asked about it.
+    if (typeof ThetaCalls?.takeEndedCall === "function") ThetaCalls.takeEndedCall();
     void forgetVoipSubscription(s.status === "signedIn" ? s.token : null);
     // forgetEverything removes the file: the next sign-in writes it again.
     keptMe.current = null;

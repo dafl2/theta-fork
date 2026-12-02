@@ -26698,6 +26698,294 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calls/{id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hvordan var opkaldet?
+         * @description Experiment `calls` (1.0.14). 204. The person's answer after a call: `good` or `bad`, with reasons only for `bad` (each once) and an optional comment (trimmed, a blank one is `null`). Only somebody seated in the call (else 404). The last answer wins.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["CallFeedbackInput"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/calls": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * De nyeste opkald med målinger, log og feedback.
+         * @description Site admins only (`users.admin`). Experiment `calls`: the newest calls first, each with every seat, what its client reported at leave (`CallStats`, with the event log since 1.0.14) and its feedback, to diagnose a failed call afterwards. `?before=` takes `next` from the previous page; `?limit=` is 1 to 100, 50 by default.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    before?: number;
+                    limit?: number;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AdminCallsPage"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -46168,6 +46456,11 @@ export interface components {
         CallDeviceBodyInput: {
             deviceId: string;
         };
+        CallLogEntryInput: {
+            t: number;
+            ev: string;
+            d?: string;
+        };
         CallStatsInput: {
             rttMsP50: number | null;
             rttMsP95: number | null;
@@ -46178,6 +46471,14 @@ export interface components {
             /** @enum {string} */
             platform: "ios" | "android" | "web";
             appVersion: string | null;
+            endCause?: ("remoteEnded" | "unanswered" | "answeredElsewhere" | "declinedElsewhere" | "failed" | "hungUp") | null;
+            log?: components["schemas"]["CallLogEntryInput"][];
+        };
+        CallFeedbackInput: {
+            /** @enum {string} */
+            rating: "good" | "bad";
+            reasons: ("audio" | "video" | "dropped" | "other")[];
+            comment: string | null;
         };
         CreateVerificationRequestBodyInput: {
             reason: string;
@@ -48549,6 +48850,59 @@ export interface components {
         CallJoin: {
             call: components["schemas"]["Call"];
             connection: components["schemas"]["CallConnection"] | null;
+        };
+        CallLogEntry: {
+            t: number;
+            ev: string;
+            d?: string;
+        };
+        CallStats: {
+            rttMsP50: number | null;
+            rttMsP95: number | null;
+            jitterMsP95: number | null;
+            lossInPct: number | null;
+            lossOutPct: number | null;
+            candidate: ("udp" | "tcp" | "relay-tls") | null;
+            /** @enum {string} */
+            platform: "ios" | "android" | "web";
+            appVersion: string | null;
+            endCause?: ("remoteEnded" | "unanswered" | "answeredElsewhere" | "declinedElsewhere" | "failed" | "hungUp") | null;
+            log?: components["schemas"]["CallLogEntry"][];
+        };
+        AdminCallSeat: {
+            userId: EntityId<"user">;
+            name: string;
+            /** @enum {string} */
+            state: "invited" | "ringing" | "declined" | "busy" | "joined" | "left" | "missed";
+            joinedAt: string | null;
+            leftAt: string | null;
+            stats: components["schemas"]["CallStats"] | null;
+            feedback: {
+                /** @enum {string} */
+                rating: "good" | "bad";
+                reasons: ("audio" | "video" | "dropped" | "other")[];
+                comment: string | null;
+            } | null;
+            feedbackAt: string | null;
+        };
+        AdminCall: {
+            id: EntityId<"call">;
+            /** @enum {string} */
+            kind: "direct" | "group";
+            /** @enum {string} */
+            media: "audio" | "video";
+            /** @enum {string} */
+            state: "ringing" | "active" | "ended";
+            endReason: ("completed" | "missed" | "declined" | "busy" | "cancelled" | "failed" | "unanswered") | null;
+            /** Format: date-time */
+            createdAt: string;
+            answeredAt: string | null;
+            endedAt: string | null;
+            participants: components["schemas"]["AdminCallSeat"][];
+        };
+        AdminCallsPage: {
+            calls: components["schemas"]["AdminCall"][];
+            next: EntityId<"call"> | null;
         };
         GroupChat: {
             conversationId: EntityId<"conversation"> | null;

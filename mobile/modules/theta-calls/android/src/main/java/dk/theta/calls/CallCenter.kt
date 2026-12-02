@@ -17,6 +17,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import dk.theta.calls.core.CallApi
 import dk.theta.calls.core.CallConstants
+import dk.theta.calls.core.CallLog
 import dk.theta.calls.core.CallMachine
 import dk.theta.calls.core.CallPush
 import dk.theta.calls.core.CallStrings
@@ -125,6 +126,7 @@ object CallCenter {
         CallNotifications.ensureChannels(ctx, strings)
         val c = CallController(ctx.applicationContext, CallMachine.incoming(p), session, p.displayName)
         controller = c
+        c.log.add("push:ring")
         val path = if (p.isGroup) p.group?.avatar else p.caller.avatar
         val url = path?.takeIf { it.isNotEmpty() }?.let { Directory.avatarUrl(it, session.apiBase) }
         AvatarLoader.load(url, CallConstants.AVATAR_FETCH_CAP_MS) { avatar ->
@@ -322,9 +324,10 @@ object CallCenter {
     private var inFlight = 0
     private val waiters = mutableListOf<() -> Unit>()
 
-    fun finalRequest(request: Request) {
+    /** [tag] and [log]: the outcome goes into that call's log (`api:<tag>:<status>`). */
+    fun finalRequest(request: Request, tag: String? = null, log: CallLog? = null) {
         inFlight++
-        HttpClient.send(request, { }, urgent = true) {
+        HttpClient.send(request, { }, urgent = true, tag = tag, log = log) {
             inFlight--
             if (inFlight == 0) {
                 val w = waiters.toList()
@@ -448,6 +451,34 @@ object CallCenter {
 
     fun openConversation(id: Long) {
         send("openConversation", mapOf("conversationId" to id))
+    }
+
+    // The feedback prompt: the last call that reached ACTIVE, kept across a process that ends before JS boots.
+
+    private const val ENDED_CALL = "endedCall"
+    private const val ENDED_CALL_WINDOW_MS = 30 * 60 * 1000L
+
+    /** Kept first (JS may not be up), then told: `callEnded`. */
+    fun callEnded(ctx: Context, callId: Long, media: String, seconds: Long, endedAt: Long) {
+        val body = mapOf("callId" to callId, "media" to media, "seconds" to seconds, "endedAt" to endedAt)
+        ctx.getSharedPreferences(SessionStore.PREFS, Context.MODE_PRIVATE).edit()
+            .putString(ENDED_CALL, org.json.JSONObject(body).toString()).apply()
+        send("callEnded", body)
+    }
+
+    /** JS `takeEndedCall()`: the kept call if it ended less than 30 minutes ago, once; null otherwise. */
+    fun takeEndedCall(ctx: Context): Map<String, Any?>? = synchronized(lock) {
+        val prefs = ctx.getSharedPreferences(SessionStore.PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(ENDED_CALL, null) ?: return@synchronized null
+        prefs.edit().remove(ENDED_CALL).apply()
+        try {
+            val o = org.json.JSONObject(raw)
+            val endedAt = o.getLong("endedAt")
+            if (System.currentTimeMillis() - endedAt !in 0 until ENDED_CALL_WINDOW_MS) return@synchronized null
+            mapOf("callId" to o.getLong("callId"), "media" to o.getString("media"), "seconds" to o.getLong("seconds"), "endedAt" to endedAt)
+        } catch (_: Exception) {
+            null
+        }
     }
 }
 

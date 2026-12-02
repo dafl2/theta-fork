@@ -219,6 +219,28 @@ test("addPodSources is idempotent and puts the CDN first", () => {
   assert.strictEqual(plugin.addPodSources(once), once);
   assert.ok(once.endsWith(src));
 });
+test("sentryDsn reads sentry-dsn.json, and is null without it or in the fixtures build", () => {
+  const file = () => ({ dsn: "https://k@o1.ingest.example.test/2" });
+  assert.strictEqual(plugin.sentryDsn({}, file), "https://k@o1.ingest.example.test/2");
+  assert.strictEqual(plugin.sentryDsn({ EXPO_PUBLIC_DM_FIXTURES: "1" }, file), null);
+  assert.strictEqual(plugin.sentryDsn({}, () => { throw new Error("Cannot find module"); }), null);
+  assert.strictEqual(plugin.sentryDsn({}, () => ({})), null);
+});
+test("addSentryDsnMeta writes the DSN meta-data once, and removes it without a DSN", () => {
+  const m = { manifest: { application: [{ "meta-data": [{ $: { "android:name": "other", "android:value": "x" } }] }] } };
+  const once = plugin.addSentryDsnMeta(plugin.addSentryDsnMeta(m, "https://k@o1.ingest.example.test/2"), "https://k@o1.ingest.example.test/2");
+  const metas = once.manifest.application[0]["meta-data"];
+  assert.strictEqual(metas.filter((e) => e.$["android:name"] === plugin.SENTRY_DSN_META).length, 1);
+  assert.strictEqual(metas.length, 2);
+  const none = plugin.addSentryDsnMeta(once, null).manifest.application[0]["meta-data"];
+  assert.deepStrictEqual(none.map((e) => e.$["android:name"]), ["other"]);
+});
+
+test("addSentryDsnPlist writes ThetaCallsSentryDSN, and removes it without a DSN", () => {
+  const plist = plugin.addSentryDsnPlist({ Other: 1 }, "https://k@o1.ingest.example.test/2");
+  assert.deepStrictEqual(plist, { Other: 1, ThetaCallsSentryDSN: "https://k@o1.ingest.example.test/2" });
+  assert.deepStrictEqual(plugin.addSentryDsnPlist(plist, null), { Other: 1 });
+});
 
 const permNames = (m) => (m.manifest["uses-permission"] || []).map((p) => p.$["android:name"]);
 const permManifest = (...names) => ({ manifest: { "uses-permission": names.map((n) => ({ $: { "android:name": n } })) } });
@@ -345,6 +367,9 @@ const PORTED = [
   "GridLayoutTests", "BannerQueueTests",
 ];
 const SKIP = {
+  CallMachineTests: {
+    endCauses: "iOS's endCause (calls telemetry); drop this skip once Android's CallMachineTest has endCauses",
+  },
   GeometryTests: "Android's PiP math is PipGeometry; the shared types are trivial",
   GridLayoutTests: {
     avatarSizeThresholds: "Android's tile avatar is one size, GridLayout.AVATAR_SIZE (112 dp, spec §7.3)",
@@ -571,6 +596,51 @@ test("healthCardState: hidden for three days after Ikke nu", () => {
 });
 test("healthCardState: shows the full-screen problem", () => {
   assert.deepStrictEqual(health.healthCardState(healthMod("fullScreenIntent"), me(["calls"]), null, 0), { show: true, problem: "fullScreenIntent" });
+});
+
+// After a call (calls telemetry, 1.0.14): which ended call the feedback sheet asks about, and the POST body.
+const fb = load("src/experiments/calls/feedback.ts");
+/** A native side holding `calls` in turn, each handed out once (`takeEndedCall` forgets it). */
+const endedMod = (...calls) => ({ takeEndedCall: () => calls.shift() ?? null });
+const ended = (callId, seconds = 60) => ({ callId, media: "audio", seconds, endedAt: 1_000_000 });
+test("nextFeedbackCall: nothing without takeEndedCall (web, a build from before 1.0.14)", () => {
+  assert.strictEqual(fb.nextFeedbackCall(null, new Set()), null);
+  assert.strictEqual(fb.nextFeedbackCall(undefined, new Set()), null);
+  assert.strictEqual(fb.nextFeedbackCall(mod(["calls"]), new Set()), null);
+});
+test("nextFeedbackCall: null from the native side is no call", () => {
+  assert.strictEqual(fb.nextFeedbackCall(endedMod(), new Set()), null);
+});
+test("nextFeedbackCall: takes a call once", () => {
+  const seen = new Set();
+  const m = endedMod(ended(7));
+  assert.deepStrictEqual(fb.nextFeedbackCall(m, seen), ended(7));
+  assert.strictEqual(fb.nextFeedbackCall(m, seen), null);
+});
+test("nextFeedbackCall: a call the native side hands out twice is asked about once", () => {
+  const seen = new Set();
+  assert.deepStrictEqual(fb.nextFeedbackCall(endedMod(ended(7)), seen), ended(7));
+  assert.strictEqual(fb.nextFeedbackCall(endedMod(ended(7)), seen), null);
+});
+test("nextFeedbackCall: never for a call shorter than 10 seconds", () => {
+  assert.strictEqual(fb.nextFeedbackCall(endedMod(ended(8, 9)), new Set()), null);
+  assert.deepStrictEqual(fb.nextFeedbackCall(endedMod(ended(9, 10)), new Set()), ended(9, 10));
+});
+test("nextFeedbackCall: a throwing native side is no call", () => {
+  const m = { takeEndedCall: () => { throw new Error("gone"); } };
+  assert.strictEqual(fb.nextFeedbackCall(m, new Set()), null);
+});
+test("feedbackBody: Godt sends no reasons and no comment", () => {
+  assert.deepStrictEqual(fb.feedbackBody("good"), { rating: "good", reasons: [], comment: null });
+  assert.deepStrictEqual(fb.feedbackBody("good", ["audio"], "hm"), { rating: "good", reasons: [], comment: null });
+});
+test("feedbackBody: Dårligt sends its reasons once each, in order, and a trimmed comment", () => {
+  assert.deepStrictEqual(fb.feedbackBody("bad", new Set(["other", "audio"]), "  hakkede  "), { rating: "bad", reasons: ["audio", "other"], comment: "hakkede" });
+  assert.deepStrictEqual(fb.feedbackBody("bad", ["video", "video"], "   "), { rating: "bad", reasons: ["video"], comment: null });
+  assert.deepStrictEqual(fb.feedbackBody("bad"), { rating: "bad", reasons: [], comment: null });
+});
+test("feedbackBody: the comment is cut to the server's 1000 characters", () => {
+  assert.strictEqual(fb.feedbackBody("bad", [], "a".repeat(1500)).comment.length, 1000);
 });
 
 Promise.all(pending).then(

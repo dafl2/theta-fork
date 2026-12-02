@@ -28,12 +28,15 @@ import dk.theta.calls.core.Call
 import dk.theta.calls.core.CallApi
 import dk.theta.calls.core.CallConstants
 import dk.theta.calls.core.CallJoin
+import dk.theta.calls.core.CallLog
 import dk.theta.calls.core.CallMachine
 import dk.theta.calls.core.CallState
+import dk.theta.calls.core.CallStats
 import dk.theta.calls.core.CallTimer
 import dk.theta.calls.core.Device
 import dk.theta.calls.core.Directory
 import dk.theta.calls.core.Effect
+import dk.theta.calls.core.EndCause
 import dk.theta.calls.core.Endpoint
 import dk.theta.calls.core.Event
 import dk.theta.calls.core.GridLayout
@@ -96,6 +99,35 @@ class CallController(
     private var pendingPermission: Device? = null
     private val locks = Locks(ctx)
     private val sampler = StatsSampler()
+
+    // Telemetry: the log, the stats and the failure report (codes only, never names, tokens or addresses)
+
+    /** Entries ever added: a flush sends again only when the log has grown. */
+    private var logged = 0
+    /** This call's log; each entry is a Sentry breadcrumb too. */
+    val log = CallLog(System::currentTimeMillis).also {
+        it.listener = { e ->
+            logged++
+            SentryBoot.breadcrumb(e)
+        }
+    }
+    private var loggedPhase: Phase? = null
+    private var loggedMic: Boolean? = null
+    private var loggedCamera: Boolean? = null
+    private var loggedApp: Boolean? = null
+    private var loggedAudio: AudioRoute.Output? = null
+    /** We hung up or declined: the stats say `hungUp`, whatever the OS heard. */
+    private var hungUp = false
+    /** The stats' `endCause`, from the OS end the machine reported. */
+    private var endCause: String? = null
+    /** Why the call failed, for its one Sentry event; sent with the stats. */
+    private var failure: String? = null
+    /** The call id and log size the stats last went out with. */
+    private var flushed: Pair<Long, Int>? = null
+    /** The call reached ACTIVE: its end is a `callEnded` (the feedback prompt). */
+    private var reachedActive = false
+    /** The call's timer start as of the last event (`connectedAt`), kept past the lobby clearing it. */
+    private var liveSince: Long? = null
 
     // The camera before it is published: a Room made early only to capture with, which Connect then joins.
     private var previewRoom: Room? = null
@@ -216,6 +248,8 @@ class CallController(
     private var powerButton: BroadcastReceiver? = null
 
     init {
+        // A process that dies from here until close is reported at the next start (ExitReasons).
+        ExitReasons.callStarted(ctx)
         // A push wakes the app in the background: a remote end there closes at once, without a hold.
         handle(Event.AppActive(CallCenter.appResumed))
         if (DebugLine.enabled) main.postDelayed(debugTick, 2_000)
@@ -226,9 +260,12 @@ class CallController(
     fun handle(e: Event) {
         if (closed) return
         val micWas = machine.state.micOn
+        logEvent(e)
         val fx = machine.handle(e, System.currentTimeMillis())
         for (f in fx) perform(f)
         state = machine.state
+        logState()
+        state.connectedAt?.let { liveSince = it }
         // Auto-mute (spec §5.1): a group of eight or more took the mic as you joined; the pill says so.
         if (state.isGroup && micWas && !state.micOn && (e is Event.Created || e is Event.Answered)) showPill(strings("micOff"))
         updateOngoing()
@@ -241,8 +278,91 @@ class CallController(
         syncLobbyPoll()
     }
 
+    /** What the person and the system did, before the machine hears it. */
+    private fun logEvent(e: Event) {
+        when (e) {
+            Event.HangUpTapped, Event.DeclineTapped -> {
+                val p = machine.state.phase
+                // A hang-up during the end hold closes it; the end was not ours.
+                if (p != Phase.ENDING && p != Phase.ENDED) hungUp = true
+            }
+            is Event.PermissionResult -> logPermission(if (e.device == Device.MICROPHONE) "mic" else "camera", e.granted)
+            // A lost room (or a connect that failed) while the call was on its way or live: its Sentry event.
+            is Event.Disconnected -> if (!e.byUser && failure == null && machine.state.phase.let {
+                    it == Phase.CONNECTING || it == Phase.RINGING || it == Phase.ACTIVE || it == Phase.RECONNECTING
+                }) failure = "room_disconnected"
+            is Event.AppActive -> if (loggedApp != e.active) {
+                loggedApp = e.active
+                log.add(if (e.active) "app:foreground" else "app:background")
+            }
+            else -> Unit
+        }
+    }
+
+    /** The phase, the mic and the camera, on a change. */
+    private fun logState() {
+        val s = machine.state
+        if (s.phase != loggedPhase) {
+            loggedPhase = s.phase
+            log.add("phase:${s.phase.name.lowercase()}")
+        }
+        if (s.micOn != loggedMic) {
+            loggedMic = s.micOn
+            log.add(if (s.micOn) "mic:on" else "mic:off")
+        }
+        if (s.cameraOn != loggedCamera) {
+            loggedCamera = s.cameraOn
+            log.add(if (s.cameraOn) "cam:on" else "cam:off")
+        }
+    }
+
+    private fun logPermission(what: String, granted: Boolean) = log.add("perm:$what:${if (granted) "granted" else "denied"}")
+
+    /** Whether a ring can show (notifications, the full-screen intent from API 34). */
+    private fun logRingPermissions() {
+        logPermission("notifications", androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled())
+        val fsi = Build.VERSION.SDK_INT < 34 || ctx.getSystemService(android.app.NotificationManager::class.java)?.canUseFullScreenIntent() != false
+        logPermission("fsi", fsi)
+    }
+
+    /** The picture-in-picture window opened or closed (CallActivity). */
+    fun pipChanged(inPip: Boolean) = log.add(if (inPip) "pip:enter" else "pip:exit")
+
+    /**
+     * The stats (with the log and the end cause) and, for a failed call, its one Sentry event. At the OS end, before
+     * the service goes (it waits for the request, A22), when the log grew since the last ones (the server keeps the
+     * last); at the close and back in a group's lobby only for a call that sent none yet (a refused ring, a lobby's
+     * failed start). Every call with an id sends them, also one that never reached ACTIVE (Review Focus 2).
+     */
+    private fun flush(again: Boolean) {
+        logState()
+        val id = machine.state.callId
+        if (id != null && (if (again) flushed != id to logged else flushed?.first != id)) {
+            flushed = id to logged
+            val summary = sampler.summary.stats(HttpClient.appVersion(ctx))
+            val stats = summary.copy(endCause = endCause, log = log.entries)
+            CallCenter.finalRequest(api.request(Endpoint.Stats(id, stats)), "stats", log)
+        }
+        failure?.let { SentryBoot.callFailed(it, id, log) }
+        failure = null
+        endCause = null
+        hungUp = false
+    }
+
+    /** A call that reached ACTIVE ended: kept for the feedback prompt and told to JS (`callEnded`). */
+    private fun callEnded() {
+        if (!reachedActive) return
+        reachedActive = false
+        val id = machine.state.callId ?: return
+        val now = System.currentTimeMillis()
+        val seconds = liveSince?.let { maxOf(0L, (now - it) / 1000) } ?: 0L
+        liveSince = null
+        CallCenter.callEnded(ctx, id, machine.state.media.wire, seconds, now)
+    }
+
     /** Back in the lobby (a lost connection, a failed start): no banner of the call that was. */
     private fun backInLobby() {
+        flush(again = false)
         main.removeCallbacks(bannerTimeout)
         banner = null
         banners = BannerQueue()
@@ -264,6 +384,8 @@ class CallController(
         if (closed || state.phase != Phase.INCOMING) return
         answerInfo = DebugLine.Answer(path, DebugLine.locked(ctx))
         answeredOutside = path != "inapp"
+        logPermission("mic", CallService.granted(ctx, Manifest.permission.RECORD_AUDIO))
+        if (withVideo) logPermission("camera", true)
         startService(withVideo)
         handle(Event.AnswerTapped(withVideo))
         // Answered: the ring stops now, not once the server has said yes.
@@ -296,6 +418,7 @@ class CallController(
     fun serviceStarted(micAllowed: Boolean, result: String, foreground: Boolean = true) {
         if (closed) return
         fgs = result
+        if (micAllowed) log.add("fgs:start", CallService.types()) else log.add("fgs:refused", result)
         // No service at all (no mic, no camera): no notification of its own to update.
         serviceUp = micAllowed && foreground
         ongoingKey = null
@@ -341,6 +464,7 @@ class CallController(
 
     /** A16: a mic denied on answer declines; the sheet says why, and outlives the call (nothing to try again). */
     fun micDeniedOnAnswer() {
+        logPermission("mic", false)
         // First: a decline that closes at once then finds the sheet, and leaves the screen up for it.
         CallCenter.showPermissionSheet(PermissionRequest(Device.MICROPHONE, strings, owner = null, retry = null))
         handle(Event.DeclineTapped)
@@ -359,15 +483,15 @@ class CallController(
      * ([granted]): a denial shows the sheet, whose "Prøv igen" is the video button again.
      */
     fun cameraTapped(granted: Boolean) {
-        if (state.cameraOn) {
-            handle(Event.CameraTapped)
-            return serviceCamera(false)
+        if (state.cameraOn) return handle(Event.CameraTapped)
+        if (!granted) {
+            logPermission("camera", false)
+            return CallCenter.showPermissionSheet(cameraSheet())
         }
-        if (!granted) return CallCenter.showPermissionSheet(cameraSheet())
         handle(Event.CameraTapped)
         // The service adds the camera now, while the screen that was tapped is visible (spike §4); refused, the
         // call goes on and the camera works as long as the screen is in front.
-        serviceCamera(true)
+        serviceCamera()
         // A9: the camera on while on the earpiece moves the call to the speaker.
         room?.let { CallAudio.cameraOn(it.room, audio) }
     }
@@ -380,14 +504,17 @@ class CallController(
     fun cameraOffForStop() {
         if (!state.cameraOn || state.phase == Phase.INCOMING) return
         if (machine.showsLobby && state.phase != Phase.CONNECTING) return
+        // The service keeps its `camera` type: a startForeground from here (stopped, in the background) may be refused.
         handle(Event.CameraTapped)
-        serviceCamera(false)
     }
 
-    /** The service's `camera` type follows the camera (A2, Play's FGS-type policy): on only from the visible screen. */
-    private fun serviceCamera(on: Boolean) {
+    /**
+     * The service gains its `camera` type (A2, Play's FGS-type policy) only from the visible screen, and keeps it until
+     * the call ends: dropping it would be a second startForeground, possibly from the background (Fable #6).
+     */
+    private fun serviceCamera() {
         val t = serviceToken ?: return
-        if (serviceUp && !CallService.setCamera(ctx, t, on, state.micAvailable)) Log.i(TAG, "camera service type unchanged (on=$on)")
+        if (serviceUp && !CallService.addCamera(ctx, t, state.micAvailable)) Log.i(TAG, "camera service type not added")
     }
 
     /** The flip button in the self-PiP: the other camera, preview or published alike. */
@@ -426,7 +553,14 @@ class CallController(
     private fun syncPreview() {
         if (cameraHandedOver || previewWanted == previewing) return
         if (!previewing) {
-            val r = room?.room ?: previewRoom ?: LiveKit.create(ctx.applicationContext).also { adopt(it); previewRoom = it }
+            val r = room?.room ?: previewRoom ?: try {
+                LiveKit.create(ctx.applicationContext).also { adopt(it); previewRoom = it }
+            } catch (e: Exception) {
+                // No room, no preview; a call that is connecting fails as a lost connection (Fable #1).
+                log.add("connect:fail", e.javaClass.simpleName)
+                later(Event.Disconnected(byUser = false))
+                return
+            }
             try {
                 // LiveKit's default camera track: setCameraEnabled(true) publishes this one, not a second capture.
                 val t = ownCamera ?: r.localParticipant.getOrCreateDefaultVideoTrack().also { ownCamera = it }
@@ -473,6 +607,7 @@ class CallController(
 
     /** Answered with video and the camera denied (A16): the call goes on without it, and the sheet says why. */
     fun cameraDeniedOnAnswer() {
+        logPermission("camera", false)
         CallCenter.showPermissionSheet(cameraSheet())
     }
 
@@ -605,6 +740,7 @@ class CallController(
     /** The lobby asked for the camera as it opened (its background is the preview): denied, it goes off and the sheet says why. */
     fun lobbyCamera(granted: Boolean) {
         if (closed || state.phase != Phase.LOBBY) return
+        logPermission("camera", granted)
         if (granted) return syncPreview()
         if (state.cameraOn) handle(Event.CameraTapped)
         CallCenter.showPermissionSheet(cameraSheet())
@@ -747,6 +883,7 @@ class CallController(
 
     /** D5 (A7): the cancel push; before the ring is posted it stops the post (CallCenter). Its poll asks without `ifChanged`. */
     fun ringCancelled() {
+        log.add("push:cancel")
         cancelled = true
         pollState = null
         handle(Event.RingCancelled)
@@ -762,6 +899,7 @@ class CallController(
         // A group's names and pictures for the grid (R15).
         if (p.isGroup) loadDirectory()
         val timeout = maxOf(1L, ringTimeoutMs(p.expiresAt, System.currentTimeMillis()))
+        logRingPermissions()
         if (!CallNotifications.postRing(ctx, p, picture, timeout, strings)) return discard()
         ringing = p
         wake(timeout)
@@ -859,15 +997,25 @@ class CallController(
             is Effect.Os -> os(f.report)
             is Effect.Close -> close()
             is Effect.Emit -> machine.state.callId?.let { id ->
+                if (f.state == "active") reachedActive = true
+                if (f.state == "ended") callEnded()
                 CallCenter.emit(id, machine.state.conversationId, f.state, answeredOutside)
                 if (f.state == "active" && answeredOutside) CallCenter.openConversation(machine.state.conversationId)
             }
             is Effect.Vibrate -> if (session.haptics) vibrate(f.ms)
             // Never logged: the token.
             is Effect.Connect -> {
+                sampler.stop()
                 room?.leave()
+                room = null
                 // The preview's room when there is one: its camera track goes on into the call.
-                val lk = previewRoom ?: LiveKit.create(ctx.applicationContext)
+                val lk = try {
+                    previewRoom ?: LiveKit.create(ctx.applicationContext)
+                } catch (e: Exception) {
+                    // Fable #1: the machine hears a lost connection instead of the process crashing.
+                    log.add("connect:fail", e.javaClass.simpleName)
+                    return later(Event.Disconnected(byUser = false))
+                }
                 previewRoom = null
                 adopt(lk)
                 // A9: the default route follows the camera as it is now; a group call is on the speaker anyway (ruling N).
@@ -880,9 +1028,14 @@ class CallController(
                         }
                     },
                     peers = { p -> if (!closed && room?.room === lk) peers = p },
+                    log = log::add,
                 ) { a ->
                     if (closed) return@LiveKitRoom
                     audio = a
+                    if (a.current != null && a.current != loggedAudio) {
+                        loggedAudio = a.current
+                        log.add("audio:${a.current.name.lowercase()}")
+                    }
                     updateLocks()
                 }
                 room = r
@@ -896,6 +1049,8 @@ class CallController(
                 releaseCamera()
                 room?.leave()
                 room = null
+                // Fable #8: the left room's GL context is released with it; a preview room brings its own.
+                egl = null
                 published = false
                 peers = emptyList()
                 remoteVideoChanged(null)
@@ -986,6 +1141,11 @@ class CallController(
             OsReport.OutgoingConnecting, OsReport.AnswerFailed -> Unit
             OsReport.OutgoingConnected, OsReport.AnswerFulfilled -> stopRinging()
             is OsReport.Ended -> {
+                val cause = if (hungUp) CallStats.HUNG_UP else r.cause.wire
+                endCause = cause
+                log.add("end:$cause")
+                if (r.cause == EndCause.FAILED && failure == null) failure = "failed"
+                flush(again = true)
                 stopRinging()
                 endService()
             }
@@ -1003,33 +1163,37 @@ class CallController(
 
     /** Sends an `Api` effect; create, join, answer and poll feed their answer back. Decline and cancel outlive us (A22). */
     private fun send(call: ApiCall) {
-        if (call == ApiCall.Stats) return sendStats()
+        // The machine's stats go out with the log at the call's close or back in the lobby (flush), once per call.
+        if (call == ApiCall.Stats) return
         val ep = machine.endpoint(call, deviceId, pollState, UUID.randomUUID().toString()) ?: return
         val request = api.request(ep)
+        val tag = apiTag(call)
         when (call) {
             is ApiCall.Create, ApiCall.Join, ApiCall.Answer ->
-                HttpClient.send(request, { CallJoin.from(it) }, urgent = call == ApiCall.Answer) { o ->
+                HttpClient.send(request, { CallJoin.from(it) }, urgent = call == ApiCall.Answer, tag = tag, log = log) { o ->
                     if (o is Outcome.Ok && !closed) lastCall = o.value.call
                     handle(call.event(o))
                 }
-            ApiCall.Get -> HttpClient.send(request, { Call.from(it) }) { o ->
+            ApiCall.Get -> HttpClient.send(request, { Call.from(it) }, tag = tag, log = log) { o ->
                 if (o is Outcome.Ok && !closed) {
                     pollState = o.state
                     lastCall = o.value
                 }
                 handle(polled(o))
             }
-            ApiCall.Decline, ApiCall.Cancel -> CallCenter.finalRequest(request)
-            // Built above: `endpoint` has none for Stats.
+            ApiCall.Decline, ApiCall.Cancel -> CallCenter.finalRequest(request, tag, log)
             ApiCall.Stats -> Unit
         }
     }
 
-    /** The sampler's summary, best-effort, outliving the screen like a decline (A22). */
-    private fun sendStats() {
-        val id = machine.state.callId ?: return
-        val summary = sampler.summary.stats(HttpClient.appVersion(ctx))
-        CallCenter.finalRequest(api.request(Endpoint.Stats(id, summary)))
+    private fun apiTag(call: ApiCall): String = when (call) {
+        is ApiCall.Create -> "create"
+        ApiCall.Answer -> "answer"
+        ApiCall.Decline -> "decline"
+        ApiCall.Cancel -> "cancel"
+        ApiCall.Join -> "join"
+        ApiCall.Stats -> "stats"
+        ApiCall.Get -> "get"
     }
 
     @Suppress("DEPRECATION")
@@ -1053,12 +1217,20 @@ class CallController(
         sampler.stop()
         Tones.play(ctx, null)
         releaseCamera()
-        previewRoom?.release()
+        try {
+            previewRoom?.release()
+        } catch (e: Exception) {
+            Log.w(TAG, "preview room release: ${e.javaClass.simpleName}")
+        }
         previewRoom = null
         room?.leave()
         room = null
+        egl = null
         remoteVideo = null
         stopRinging()
+        // Before the service goes: it waits for the stats like any final request (A22).
+        flush(again = false)
+        ExitReasons.callEnded(ctx)
         endService()
         CallCenter.finishScreen()
         CallCenter.controllerDidClose(this)
