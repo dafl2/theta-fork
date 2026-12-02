@@ -36,6 +36,11 @@ number in the code.
   configuration off, its engine off until `didActivate`; the speaker and the mode mid-call); `ios/Tones.swift` (the
   ringback through `AVAudioEngine`: the intro once, the verse looped); `ios/StatsSampler.swift` (5 s samples for
   `POST /calls/{id}/stats`)
+- Telemetry (iOS): `ios/CallSentry.swift` starts native Sentry from `ThetaCallsAppDelegate` before CallKit and PushKit
+  (DSN: Info.plist `ThetaCallsSentryDSN`, written by `app.plugin.js` from `mobile/sentry-dsn.json`; off in debug builds);
+  `ios/Core/CallLog.swift` is each controller's event log (codes only, newest 300), sent as the stats' `log` with
+  `endCause` and added as breadcrumbs; a failed call is one Sentry event. A call that reached active and ended is kept
+  in UserDefaults (`EndedCall`) for JS `takeEndedCall()` and announced as `callEnded` (the feedback prompt)
 - `ios/SessionStore.swift` — the keychain copy of the session (R1) and this install's `deviceId`; `ios/HttpClient.swift`
 - `ios/BackgroundTask.swift` — keeps the app running for the decline, cancel, stats and leave sent as CallKit ends a call
 - `ios/UI/` — the call window and the 1:1 screen: `CallViewController` (header, status, ring or controls),

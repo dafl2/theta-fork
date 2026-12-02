@@ -46,11 +46,21 @@ final class CallLogTests: XCTestCase {
         XCTAssertEqual(log.entries[0].d?.count, 160)
     }
 
-    func testDescribeNamesTheTypeAndCutsTheMessage() {
-        struct Boom: Error { let why = String(repeating: "z", count: 300) }
+    func testDescribeNamesTheTypeNeverTheMessage() {
+        struct Boom: Error, CustomStringConvertible { var description: String { "wss://lk.example.test/?access_token=secret" } }
         let d = CallLog.describe(Boom())
-        XCTAssertTrue(d.hasPrefix("Boom: "), d)
-        XCTAssertLessThanOrEqual(d.count, "Boom: ".count + 120)
+        XCTAssertTrue(d.hasPrefix("Boom "), d)
+        XCTAssertFalse(d.contains("secret"), d)
+        let url = NSError(domain: NSURLErrorDomain, code: -1004, userInfo: [NSURLErrorFailingURLStringErrorKey: "https://10.0.0.1/x?t=1"])
+        XCTAssertEqual(CallLog.describe(url), "NSError \(NSURLErrorDomain) -1004")
+    }
+
+    func testApiCodes() {
+        XCTAssertEqual(CallLog.apiCode("answer", status: 200), "api:answer:200")
+        XCTAssertEqual(CallLog.apiCode("stats", status: nil), "api:stats:transport")
+        XCTAssertNil(CallLog.apiCode("get", status: 200), "a poll that went through is not logged")
+        XCTAssertEqual(CallLog.apiCode("get", status: 404), "api:get:404")
+        XCTAssertNil(CallLog.apiCode("conversation", status: 200))
     }
 
     func testStatsCarryEndCauseAndLog() throws {

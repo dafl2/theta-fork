@@ -9,13 +9,17 @@ enum HttpClient {
         return URLSession(configuration: c)
     }()
 
-    static func send<T: Decodable>(_ request: URLRequest) async -> CallApi.Outcome<T> {
+    /// `log` hears `api:<endpoint>:<status|transport>` (`CallLog.apiCode`).
+    static func send<T: Decodable>(_ request: URLRequest, log: CallLog? = nil, endpoint: String = "") async -> CallApi.Outcome<T> {
         var r = request
         r.timeoutInterval = 10
         do {
             let (data, response) = try await session.data(for: r)
-            return CallApi.decode((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if let log, let code = CallLog.apiCode(endpoint, status: status) { log.add(code) }
+            return CallApi.decode(status, data)
         } catch {
+            if let log, let code = CallLog.apiCode(endpoint, status: nil) { log.add(code) }
             return .transport
         }
     }

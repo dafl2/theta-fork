@@ -56,9 +56,18 @@ final class CallLog: @unchecked Sendable {
         return s.isEmpty ? "x" : s
     }
 
-    /// `connect:fail`'s and `fgs:refused`'s detail: the error's type and the start of its message.
+    /// `connect:fail`'s detail: the error's type, domain and code. Not its message: a URLError's names
+    /// the URL it failed on, a socket error the address.
     static func describe(_ error: Error) -> String {
-        "\(type(of: error)): \(String(String(describing: error).prefix(120)))"
+        let ns = error as NSError
+        return String("\(type(of: error)) \(ns.domain) \(ns.code)".prefix(dMax))
+    }
+
+    /// `api:<endpoint>:<status|transport>`; nil for a poll or a conversation read that went through
+    /// (they repeat every few seconds and would push the rest out).
+    static func apiCode(_ endpoint: String, status: Int?) -> String? {
+        if let status, (200..<300).contains(status), ["get", "conversation"].contains(endpoint) { return nil }
+        return "api:\(endpoint):\(status.map(String.init) ?? "transport")"
     }
 }
 

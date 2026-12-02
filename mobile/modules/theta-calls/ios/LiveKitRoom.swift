@@ -28,13 +28,16 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
     let room = Room(roomOptions: RoomOptions(adaptiveStream: true, dynacast: true))
     /// Main queue only.
     private weak var controller: CallController?
+    /// The call's log (thread-safe): connect, and the SDK's disconnect and reconnect.
+    private let log: CallLog
     private var leaving = false
     /// Main queue only: when a remote without a server `joinedAt` was first seen.
     private var firstSeen: [Int: Date] = [:]
 
     @MainActor
-    init(controller: CallController) {
+    init(controller: CallController, log: CallLog) {
         self.controller = controller
+        self.log = log
         super.init()
         room.add(delegate: self)
     }
@@ -43,9 +46,11 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
     @MainActor
     func connect(url: String, token: String) {
         AudioSession.prepare()
+        log.add("connect:start")
         Task { @MainActor in
             do {
                 try await room.connect(url: url, token: token)
+                log.add("connect:ok")
                 guard !leaving else { return }
                 for p in room.remoteParticipants.values {
                     if let id = Self.userId(p) { controller?.handle(.remoteJoined(userId: id)) }
@@ -54,6 +59,7 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
                 videoChanged()
             } catch {
                 NSLog("[ThetaCalls] connect: \(error)")
+                log.add("connect:fail", Self.describe(error))
                 guard !leaving else { return }
                 controller?.handle(.disconnected(byUser: false))
             }
@@ -110,10 +116,19 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
         p.identity.flatMap { Int($0.stringValue) }
     }
 
-    private func forward(_ event: @escaping () -> Event?) {
+    /// A LiveKit error by its type only: its message may name the server's URL.
+    private static func describe(_ error: Error) -> String {
+        if let lk = error as? LiveKitError { return "LiveKitError \(lk.type)" }
+        return CallLog.describe(error)
+    }
+
+    /// `code` goes in the log first, unless we are leaving (our own disconnect is not news).
+    private func forward(_ code: String? = nil, _ detail: String? = nil, _ event: @escaping () -> Event?) {
         DispatchQueue.main.async { [weak self] in
             MainActor.assumeIsolated {
-                guard let self, !self.leaving, let e = event() else { return }
+                guard let self, !self.leaving else { return }
+                if let code { self.log.add(code, detail) }
+                guard let e = event() else { return }
                 self.controller?.handle(e)
             }
         }
@@ -197,17 +212,17 @@ final class LiveKitRoom: NSObject, RoomDelegate, @unchecked Sendable {
     }
 
     func roomIsReconnecting(_ room: Room) {
-        forward { .reconnecting }
+        forward("room:reconnecting") { .reconnecting }
     }
 
     func roomDidReconnect(_ room: Room) {
-        forward { .reconnected }
+        forward("room:reconnected") { .reconnected }
         videoChanged()
     }
 
     func room(_ room: Room, didDisconnectWithError error: LiveKitError?) {
         let deleted = error?.type == .roomDeleted
-        forward { deleted ? Event.roomDeleted : Event.disconnected(byUser: false) }
+        forward("room:disconnected", error.map { "\($0.type)" } ?? "none") { deleted ? Event.roomDeleted : Event.disconnected(byUser: false) }
     }
 
     /// A signal on `theta.call`: `{"type": "busy" | "declined" | "expired" | "cancelled"}`.
