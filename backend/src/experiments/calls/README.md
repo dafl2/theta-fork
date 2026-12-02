@@ -7,6 +7,7 @@ Spec: `theta-internal/plans/superpowers/specs/2026-11-27-calls-ringing-design.md
 ## Touch points
 
 - `backend/drizzle/0167_calls.sql` — the tables, `app_callable_others` behind `can.call`, and `app_call_seats` (who a call seats)
+- `backend/drizzle/0172_call_feedback.sql` — `call_participants.feedback` / `feedback_at`, and the site admin's read policies behind `GET /admin/calls`
 - `backend/src/data/calls.ts` — the calls repository, incl. `activeCallsFor`, `callableOthersFor`, `callSeats`, `callsOnForJob` and the sweep's `staleRingingCallsForJob` / `staleActiveCallsForJob` / `answeredGroupCallsStillRingingForJob`
 - `backend/src/data/user-features.ts` — `"calls"` in `USER_FEATURES`; `isFeatureOn`
 - `backend/src/db/feature-flags.ts` — `featureOnSql`, the "is the experiment on" SQL predicate
@@ -25,7 +26,7 @@ Spec: `theta-internal/plans/superpowers/specs/2026-11-27-calls-ringing-design.md
 - `backend/src/routes/v1/index.ts` — registers `callRoutes`
 - `backend/src/http/problems.ts` — `alreadyInCall`, `callAlreadyAnswered`, `callEnded`, `callFull`, and `callInProgress`'s `error.callId`
 - `backend/src/messages/problems.ts` — their sentences (da/en/kl)
-- `backend/test/api-v1.test.ts` — the route inventory lists the seven call paths
+- `backend/test/api-v1.test.ts` — the route inventory lists the eight call paths and `/admin/calls`
 - `backend/src/routes/webhooks/livekit.ts` — `POST /hooks/livekit`: verifies LiveKit's signed events (`receiveWebhook`) and hands `call_<id>` room events on
 - `backend/src/modules/notifications/call-events.ts` — `applyCallEvent`: joined, left and room finished drive the call's state; ends close the room and write the item; `endLockedCall`, shared with the sweep
 - `backend/src/modules/notifications/call-sweep.ts` — `runCallSweep`: ends unanswered direct calls, stops a group call's ringing, answered or not (the call stays open), and ends ringing group and active calls whose LiveKit room is gone (`listRoomNames`)

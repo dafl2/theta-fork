@@ -82,8 +82,14 @@ export const callParticipants = pgTable(
      * not this person leaving.
      */
     livekitSid: text(),
-    /** What the client reported at leave: round trip, jitter, loss, transport. */
+    /**
+     * What the client reported at leave: round trip, jitter, loss, transport,
+     * and since 1.0.14 how the call ended and its event log (codes only).
+     */
     stats: jsonb(),
+    /** How the call went, in the person's words (`POST /calls/{id}/feedback`, drizzle/0172). Last answer wins. */
+    feedback: jsonb(),
+    feedbackAt: ts(),
   },
   (t) => [
     primaryKey({ columns: [t.callId, t.userId] }),

@@ -14,7 +14,7 @@ import { useStaffDmReportCount, useStaffGroupReportCount } from "@/lib/hooks/use
 
 /**
  * THE SITE'S OWN ADMINISTRATION — a section with its own pages, framed like
- * the settings (`SectionMenu`): Dashboard, Feedback log, Reports and Experiments. "Feedback log",
+ * the settings (`SectionMenu`): Dashboard, Feedback log, Reports, Calls and Experiments. "Feedback log",
  * not "Feedback": the side menu's Feedback is where anybody writes one.
  * Reports (OSO-1341) carries the number of DM reports, and of reported groups
  * (OSO-1527), waiting for Theta's staff.
@@ -67,6 +67,15 @@ function useAdminItems(): SectionItem[] {
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
           <polyline points="9 12 11 14 15 10" />
         </>
+      ),
+    },
+    {
+      // Experiment `calls`: the newest calls with stats, logs and feedback.
+      href: "/admin/opkald",
+      label: t.navCalls,
+      // A phone handset.
+      icon: (
+        <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z" />
       ),
     },
     {
@@ -176,11 +185,23 @@ export function AdminReportsLoading() {
   );
 }
 
+/** `/admin/opkald` before it arrives: its heading, and the loader. */
+export function AdminCallsLoading() {
+  const t = useT(m);
+  return (
+    <div>
+      <PageHeader title={t.navCalls} as="h2" className={PHONE_HIDDEN_TITLE} />
+      <Loader />
+    </div>
+  );
+}
+
 /** An administration page before it arrives. */
 export function AdminSectionPageLoading({ path }: { path: string }) {
   if (/^\/admin\/feedback/.test(path)) return <FeedbackLogLoading />;
   if (/^\/admin\/reports/.test(path)) return <AdminReportsLoading />;
   if (/^\/admin\/experiments/.test(path)) return <AdminExperimentsLoading />;
   if (/^\/admin\/verificering/.test(path)) return <AdminVerificationLoading />;
+  if (/^\/admin\/opkald/.test(path)) return <AdminCallsLoading />;
   return <AdminDashboardLoading />;
 }

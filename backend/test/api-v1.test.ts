@@ -312,6 +312,7 @@ describe("GET /api/v1/openapi.json", () => {
     expect(doc.openapi).toBe("3.1.0");
     // Prefix-stripped paths, because `servers` carries the two base URLs (D1).
     expect(Object.keys(doc.paths).sort()).toEqual([
+      "/admin/calls",
       "/admin/content-reports",
       "/admin/dm-reports",
       "/admin/dm-reports/counts",
@@ -345,6 +346,7 @@ describe("GET /api/v1/openapi.json", () => {
       "/calls/{id}/answer",
       "/calls/{id}/cancel",
       "/calls/{id}/decline",
+      "/calls/{id}/feedback",
       "/calls/{id}/join",
       "/calls/{id}/stats",
       "/conversations",
