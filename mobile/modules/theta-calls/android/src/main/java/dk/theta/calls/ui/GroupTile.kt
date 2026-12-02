@@ -80,7 +80,7 @@ fun GroupTile(
         timedOut = true
     }
     val label = if (peer.audioOn) name else "$name, ${strings("micOff")}"
-    Box(modifier.background(CallColors.Sheet).clearAndSetSemantics { contentDescription = label }) {
+    Box(modifier.background(CallColors.Sheet)) {
         BlurredAvatar(avatar, 15.dp, dim = 0.4f)
         when {
             video != null && egl != null -> VideoView(video, egl, Modifier.fillMaxSize())
@@ -92,6 +92,8 @@ fun GroupTile(
             else -> Box(Modifier.align(Alignment.Center)) { Avatar(avatar, name, avatarSize) }
         }
         if (audioIndicator) AudioIndicator(peer.audioOn, level, Modifier.align(Alignment.BottomStart).padding(12.dp))
+        // TalkBack's name for the tile: a leaf of its own, so the video's interop view is never inside cleared semantics.
+        Box(Modifier.matchParentSize().clearAndSetSemantics { contentDescription = label })
     }
 }
 

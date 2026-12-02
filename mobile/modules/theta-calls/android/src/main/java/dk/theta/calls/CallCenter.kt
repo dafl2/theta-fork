@@ -161,9 +161,16 @@ object CallCenter {
 
     /** Læg på on the ongoing call's notification, which names its call by the service token. */
     fun hangUp(token: String, capMs: Long, done: () -> Unit) {
-        controller?.takeIf { it.serviceToken == token }?.handle(Event.HangUpTapped)
+        val c = controller?.takeIf { it.serviceToken == token }
+        // Debug builds: the call screen's line says whether the action found its call (Build C, no logcat).
+        if (DebugLine.enabled) debugAction = "notif hang-up: ${if (c != null) "call ${c.state.phase}" else "no call for its token"}"
+        c?.handle(Event.HangUpTapped)
         afterFinalRequests(capMs, done)
     }
+
+    /** Debug builds: the last notification action, as the debug line shows it. */
+    var debugAction: String? by mutableStateOf(null)
+        private set
 
     // Outgoing (JS `startCall`, `joinCall`)
 

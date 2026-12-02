@@ -1006,6 +1006,22 @@ class CallMachineTest {
         assertFalse(CallMachine.outgoing(7, Media.AUDIO, false).idleLobby)
     }
 
+    /** Build C: a group ring answered in the app, then Læg på (the sheet's or the notification's), leaves the room. */
+    @Test
+    fun anAnsweredGroupRingHungUpLeaves() {
+        val m = ringingCallee(Media.VIDEO, isGroup = true)
+        m.handle(AnswerTapped(true), T0)
+        m.handle(Answered(join(call(kind = Call.Kind.GROUP, state = Call.State.ACTIVE, you = Viewer("joined", true)))), T0)
+        m.handle(AudioActivated, T0)
+        m.handle(RemoteJoined(11), T0)
+        m.handle(RoomConnected, T0)
+        assertEquals(Phase.ACTIVE, m.state.phase)
+        val fx = m.handle(HangUpTapped, T0)
+        assertTrue(Disconnect in fx, "the room is left")
+        assertTrue(Close(true) in fx)
+        assertEquals(Phase.ENDED, m.state.phase)
+    }
+
     @Test
     fun onlyAnIdleLobbyLetsARingIn() {
         val m = CallMachine.lobby(7, null)

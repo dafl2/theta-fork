@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dk.theta.calls.CallCenter
 import dk.theta.calls.CallController
 import dk.theta.calls.DebugLine
 import dk.theta.calls.R
@@ -240,12 +241,13 @@ internal fun Toggle(on: Boolean, onIcon: Int, offIcon: Int, label: String, state
     )
 }
 
-/** The spike's debug line and T8's restart, in debug builds only. */
+/** The spike's debug line and T8's restart, in debug builds only; [extra] is a screen's own line (the group's sheet). */
 @Composable
-private fun Debug(c: CallController) {
+internal fun Debug(c: CallController, extra: String? = null) {
     if (!DebugLine.enabled) return
     Spacer(Modifier.height(24.dp))
-    Text(c.debugLines ?: "", color = Color(0xFF8BC34A), fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = 16.dp))
+    val text = listOfNotNull(c.debugLines, extra, CallCenter.debugAction).joinToString("\n")
+    Text(text, color = Color(0xFF8BC34A), fontSize = 12.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.padding(horizontal = 16.dp))
     if (c.state.phase == Phase.ACTIVE) {
         Spacer(Modifier.height(8.dp))
         Button(onClick = { c.debugRestartService() }) { Text("Restart mic FGS in 5 s") }

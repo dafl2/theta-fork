@@ -15,8 +15,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -179,15 +180,21 @@ fun GroupScreen(c: CallController, actions: CallActions) {
             ParticipantsList(rows, strings("inCallCount", rows.size), strings, onDone = { scope.launch { sheet.partialExpand() } }, modifier = m)
         },
     ) { bottom ->
+        // A tap on the call toggles the controls. A tap detector, not `clickable`: that would merge the whole screen
+        // (header, tiles, self-PiP) into one TalkBack node.
+        val tapRuns by rememberUpdatedState(runs)
+        val tapOver by rememberUpdatedState(over)
         Box(
             Modifier
                 .fillMaxSize()
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
-                    scope.launch {
-                        if (sheet.currentValue == SheetValue.Hidden) {
-                            if (!over) sheet.partialExpand()
-                        } else if (runs && sheet.currentValue == SheetValue.PartiallyExpanded) {
-                            sheet.hide()
+                .pointerInput(sheet) {
+                    detectTapGestures {
+                        scope.launch {
+                            if (sheet.currentValue == SheetValue.Hidden) {
+                                if (!tapOver) sheet.partialExpand()
+                            } else if (tapRuns && sheet.currentValue == SheetValue.PartiallyExpanded) {
+                                sheet.hide()
+                            }
                         }
                     }
                 },
@@ -245,6 +252,10 @@ fun GroupScreen(c: CallController, actions: CallActions) {
                 )
             }
             TogglePill(c.pill, c::clearPill, Modifier.fillMaxWidth().statusBarsPadding().padding(top = 72.dp))
+            // Debug builds: the spike's line and the sheet's state (Build C's dead controls).
+            Column(Modifier.align(Alignment.CenterStart).padding(bottom = bottom)) {
+                Debug(c, "sheet ${sheet.currentValue}->${sheet.targetValue} open=$open ${s.phase} closed=${c.closed}")
+            }
             // Under an open list it would ride up with the sheet: it waits below.
             if (pip != null && !over && !open) {
                 LocalPip(

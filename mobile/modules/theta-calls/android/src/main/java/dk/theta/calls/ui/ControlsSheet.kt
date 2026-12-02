@@ -7,6 +7,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -31,6 +33,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,22 +79,27 @@ fun ControlsSheet(
     row: @Composable RowScope.() -> Unit,
     info: (@Composable (Modifier) -> Unit)? = null,
     content: @Composable (bottom: Dp) -> Unit,
-) {
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val density = LocalDensity.current
-    var peek by remember { mutableStateOf(88.dp) }
-    var layoutH by remember { mutableIntStateOf(0) }
-    var sheetH by remember { mutableIntStateOf(0) }
+    val layoutH = constraints.maxHeight
+    // The controls' own height (9 + the row + 16), measured while the row is there; the peek adds the handle and the
+    // navigation bar as it is now (it comes and goes with the immersive mode, and is 0 on the very first frame).
+    var controlsH by remember { mutableIntStateOf(0) }
     val nav = WindowInsets.navigationBars.getBottom(density)
+    val peek = if (controlsH == 0) 88.dp else 22.dp + with(density) { (controlsH + nav).toDp() }
+    val peekPx by rememberUpdatedState(with(density) { peek.toPx() })
+    var sheetH by remember { mutableIntStateOf(0) }
     val hasInfo = info != null
     // 0 at the peek, 1 open; read where it is drawn, so a drag redraws without recomposing.
     val progress: () -> Float = {
-        val from = layoutH - with(density) { peek.toPx() }
+        val from = layoutH - peekPx
         val to = (layoutH - sheetH).coerceAtLeast(0).toFloat()
         val offset = runCatching { state.requireOffset() }.getOrNull()
         if (!hasInfo || offset == null || from - to < 1f) 0f else ((from - offset) / (from - to)).coerceIn(0f, 1f)
     }
-    val infoShown by remember(hasInfo) { derivedStateOf { hasInfo && progress() > 0f } }
-    val controlsShown by remember { derivedStateOf { SheetMotion.controlsAlpha(progress()) > 0f } }
+    // A sliver past the peek does not count: the list never lies, unseen, over the controls.
+    val infoShown by remember(hasInfo, layoutH) { derivedStateOf { hasInfo && progress() > 0.01f } }
+    val controlsShown by remember(layoutH) { derivedStateOf { SheetMotion.controlsAlpha(progress()) > 0f } }
     val bottom by animateDpAsState(
         if (state.targetValue == SheetValue.Hidden) 0.dp else peek,
         spring(dampingRatio = 1f, stiffness = 1500f),
@@ -99,7 +107,6 @@ fun ControlsSheet(
     )
     BottomSheetScaffold(
         scaffoldState = rememberBottomSheetScaffoldState(bottomSheetState = state),
-        modifier = Modifier.onSizeChanged { layoutH = it.height },
         sheetPeekHeight = peek,
         sheetMaxWidth = 540.dp,
         sheetContainerColor = CallColors.Sheet,
@@ -112,12 +119,14 @@ fun ControlsSheet(
                 Box(Modifier.fillMaxWidth().height(22.dp), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(32.dp, 4.dp).background(Color.White.copy(alpha = 0.4f), RoundedCornerShape(2.dp)))
                 }
-                val min = if (hasInfo) with(density) { (layoutH * 0.66f).toDp() } - 22.dp else 0.dp
+                val min = if (hasInfo) (with(density) { (layoutH * 0.66f).toDp() } - 22.dp).coerceAtLeast(0.dp) else 0.dp
                 Box(Modifier.fillMaxWidth().heightIn(min = min)) {
+                    // Under the controls: while both show, a tap in the controls' row is theirs.
+                    if (infoShown) info?.invoke(Modifier.matchParentSize().graphicsLayer { alpha = SheetMotion.infoAlpha(progress()) })
                     Column(
                         Modifier
-                            // Measured while the row is there: gone (the list fully open) it keeps the last peek.
-                            .onSizeChanged { if (controlsShown) peek = 22.dp + with(density) { (it.height + nav).toDp() } }
+                            // Measured while the row is there: gone (the list fully open) it keeps the last height.
+                            .onSizeChanged { if (controlsShown) controlsH = it.height }
                             .graphicsLayer { alpha = SheetMotion.controlsAlpha(progress()) }
                             .padding(top = 9.dp, bottom = 16.dp),
                         verticalArrangement = Arrangement.spacedBy(30.dp),
@@ -132,7 +141,6 @@ fun ControlsSheet(
                             )
                         }
                     }
-                    if (infoShown) info?.invoke(Modifier.matchParentSize().graphicsLayer { alpha = SheetMotion.infoAlpha(progress()) })
                 }
                 Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
