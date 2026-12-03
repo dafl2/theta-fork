@@ -245,8 +245,8 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
    * gesture; and FIRST, because the auth session carries no `_t` cookie and
    * would otherwise be sent to /login below.
    *
-   * Only where that redirect is known to work: a browser that may drop it
-   * silently gets a page with a button instead (lib/mitidHandoff.ts).
+   * Not on Android: some Android browsers drop that redirect silently, so
+   * they get a page with a button instead (lib/mitidHandoff.ts).
    */
   if (
     pathname === "/verificer" &&
