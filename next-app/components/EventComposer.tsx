@@ -1707,7 +1707,7 @@ export function EventComposer({
           type="button"
           onClick={() => void save()}
           disabled={!canSave || saveMutation.isPending || upload.isPending || saveInvitees.isPending}
-          className={`px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
+          className={`px-4 py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
         >
           {upload.isPending
             ? t.uploading
@@ -1811,7 +1811,7 @@ export function EventComposer({
           {upload.isPending || saveMutation.isPending ? t.uploading : t.changeCover}
         </button>
         {error && (
-          <p role="alert" className="absolute bottom-14 right-3 left-3 sm:left-auto px-3 py-1.5 text-xs font-medium text-white bg-red-600 rounded-lg">
+          <p role="alert" className="absolute bottom-14 right-3 left-3 sm:left-auto px-3 py-1.5 text-xs font-medium text-destructive-foreground bg-destructive-solid rounded-lg">
             {error}
           </p>
         )}

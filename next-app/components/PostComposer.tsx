@@ -740,7 +740,7 @@ export function PostComposer({
           <button
             onClick={handleSubmit}
             disabled={!canSubmit}
-            className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-primary-solid text-white hover:bg-primary-solid-hover disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-primary-solid text-primary-solid-foreground hover:bg-primary-solid-hover disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {/* THE DISABLED BUTTON SAYS WHY (OSO-578). After OSO-490
                 it is only ever the UPLOAD that holds it — a transcode

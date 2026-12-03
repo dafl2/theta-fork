@@ -156,19 +156,35 @@
      used to be gray-500/gray-400 — 4.83:1 and 2.54:1 on white. The second is
      below WCAG's 3:1 floor for anything at all. See the note above @theme. */
   --muted-foreground: #374151;    /* secondary text         (gray-700)  */
-  --subtle-foreground: #4b5563;   /* tertiary / hints       (gray-600)  */
+  --subtle-foreground: #444c5a;   /* tertiary / hints: 7:1 on --muted   */
+  /* A field's placeholder ("Skriv en kommentar…") and the composer's: the
+     hint grey, 7:1 on --muted and on the white field, and not the ink of
+     what was typed (WCAG 1.4.6, OSO-1698). */
+  --placeholder-foreground: #444c5a;
 
-  /* Brand / primary (Deep Violet) */
-  --primary: #6e31ff;             /* violet-600 */
-  --primary-hover: #5d17e0;       /* violet-700 */
+  /* Brand / primary (Deep Violet).
+
+     LINK AND VIOLET TEXT REACH 7:1 (WCAG 1.4.6, OSO-1698). The brand
+     violet-600 (#6e31ff) was 5.4:1 on white, so the token that is read
+     is violet-700; the brand colour stays on the logo and the decorations,
+     where nothing is read. --primary is still a fill for counts and the
+     chosen pill, with white on it at 7.9:1. */
+  --primary: #5d17e0;             /* violet-700 */
+  --primary-hover: #3c04c8;       /* violet-800 */
   --primary-foreground: #ffffff;
   --primary-muted: #f1f1fe;       /* violet-50  */
   --primary-muted-foreground: #5d17e0; /* violet-700 */
-  /* A violet FILL under white text, the same in light and dark: the raw
-     violet buttons and your own message bubble. Apart from --primary, whose
-     dark fill is bright with dark ink; a token, so Høj kontrast darkens it. */
-  --primary-solid: #6e31ff;       /* violet-600: white on it 5.9:1 */
-  --primary-solid-hover: #5d17e0; /* violet-700 */
+  /* A FILLED BUTTON (ui/Button's primary, Slå op …): a light fill under
+     dark ink, 9.3:1, apart from --primary, which is the link colour. */
+  --primary-solid: #e6e5ff;       /* violet-100 */
+  --primary-solid-hover: #d1cffe; /* violet-200 */
+  --primary-solid-foreground: #40189d; /* violet-900 */
+  /* A saturated violet FILL under white, in light and dark alike: your own
+     message bubble and the audio player. Not the pale button fill, so the
+     two sides of a chat stay apart. White on violet-700 is 7.9:1; Høj
+     kontrast darkens it. */
+  --primary-strong: #5d17e0;      /* violet-700 */
+  --primary-strong-foreground: #ffffff;
   /* A switch that is not in effect (`Switch`'s `muted`): its grey track,
      ring and knob, and the tick in the white knob when on. Gray-500: 3.7:1
      or more on the page in both themes, the white knob 4.8:1 on it. */
@@ -176,39 +192,46 @@
   --control-muted-knob: #ffffff;
 
   /* Accent (havgrøn): the sign-in pages' pitch headline (Figma "Theta —
-     Opslagskort", Login, 2026-11-27). Large text, past 5:1 on --muted. */
-  --accent: #067059;
+     Opslagskort", Login, 2026-11-27). 7:1 and more on every surface. */
+  --accent: #014e3d;              /* havgroen-900 */
 
   /* Destructive (red) */
   /* Red TEXT: errors, error boxes on --destructive-muted, menu items over a
-     red hover. red-600 was 4.4:1 on its own pale ground. */
-  --destructive: #b91c1c;         /* red-700 */
+     red hover. 7:1 on every surface and on its own pale ground. */
+  --destructive: #991b1b;         /* red-800 */
   /* A red FILL under --destructive-foreground (buttons, badges), apart from
-     the text red: dark mode's text red is too light to carry white. */
-  --destructive-solid: #dc2626;   /* red-600 */
-  --destructive-foreground: #ffffff;
+     the text red. Light mode's is a light fill under dark red, as the
+     primary button's (8.2:1). */
+  --destructive-solid: #fee2e2;   /* red-100 */
+  --destructive-solid-hover: #fdd5d5; /* between red-100 and red-200: its label 7.5:1 */
+  --destructive-foreground: #7f1d1d; /* red-900 */
   --destructive-muted: #fef2f2;   /* red-50  */
-  --destructive-muted-foreground: #b91c1c; /* red-700 */
+  --destructive-muted-foreground: #991b1b; /* red-800 */
 
   /* Success (havgrøn) */
-  --success: #2b7e65; /* havgroen-600: white on it 4.9:1 */
-  --success-foreground: #ffffff;
+  /* A green FILL (a solid badge): light, under dark green (8.3:1). */
+  --success: #d3f4e8;             /* havgroen-100 */
+  --success-foreground: #014e3d;  /* havgroen-900 */
   --success-muted: #e7f9f2;
-  --success-muted-foreground: #067059;
+  --success-muted-foreground: #014e3d; /* havgroen-900 */
+  /* A green EDGE (a success notice's border): the mid green the fill was
+     before it went pale, 4.9:1 on white, so the edge still shows. */
+  --success-border: #2b7e65;      /* havgroen-600 */
+  --success-hover: #afe7d3;       /* havgroen-200: the green fill's hover, ink 7:1 */
 
   /* Warning (amber) */
   --warning: #d97706;             /* amber-600 */
   /* A comment or reply that is new to the reader (CommentItem): sky in both
      schemes, the tint alone, no bar (Thea, 2026-10-30). `--highlight` is
      only the peak of its one-time flash. */
-  --highlight-muted: #e0f2fe;     /* sky-100 */
+  --highlight-muted: #f0f9ff;     /* sky-50: links 7.4:1 on it */
   --highlight: #abdaf9;           /* Thea's pick, 2026-11-05 */
   /* A searched word in a message (OSO-815): the same light marker on every
      bubble, own or not, always with dark ink (mark.search-mark below). */
   --search-mark: #bae6fd;
   --warning-foreground: #ffffff;
   --warning-muted: #fffbeb;       /* amber-50  */
-  --warning-muted-foreground: #b45309; /* amber-700 */
+  --warning-muted-foreground: #78350f; /* amber-900: 7:1 and more */
 
   /* Focus ring */
   --ring: #7b59fe;                /* violet-500 */
@@ -281,7 +304,8 @@
   /* Text */
   --foreground: #f3f4f6;          /* gray-100 */
   --muted-foreground: #d1d5db;    /* gray-300 */
-  --subtle-foreground: #9ca3af;   /* gray-400 */
+  --subtle-foreground: #b4bac5;   /* 7:1 on --muted */
+  --placeholder-foreground: #b4bac5; /* 7.5:1 on the grey field (--muted) */
 
   /* Brand / primary.
 
@@ -292,33 +316,37 @@
      directions, because darkening the token for the white-on-fill case is
      exactly what makes the text case worse.
 
-     So the fill goes bright and the ink on it goes dark: violet-400 reads at
-     5.95:1 on --surface and 5.36:1 on --primary-muted, and gray-950 on
-     violet-400 is 6.75:1. Hover brightens further rather than darkening,
-     which is the dark-mode reading of light mode's "stronger on hover".
-
-     Safe as a token-only change because all four `text-primary-foreground`
-     call sites sit on a `bg-primary`, and the only other primary fills are
-     dots, toggles and radios that carry no text at all. */
-  --primary: #a783ff;             /* violet-400 */
-  --primary-hover: #b4affe;       /* violet-300 */
+     So the fill goes bright and the ink on it goes dark: violet-300 reads at
+     7.3:1 on --muted and 8:1 on --primary-muted, and gray-950 on it is
+     10:1 (WCAG 1.4.6, OSO-1698). Hover brightens further rather than
+     darkening, which is the dark-mode reading of light mode's "stronger on
+     hover". */
+  --primary: #b4affe;             /* violet-300 */
+  --primary-hover: #d1cffe;       /* violet-200 */
   --primary-foreground: #030712;  /* gray-950 */
   --primary-muted: #27046a;       /* violet-950 */
   --primary-muted-foreground: #b4affe; /* violet-300 */
-  --accent: #4ab194;              /* havgroen-400: 5.5:1 on --muted */
+  /* The filled button is the primary itself here: it is already light. */
+  --primary-solid: #b4affe;       /* violet-300 */
+  --primary-solid-hover: #d1cffe; /* violet-200 */
+  --primary-solid-foreground: #030712; /* gray-950 */
+  --accent: #66cbad;              /* havgroen-300: 7.5:1 on --muted */
 
   /* Destructive */
-  --destructive: #f87171;         /* red-400: 5.8:1 on --destructive-muted */
-  --destructive-solid: #b91c1c;   /* red-700: white on it is 6.5:1 */
+  --destructive: #fca5a5;         /* red-300: 7.7:1 on --muted, 8.5:1 on --destructive-muted */
+  --destructive-solid: #991b1b;   /* red-800: white on it is 8.3:1 */
+  --destructive-solid-hover: #7f1d1d; /* red-900 */
   --destructive-foreground: #ffffff;
   --destructive-muted: #450a0a;   /* red-950 */
-  --destructive-muted-foreground: #f87171; /* red-400 */
+  --destructive-muted-foreground: #fca5a5; /* red-300 */
 
   /* Success */
   --success: #4ab194;
   --success-foreground: #030712;  /* gray-950: 7.5:1 on havgroen-400; white was 2.6:1 */
   --success-muted: #002d22;
   --success-muted-foreground: #66cbad;
+  --success-border: #4ab194;      /* havgroen-400, the fill's own green */
+  --success-hover: #66cbad;       /* havgroen-300: lighter, as the violet's hover */
 
   /* Warning */
   --warning: #f59e0b;             /* amber-500 */
@@ -349,7 +377,7 @@
    The defaults pass AA (the note below); this goes past AAA. All text
    is the one ink, pure black on light and pure white on dark, grey
    text included, and the body is 400, not 300 (OSO-1300). A
-   placeholder alone stays grey (AA), or it would read as typed text;
+   placeholder alone stays grey (7:1), or it would read as typed text;
    borders
    become a line you can see (3:1 or more); the pale
    grounds that carry a state go one step stronger, and their ink
@@ -365,14 +393,24 @@
   --foreground: #000000;
   --muted-foreground: #000000;
   --subtle-foreground: #000000;
-  --placeholder-foreground: #4b5563; /* gray-600: AA, and not what was typed */
+  --placeholder-foreground: #374151; /* gray-700: 8.3:1 on --muted, and not what was typed */
   --primary: #3c04c8;             /* violet-800 */
   --primary-hover: #40189d;       /* violet-900 */
   --primary-muted: #e6e5ff;       /* violet-100 */
   --primary-muted-foreground: #3c04c8; /* violet-800 */
+  /* The filled buttons stay solid under white here, each past 7:1 —
+     the pale fills of the default look are this palette's chips. */
   --primary-solid: #3c04c8;       /* violet-800: white on it 10.3:1 */
   --primary-solid-hover: #27046a; /* violet-950: white 16:1, a clear step darker */
   --control-muted: #4b5563;       /* gray-600: the tick 7.6:1 on the white knob */
+  --primary-solid-foreground: #ffffff;
+  --primary-strong: #3c04c8;      /* violet-800: white on it 10.3:1 */
+  --destructive-solid: #991b1b;   /* red-800 */
+  --destructive-solid-hover: #7f1d1d; /* red-900 */
+  --destructive-foreground: #ffffff;
+  --success: #014e3d;             /* havgroen-900 */
+  --success-foreground: #ffffff;
+  --success-hover: #025c49;       /* havgroen-800: white on it 8:1 */
   --accent: #014e3d;              /* havgroen-900: 7.7:1 on --muted */
   --destructive: #7f1d1d;         /* red-900: error text past 7:1, on its box too */
   --destructive-muted: #fee2e2;   /* red-100 */
@@ -393,13 +431,15 @@
   --foreground: #ffffff;
   --muted-foreground: #ffffff;
   --subtle-foreground: #ffffff;
-  --placeholder-foreground: #9ca3af; /* gray-400: AA, and not what was typed */
+  --placeholder-foreground: #b4bac5; /* Mørk's: 7.5:1 on --muted, and not what was typed */
   --primary: #b4affe;             /* violet-300 */
   --primary-hover: #d1cffe;       /* violet-200 */
   --primary-muted: #2e1065;       /* violet-950: --primary on it 7.6:1 */
   --primary-muted-foreground: #e6e5ff; /* violet-100 */
   --primary-solid: #3c04c8;       /* violet-800: white on it 10.3:1 */
   --primary-solid-hover: #5d17e0; /* violet-700: white 7.9:1, a clear step lighter */
+  --primary-solid-foreground: #ffffff; /* Mørk's dark ink would sink into violet-800 */
+  --primary-strong: #3c04c8;      /* violet-800: white on it 10.3:1 */
   /* No grey is both 7:1 under white and 3:1 on the dark page, so the knob
      turns black: the grey tick on it 8.3:1, the track 5.8:1 or more. */
   --control-muted: #9ca3af;       /* gray-400 */
@@ -455,13 +495,14 @@
   text-underline-offset: 2px;
 }
 
-/* A placeholder ("Skriv en kommentar…", a field's hint) under high
-   contrast: its own grey, AA but not the ink of what was typed (OSO-1300).
-   `:root` so it outranks the composer's `.dark` rule further down and a
-   field's `placeholder:text-subtle-foreground`. */
-:root.high-contrast ::placeholder,
-:root.high-contrast .theta-rich-text-input[data-empty="true"]::before {
+/* A placeholder ("Skriv en kommentar…", a field's hint), in every look:
+   its own grey, 7:1 on every field (WCAG 1.4.6, OSO-1698) but not the ink
+   of what was typed (OSO-1300). Also a field with no class of its own,
+   whose browser grey was under 4.5:1. `:root` so it outranks a field's
+   `placeholder:text-subtle-foreground`. */
+:root ::placeholder {
   color: var(--placeholder-foreground);
+  opacity: 1;
 }
 
 /* A pale ground that carries a state — a chip, the new comment, the
@@ -503,12 +544,15 @@ mark.search-mark {
 .high-contrast .unread-row {
   box-shadow: inset 4px 0 0 var(--primary);
 }
-/* In dark Høj kontrast the solid violet is 1.7:1 on the dark grounds: a
+/* In dark Høj kontrast the solid violet (violet-800, both the button fill
+   and your own bubble's --primary-strong) is 1.7:1 on the dark grounds: a
    button, your own bubble or a chosen option drawn in it (Privatliv's
    choice, today in the calendar) would rest on its fill alone. An edge in
    the text colour, inside it; written into Tailwind's shadow stack, so a
-   focus ring or shadow on the same element stays. */
-.dark.high-contrast .bg-primary-solid {
+   focus ring or shadow on the same element stays. Only there: Mørk's
+   pale violet-300 button and every light fill already stand off the page
+   past 3:1. */
+.dark.high-contrast :is(.bg-primary-solid, .bg-primary-strong) {
   --tw-inset-ring-shadow: inset 0 0 0 1px var(--foreground);
   box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
 }
@@ -614,6 +658,9 @@ mark.search-mark {
   --color-primary-muted-foreground: var(--primary-muted-foreground);
   --color-primary-solid: var(--primary-solid);
   --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-primary-solid-foreground: var(--primary-solid-foreground);
+  --color-primary-strong: var(--primary-strong);
+  --color-primary-strong-foreground: var(--primary-strong-foreground);
   --color-control-muted: var(--control-muted);
   --color-control-muted-knob: var(--control-muted-knob);
   --color-accent: var(--accent);
@@ -621,6 +668,7 @@ mark.search-mark {
   /* Destructive */
   --color-destructive: var(--destructive);
   --color-destructive-solid: var(--destructive-solid);
+  --color-destructive-solid-hover: var(--destructive-solid-hover);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-muted: var(--destructive-muted);
   --color-destructive-muted-foreground: var(--destructive-muted-foreground);
@@ -630,6 +678,8 @@ mark.search-mark {
   --color-success-foreground: var(--success-foreground);
   --color-success-muted: var(--success-muted);
   --color-success-muted-foreground: var(--success-muted-foreground);
+  --color-success-border: var(--success-border);
+  --color-success-hover: var(--success-hover);
 
   /* Warning */
   --color-warning: var(--warning);
@@ -669,10 +719,12 @@ mark.search-mark {
    vocabulary available everywhere (and to the claude.ai/design agent, whose
    rendered designs consume only the static stylesheet). */
 @source inline("{bg,text,border}-{background,surface,surface-2,muted,foreground,muted-foreground,subtle-foreground,border,border-strong}");
-@source inline("{bg,text,border}-{primary,primary-hover,primary-foreground,primary-muted,primary-muted-foreground}");
+@source inline("{bg,text,border}-{primary,primary-hover,primary-foreground,primary-muted,primary-muted-foreground,primary-solid,primary-solid-hover,primary-solid-foreground,primary-strong,primary-strong-foreground}");
 @source inline("text-accent");
-@source inline("{bg,text,border}-{destructive,destructive-solid,destructive-foreground,destructive-muted,destructive-muted-foreground}");
+@source inline("{bg,text,border}-{destructive,destructive-solid,destructive-solid-hover,destructive-foreground,destructive-muted,destructive-muted-foreground}");
 @source inline("{bg,text,border}-{success,success-foreground,success-muted,success-muted-foreground}");
+@source inline("border-success-border");
+@source inline("border-success-border bg-success-hover");
 @source inline("{bg,text,border}-{warning,warning-foreground,warning-muted,warning-muted-foreground}");
 @source inline("ring-ring rounded-control rounded-card");
 
@@ -1433,17 +1485,14 @@ a.hashtag-cooked,
   min-height: 1.5em;
 }
 /* "Skriv en kommentar…", "Skriv en besked…", "Hvad vil du dele med gruppen?":
-   WCAG 1.4.3 (OSO-1339). The field keeps its grey fill and no
-   edge; its words say where it is. Light 5.2:1 on the grey field (#f3f4f6),
-   dark 5.8:1 on #1f2937. They were gray-400 / gray-500: 2.3:1 and 3.0:1. */
+   the field's placeholder grey (--placeholder-foreground), 7:1 on the grey
+   field in every look (WCAG 1.4.6, OSO-1698). The field keeps its grey fill
+   and no edge; its words say where it is. */
 .theta-rich-text-input[data-empty="true"]::before {
   content: attr(data-placeholder);
-  color: #65676b;
+  color: var(--placeholder-foreground);
   pointer-events: none;
   display: block;
-}
-.dark .theta-rich-text-input[data-empty="true"]::before {
-  color: rgb(156 163 175); /* gray-400 */
 }
 /* Headings and lists in the editor (OSO-1226), drawn as the page draws them
    (`[data-cooked]` above) so the box shows what will be posted. */

@@ -8,9 +8,8 @@ import { useTheme } from "./theme";
  *  Solid — Theta has no brand gradients (the indigo→pink one read as Meta's). */
 export const BRAND_COVER = "#a783ff";
 
-/** The web's primary call to action (login's "Log ind"): white on the theme's solid violet
- *  (Deep Violet, 5.9:1; violet-800 with Høj kontrast, 10.3:1), rounded-xl.
- *  Pressed darkens it rather than fading it, which would pale it under the white text. */
+/** The web's primary call to action (login's "Log ind"): the filled button's colours (theme `primarySolid`), rounded-xl.
+ *  Pressed darkens it rather than fading it, which would pale it under its words. */
 export function GradientButton({
   label,
   onPress,
@@ -38,8 +37,8 @@ export function GradientButton({
       {({ pressed }) => (
         <View style={[styles.fill, { backgroundColor: t.primarySolid }, t.solidEdge ? { borderWidth: 1, borderColor: t.solidEdge } : null]}>
           {pressed && <View pointerEvents="none" style={styles.pressed} />}
-          {busy ? <ActivityIndicator color="#fff" /> : icon}
-          <Text style={styles.label}>{label}</Text>
+          {busy ? <ActivityIndicator color={t.onPrimarySolid} /> : icon}
+          <Text style={[styles.label, { color: t.onPrimarySolid }]}>{label}</Text>
         </View>
       )}
     </Pressable>
@@ -49,6 +48,6 @@ export function GradientButton({
 const styles = StyleSheet.create({
   wrap: { borderRadius: 12, overflow: "hidden" },
   fill: { height: 46, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
-  label: { color: "#fff", fontSize: 15, fontWeight: "500" },
+  label: { fontSize: 15, fontWeight: "500" },
   pressed: { position: "absolute", top: 0, right: 0, bottom: 0, left: 0, backgroundColor: "rgba(0,0,0,0.1)" },
 });

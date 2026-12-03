@@ -593,10 +593,11 @@ function HeaderButton({
   slim?: boolean;
 }) {
   const tm = useT(m);
-  const bg = primary ? t.primary : muted ? t.primaryMuted : warn ? t.warnBg : t.surface;
-  const fg = primary ? t.primaryText : muted ? t.primary : warn ? t.warn : t.text;
+  // A primary button (Bliv medlem …) is the filled button's pair, as ui/Button's primary.
+  const bg = primary ? t.primarySolid : muted ? t.primaryMuted : warn ? t.warnBg : t.surface;
+  const fg = primary ? t.onPrimarySolid : muted ? t.primary : warn ? t.warn : t.text;
   // The count in the brand's colour, never red (red says urgent); swapped on a filled button so it still shows.
-  const [badgeFill, badgeInk] = primary ? [t.primaryText, t.primary] : [t.primary, t.primaryText];
+  const [badgeFill, badgeInk] = primary ? [t.onPrimarySolid, t.primarySolid] : [t.primary, t.primaryText];
   return (
     <Pressable
       onPress={onPress}

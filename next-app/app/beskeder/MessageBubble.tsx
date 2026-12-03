@@ -194,7 +194,7 @@ function MessageEditor({
             type="button"
             onClick={onSave}
             disabled={pending}
-            className={`px-2.5 py-1 text-xs font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
+            className={`px-2.5 py-1 text-xs font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
           >
             {pending ? tc.saving : tc.save}
           </button>
@@ -943,7 +943,7 @@ export function MessageBubble({
             row
               ? "text-foreground"
               : `rounded-2xl px-3.5 py-2 empty:hidden ${
-                  mine ? "theta-message-mine bg-primary-solid text-white" : "bg-muted text-foreground"
+                  mine ? "theta-message-mine bg-primary-strong text-primary-strong-foreground" : "bg-muted text-foreground"
                 }`
           }`}
         >
@@ -989,7 +989,7 @@ export function MessageBubble({
             // A long code line scrolls inside its block (OSO-858): the bubble is
             // capped at the column (`max-w-full` above), and the block with it.
             className={`text-sm break-words [&_pre]:overflow-x-auto [&_p]:my-0 [&_p+p]:mt-2 [&_:is(ul,ol)]:my-1 [&_:is(ul,ol)]:ps-5 [&_ul]:list-disc [&_ol]:list-decimal [&_a]:underline ${
-              side ? "[&_a]:text-white" : "[&_a]:text-primary"
+              side ? "[&_a]:text-primary-strong-foreground" : "[&_a]:text-primary"
             }`}
           />
           )}

@@ -122,7 +122,7 @@ export function AudioPlayer({
    */
   if (unplayable || failed) {
     return (
-      <div className={`${onBubble ? "" : "bg-primary-solid rounded-xl p-3"} w-full select-none`}>
+      <div className={`${onBubble ? "" : "bg-primary-strong rounded-xl p-3"} w-full select-none`}>
         <p className={`${look.text} text-xs font-medium truncate mb-2`}>{filename}</p>
         <div className="flex items-center gap-3">
           <button
@@ -215,7 +215,7 @@ export function AudioPlayer({
   const bars = heard && waveform?.length ? fitWave(waveform, BAR_COUNT) : BARS;
 
   return (
-    <div className={`${onBubble ? "" : "bg-primary-solid rounded-xl p-3"} w-full select-none`}>
+    <div className={`${onBubble ? "" : "bg-primary-strong rounded-xl p-3"} w-full select-none`}>
       <p className={`${look.text} text-xs font-medium truncate mb-2`}>{filename}</p>
 
       <div className="flex items-center gap-3">
@@ -286,16 +286,16 @@ export function AudioPlayer({
   );
 }
 
-/** On the purple box, or on "mine"'s purple bubble. `bar`: the wave not yet heard, dimmed; `lit`: heard. */
+/** On the purple box, or on "mine"'s purple bubble (both --primary-strong). `bar`: the wave not yet heard, dimmed; `lit`: heard. */
 const ON_PURPLE = {
-  text: "text-white",
-  button: "bg-white text-primary-solid enabled:hover:bg-violet-50",
+  text: "text-primary-strong-foreground",
+  button: "bg-primary-strong-foreground text-primary-strong enabled:hover:bg-violet-50",
   outline: "focus-visible:outline-white",
-  bar: "bg-white",
-  lit: "bg-white",
-  chip: "text-white bg-violet-500 enabled:hover:bg-violet-400 high-contrast:bg-primary-solid high-contrast:enabled:hover:bg-primary-solid-hover high-contrast:border high-contrast:border-current",
+  bar: "bg-primary-strong-foreground",
+  lit: "bg-primary-strong-foreground",
+  chip: "text-primary-strong bg-primary-strong-foreground enabled:hover:bg-violet-50",
   // What the words on a broken clip's line stand on: the box's or the bubble's own colour.
-  ground: "bg-primary-solid",
+  ground: "bg-primary-strong",
 };
 
 /**

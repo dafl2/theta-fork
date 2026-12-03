@@ -554,14 +554,14 @@ function MemberActionDialog({
         <button
           onClick={onConfirm}
           disabled={isPending || (needsReason && reason.trim().length === 0) || (removes && below.isLoading)}
-          className={`rounded-lg px-4 py-2 text-sm font-medium text-white transition-colors disabled:opacity-50 ${
+          className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
             action === "ban"
-              ? "bg-red-600 hover:bg-red-700"
+              ? "bg-destructive-solid hover:bg-destructive-solid-hover text-destructive-foreground"
               : action === "expel"
-              ? "bg-orange-600 hover:bg-orange-700"
+              ? "bg-orange-100 hover:bg-orange-200 text-orange-900 dark:bg-orange-800 dark:hover:bg-orange-900 dark:text-white"
               : action === "lift"
-              ? "bg-primary-solid hover:bg-primary-solid-hover"
-              : "bg-amber-600 hover:bg-amber-700"
+              ? "bg-primary-solid hover:bg-primary-solid-hover text-primary-solid-foreground"
+              : "bg-amber-100 hover:bg-amber-200 text-amber-900 dark:bg-amber-800 dark:hover:bg-amber-900 dark:text-white"
           }`}
         >
           {isPending ? t.wait : confirmLabels[action]}

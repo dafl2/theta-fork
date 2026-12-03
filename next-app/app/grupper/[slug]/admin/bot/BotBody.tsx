@@ -191,7 +191,7 @@ export function BotBody({ slug }: { slug: string }) {
                 type="button"
                 onClick={handleSave}
                 disabled={saving || name.trim() === ""}
-                className={`w-full rounded-lg bg-primary-solid ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-white hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
+                className={`w-full rounded-lg bg-primary-solid ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-primary-solid-foreground hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
               >
                 {saving ? t.saving : bot?.configured ? t.saveChanges : t.createBot}
               </button>

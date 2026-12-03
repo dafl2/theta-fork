@@ -589,7 +589,7 @@ function SharedGroups({ profile, t, openPath }: { profile: UserProfile; t: Theme
 function MessageButton({ t, userId, name }: { t: Theme; userId: number; name: string }) {
   const tm = useT(m);
   const { go, busy, isRequest } = useMessagePerson(userId, name);
-  return <Button icon={<MessagesIcon size={17} color={t.primaryText} />} label={isRequest ? tm.replyToRequest : tm.sendMessage} onPress={go} busy={busy} style={styles.button} />;
+  return <Button icon={<MessagesIcon size={17} color={t.onPrimarySolid} />} label={isRequest ? tm.replyToRequest : tm.sendMessage} onPress={go} busy={busy} style={styles.button} />;
 }
 
 /**
@@ -608,7 +608,7 @@ function RefusedMessageButton({ t, userId, name }: { t: Theme; userId: number; n
   return (
     <View style={{ gap: 6 }}>
       {/* The reason is the Text under it, read once; not also the button's hint. */}
-      <Button icon={<MessagesIcon size={17} color={t.primaryText} />} label={tm.sendMessage} onPress={() => {}} disabled style={styles.button} />
+      <Button icon={<MessagesIcon size={17} color={t.onPrimarySolid} />} label={tm.sendMessage} onPress={() => {}} disabled style={styles.button} />
       <Text style={{ color: t.muted, fontSize: 14 }}>{reason}</Text>
     </View>
   );

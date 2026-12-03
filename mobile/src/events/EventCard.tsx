@@ -149,7 +149,9 @@ const styles = StyleSheet.create({
   leaf: { position: "absolute", top: 10, left: 10, borderRadius: 8, paddingHorizontal: 9, paddingVertical: 4, alignItems: "center", minWidth: 46 },
   leafMonth: { fontSize: 10, fontWeight: "700" },
   leafDay: { fontSize: 18, fontWeight: "700" },
-  public: { backgroundColor: "#2d997d", borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
+  // havgroen-400 under gray-950, 7.7:1 (OSO-1698); havgroen-500 was 5.7:1. Edged
+  // in its ink, so a photo under it cannot swallow it: fill or edge is 3:1 on any colour.
+  public: { backgroundColor: "#4ab194", borderWidth: 1, borderColor: "#030712", borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1 },
   corner: { position: "absolute", top: 10, right: 10, alignItems: "flex-end", gap: 4 },
   invite: { flexDirection: "row", alignItems: "center", gap: 4, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 },
   // Dark on the green, as the web's: white on it was 3.3:1.

@@ -1127,7 +1127,7 @@ function PostCardBody({
         {post.broadcast?.parent && (
           <Link
             href={`/grupper/${post.broadcast.parent.slug}`}
-            className="inline-flex items-center gap-1.5 self-start rounded-full bg-havgroen-50 dark:bg-havgroen-950/60 px-2 py-0.5 text-xs font-medium text-havgroen-600 dark:text-havgroen-200 high-contrast:text-success-muted-foreground border border-havgroen-200 dark:border-havgroen-700 hover:bg-havgroen-100 dark:hover:bg-havgroen-800 transition-colors mb-1"
+            className="inline-flex items-center gap-1.5 self-start rounded-full bg-success-muted px-2 py-0.5 text-xs font-medium text-success-muted-foreground border border-havgroen-200 dark:border-havgroen-700 hover:bg-havgroen-100 dark:hover:bg-havgroen-900 dark:hover:text-havgroen-200 transition-colors mb-1"
             title={t.broadcastFrom(post.broadcast.parent.name)}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

@@ -291,17 +291,17 @@ type Palette = {
 // Lys (Thea, 2026-10-08: "make the live menu white … with a shadow above;
 // same icon color and highlighting as web mobile"): a white bar lifted off
 // the page by a soft shadow, no line; the web header's icons — gray-700
-// (`--muted-foreground`), the chosen one violet-600 on violet-50
-// (`headerIconClass`, 6.0:1). Mørk likewise the web's dark header (Thea,
+// (`--muted-foreground`), the chosen one violet-700 on violet-50
+// (`headerIconClass`, 7:1). Mørk likewise the web's dark header (Thea,
 // 2026-10-08): gray-900 under a gray-700 line, gray-300 icons, the chosen one
-// violet-400 on violet-950. Her earlier picks (F, J, R5-Va) are in git history.
+// violet-300 on violet-950. Her earlier picks (F, J, R5-Va) are in git history.
 const light: Palette = {
   surface: "#ffffff",
   shadow: "0px -2px 12px rgba(17, 24, 39, 0.08)",
   pillShadow: "0px 4px 16px rgba(17, 24, 39, 0.14)",
   border: "transparent",
   icon: "#374151", // gray-700
-  active: "#6e31ff", // violet-600, the web's --primary
+  active: "#5d17e0", // violet-700, the web's --primary: the count's white on it 7.9:1
   onActive: "#ffffff",
   activeBg: "#f1f1fe", // violet-50, the web's --primary-muted
   activeBgGlass: "#f1f1fe",
@@ -311,7 +311,7 @@ const dark: Palette = {
   surface: "#111827", // gray-900, the web's dark --surface (its header)
   border: "#374151", // gray-700, the web's dark --border: the header's line
   icon: "#d1d5db", // gray-300, the web's dark --muted-foreground
-  active: "#a783ff", // violet-400, the web's dark --primary
+  active: "#b4affe", // violet-300, the web's dark --primary: gray-950 on it 10:1
   onActive: "#030712", // gray-950, the web's dark --primary-foreground
   // The chosen icon on the web's dark --primary-muted (violet-950, 5.4:1),
   // as its header does: a filled shape, not a colour alone.

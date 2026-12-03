@@ -473,9 +473,9 @@ export function FeedScreen() {
       <View style={[styles.pillWrap, { top: insets.top + 8 }]} pointerEvents="box-none" accessibilityLiveRegion="polite">
         {newCount > 0 && tab === "grupper" && (
           <Animated.View entering={reducedMotion ? undefined : FadeInUp.duration(180)} exiting={reducedMotion ? undefined : FadeOutUp.duration(150)}>
-            <Pressable onPress={reveal} style={[styles.pill, { backgroundColor: t.primary }]} accessibilityRole="button" hitSlop={8}>
-              <Ionicons name="arrow-up" size={15} color={t.primaryText} />
-              <Text style={{ color: t.primaryText, fontWeight: "600", fontSize: 14 }}>{tm.newPosts(newCount)}</Text>
+            <Pressable onPress={reveal} style={[styles.pill, { backgroundColor: t.primarySolid }]} accessibilityRole="button" hitSlop={8}>
+              <Ionicons name="arrow-up" size={15} color={t.onPrimarySolid} />
+              <Text style={{ color: t.onPrimarySolid, fontWeight: "600", fontSize: 14 }}>{tm.newPosts(newCount)}</Text>
             </Pressable>
           </Animated.View>
         )}

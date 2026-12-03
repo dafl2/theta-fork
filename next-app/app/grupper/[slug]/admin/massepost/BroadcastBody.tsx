@@ -179,7 +179,7 @@ export function BroadcastBody({ slug }: { slug: string }) {
               <button
                 onClick={() => createMutation.mutate()}
                 disabled={!canSubmit || subGroupsLoading}
-                className={`rounded-lg bg-primary-solid ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-white hover:bg-primary-solid-hover transition-colors disabled:opacity-50`}
+                className={`rounded-lg bg-primary-solid ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-primary-solid-foreground hover:bg-primary-solid-hover transition-colors disabled:opacity-50`}
               >
                 {createMutation.isPending ? t.sendingEllipsis : t.sendToGroups(targets.length)}
               </button>

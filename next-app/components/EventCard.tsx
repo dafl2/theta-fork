@@ -72,7 +72,7 @@ export function EventCard({
         {(event.isPubliclyVisible || event.inviteOnly) && (
           <div className="absolute top-3 right-3 flex flex-col items-end gap-1">
             {event.isPubliclyVisible && (
-              <div className="bg-havgroen-500 text-gray-950 text-[0.625rem] font-bold uppercase px-2 py-0.5 rounded-full shadow">
+              <div className="border border-success-foreground bg-success text-success-foreground text-[0.625rem] font-bold uppercase px-2 py-0.5 rounded-full shadow">
                 {t.public}
               </div>
             )}

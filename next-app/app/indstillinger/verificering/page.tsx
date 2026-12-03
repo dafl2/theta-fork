@@ -136,17 +136,17 @@ export default function VerificeringPage() {
 
         {isVerified ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-havgroen-50 dark:bg-havgroen-950 border border-havgroen-200 dark:border-havgroen-700">
-              <span className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full bg-havgroen-100 dark:bg-havgroen-800 text-havgroen-500 dark:text-havgroen-300 high-contrast:text-success-muted-foreground">
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-success-muted border border-havgroen-200 dark:border-havgroen-700">
+              <span className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full border border-success-border bg-success text-success-foreground">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               </span>
               <div>
-                <p className="text-sm font-semibold text-havgroen-700 dark:text-havgroen-200 high-contrast:text-success-muted-foreground">
+                <p className="text-sm font-semibold text-success-muted-foreground">
                   {t.verified}
                 </p>
-                <p className="text-xs text-havgroen-600 dark:text-havgroen-300 high-contrast:text-success-muted-foreground mt-0.5">
+                <p className="text-xs text-success-muted-foreground mt-0.5">
                   {t.confirmedWithMitid}
                   {verifiedAt && (
                     <>
@@ -196,15 +196,15 @@ export default function VerificeringPage() {
           </div>
         ) : thetaVerifiedAt ? (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-havgroen-50 dark:bg-havgroen-950 border border-havgroen-200 dark:border-havgroen-700">
-              <span className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full bg-havgroen-100 dark:bg-havgroen-800 text-havgroen-500 dark:text-havgroen-300 high-contrast:text-success-muted-foreground">
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-success-muted border border-havgroen-200 dark:border-havgroen-700">
+              <span className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full border border-success-border bg-success text-success-foreground">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                   <polyline points="20 6 9 17 4 12" />
                 </svg>
               </span>
               <div>
-                <p className="text-sm font-semibold text-havgroen-700 dark:text-havgroen-200 high-contrast:text-success-muted-foreground">{tg.verifiedByTheta}</p>
-                <p className="text-xs text-havgroen-600 dark:text-havgroen-300 high-contrast:text-success-muted-foreground mt-0.5">
+                <p className="text-sm font-semibold text-success-muted-foreground">{tg.verifiedByTheta}</p>
+                <p className="text-xs text-success-muted-foreground mt-0.5">
                   {tg.confirmedByTheta(formatDay(thetaVerifiedAt, locale))}
                 </p>
               </div>
@@ -218,17 +218,17 @@ export default function VerificeringPage() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center gap-3 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800">
-              <span className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/60 text-amber-600 dark:text-amber-400 high-contrast:text-warning-muted-foreground">
+            <div className="flex items-center gap-3 p-4 rounded-xl bg-warning-muted border border-amber-200 dark:border-amber-800">
+              <span className="shrink-0 w-9 h-9 flex items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900/60 text-warning-muted-foreground">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
                 </svg>
               </span>
               <div>
-                <p className="text-sm font-semibold text-amber-800 dark:text-amber-300 high-contrast:text-warning-muted-foreground">
+                <p className="text-sm font-semibold text-warning-muted-foreground">
                   {t.notVerified}
                 </p>
-                <p className="text-xs text-amber-700 dark:text-amber-400 high-contrast:text-warning-muted-foreground mt-0.5">
+                <p className="text-xs text-warning-muted-foreground mt-0.5">
                   {/* OSO-1577: once verification has a date, what it means for them. */}
                   {rule?.enforced
                     ? tg.enforcedBody

@@ -344,8 +344,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
     show.value = withTiming(hasText ? 1 : 0, { duration: 150 });
   }, [hasText, show]);
   // Ready to send: your own bubble's blue, which carries the white arrow in dark mode too
-  // (the dark primary is a light fill, 3:1 under white).
-  const sendStyle = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(show.value, [0, 1], [t.subtle, t.mineBubble]) }));
+  // (the dark primary is a light fill, 3:1 under white). Not yet: a grey fill of its own
+  // (`sendIdle`), the white arrow 3:1 or more on it in every look.
+  const sendStyle = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(show.value, [0, 1], [t.sendIdle, t.mineBubble]) }));
 
   // A tap into the field lights the pill for a moment, with a tick (Signal, OSO-988). Only
   // the finger going down on a field not yet in use: a reply's or an edit's focus is not a tap.

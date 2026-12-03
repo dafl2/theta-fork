@@ -31,6 +31,7 @@ import type { Locale } from "@/lib/i18n/core";
 import m from "@/lib/i18n/messages/cModeration";
 import common from "@/lib/i18n/messages/common";
 import { BUTTON_EDGE, CHOSEN_FILL } from "@/components/ui/forcedColors";
+import { SUCCESS_BUTTON } from "@/components/ui/Button";
 import { Loader, useLoadGate } from "./ui/Loading";
 import type { Attachment } from "@theta/api-client";
 import { mediaAttachments, readyAttachments } from "@/lib/attachments";
@@ -747,7 +748,7 @@ function FlagCard({
                 onClick={onKeep}
                 aria-label={verdictName(t.keep)}
                 disabled={isPending}
-                className={`px-3 py-1.5 text-xs bg-havgroen-500 ${BUTTON_EDGE} text-gray-950 rounded-lg hover:bg-havgroen-400 font-medium transition-colors disabled:opacity-50`}
+                className={`px-3 py-1.5 text-xs ${SUCCESS_BUTTON} rounded-lg font-medium transition-colors disabled:opacity-50`}
               >
                 {t.keep}
               </button>
@@ -767,7 +768,7 @@ function FlagCard({
                 onClick={() => onDelete(citedRuleId)}
                 aria-label={verdictName(tc.delete)}
                 disabled={isPending}
-                className={`px-3 py-1.5 text-xs bg-red-500 ${BUTTON_EDGE} text-gray-950 rounded-lg hover:bg-red-400 font-medium transition-colors disabled:opacity-50`}
+                className={`px-3 py-1.5 text-xs bg-destructive-solid ${BUTTON_EDGE} text-destructive-foreground rounded-lg hover:bg-destructive-solid-hover font-medium transition-colors disabled:opacity-50`}
               >
                 {tc.delete}
               </button>
@@ -795,10 +796,10 @@ const STATUS_LABELS = {
 } as const satisfies Record<FlagStatus, keyof T>;
 
 const STATUS_STYLES: Record<FlagStatus, string> = {
-  pending: "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 high-contrast:text-warning-muted-foreground",
-  dismissed: "bg-havgroen-100 dark:bg-havgroen-800/30 text-havgroen-600 dark:text-havgroen-300 high-contrast:text-success-muted-foreground",
-  post_hidden: "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 high-contrast:text-warning-muted-foreground",
-  post_deleted: "bg-red-100 dark:bg-red-900/30 text-destructive-muted-foreground",
+  pending: "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-900 dark:text-yellow-400 high-contrast:text-warning-muted-foreground",
+  dismissed: "bg-success-muted text-success-muted-foreground",
+  post_hidden: "bg-warning-muted text-warning-muted-foreground",
+  post_deleted: "bg-destructive-muted text-destructive-muted-foreground",
 };
 
 function StatusBadge({ status }: { status: FlagStatus }) {

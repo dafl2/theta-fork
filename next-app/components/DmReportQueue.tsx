@@ -17,7 +17,8 @@ import {
 import { invalidateGroupDocuments, useV1Group } from "@/lib/hooks/useGroupPage";
 import { personNameIn } from "@/app/beskeder/participants";
 import { Avatar } from "./ui/Avatar";
-import { BUTTON_EDGE, UNCHOSEN_TAB } from "./ui/forcedColors";
+import { UNCHOSEN_TAB } from "./ui/forcedColors";
+import { SUCCESS_BUTTON } from "./ui/Button";
 import { TimeAgo } from "./TimeAgo";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { Textarea } from "./ui/Textarea";
@@ -375,7 +376,7 @@ export function ReportList<R extends ClosableReport>({
                         onClick={() => askResolve(report.id, "handled")}
                         aria-label={buttonNames?.(report).handle}
                         disabled={resolve.isPending}
-                        className={`px-3 py-1.5 text-xs bg-havgroen-500 ${BUTTON_EDGE} text-gray-950 rounded-lg hover:bg-havgroen-400 font-medium transition-colors disabled:opacity-50`}
+                        className={`px-3 py-1.5 text-xs ${SUCCESS_BUTTON} rounded-lg font-medium transition-colors disabled:opacity-50`}
                       >
                         {t.markHandled}
                       </button>
