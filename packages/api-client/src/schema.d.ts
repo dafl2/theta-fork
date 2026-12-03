@@ -23711,7 +23711,7 @@ export interface paths {
         };
         /**
          * Gruppens egen chat.
-         * @description The chat's conversation id when it exists and the viewer has a seat in it (every active member does), and whether the viewer may turn it on.
+         * @description The chat's conversation id when it exists and the viewer has a seat in it (every active member does), whether the viewer may turn it on, and for an admin who may delete it, how many messages it holds.
          */
         get: {
             parameters: {
@@ -23840,7 +23840,7 @@ export interface paths {
         };
         /**
          * Slå gruppens chat til.
-         * @description Group admins who are members. Seats every active member; from then on a trigger on `memberships` keeps the seats equal to the members. Idempotent — a second call answers the chat that exists. There is no way to turn it off.
+         * @description Group admins who are members. Seats every active member; from then on a trigger on `memberships` keeps the seats equal to the members. Idempotent — a second call answers the chat that exists. `DELETE` deletes it again.
          */
         put: {
             parameters: {
@@ -23968,7 +23968,135 @@ export interface paths {
             };
         };
         post?: never;
-        delete?: never;
+        /**
+         * Slet gruppens chat.
+         * @description Group admins who are members (OSO-1693). Deletes the chat and every message in it for every member; it can be turned on again as a new, empty chat. `409` while a report from the chat waits to be handled. Idempotent — with no chat it answers the same.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    /** @description Group id or slug */
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["GroupChat"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -48906,6 +49034,7 @@ export interface components {
         };
         GroupChat: {
             conversationId: EntityId<"conversation"> | null;
+            messageCount: number | null;
             can: {
                 create: boolean;
             };

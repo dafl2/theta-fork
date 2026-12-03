@@ -1,0 +1,121 @@
+import { randomUUID } from "node:crypto";
+import type { FastifyInstance } from "fastify";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { buildServer } from "../src/server.ts";
+import {
+  admin,
+  closeFactories,
+  createGroup,
+  createMembership,
+  createUser,
+  uniq,
+  type SeededGroup,
+  type SeededUser,
+} from "./factories.ts";
+import { signIn } from "./groups-factories.ts";
+
+/**
+ * DELETING A GROUP'S CHAT — OSO-1693. An admin who is a member may delete it,
+ * messages and all, and turn it on again as a new one; not while a report from
+ * it waits to be handled.
+ */
+
+let app: FastifyInstance;
+let boss: SeededUser;
+let member: SeededUser;
+const cookies: Record<string, string> = {};
+
+const send = (method: "GET" | "POST" | "PUT" | "DELETE", url: string, user: SeededUser, payload?: object) =>
+  app.inject({
+    method,
+    url,
+    headers: { "x-theta-client": "theta-test/1.0", cookie: cookies[user.id]!, "idempotency-key": randomUUID() },
+    ...(payload === undefined ? {} : { payload }),
+  });
+
+async function groupWithChat(): Promise<{ group: SeededGroup; chatId: number }> {
+  const group = await createGroup({ privacyLevel: "private_group", name: uniq("chat") });
+  await createMembership(boss.id, group.id, { role: "admin" });
+  await createMembership(member.id, group.id);
+  const res = await send("PUT", `/api/v1/groups/${group.id}/chat`, boss);
+  expect(res.statusCode).toBe(200);
+  return { group, chatId: res.json().data.conversationId as number };
+}
+
+async function say(chatId: number, user: SeededUser, text: string): Promise<number> {
+  const res = await send("POST", `/api/v1/conversations/${chatId}/messages`, user, { bodyMarkdown: text });
+  expect(res.statusCode).toBe(201);
+  return res.json().data.id as number;
+}
+
+const chatExists = async (chatId: number) =>
+  (await admin`SELECT 1 FROM conversations WHERE id = ${chatId}`).length > 0;
+
+beforeAll(async () => {
+  app = await buildServer();
+  await app.ready();
+  boss = await createUser({ name: "Bodil Bestyrer" });
+  member = await createUser({ name: "Mads Medlem" });
+  for (const user of [boss, member]) cookies[user.id] = await signIn(user.id);
+});
+
+afterAll(async () => {
+  await app.close();
+  await closeFactories();
+});
+
+describe("DELETE /groups/{ref}/chat", () => {
+  it("counts the live messages for the admin, deletes them all, and lets the chat be turned on again", async () => {
+    const { group, chatId } = await groupWithChat();
+    await say(chatId, member, "Hej alle");
+    const gone = await say(chatId, boss, "Velkommen");
+    await admin`UPDATE messages SET deleted_at = now() WHERE id = ${gone}`;
+
+    const seen = await send("GET", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(seen.json().data).toMatchObject({ conversationId: chatId, messageCount: 1, can: { create: false } });
+    // A member has no use for the count.
+    expect((await send("GET", `/api/v1/groups/${group.id}/chat`, member)).json().data.messageCount).toBeNull();
+
+    const res = await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data).toEqual({ conversationId: null, messageCount: null, can: { create: true } });
+    expect(await chatExists(chatId)).toBe(false);
+    expect(await admin`SELECT 1 FROM messages WHERE conversation_id = ${chatId}`).toHaveLength(0);
+    expect((await send("GET", `/api/v1/groups/${group.id}/chat`, member)).json().data.conversationId).toBeNull();
+
+    // Again: nothing there, the same answer.
+    expect((await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss)).statusCode).toBe(200);
+
+    const again = await send("PUT", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(again.statusCode).toBe(200);
+    expect(again.json().data.conversationId).not.toBe(chatId);
+    const fresh = await send("GET", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(fresh.json().data.messageCount).toBe(0);
+  });
+
+  it("is refused to a member who is not an admin", async () => {
+    const { group, chatId } = await groupWithChat();
+    const res = await send("DELETE", `/api/v1/groups/${group.id}/chat`, member);
+    expect(res.statusCode).toBe(403);
+    expect(await chatExists(chatId)).toBe(true);
+  });
+
+  it("waits for a pending report from the chat to be handled, then takes the handled report with it", async () => {
+    const { group, chatId } = await groupWithChat();
+    await say(chatId, member, "Køb billige solbriller");
+    const [report] = await admin<{ id: string }[]>`
+      INSERT INTO dm_reports (conversation_id, reported_user_id, reported_by_id, group_id, reason, messages_snapshot, status)
+      VALUES (${chatId}, ${member.id}, ${boss.id}, ${group.id}, 'spam', '[]'::jsonb, 'pending')
+      RETURNING id`;
+
+    const refused = await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error).toMatchObject({ code: "conflict", message: expect.stringMatching(/anmeldt/) });
+    expect(await chatExists(chatId)).toBe(true);
+
+    await admin`UPDATE dm_reports SET status = 'handled', handled_at = now() WHERE id = ${report!.id}`;
+    expect((await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss)).statusCode).toBe(200);
+    expect(await chatExists(chatId)).toBe(false);
+    expect(await admin`SELECT 1 FROM dm_reports WHERE id = ${report!.id}`).toHaveLength(0);
+  });
+});

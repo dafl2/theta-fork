@@ -14,11 +14,12 @@ import { GroupChatSchema } from "../../schemas/group-chat.ts";
 /**
  * A GROUP'S OWN CHAT — OSO-1016. One conversation per group, its seats the
  * group's active members (a trigger on `memberships` keeps them so, drizzle/0097).
- * Any group's admin turns it on from the Faner page; it is not turned off again.
- * Seeding it from Messenger is an experiment of its own (experiments/messenger-import).
+ * Any group's admin turns it on from the Gruppechat page, and may delete it
+ * again there (OSO-1693). Seeding it from Messenger is an experiment of its own (experiments/messenger-import).
  *
  * AN ADMIN WHO IS A MEMBER. An inherited parent-group admin administers the
- * group without a membership, so without a seat in the chat they would create.
+ * group without a membership, so without a seat in the chat they would create
+ * or delete.
  */
 function canCreate(access: GroupAccessRow): boolean {
   return canAdminister(access) && access.status === "active";
@@ -34,7 +35,8 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
     summary: "Gruppens egen chat.",
     description:
       "The chat's conversation id when it exists and the viewer has a seat in " +
-      "it (every active member does), and whether the viewer may turn it on.",
+      "it (every active member does), whether the viewer may turn it on, and " +
+      "for an admin who may delete it, how many messages it holds.",
     schema: { params: RefParams },
     response: { data: GroupChatSchema },
     handler: async (request) => {
@@ -43,7 +45,12 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
       return ok(
         await request.data(async (ctx) => {
           const chat = await groupChatRepo.groupChatFor(ctx, access.groupId);
-          return { conversationId: chat?.id ?? null, can: { create: admin && chat == null } };
+          return {
+            conversationId: chat?.id ?? null,
+            // Admins only: a member has no use for it, and it is a count per page view.
+            messageCount: admin && chat ? await groupChatRepo.liveMessageCount(ctx, chat.id) : null,
+            can: { create: admin && chat == null },
+          };
         }),
       );
     },
@@ -57,8 +64,8 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
     description:
       "Group admins who are members. Seats every active member; from then on " +
       "a trigger on `memberships` keeps the seats equal to the members. " +
-      "Idempotent — a second call answers the chat that exists. There is no " +
-      "way to turn it off.",
+      "Idempotent — a second call answers the chat that exists. " +
+      "`DELETE` deletes it again.",
     schema: { params: RefParams },
     response: { data: GroupChatSchema },
     handler: async (request) => {
@@ -70,9 +77,36 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
       return ok(
         await request.data(async (ctx) => ({
           conversationId: await groupChatRepo.createGroupChat(ctx, access.groupId),
+          messageCount: 0,
           can: { create: false },
         })),
       );
+    },
+  });
+
+  defineRoute(app, {
+    method: "DELETE",
+    url: "/groups/:ref/chat",
+    visibility: groupExists,
+    summary: "Slet gruppens chat.",
+    description:
+      "Group admins who are members (OSO-1693). Deletes the chat and every " +
+      "message in it for every member; it can be turned on again as a new, " +
+      "empty chat. `409` while a report from the chat waits to be handled. " +
+      "Idempotent — with no chat it answers the same.",
+    schema: { params: RefParams },
+    response: { data: GroupChatSchema },
+    handler: async (request) => {
+      if (!request.optionalUser()) throw new Problem("unauthenticated");
+      const { access } = requireGroupScope(request);
+      if (!canCreate(access)) {
+        throw new Problem("forbidden", { message: t(groupMessages).onlyAdminsDeleteGroupChat });
+      }
+      const outcome = await request.data((ctx) => groupChatRepo.deleteGroupChat(ctx, access.groupId));
+      if (outcome === "reported") {
+        throw new Problem("conflict", { message: t(groupMessages).groupChatHasPendingReport });
+      }
+      return ok({ conversationId: null, messageCount: null, can: { create: true } });
     },
   });
 }

@@ -78,6 +78,9 @@ export default defineMessages({
     invitationUsed: "Invitationen er allerede brugt.",
     onlyAdminsInviteLink: "Kun gruppens administratorer kan lave et invitationslink.",
     onlyAdminsGroupChat: "Kun gruppens administratorer kan slå gruppechatten til.",
+    onlyAdminsDeleteGroupChat: "Kun gruppens administratorer kan slette gruppechatten.",
+    groupChatHasPendingReport:
+      "Nogen har anmeldt beskeder i gruppechatten, og anmeldelsen er ikke behandlet endnu. Gruppechatten kan slettes, når den er.",
     /** Personal invitation links (OSO-454). */
     cannotInvite: "Du kan ikke invitere nye folk til Theta lige nu.",
     recommendOwnGroupsOnly: "Du kan kun anbefale grupper, du selv er medlem af.",
@@ -158,6 +161,9 @@ export default defineMessages({
     invitationUsed: "The invitation has already been used.",
     onlyAdminsInviteLink: "Only the group's admins can create an invitation link.",
     onlyAdminsGroupChat: "Only the group's admins can turn on the group chat.",
+    onlyAdminsDeleteGroupChat: "Only the group's admins can delete the group chat.",
+    groupChatHasPendingReport:
+      "Someone has reported messages in the group chat, and the report hasn't been handled yet. The group chat can be deleted once it has.",
     cannotInvite: "You can't invite new people to Theta right now.",
     recommendOwnGroupsOnly: "You can only recommend groups you're a member of yourself.",
     descriptionTooLong: (n) => `The description can be at most ${n.toLocaleString("en-GB")} characters.`,
@@ -240,6 +246,10 @@ export default defineMessages({
     onlyAdminsInviteLink: "Eqimattat aqutsisui kisimik qaaqqusissuttip linkianik pilersitsinaapput.",
     // Not yet translated (group chat; review: OSO-1031) — English until it is.
     onlyAdminsGroupChat: "Eqimattami aqutsisut kisimik eqimattani oqallinneq qamissinnaavaat.",
+    // Drafts for the translator (OSO-1693); klPending, so readers get the Danish.
+    onlyAdminsDeleteGroupChat: "Eqimattami aqutsisut kisimik eqimattami oqallinneq peerisinnaavaat.",
+    groupChatHasPendingReport:
+      "Eqimattami oqallinnermi allakkat nalunaarutigineqarput, nalunaarullu suli suliarineqanngilaq. Suliarineqareerpat eqimattami oqallinneq peerneqarsinnaavoq.",
     cannotInvite: "Maannakkut Theta-mut inunnik nutaanik qaaqqusisinnaanngilatit.",
     recommendOwnGroupsOnly: "Eqimattat nammineq ilaasortaaffigisatit kisiisa inassutigisinnaavatit.",
     descriptionTooLong: (n) => `Nassuiaat naqinnernik ${n} sinnerlugit imaqarsinnaanngilaq.`,
@@ -253,9 +263,10 @@ export default defineMessages({
   klPending: [
     "ancestorOrParent", "audienceTopLevel", "cannotPromoteSuspended", "cannotSuspendStaff",
     "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
-    "followPublicOnly", "groupCreationCodeInvalid", "groupCreationLinkInvalid",
-    "groupReportDuplicate", "invalidInviteeEmail", "latLngTogether", "memberSuspended",
-    "moveNeedsBothAdmin", "notParentMemberFlip", "notSuspended", "onlyParentGroupsBroadcast",
+    "followPublicOnly", "groupChatHasPendingReport", "groupCreationCodeInvalid",
+    "groupCreationLinkInvalid", "groupReportDuplicate", "invalidInviteeEmail", "latLngTogether", "memberSuspended",
+    "moveNeedsBothAdmin", "notParentMemberFlip", "notSuspended", "onlyAdminsDeleteGroupChat",
+    "onlyParentGroupsBroadcast",
     "personalLinkMembersOnly", "pinOutsideDenmark", "rejoinAfterSuspension",
     "reviewAccountStaysInItsGroups", "sidebarCardBodyRequired", "sidebarCardGroupsRequired",
     "sidebarCardTitleRequired", "suspendOnlyActive", "theParentGroup",
