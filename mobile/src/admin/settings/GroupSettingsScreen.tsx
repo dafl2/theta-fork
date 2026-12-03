@@ -2,7 +2,7 @@ import { Image } from "expo-image";
 import { useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useState } from "react";
-import { AccessibilityInfo } from "react-native";
+import { AccessibilityInfo, Alert } from "react-native";
 
 import { COVER_ASPECT } from "../../../../next-app/lib/coverAspect";
 import { pinProblem } from "../../geo/pinProblem";
@@ -13,12 +13,14 @@ import { mediaUrl } from "../../ui/Avatar";
 import { useApi } from "../../dm/hooks";
 import { useShell } from "../../shell/Shell";
 import { useConfirm } from "../../ui/confirm";
-import { ButtonRow, ChoiceRow, ListScreen, NavRow, Section, SwitchRow } from "../../ui/List";
+import { ButtonRow, ChoiceRow, FieldRow, ListScreen, NavRow, Section, SwitchRow } from "../../ui/List";
+import { serverMessage } from "../../comments/hooks";
 import { useToast } from "../../ui/Toast";
 import { useGroupRules } from "../../post/hooks";
 import { plainText } from "../../post/plainText";
 import { useT } from "../../i18n";
 import admin from "../../i18n/messages/admin";
+import common from "../../i18n/messages/common";
 import m from "../../i18n/messages/adminSettings";
 import groupMessages from "../../i18n/messages/group";
 import pinMessages from "../../i18n/messages/pin";
@@ -260,7 +262,7 @@ export function TabsScreen({ slug }: { slug: string }) {
 
 /**
  * GRUPPECHAT (OSO-1634), the web's page of that name: the group's own chat
- * (OSO-1016), and what goes in it by itself, new posts and new events, each
+ * (OSO-1016), which an admin may delete again (OSO-1693), and what goes in it by itself, new posts and new events, each
  * on its own switch and both off until an admin turns them on. Whatever they
  * say, anyone with a seat can share one post from its ⋯ menu, and the footer
  * says so.
@@ -273,13 +275,19 @@ export function GroupChatScreen({ slug }: { slug: string }) {
   const update = useUpdateGroup(ref);
   const api = useApi();
   const qc = useQueryClient();
+  const tw = useT(webSettings);
+  const tco = useT(common);
   const { confirm, sayFailed } = useConfirm();
   const chat = useGroupChat(ref, !!group).data;
   const [turningOn, setTurningOn] = useState(false);
+  // Deleting (OSO-1693): `asking` opens the name field under a chat with messages.
+  const [asking, setAsking] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [deleting, setDeleting] = useState(false);
   if (!group) return <Waiting title={ta.adminPage("gruppechat")} {...wait} />;
-  // On for good, so a button behind the question rather than a switch a
-  // cancel would leave half-flipped; once on, a switch that says so and
-  // cannot move. Only an admin with a seat may (`can.create`).
+  // Buttons behind the questions rather than a switch a cancel would leave
+  // half-flipped; the switch only says whether it is on. Only an admin with
+  // a seat may turn it on (`can.create`); seeing it at all is a seat.
   const turnOn = () =>
     confirm(tm.groupChatOnTitle, tm.groupChatOnBody, tm.groupChatOn, () => {
       setTurningOn(true);
@@ -293,19 +301,68 @@ export function GroupChatScreen({ slug }: { slug: string }) {
         .finally(() => setTurningOn(false));
     });
   const hasChat = chat?.conversationId != null;
+  const messages = chat?.messageCount ?? 0;
+  const deleteChat = () => {
+    setDeleting(true);
+    api
+      .deleteGroupChat(ref)
+      .then((res) => {
+        qc.setQueryData(groupChatKey(ref), res.data);
+        void qc.invalidateQueries({ queryKey: conversationsKey });
+        setAsking(false);
+        setTyped("");
+      })
+      // The server's own sentence: a report from the chat still waiting is one.
+      .catch((e) => Alert.alert(tw.groupChatDeleteFailed, serverMessage(e, tco.checkConnection)))
+      .finally(() => setDeleting(false));
+  };
+  // An empty chat asks once. One with messages opens the field below, which
+  // says how many go and holds the button until the group's name is typed.
+  const askDelete = () => {
+    if (messages === 0) {
+      confirm(tw.groupChatDeleteTitle, tw.groupChatDeleteEmpty, tw.groupChatDelete, deleteChat);
+      return;
+    }
+    const open = !asking;
+    setAsking(open);
+    setTyped("");
+    if (open) AccessibilityInfo.announceForAccessibility(tw.groupChatDeleteFull(messages));
+  };
+  const named = typed.trim().toLocaleLowerCase() === group.name.trim().toLocaleLowerCase();
   return (
     <ListScreen dockSpace={dockSpace}>
       <Stack.Screen options={{ title: ta.adminPage("gruppechat") }} />
       {chat && (
         <Section footer={hasChat || chat.can.create ? tm.groupChatHelp : tm.groupChatMemberOnly}>
           {hasChat ? (
-            <SwitchRow label={tm.groupChat} value disabled onChange={() => {}} />
+            <>
+              <SwitchRow label={tm.groupChat} value disabled onChange={() => {}} />
+              <ButtonRow
+                label={tw.groupChatDelete}
+                destructive
+                onPress={askDelete}
+                busy={deleting && !asking}
+                expanded={messages > 0 ? asking : undefined}
+              />
+            </>
           ) : chat.can.create ? (
             <ButtonRow label={tm.groupChatTurnOn} onPress={turnOn} busy={turningOn} />
           ) : null}
         </Section>
       )}
-      {/* In a section of its own: the chat's "cannot be turned off again" above is not about these.
+      {hasChat && asking && (
+        <Section footer={tw.groupChatDeleteFull(messages)}>
+          <FieldRow
+            label={tw.groupChatDeleteTypeName(group.name)}
+            value={typed}
+            onChangeText={setTyped}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <ButtonRow label={tw.groupChatDelete} destructive disabled={!named} busy={deleting} onPress={deleteChat} />
+        </Section>
+      )}
+      {/* In a section of its own: these switches are not the chat's.
           Off stops new cards, old ones stay. `?? false`: a group document cached before the field. */}
       {hasChat && (
         <Section title={tm.shareHeading} footer={`${tm.shareIntro}\n\n${tm.shareByHandNote}`}>

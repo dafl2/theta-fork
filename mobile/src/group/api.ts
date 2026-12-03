@@ -51,8 +51,10 @@ export function groupCalls(call: Call) {
      * 404s; the caller treats that as "none".
      */
     groupChat: (ref: string) => call<S["GroupChat"]>({ method: "GET", path: `/groups/${seg(ref)}/chat` }),
-    /** Turn it on — idempotent, and there is no off. */
+    /** Turn it on. Idempotent. */
     createGroupChat: (ref: string) => call<S["GroupChat"]>({ method: "PUT", path: `/groups/${seg(ref)}/chat` }),
+    /** Delete it, every message for every member (OSO-1693); `409` while a report from it waits. */
+    deleteGroupChat: (ref: string) => call<S["GroupChat"]>({ method: "DELETE", path: `/groups/${seg(ref)}/chat` }),
 
     /** Admins only (404 below that); `null` = no live link yet. */
     inviteLink: (ref: string) => call<GroupInviteLink | null>({ method: "GET", path: `/groups/${seg(ref)}/invite-link` }),
