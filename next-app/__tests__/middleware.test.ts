@@ -344,15 +344,53 @@ describe("middleware: the Sentry tunnel", () => {
  * scheme), and BEFORE the session check — the auth session has no `_t`.
  */
 describe("middleware: the MitID hand-off to the app", () => {
-  it("302s an app callback to theta://verificer with the whole query, signed out", async () => {
-    for (const query of [
-      "?code=abc-123&state=app.t1x2y3.Zm9vYmFyYmF6cXV4cXV1eA",
-      "?error=access_denied&error_description=user_aborted&state=app.t1x2y3.Zm9vYmFy",
-    ]) {
-      const res = await middleware(request(`/verificer${query}`, "GET", BROWSER));
-      expect(res.status).toBe(302);
-      expect(res.headers.get("location")).toBe(`theta://verificer${query}`);
+  const CHROME_ANDROID =
+    "Mozilla/5.0 (Linux; Android 16; FP6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36";
+  const SAFARI_IOS =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+  const GECKO_ANDROID = "Mozilla/5.0 (Android 16; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0";
+  const CODE = "?code=abc-123&state=app.t1x2y3.Zm9vYmFyYmF6cXV4cXV1eA";
+
+  it("302s an app callback to theta://verificer with the whole query, signed out, from Chrome and iOS", async () => {
+    for (const ua of [CHROME_ANDROID, SAFARI_IOS]) {
+      for (const query of [CODE, "?error=access_denied&error_description=user_aborted&state=app.t1x2y3.Zm9vYmFy"]) {
+        const res = await middleware(request(`/verificer${query}`, "GET", { ...BROWSER, "user-agent": ua }));
+        expect(res.status).toBe(302);
+        expect(res.headers.get("location")).toBe(`theta://verificer${query}`);
+      }
     }
+  });
+
+  it("gives any other browser a page that jumps by itself and has a button (2026-12-03, /e/OS)", async () => {
+    for (const ua of [GECKO_ANDROID, null]) {
+      const headers: Record<string, string> = { ...BROWSER };
+      if (ua) headers["user-agent"] = ua;
+      const res = await middleware(request(`/verificer${CODE}`, "GET", headers));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      const html = await res.text();
+      const query = CODE.replace(/&/g, "&amp;");
+      // Android's button is an intent link; anything else the scheme itself.
+      expect(html).toContain(ua ? `href="intent://verificer${query}#Intent;scheme=theta;end"` : `href="theta://verificer${query}"`);
+      expect(html).toContain(`location.href="theta://verificer${CODE}"`);
+      expect(html).toContain("Åbn Theta");
+    }
+  });
+
+  it("cannot be made to close the script or the attribute by the query", async () => {
+    const query = `?state=app.x&code=%22%3E%3C/script%3E%3Cscript%3Ealert(1)%3C/script%3E`;
+    const res = await middleware(request(`/verificer${query}`, "GET", { ...BROWSER, "user-agent": GECKO_ANDROID }));
+    const html = await res.text();
+    expect(html.match(/<script>/g)).toHaveLength(1);
+    expect(html).not.toContain("alert(1)</script>");
+  });
+
+  it("speaks the reader's language from the locale cookie", async () => {
+    const res = await middleware(
+      request(`/verificer${CODE}`, "GET", { ...BROWSER, "user-agent": GECKO_ANDROID, cookie: "theta_locale=en" }),
+    );
+    expect(await res.text()).toContain("Open Theta");
   });
 
   it("leaves the website's own callback to the page", async () => {

@@ -4,6 +4,7 @@ import { isComposerRoute } from "./lib/groupSlug";
 import { applyLegacyPlan, planLegacyRedirect } from "./lib/legacyPaths";
 import { resolveLegacyId } from "./lib/api/legacy-ids";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, isLocale } from "./lib/i18n/core";
+import { followsSchemeRedirect, handoffPage } from "./lib/mitidHandoff";
 
 /** Routes that don't require authentication. */
 const PUBLIC_PATHS = [
@@ -243,12 +244,28 @@ export async function middleware(request: NextRequest): Promise<NextResponse> {
    * Chrome Custom Tabs may refuse a JS jump to a custom scheme without a user
    * gesture; and FIRST, because the auth session carries no `_t` cookie and
    * would otherwise be sent to /login below.
+   *
+   * Only where that redirect is known to work: a browser that may drop it
+   * silently gets a page with a button instead (lib/mitidHandoff.ts).
    */
   if (
     pathname === "/verificer" &&
     request.nextUrl.searchParams.get("state")?.startsWith("app.")
   ) {
-    return NextResponse.redirect(`theta://verificer${request.nextUrl.search}`, 302);
+    const ua = request.headers.get("user-agent");
+    if (followsSchemeRedirect(ua)) {
+      return NextResponse.redirect(`theta://verificer${request.nextUrl.search}`, 302);
+    }
+    const cookieLocale = request.cookies.get(LOCALE_COOKIE)?.value;
+    return new NextResponse(handoffPage(request.nextUrl.search, ua, isLocale(cookieLocale) ? cookieLocale : "da"), {
+      status: 200,
+      headers: {
+        "content-type": "text/html; charset=utf-8",
+        // The query carries a one-time code: never cached, never sent on.
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+      },
+    });
   }
 
   /**
