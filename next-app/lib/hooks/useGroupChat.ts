@@ -13,8 +13,8 @@ import { retryUnlessRefused } from "./queryRetry";
 
 /**
  * A GROUP'S OWN CHAT (OSO-1016): one conversation per group, every active
- * member seated. Any group's admin turns it on (Faner); it is not turned off
- * again. Seeding it from Messenger is an experiment (experiments/messenger-import).
+ * member seated. Any group's admin turns it on (Gruppechat), and may delete it
+ * again (OSO-1693). Seeding it from Messenger is an experiment (experiments/messenger-import).
  */
 export type GroupChat = components["schemas"]["GroupChat"];
 
@@ -32,7 +32,7 @@ export function useGroupChat(ref: string, enabled = true) {
   });
 }
 
-/** Turn the chat on — idempotent, and there is no off. */
+/** Turn the chat on. Idempotent. */
 export function useCreateGroupChat(ref: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -41,6 +41,20 @@ export function useCreateGroupChat(ref: string) {
     onSuccess: (chat) => {
       queryClient.setQueryData(groupChatKey(ref), chat);
       // The inbox has a new conversation in it.
+      void queryClient.invalidateQueries({ queryKey: conversationsKey });
+    },
+  });
+}
+
+/** Delete the chat and every message in it, for every member (OSO-1693). */
+export function useDeleteGroupChat(ref: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      thetaApi.http.DELETE("/groups/{ref}/chat", { params: { path: { ref } } }).then(dataOf<GroupChat>),
+    onSuccess: (chat) => {
+      queryClient.setQueryData(groupChatKey(ref), chat);
+      // The inbox has one conversation fewer.
       void queryClient.invalidateQueries({ queryKey: conversationsKey });
     },
   });

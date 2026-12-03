@@ -5,11 +5,14 @@ import type { components } from "@theta/api-client";
 import { useRouter } from "next/navigation";
 import { useV1Group } from "@/lib/hooks/useGroupPage";
 import { useTitle } from "@/lib/hooks/useTitle";
-import { useCreateGroupChat, useGroupChat } from "@/lib/hooks/useGroupChat";
+import { useCreateGroupChat, useDeleteGroupChat, useGroupChat } from "@/lib/hooks/useGroupChat";
+import { errorText } from "@/lib/errors";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/groupsAdmin";
 import { AdminCard } from "@/components/GroupAdminFrame";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Field } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 import { useSettingSaves } from "../useSettingSaves";
 
@@ -19,8 +22,8 @@ type UpdateGroupInput = components["schemas"]["UpdateGroupBodyInput"];
 const FIELDS = ["sharePostsInChat", "shareEventsInChat"] as const satisfies readonly (keyof UpdateGroupInput)[];
 
 /**
- * GRUPPECHAT — OSO-1634. The group's own chat (OSO-1016), on for good once
- * on, and what goes in it by itself: new posts, new events, each on its own
+ * GRUPPECHAT — OSO-1634. The group's own chat (OSO-1016), whose switch off
+ * deletes it (OSO-1693), and what goes in it by itself: new posts, new events, each on its own
  * switch and both off until an admin turns them on. Whatever they say, a
  * member with a seat can share one post by hand from its ⋯ menu, and the
  * page says so.
@@ -41,6 +44,7 @@ export function GroupChatBody({ slug }: { slug: string }) {
   const chat = useGroupChat(slug, isAdmin);
   const createChat = useCreateGroupChat(slug);
   const [confirmingChat, setConfirmingChat] = useState(false);
+  const [deletingChat, setDeletingChat] = useState(false);
 
   if (isLoading || !group || !isAdmin) return null;
 
@@ -82,11 +86,12 @@ export function GroupChatBody({ slug }: { slug: string }) {
               </p>
             )}
           </div>
+          {/* Seeing the chat means a seat in it, and an admin with a seat may delete it. */}
           <Switch
             aria-labelledby="group-chat"
             checked={hasChat}
-            onChange={() => setConfirmingChat(true)}
-            disabled={hasChat || !chat.data?.can.create || createChat.isPending}
+            onChange={() => (hasChat ? setDeletingChat(true) : setConfirmingChat(true))}
+            disabled={!hasChat && (!chat.data?.can.create || createChat.isPending)}
           />
         </div>
         {hasChat && (
@@ -126,6 +131,75 @@ export function GroupChatBody({ slug }: { slug: string }) {
         onConfirm={() => createChat.mutate(undefined, { onSettled: () => setConfirmingChat(false) })}
         onCancel={() => setConfirmingChat(false)}
       />
+      {deletingChat && (
+        <DeleteChatDialog
+          slug={slug}
+          groupName={group.name}
+          messages={chat.data?.messageCount ?? 0}
+          onClose={() => setDeletingChat(false)}
+        />
+      )}
     </AdminCard>
+  );
+}
+
+/**
+ * DELETING THE CHAT (OSO-1693): every message, for every member, for good.
+ * An empty chat asks once. One with messages says how many, and holds the button until the group's name is typed: a red button alone is
+ * one tap from a mistake nobody can undo. Mounted only while open, so the name
+ * typed last time is gone.
+ */
+function DeleteChatDialog({
+  slug,
+  groupName,
+  messages,
+  onClose,
+}: {
+  slug: string;
+  groupName: string;
+  messages: number;
+  onClose: () => void;
+}) {
+  const t = useT(m);
+  const deleteChat = useDeleteGroupChat(slug);
+  const [typed, setTyped] = useState("");
+  const full = messages > 0;
+  const named = typed.trim().toLocaleLowerCase() === groupName.trim().toLocaleLowerCase();
+  return (
+    <ConfirmDialog
+      open
+      title={t.groupChatDeleteTitle}
+      // The warning is the description, so it is read out as the dialog opens.
+      // A full chat's gets a destructive `Notice`'s red box, drawn here: a
+      // `Notice` is a `<p>`, and cannot sit in the description's.
+      description={
+        full ? (
+          <span className="mt-1 block rounded-lg bg-destructive-muted px-3 py-2 text-destructive-muted-foreground">
+            {t.groupChatDeleteFull(messages)}
+          </span>
+        ) : (
+          t.groupChatDeleteEmpty
+        )
+      }
+      confirmLabel={t.groupChatDelete}
+      pending={deleteChat.isPending}
+      confirmDisabled={full && !named}
+      onConfirm={() => deleteChat.mutate(undefined, { onSuccess: onClose })}
+      onCancel={onClose}
+    >
+      {full && (
+        <Field label={t.groupChatDeleteTypeName(groupName)}>
+          {(input) => (
+            <Input {...input} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+          )}
+        </Field>
+      )}
+      {/* The server's own sentence: a report from the chat still waiting is one. */}
+      {deleteChat.isError && (
+        <p role="alert" className="text-xs text-destructive">
+          {errorText(deleteChat.error, t.groupChatDeleteFailed)}
+        </p>
+      )}
+    </ConfirmDialog>
   );
 }
