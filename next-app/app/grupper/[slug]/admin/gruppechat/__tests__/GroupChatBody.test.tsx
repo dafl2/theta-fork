@@ -20,7 +20,7 @@ vi.mock("@/lib/hooks/useGroupChat", () => ({
     data: chat.value,
     isLoading: false,
     isFetching: false,
-    refetch: () => Promise.resolve({ isSuccess: true }),
+    refetch: () => Promise.resolve({ isSuccess: true, data: chat.value }),
   }),
   useCreateGroupChat: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useDeleteGroupChat: () => ({ mutate: deleteMutate, isPending: false, ...deleting }),

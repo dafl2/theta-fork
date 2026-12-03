@@ -50,7 +50,11 @@ export function GroupChatBody({ slug }: { slug: string }) {
   // minutes old, from before anybody wrote in the chat.
   const askDelete = () => {
     setCheckFailed(false);
-    void chat.refetch().then((r) => (r.isSuccess ? setDeletingChat(true) : setCheckFailed(true)));
+    // Opened only on a chat still there: another admin may have deleted it.
+    void chat.refetch().then((r) => {
+      if (!r.isSuccess) setCheckFailed(true);
+      else if (r.data?.conversationId != null) setDeletingChat(true);
+    });
   };
 
   if (isLoading || !group || !isAdmin) return null;

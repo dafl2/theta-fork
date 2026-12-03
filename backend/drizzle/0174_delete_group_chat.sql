@@ -7,7 +7,8 @@
 -- `app_delete_group_chat` deletes the conversation; messages, seats, calls and
 -- a Messenger import go with it by their ON DELETE CASCADE, and the pictures'
 -- uploads, unreferenced, are reaped by the usual sweep. Turning the chat on
--- again later makes a new, empty one.
+-- again later makes a new, empty one, so the two share switches (0161) go
+-- back off with it: a new chat starts as quiet as the first did.
 --
 -- WHO: the same as `app_create_group_chat` — a group admin with an active
 -- membership. The route checks this too; it is repeated here because the
@@ -16,7 +17,18 @@
 -- NOT WHILE A REPORT WAITS. `dm_reports.conversation_id` cascades too, and a
 -- pending report is somebody waiting for an answer, an illegal-content one
 -- included (which a group admin cannot even see). So a pending report on the
--- chat refuses the delete; handled reports go with it. The chat's row is
+-- chat refuses the delete.
+--
+-- A HANDLED REPORT OUTLIVES THE CHAT, as it outlives the accounts it names
+-- (0157): otherwise whoever was reported could make the case go away early,
+-- before the 90-day purge. Its snapshot is sealed under the conversation's
+-- key, which lives on the conversation's row (`dek_wrapped`, read through
+-- `app_dm_report_keys`), so with a report on it the row stays: detached from
+-- the group (which frees `group_id` for a new chat) and emptied of messages,
+-- seats, calls and imports. With no seats nobody can open it; the report can
+-- still be read. Without a report the row goes too.
+--
+-- The chat's row is
 -- locked FOR UPDATE before the check: a report being filed holds a KEY SHARE
 -- lock on it (its foreign key) until it commits, so the check waits for it
 -- and sees it, and a report filed after the check fails on the missing chat
@@ -59,7 +71,18 @@ BEGIN
     RETURN 'in_call';
   END IF;
 
-  DELETE FROM conversations WHERE id = chat;
+  IF EXISTS (SELECT 1 FROM dm_reports r WHERE r.conversation_id = chat) THEN
+    -- Detached first: the seat sync (0097) follows `group_id`.
+    UPDATE conversations SET group_id = NULL, updated_at = now() WHERE id = chat;
+    DELETE FROM messages WHERE conversation_id = chat;
+    DELETE FROM conversation_participants WHERE conversation_id = chat;
+    DELETE FROM calls WHERE conversation_id = chat;
+    DELETE FROM messenger_imports WHERE conversation_id = chat;
+  ELSE
+    DELETE FROM conversations WHERE id = chat;
+  END IF;
+  UPDATE groups SET share_posts_in_chat = false, share_events_in_chat = false
+   WHERE id = p_group_id;
   RETURN 'deleted';
 END
 $$;--> statement-breakpoint

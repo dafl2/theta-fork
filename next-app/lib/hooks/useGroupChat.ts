@@ -8,6 +8,7 @@ import type { components, Group } from "@theta/api-client";
 import { useChatDock } from "@/components/ChatDock";
 import { dataOf, thetaApi } from "@/lib/api/theta";
 import { useConversation } from "./useConversation";
+import { groupDocumentKey } from "./useGroupPage";
 import { conversationsKey } from "./useConversations";
 import { retryUnlessRefused } from "./queryRetry";
 
@@ -54,8 +55,9 @@ export function useDeleteGroupChat(ref: string) {
       thetaApi.http.DELETE("/groups/{ref}/chat", { params: { path: { ref } } }).then(dataOf<GroupChat>),
     onSuccess: (chat) => {
       queryClient.setQueryData(groupChatKey(ref), chat);
-      // The inbox has one conversation fewer.
+      // The inbox has one conversation fewer, and the group's share switches went off.
       void queryClient.invalidateQueries({ queryKey: conversationsKey });
+      void queryClient.invalidateQueries({ queryKey: groupDocumentKey(ref) });
     },
   });
 }

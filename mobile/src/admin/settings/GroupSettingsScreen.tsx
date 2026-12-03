@@ -30,7 +30,7 @@ import webSettings from "../../../../next-app/lib/i18n/messages/groupsAdmin";
 import rulesMessages from "../../../../next-app/lib/i18n/messages/cGroupRules";
 import { useUpdateGroup } from "./hooks";
 import { useGroupCover } from "./useGroupCover";
-import { groupChatKey, useGroupChat } from "../../group/hooks";
+import { groupChatKey, groupKey, useGroupChat } from "../../group/hooks";
 import { conversationsKey } from "../../dm/hooks";
 import { useAdminGroup, useAdminPush } from "../hooks";
 import { MAX_CARDS, MAX_QUESTIONS, MAX_RULES, PRIVACY_LEVELS, TOGGLEABLE_TABS, withTabVisible, type PrivacyLevel } from "./logic";
@@ -311,6 +311,8 @@ export function GroupChatScreen({ slug }: { slug: string }) {
       .then((res) => {
         qc.setQueryData(groupChatKey(ref), res.data);
         void qc.invalidateQueries({ queryKey: conversationsKey });
+        // The share switches went off with the chat.
+        void qc.invalidateQueries({ queryKey: groupKey(ref), exact: true });
         setAsking(false);
         setTyped("");
       })
@@ -332,6 +334,8 @@ export function GroupChatScreen({ slug }: { slug: string }) {
       .then((res) => {
         qc.setQueryData(groupChatKey(ref), res.data);
         const count = res.data.messageCount ?? null;
+        // Another admin may have deleted it meanwhile.
+        if (res.data.conversationId == null) return;
         if (count === 0) {
           confirm(tw.groupChatDeleteTitle, tw.groupChatDeleteEmpty, tw.groupChatDelete, deleteChat);
           return;

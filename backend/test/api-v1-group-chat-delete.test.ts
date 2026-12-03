@@ -107,7 +107,7 @@ describe("DELETE /groups/{ref}/chat", () => {
     expect(await chatExists(chatId)).toBe(true);
   });
 
-  it("waits for a pending report from the chat to be handled, then takes the handled report with it", async () => {
+  it("waits for a pending report to be handled, then keeps the report and the key it is sealed under", async () => {
     const { group, chatId } = await groupWithChat();
     await say(chatId, member, "Køb billige solbriller");
     const [report] = await admin<{ id: string }[]>`
@@ -121,9 +121,24 @@ describe("DELETE /groups/{ref}/chat", () => {
     expect(await chatExists(chatId)).toBe(true);
 
     await admin`UPDATE dm_reports SET status = 'handled', handled_at = now() WHERE id = ${report!.id}`;
+    await updateGroupRow(group.id, { share_posts_in_chat: true });
     expect((await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss)).statusCode).toBe(200);
-    expect(await chatExists(chatId)).toBe(false);
-    expect(await admin`SELECT 1 FROM dm_reports WHERE id = ${report!.id}`).toHaveLength(0);
+
+    // The report stays, and so does the row its snapshot's key is on: out of
+    // the group, with no messages and no seats.
+    expect(await admin`SELECT 1 FROM dm_reports WHERE id = ${report!.id}`).toHaveLength(1);
+    const [husk] = await admin<{ group_id: string | null }[]>`SELECT group_id FROM conversations WHERE id = ${chatId}`;
+    expect(husk).toEqual({ group_id: null });
+    expect(await admin`SELECT 1 FROM messages WHERE conversation_id = ${chatId}`).toHaveLength(0);
+    expect(await admin`SELECT 1 FROM conversation_participants WHERE conversation_id = ${chatId}`).toHaveLength(0);
+    // The share switches went back off with the chat.
+    const [g] = await admin<{ share_posts_in_chat: boolean }[]>`SELECT share_posts_in_chat FROM groups WHERE id = ${group.id}`;
+    expect(g!.share_posts_in_chat).toBe(false);
+
+    // A new chat can be turned on: the old one no longer holds the group's place.
+    const again = await send("PUT", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(again.statusCode).toBe(200);
+    expect(again.json().data.conversationId).not.toBe(chatId);
   });
 
   it("waits for a call in the chat to end", async () => {
