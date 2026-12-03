@@ -125,6 +125,17 @@ const light = {
   // (WCAG 1.4.6).
   botAddress: "#3c04c8",
   mineBotAddress: "#fef3c7",
+  // A document's file-type square (documents/DocumentBadge), as the web's
+  // --file-*: PDF red, text blue, sheet green, slides orange, the letters
+  // 7:1 or more on their fill. Any other file is `fill` under `muted`.
+  filePdf: "#fee2e2",
+  filePdfInk: "#7f1d1d",
+  fileText: "#dbeafe",
+  fileTextInk: "#1e3a8a",
+  fileSheet: "#d3f4e8",
+  fileSheetInk: "#014e3d",
+  fileSlides: "#ffedd5",
+  fileSlidesInk: "#7c2d12",
   /**
    * Høj kontrast is on (OSO-1245): for what a colour cannot say — a link in
    * running text underlined, an unread row with a bar.
@@ -208,6 +219,15 @@ const dark: typeof light = {
   primaryBorder: "#3c04c8",
   botAddress: "#d8b4fe",
   mineBotAddress: "#fef3c7",
+  // A dark tint under light letters.
+  filePdf: "#450a0a",
+  filePdfInk: "#fecaca",
+  fileText: "#172554",
+  fileTextInk: "#bfdbfe",
+  fileSheet: "#002d22",
+  fileSheetInk: "#afe7d3",
+  fileSlides: "#431407",
+  fileSlidesInk: "#fed7aa",
   contrast: false,
 };
 
@@ -271,6 +291,11 @@ const lightContrast: Theme = {
   // greeting at 7:1 or more on both bubbles.
   mineBubble: "#3c04c8",
   botAddress: "#3c04c8",
+  // The file-type letters a step darker, edged in their own colour.
+  filePdfInk: "#450a0a",
+  fileTextInk: "#172554",
+  fileSheetInk: "#002d22",
+  fileSlidesInk: "#431407",
   contrast: true,
 };
 
@@ -326,6 +351,11 @@ const darkContrast: Theme = {
   // Deep violet and dark red are under 3:1 on the dark grounds, so a button,
   // your own bubble and the send button get an edge in the text colour.
   solidEdge: "#ffffff",
+  // The file-type letters a step lighter, edged in their own colour.
+  filePdfInk: "#fee2e2",
+  fileTextInk: "#dbeafe",
+  fileSheetInk: "#d3f4e8",
+  fileSlidesInk: "#ffedd5",
   contrast: true,
 };
 

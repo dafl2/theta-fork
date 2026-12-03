@@ -209,6 +209,13 @@ for (const dark of [false, true]) {
     assert.ok(hc.solidEdge, `${name} HC: ${fill} is ${onPage.toFixed(2)}:1 on the page and has no solidEdge`);
     for (const g of [fill, "bg", "card"]) assert.ok(ratio(hc.solidEdge, hc[g]) >= 3, `${name} HC: solidEdge on ${g} is ${ratio(hc.solidEdge, hc[g]).toFixed(2)}:1`);
   }
+  // A document's file-type letters on their fill (documents/DocumentBadge): 7:1 in every look.
+  for (const p of [base, hc]) {
+    for (const kind of ["Pdf", "Text", "Sheet", "Slides"]) {
+      const r = ratio(p[`file${kind}Ink`], p[`file${kind}`]);
+      assert.ok(r >= 7, `${name}${p.contrast ? " HC" : ""}: file${kind}Ink on file${kind} is ${r.toFixed(2)}:1`);
+    }
+  }
   // A button's words on its fill (src/ui/Button.tsx), a count's on the
   // primary and your own bubble's: 7:1 in every look (WCAG 1.4.6, OSO-1698).
   for (const p of [base, hc]) {

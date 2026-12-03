@@ -218,6 +218,18 @@
      before it went pale, 4.9:1 on white, so the edge still shows. */
   --success-border: #2b7e65;      /* havgroen-600 */
   --success-hover: #afe7d3;       /* havgroen-200: the green fill's hover, ink 7:1 */
+  /* A document's file-type square (components/DocumentBadge.tsx; Native's
+     theme has the same): PDF red, text blue, sheet green, slides orange, the
+     letters 7:1 or more on their fill. Any other file is --muted under
+     --muted-foreground. */
+  --file-pdf: #fee2e2;            /* red-100 */
+  --file-pdf-foreground: #7f1d1d; /* red-900 */
+  --file-text: #dbeafe;           /* blue-100 */
+  --file-text-foreground: #1e3a8a; /* blue-900 */
+  --file-sheet: #d3f4e8;          /* havgroen-100 */
+  --file-sheet-foreground: #014e3d; /* havgroen-900 */
+  --file-slides: #ffedd5;         /* orange-100 */
+  --file-slides-foreground: #7c2d12; /* orange-900 */
 
   /* Warning (amber) */
   --warning: #d97706;             /* amber-600 */
@@ -347,6 +359,15 @@
   --success-muted-foreground: #66cbad;
   --success-border: #4ab194;      /* havgroen-400, the fill's own green */
   --success-hover: #66cbad;       /* havgroen-300: lighter, as the violet's hover */
+  /* A dark tint under light letters. */
+  --file-pdf: #450a0a;            /* red-950 */
+  --file-pdf-foreground: #fecaca; /* red-200 */
+  --file-text: #172554;           /* blue-950 */
+  --file-text-foreground: #bfdbfe; /* blue-200 */
+  --file-sheet: #002d22;          /* havgroen-950 */
+  --file-sheet-foreground: #afe7d3; /* havgroen-200 */
+  --file-slides: #431407;         /* orange-950 */
+  --file-slides-foreground: #fed7aa; /* orange-200 */
 
   /* Warning */
   --warning: #f59e0b;             /* amber-500 */
@@ -417,6 +438,11 @@
   --destructive-muted-foreground: #7f1d1d; /* red-900 */
   --success-muted: #d3f4e8;
   --success-muted-foreground: #014e3d;
+  /* The file-type letters a step darker, edged in their own colour (hc-edge). */
+  --file-pdf-foreground: #450a0a; /* red-950 */
+  --file-text-foreground: #172554; /* blue-950 */
+  --file-sheet-foreground: #002d22; /* havgroen-950 */
+  --file-slides-foreground: #431407; /* orange-950 */
   --warning-muted: #fef3c7;       /* amber-100 */
   --warning-muted-foreground: #78350f; /* amber-900 */
   --highlight-muted: #bae6fd;     /* sky-200 */
@@ -450,6 +476,11 @@
   --destructive-muted-foreground: #fee2e2; /* red-100 */
   --success-muted: #014e3d;
   --success-muted-foreground: #d3f4e8;
+  /* The file-type letters a step lighter, edged in their own colour. */
+  --file-pdf-foreground: #fee2e2; /* red-100 */
+  --file-text-foreground: #dbeafe; /* blue-100 */
+  --file-sheet-foreground: #d3f4e8; /* havgroen-100 */
+  --file-slides-foreground: #ffedd5; /* orange-100 */
   --warning-muted: #78350f;       /* amber-900 */
   --warning-muted-foreground: #fef3c7; /* amber-100 */
   --highlight-muted: #062638;     /* below sky-950: --primary on it 7.8:1 */
@@ -680,6 +711,14 @@ mark.search-mark {
   --color-success-muted-foreground: var(--success-muted-foreground);
   --color-success-border: var(--success-border);
   --color-success-hover: var(--success-hover);
+  --color-file-pdf: var(--file-pdf);
+  --color-file-pdf-foreground: var(--file-pdf-foreground);
+  --color-file-text: var(--file-text);
+  --color-file-text-foreground: var(--file-text-foreground);
+  --color-file-sheet: var(--file-sheet);
+  --color-file-sheet-foreground: var(--file-sheet-foreground);
+  --color-file-slides: var(--file-slides);
+  --color-file-slides-foreground: var(--file-slides-foreground);
 
   /* Warning */
   --color-warning: var(--warning);
@@ -723,8 +762,9 @@ mark.search-mark {
 @source inline("text-accent");
 @source inline("{bg,text,border}-{destructive,destructive-solid,destructive-solid-hover,destructive-foreground,destructive-muted,destructive-muted-foreground}");
 @source inline("{bg,text,border}-{success,success-foreground,success-muted,success-muted-foreground}");
-@source inline("border-success-border");
 @source inline("border-success-border bg-success-hover");
+@source inline("{bg,text}-file-{pdf,text,sheet,slides}");
+@source inline("text-file-{pdf,text,sheet,slides}-foreground");
 @source inline("{bg,text,border}-{warning,warning-foreground,warning-muted,warning-muted-foreground}");
 @source inline("ring-ring rounded-control rounded-card");
 

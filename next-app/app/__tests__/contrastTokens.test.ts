@@ -61,6 +61,8 @@ function ratio(a: string, b: string): number {
 /** Text tokens, and every surface token a page can put them on. */
 const INKS = ["foreground", "muted-foreground", "subtle-foreground", "primary", "destructive", "accent"];
 const GROUNDS = ["background", "surface", "surface-2", "muted"];
+/** A document's file-type square (components/DocumentBadge.tsx); "other" is --muted. */
+const FILE_KINDS = ["pdf", "text", "sheet", "slides"];
 
 describe.each([
   ["light", ":root {"],
@@ -140,6 +142,13 @@ describe.each([
     }
   });
 
+  it("puts a document's file-type letters on their fill at 7:1", () => {
+    for (const kind of FILE_KINDS) {
+      const r = ratio(tokens[`file-${kind}-foreground`], tokens[`file-${kind}`]);
+      expect(r, `${mode}: --file-${kind}-foreground on --file-${kind} is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AAA_BODY);
+    }
+  });
+
   it("keeps a green edge you can see (3:1) now that the green fill is pale", () => {
     for (const ground of ["background", "surface", "success-muted"]) {
       const r = ratio(tokens["success-border"], tokens[ground]);
@@ -214,6 +223,13 @@ describe.each([
     for (const ground of GROUNDS) {
       const r = ratio(tokens["control-muted"], tokens[ground]);
       expect(r, `${mode} HC: --control-muted on --${ground} is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXT);
+    }
+  });
+
+  it("puts a document's file-type letters on their fill at 7:1", () => {
+    for (const kind of FILE_KINDS) {
+      const r = ratio(tokens[`file-${kind}-foreground`], tokens[`file-${kind}`]);
+      expect(r, `${mode} HC: --file-${kind}-foreground on --file-${kind} is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AAA_BODY);
     }
   });
 

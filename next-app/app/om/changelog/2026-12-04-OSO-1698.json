@@ -2,6 +2,10 @@
   "date": "2026-12-04",
   "aendret": [
     "**Tydeligere tekst i Lys og Mørk** — al tekst, også links, grå hjælpetekst og rød og grøn tekst, står nu med mindst 7:1 kontrast mod baggrunden.",
-    "**Lyse knapper med mørk tekst** — i Lys er knapper som Slå op og Slet nu lyse med mørk tekst."
+    "**Lyse knapper med mørk tekst** — i Lys er knapper som Slå op og Slet nu lyse med mørk tekst.",
+    "**Farve efter filtype** — et dokuments ikon viser nu, om det er PDF, tekst, regneark, præsentation eller noget andet."
+  ],
+  "fikset": [
+    "**Dokumentlisten i Høj kontrast** — linjen under et dokuments navn (størrelse, dato, navn) brydes ikke længere op ord for ord."
   ]
 }
