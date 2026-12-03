@@ -290,7 +290,8 @@ function memberCountExpr(groupIdColumn: PgColumn | SQL): SQL<number> {
  * count (OSO-429). Anonymous posts included: `author_id` is still the writer,
  * and the writer knows what they wrote.
  */
-function ownPostExcluded(viewerId: number | null): SQL<boolean> {
+/** Exported for test/hot-statements-raw.test.ts, which pins the raw marker to it. */
+export function ownPostExcluded(viewerId: number | null): SQL<boolean> {
   if (viewerId == null) return sql<boolean>`true`;
   return sql<boolean>`(p.author_id IS NULL OR p.author_id <> ${viewerId})`;
 }

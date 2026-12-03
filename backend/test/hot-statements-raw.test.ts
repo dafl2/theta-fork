@@ -11,7 +11,7 @@ import {
   type DataContext,
   type Viewer,
 } from "../src/data/context.ts";
-import { groupActivityMarker } from "../src/data/groups.ts";
+import { groupActivityMarker, ownPostExcluded } from "../src/data/groups.ts";
 import {
   NOTIFICATION_GROUP_MEMBER_LIMIT,
   notificationCollapsedPage,
@@ -172,12 +172,6 @@ async function notificationCollapsedPageDrizzle(
       ? { unpinned: true, key: timestampKey(tail.maxCreatedAt), id: tail.primaryId }
       : null,
   };
-}
-
-/** `ownPostExcluded` from src/data/groups.ts (module-private there). */
-function ownPostExcluded(viewerId: number | null): SQL<boolean> {
-  if (viewerId == null) return sql<boolean>`true`;
-  return sql<boolean>`(p.author_id IS NULL OR p.author_id <> ${viewerId})`;
 }
 
 function groupActivityMarkerSqlDrizzle(viewerId: number): SQL {
