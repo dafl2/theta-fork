@@ -14826,6 +14826,22 @@
         ],
         "additionalProperties": false
       },
+      "Inviter": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "avatar": {
+            "$ref": "#/components/schemas/Avatar"
+          }
+        },
+        "required": [
+          "name",
+          "avatar"
+        ],
+        "additionalProperties": false
+      },
       "PublicInvite": {
         "type": "object",
         "properties": {
@@ -14839,6 +14855,26 @@
             "anyOf": [
               {
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "groupCoverImageUrl": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inviter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Inviter"
               },
               {
                 "type": "null"
@@ -14890,6 +14926,8 @@
           "groupName",
           "groupSlug",
           "groupDescriptionHtml",
+          "groupCoverImageUrl",
+          "inviter",
           "email",
           "isExistingUser",
           "createdAt",
@@ -14979,22 +15017,6 @@
           "createdAt",
           "joinCount",
           "alsoJoins"
-        ],
-        "additionalProperties": false
-      },
-      "Inviter": {
-        "type": "object",
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "avatar": {
-            "$ref": "#/components/schemas/Avatar"
-          }
-        },
-        "required": [
-          "name",
-          "avatar"
         ],
         "additionalProperties": false
       },

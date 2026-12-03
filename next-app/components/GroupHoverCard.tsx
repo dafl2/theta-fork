@@ -16,15 +16,33 @@ import m from "@/lib/i18n/messages/cGroup";
  * The group is read whole (`GET /groups/{ref}`) when the card opens, not
  * before; until it has arrived there is no card to show.
  */
-export function GroupHoverCard({ slug, children, className }: { slug: string; children: ReactNode; className?: string }) {
+export function GroupHoverCard({
+  slug,
+  children,
+  className,
+  at,
+}: {
+  slug: string;
+  children: ReactNode;
+  className?: string;
+  /** Beside the mouse pointer instead of under the name (an invitation's heading). */
+  at?: "trigger" | "cursor";
+}) {
   return (
-    <HoverCard className={className} Panel={GroupHoverCardPanel} panelProps={{ slug }}>
+    <HoverCard className={className} Panel={GroupHoverCardPanel} panelProps={{ slug, easeIn: at === "cursor" }} at={at}>
       {children}
     </HoverCard>
   );
 }
 
-function GroupHoverCardPanel({ slug, coords, panelRef, onMouseEnter, onMouseLeave }: HoverCardPanelProps & { slug: string }) {
+function GroupHoverCardPanel({
+  slug,
+  easeIn,
+  coords,
+  panelRef,
+  onMouseEnter,
+  onMouseLeave,
+}: HoverCardPanelProps & { slug: string; easeIn: boolean }) {
   const t = useT(m);
   const { data: group } = useV1Group(slug);
   if (!group) return null;
@@ -42,7 +60,7 @@ function GroupHoverCardPanel({ slug, coords, panelRef, onMouseEnter, onMouseLeav
         maxHeight: coords.maxHeight,
         overflowY: "auto",
       }}
-      className="z-[200] overscroll-contain rounded-card shadow-xl"
+      className={`z-[200] overscroll-contain rounded-card shadow-xl${easeIn ? " animate-card-in" : ""}`}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
     >

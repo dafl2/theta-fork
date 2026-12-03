@@ -847,6 +847,24 @@ body {
   }
 }
 
+/* A HOVER CARD EASES IN (an invitation's group card, the designer,
+   2026-12-02): it fades up a few pixels rather than snapping into place.
+   With reduced motion it is simply there. */
+@keyframes card-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-card-in {
+  animation: card-in 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-in {
+    animation: none;
+  }
+}
+
 /* CONTENT ARRIVING AFTER A WAIT fades into the page (`components/ui/Loading.tsx`);
    with reduced motion it is simply there. */
 .animate-arrive {

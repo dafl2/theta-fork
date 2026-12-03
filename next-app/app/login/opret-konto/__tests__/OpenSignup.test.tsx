@@ -13,9 +13,11 @@ import SignupPage from "../page";
  */
 
 const routerReplace = vi.fn();
+/** The page's query string: empty, or `?link=` from an open invitation link. */
+const query = vi.hoisted(() => ({ value: "" }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: routerReplace, back: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => new URLSearchParams(query.value),
   usePathname: () => "/login/opret-konto",
 }));
 vi.mock("@/lib/hooks/useConversations", async (importOriginal) => ({
@@ -57,6 +59,7 @@ afterEach(() => {
   sent.length = 0;
   redeemed.length = 0;
   welcome = false;
+  query.value = "";
   routerReplace.mockClear();
 });
 afterAll(() => server.close());
@@ -157,5 +160,53 @@ describe("open sign-up", () => {
     fireEvent.change(await screen.findByLabelText("E-mail"), { target: { value: "bo@example.dk" } });
     fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
     await waitFor(() => expect(sent).toHaveLength(2));
+  });
+});
+
+/**
+ * FROM AN OPEN INVITATION LINK (2026-12-02): "Ny på Theta? Opret konto" on
+ * `/invitationer/link/{token}` is this sign-up with `?link=`. Once the code has
+ * made the account, the group is joined through the link and the reader lands
+ * in it; any refusal (a join kept until verified, a revoked link) goes back to
+ * the link's page, which says which.
+ */
+describe("open sign-up from an invitation link", () => {
+  async function signUpWithCode() {
+    query.value = "link=t0ken";
+    await fillAndSend();
+    fireEvent.change(screen.getByLabelText("Indtast kode"), { target: { value: "123456" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+  }
+
+  it("joins the group through the link once the account exists, and lands in it", async () => {
+    const joins: string[] = [];
+    server.use(
+      http.post("/api/v1/invite-links/token/:token/join", ({ params }) => {
+        // The account must already be made: the join is the signed-in account's.
+        expect(redeemed).toHaveLength(1);
+        joins.push(String(params.token));
+        return HttpResponse.json({ data: { group: { id: 42, slug: "42", name: "Grøn Gade" }, alsoJoined: [] }, meta });
+      }),
+    );
+    await signUpWithCode();
+
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/grupper/42"));
+    expect(joins).toEqual(["t0ken"]);
+    expect(routerReplace).not.toHaveBeenCalledWith("/feed");
+  });
+
+  it("goes back to the link's page when the join is refused, a kept join included", async () => {
+    server.use(
+      http.post("/api/v1/invite-links/token/:token/join", () =>
+        HttpResponse.json(
+          { error: { code: "joinHeld", message: "Du bliver medlem, så snart du har verificeret din identitet.", fields: null, retryAfter: null }, meta },
+          { status: 403 },
+        ),
+      ),
+    );
+    await signUpWithCode();
+
+    await waitFor(() => expect(routerReplace).toHaveBeenCalledWith("/invitationer/link/t0ken"));
+    expect(routerReplace).not.toHaveBeenCalledWith("/feed");
   });
 });

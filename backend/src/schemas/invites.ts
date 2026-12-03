@@ -110,6 +110,11 @@ export const InviteCreatedSchema = InviteSchema.extend({
   alsoJoins: z.array(InviteChainGroupSchema),
 }).meta({ id: "InviteCreated" });
 
+/** Who is inviting: a personal invitation's sender, or an open link's maker. */
+export const InviterSchema = z
+  .object({ name: z.string(), avatar: AvatarSchema })
+  .meta({ id: "Inviter" });
+
 /**
  * What the HOLDER of an invitation link may see, signed in or not.
  *
@@ -137,6 +142,14 @@ export const PublicInviteSchema = z
      * already hands its holder that id; this saves them the trip.
      */
     groupDescriptionHtml: z.string().nullable(),
+    /**
+     * The group's square picture, as `PublicGroupInviteLink.groupCoverImageUrl`,
+     * so the invitation's page shows the group the way the open link's does.
+     * `null`: no cover, or a spent invitation read back by a member.
+     */
+    groupCoverImageUrl: z.string().nullable(),
+    /** Who sent it. `null` when that account is deleted, or on a spent invitation. */
+    inviter: InviterSchema.nullable(),
     /**
      * The address the invitation was sent to — `null` when it names an
      * ACCOUNT, exactly as `Invite.email` is. This is the OTHER road to the
@@ -279,10 +292,6 @@ export type GroupInviteLink = z.infer<typeof GroupInviteLinkSchema>;
  * stranger holding the link cannot get from it to a profile, a group roster or
  * anything else about the person (spec §3.4).
  */
-export const InviterSchema = z
-  .object({ name: z.string(), avatar: AvatarSchema })
-  .meta({ id: "Inviter" });
-
 /**
  * What the HOLDER of an open link may see, signed in or not.
  *

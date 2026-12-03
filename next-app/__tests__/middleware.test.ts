@@ -165,9 +165,9 @@ describe("middleware: paths that must keep working", () => {
  * test mocks `next/navigation` wholesale, so nothing in it ever meets this
  * file.
  *
- * The neighbouring path is deliberately NOT public: `/invitationer/<token>` is
- * an EMAILED invitation to somebody who already has an account, and a new
- * addressee is sent to `/login/opret-konto?invite=` instead.
+ * So is the emailed invitation, `/invitationer/<token>`, since open sign-up
+ * (2026-12-02): a new addressee's mail opens it, and it has its own
+ * signed-out arm ("Log ind på Theta" / "Ny på Theta? Opret konto").
  */
 describe("middleware: the open invitation link", () => {
   it("lets a signed-out browser reach the landing page", async () => {
@@ -185,8 +185,13 @@ describe("middleware: the open invitation link", () => {
     expect(res.status).toBe(200);
   });
 
-  it("still gates the emailed invitation page, which needs an account", async () => {
-    expectsLogin(await middleware(request("/invitationer/abc123", "GET", BROWSER)));
+  it("lets a signed-out browser reach an emailed group invitation (2026-12-02)", async () => {
+    const res = await middleware(request("/invitationer/abc123", "GET", BROWSER));
+    expect(res.status).toBe(200);
+  });
+
+  it("still gates anything deeper under it", async () => {
+    expectsLogin(await middleware(request("/invitationer/abc123/noget", "GET", BROWSER)));
   });
 });
 

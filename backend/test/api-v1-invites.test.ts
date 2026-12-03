@@ -177,7 +177,8 @@ describe("POST /api/v1/groups/{ref}/invites", () => {
     const sent = outbox.to(email);
     expect(sent).toHaveLength(1);
     expect(sent[0]!.kind).toBe("invite");
-    expect(sent[0]!.text).toContain("/login/opret-konto?invite=");
+    // The invitation's own page since open sign-up (2026-12-02), not the form.
+    expect(sent[0]!.text).toContain("/invitationer/");
   });
 
   it("invites a KNOWN address, creates the `invited` row, notifies AND mails the already-have-an-account mail", async () => {
@@ -307,6 +308,7 @@ describe("POST /api/v1/groups/{ref}/invites", () => {
     const text = JSON.stringify(stored);
     expect(text).not.toContain(inviteTokenFor(id));
     expect(text).not.toContain("opret-konto?invite=");
+    expect(text).not.toContain("/invitationer/");
   });
 
   it("requires the Idempotency-Key (D13)", async () => {
@@ -575,8 +577,9 @@ describe("the id-addressed invite verbs", () => {
     const res = await write("POST", `/api/v1/invites/${made.id}/link`, "owner");
     expect(res.statusCode).toBe(200);
     const url = res.json<{ data: { url: string } }>().data.url;
-    // A new address goes to the signup form, pre-filled by the token.
-    expect(url).toContain("/login/opret-konto?invite=");
+    // A new address goes to the invitation's page (2026-12-02), whose
+    // "Ny på Theta? Opret konto" opens the form pre-filled by the token.
+    expect(url).toContain("/invitationer/");
     expect(url).toContain(shortInviteToken(made.id, inviteTokenFor(made.id)));
 
     // Everyone else: 404, never 403 — invite ids are sequential and walkable.
@@ -700,6 +703,9 @@ describe("GET /api/v1/invites/token/{token}", () => {
     expect(data).not.toHaveProperty("privacyLevel");
     expect(data).not.toHaveProperty("memberCount");
     expect(data).not.toHaveProperty("groupId");
+    // Who sent it, and the group's picture (none here), as the open link's page has them (2026-12-02).
+    expect(data.inviter).toMatchObject({ name: expect.any(String), avatar: { small: expect.any(String) } });
+    expect(data.groupCoverImageUrl).toBeNull();
   });
 
   /**

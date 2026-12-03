@@ -37,9 +37,10 @@ const PUBLIC_PATHS = [
    * page's own signup form is what they came for. Without this entry the
    * feature redirects its entire audience to /login.
    *
-   * Not `/invitationer` — an emailed invitation to a new address goes to
-   * `/login/opret-konto?invite=`, and `/invitationer/[token]` is for somebody
-   * who already has an account and therefore a session.
+   * And `/invitationer/[token]`, a personal group invitation, since open
+   * sign-up (2026-12-02): an emailed invitation to a new address now opens it
+   * rather than the sign-up form, and the page has its own signed-out arm
+   * ("Log ind på Theta" / "Ny på Theta? Opret konto").
    */
   "/invitationer/link",
   /** A member's personal link onto Theta (OSO-454): the same audience, the same reason. */
@@ -133,6 +134,8 @@ const API_PREFIXES = [
 
 function isPublic(pathname: string) {
   if (pathname.endsWith("/opengraph-image")) return true;
+  // A personal group invitation (see "/invitationer/link" above): one segment, the token.
+  if (/^\/invitationer\/[^/]+\/?$/.test(pathname)) return true;
   if (
     isComposerRoute(pathname) ||
     SESSION_ONLY_PATHS.some(

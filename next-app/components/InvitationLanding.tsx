@@ -1,0 +1,167 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { GroupDescription } from "@/components/GroupDescription";
+import { GroupHoverCard } from "@/components/GroupHoverCard";
+import { GroupInitial } from "@/components/GroupInitial";
+import { Button } from "@/components/ui/Button";
+import { cn } from "@/components/ui/cn";
+import { useT } from "@/lib/i18n/client";
+import m from "@/lib/i18n/messages/invitations";
+
+/**
+ * THE GROUP INVITATION PAGES, UNDER THE SITE'S TOP BAR (2026-12-02).
+ *
+ * With open sign-up the two group invitations — a personal one,
+ * `/invitationer/[token]`, and the open link, `/invitationer/link/[token]` —
+ * stand under the ordinary header, which says who you are signed in as (or
+ * offers "Opret konto" and "Log ind"), so the page no longer does. No card and
+ * no ident: the header carries the mark. Figma: "Theta — Updates", 427:15814 …
+ * 427:16115.
+ *
+ * `InvitationShell` is the page's column, for every state of both pages, so a
+ * loading page and the loaded one are the same element and nothing jumps.
+ */
+export function InvitationShell({ children, title }: { children: ReactNode; title?: string }) {
+  return (
+    // The header is 4rem; the column centres in what is left of the screen.
+    <div className="min-h-[calc(100dvh-4rem)] flex flex-col items-center justify-center px-8 pt-10 pb-16 bg-background">
+      <div className="w-full max-w-[338px] md:max-w-[400px] flex flex-col gap-8">
+        {title && <h1 className="sr-only">{title}</h1>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** A state of the page that is a heading and a sentence: welcome, declined, already in, a dead link. */
+export function InvitationMessage({ heading, children }: { heading: ReactNode; children?: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 text-center">
+      <h1 className="text-2xl font-bold text-foreground">{heading}</h1>
+      {children && <p className="text-sm text-muted-foreground">{children}</p>}
+    </div>
+  );
+}
+
+/**
+ * The group's name in the heading: Theta's purple where a mouse can hover it
+ * for the group's card, plain text on a touch screen, where a tap opens no card
+ * (`touchInput`) and purple would only promise a link that is not there.
+ */
+const GROUP_NAME = "text-primary [@media(hover:none)]:text-foreground";
+
+/**
+ * The group, as the invitation shows it: its square picture, "Du er blevet
+ * inviteret til {gruppe}", who invited you, and what the group says about
+ * itself (OSO-1233). `groupId` is the slug's number (OSO-883), for the tile a
+ * group without a picture gets.
+ */
+export function InvitationHero({
+  groupId,
+  groupSlug,
+  groupName,
+  coverUrl,
+  inviter,
+  descriptionHtml,
+  children,
+}: {
+  groupId: number;
+  /** For the group's hover card. */
+  groupSlug?: string;
+  groupName: string;
+  coverUrl: string | null | undefined;
+  inviter: { name: string; avatar: { small: string } } | null | undefined;
+  descriptionHtml: string | null | undefined;
+  /** Said under the description: the parents joining also joins (OSO-1495). */
+  children?: ReactNode;
+}) {
+  const t = useT(m);
+  return (
+    <div className="flex flex-col items-center gap-4">
+      {coverUrl ? (
+        <img src={coverUrl} alt="" className="size-16 shrink-0 rounded-xl border border-border object-cover" />
+      ) : (
+        <GroupInitial id={Number.isFinite(groupId) ? groupId : 0} name={groupName} cover className="size-16 rounded-xl text-xl font-bold" />
+      )}
+      <div className="w-full flex flex-col gap-4">
+        <h1 className="text-2xl font-bold text-foreground text-center">
+          {t.youAreInvitedTo}{" "}
+          <br />
+          {/* The group's card on hover (OSO-1477's), when the reader may read
+              the group; nothing opens for a members-only one they are outside. */}
+          {groupSlug ? (
+            <GroupHoverCard slug={groupSlug} className="inline" at="cursor">
+              <span className={cn(GROUP_NAME, "cursor-default")}>{groupName}</span>
+            </GroupHoverCard>
+          ) : (
+            <span className={GROUP_NAME}>{groupName}</span>
+          )}
+        </h1>
+        {inviter && (
+          <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+            {t.invitedBy}{" "}
+            <span className="inline-flex items-center gap-0.5 font-semibold text-foreground">
+              <img src={inviter.avatar.small} alt="" className="size-4 rounded-full object-cover" />
+              {inviter.name}
+            </span>
+          </p>
+        )}
+        {descriptionHtml && (
+          <GroupDescription name={groupName} html={descriptionHtml} className="text-sm font-light text-foreground" />
+        )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * "Gruppen kræver du er verificeret": shown to a signed-in reader who is not
+ * verified while verification is required (OSO-1577). Accepting still works —
+ * the join is kept until they are verified — this says so before they press.
+ * The MitID chip goes to `/verificer` and back here.
+ */
+export function InvitationMitidAsk() {
+  const t = useT(m);
+  const here = usePathname();
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-highlight-muted pt-4 pr-3 pb-4 pl-4">
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-foreground">{t.mitidRequiredTitle}</p>
+        <p className="text-sm font-light text-muted-foreground">{t.mitidRequiredBody}</p>
+      </div>
+      <Link
+        href={`/verificer?return=${encodeURIComponent(here)}`}
+        aria-label={t.mitidRequiredBody}
+        className="shrink-0 flex items-center justify-center rounded-lg bg-background px-4 py-2 forced-colors:border forced-colors:border-[color:ButtonText]"
+      >
+        {/* MitID's own blue (#0060e6, as `MitidButton`): a brand colour, no token. */}
+        <span
+          aria-hidden
+          className="block h-3 aspect-[606/159] bg-[#0060e6] [mask:url(/mitid-logo.png)_center/contain_no-repeat] forced-colors:forced-color-adjust-none forced-colors:bg-[color:ButtonText]"
+        />
+      </Link>
+    </div>
+  );
+}
+
+/** The two ways in for a guest: sign in and come back, or make an account. */
+export function InvitationGuestActions({ signInHref, signUpHref }: { signInHref: string; signUpHref: string }) {
+  const t = useT(m);
+  return (
+    <div className="flex flex-col gap-4">
+      <Button asChild size="lg" className={ACTION}>
+        <Link href={signInHref}>{t.signInToTheta}</Link>
+      </Button>
+      <Button asChild size="lg" variant="secondary" className={ACTION}>
+        <Link href={signUpHref}>{t.newToTheta}</Link>
+      </Button>
+    </div>
+  );
+}
+
+/** Figma's Button/Medium: 44px, the width of the column, 14px. */
+export const ACTION = "w-full text-sm";

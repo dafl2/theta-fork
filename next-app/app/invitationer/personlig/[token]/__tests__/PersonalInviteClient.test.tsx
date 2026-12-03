@@ -101,7 +101,7 @@ describe("a personal invitation link", () => {
     expect(screen.getByRole("link", { name: "Google Play" })).toBeTruthy();
     // Someone with an account is told so before the signup form (OSO-1055).
     const login = screen.getByRole("link", { name: "Log ind" });
-    expect(login.getAttribute("href")).toBe("/login?redirect=%2Finvitationer%2Fpersonlig%2Ftok");
+    expect(login.getAttribute("href")).toBe("/login/log-ind?redirect=%2Finvitationer%2Fpersonlig%2Ftok");
     expect(login.compareDocumentPosition(screen.getByLabelText("E-mail")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // OSO-1390: how the information is handled, said where the account is made.
     const policy = screen.getByRole("link", { name: "privatlivspolitik" });

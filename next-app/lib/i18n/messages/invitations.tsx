@@ -14,7 +14,7 @@ export default defineMessages({
     inviteUsed: "Denne invitation er allerede brugt.",
     inviteInvalid: "Denne invitation er ugyldig.",
     welcome: "Velkommen!",
-    nowMember: (group: ReactNode): ReactNode => <>Du er nu medlem af {group}. Sender dig videre...</>,
+    nowMember: (group: ReactNode): ReactNode => <>Du er nu medlem af {group}.</>,
     declinedHeading: "Invitation afvist",
     declined: (group: string) => `Du har afvist invitationen til ${group}.`,
     invitedHeading: "Du er inviteret!",
@@ -26,6 +26,15 @@ export default defineMessages({
     ),
     accept: "Accepter",
     decline: "Afvis",
+    // The invitation pages with the site's top bar (2026-12-02): both kinds of group invitation.
+    youAreInvitedTo: "Du er blevet inviteret til",
+    invitedBy: "Inviteret af",
+    signInToTheta: "Log ind på Theta",
+    newToTheta: "Ny på Theta? Opret konto",
+    acceptInvitation: "Accepter invitation",
+    noThanks: "Nej tak",
+    mitidRequiredTitle: "Gruppen kræver du er verificeret",
+    mitidRequiredBody: "Bekræft, at du er dig, med MitID",
 
     // /invitationer/link/[token]
     invitedTo: (group: string) => `Du er inviteret til ${group}`,
@@ -87,7 +96,7 @@ export default defineMessages({
     inviteUsed: "This invitation has already been used.",
     inviteInvalid: "This invitation is invalid.",
     welcome: "Welcome!",
-    nowMember: (group) => <>You&apos;re now a member of {group}. Taking you there…</>,
+    nowMember: (group) => <>You&apos;re now a member of {group}.</>,
     declinedHeading: "Invitation declined",
     declined: (group) => `You've declined the invitation to ${group}.`,
     invitedHeading: "You're invited!",
@@ -99,6 +108,14 @@ export default defineMessages({
     ),
     accept: "Accept",
     decline: "Decline",
+    youAreInvitedTo: "You've been invited to",
+    invitedBy: "Invited by",
+    signInToTheta: "Sign in to Theta",
+    newToTheta: "New to Theta? Create an account",
+    acceptInvitation: "Accept invitation",
+    noThanks: "No thanks",
+    mitidRequiredTitle: "The group requires you to be verified",
+    mitidRequiredBody: "Confirm it's really you with MitID",
 
     invitedTo: (group) => `You're invited to ${group}`,
     ogDescription: "Follow the link to join.",
@@ -156,7 +173,7 @@ export default defineMessages({
     inviteUsed: "Qaaqqusissut una atorneqareerpoq.",
     inviteInvalid: "Qaaqqusissut una atorsinnaanngilaq.",
     welcome: "Tikilluarit!",
-    nowMember: (group) => <>Maanna ilaasortaavutit: {group}. Tassunga ingerlatinneqarputit...</>,
+    nowMember: (group) => <>Maanna ilaasortaavutit: {group}.</>,
     declinedHeading: "Qaaqqusissut itigartinneqarpoq",
     declined: (group) => `Uunga qaaqqusissut itigartippat: ${group}.`,
     invitedHeading: "Qaaqqusaavutit!",
@@ -168,6 +185,16 @@ export default defineMessages({
     ),
     accept: "Akueriuk",
     decline: "Itigartiguk",
+    // Unreviewed Greenlandic: built from this file's invitedTo, accept and auth's signIn/createAccount.
+    youAreInvitedTo: "Uunga qaaqqusaavutit:",
+    invitedBy: "Qaaqqusisoq:",
+    signInToTheta: "Theta-mut iserit",
+    newToTheta: "Theta-mi nutaaviit? Kontomik pilersitsigit",
+    acceptInvitation: "Qaaqqusissut akueriuk",
+    noThanks: "Naamik, qujanaq",
+    // Unreviewed Greenlandic: *uppernarsaruk* as in the MitID texts.
+    mitidRequiredTitle: "Eqimattat kinaanerit uppernarsarnissaanik piumasaqarput",
+    mitidRequiredBody: "MitID atorlugu kinaanerit uppernarsaruk",
 
     invitedTo: (group) => `Uunga qaaqqusaavutit: ${group}`,
     ogDescription: "Ilaasortanngorniarlutit linki tooruk.",
@@ -221,5 +248,7 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "invitingYou", "joinTitle", "passwordByEmail",
+    "youAreInvitedTo", "invitedBy", "signInToTheta", "newToTheta", "acceptInvitation", "noThanks",
+    "mitidRequiredTitle", "mitidRequiredBody",
   ],
 });
