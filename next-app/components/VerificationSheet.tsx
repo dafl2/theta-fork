@@ -117,7 +117,7 @@ export function VerificationWall({ children }: { children?: ReactNode }) {
  * "sendt" state once one is open. Shared by the sheet and
  * `/indstillinger/verificering`.
  */
-export function VerificationRequestForm({ onBack }: { onBack?: () => void }) {
+export function VerificationRequestForm() {
   const t = useT(m);
   const locale = useLocale();
   const { data } = useMyVerification();
@@ -158,11 +158,6 @@ export function VerificationRequestForm({ onBack }: { onBack?: () => void }) {
       />
       {send.isError && <Notice tone="destructive" role="alert">{errorText(send.error, t.requestFailed)}</Notice>}
       <div className="flex flex-wrap justify-end gap-2">
-        {onBack && (
-          <Button type="button" variant="ghost" onClick={onBack}>
-            {t.back}
-          </Button>
-        )}
         <Button type="submit" disabled={send.isPending || !reason.trim() || !consent}>
           {send.isPending ? t.sending : t.send}
         </Button>
@@ -207,14 +202,29 @@ function Sheet({ held }: { held: boolean }) {
 
   return (
     <Dialog open onClose={closeVerificationSheet} className="max-w-md">
-      <DialogHeader onClose={closeVerificationSheet}>
-        <DialogTitle id={titleId} tabIndex={-1} className="outline-none">
-          {asking ? t.requestTitle : held ? t.heldTitle : t.sheetTitle}
-        </DialogTitle>
-      </DialogHeader>
-      <DialogBody className="space-y-4">
+      {/* The top carries MitID's mark, its title the content's heading; on
+          "Har du ikke MitID?" the ‹ back, the title stepping down under it
+          (ui/Dialog, Figma 2026-12-03). */}
+      <DialogHeader onClose={closeVerificationSheet} onBack={asking ? () => go(false) : undefined} backLabel={t.back}>
         {asking ? (
-          <VerificationRequestForm onBack={() => go(false)} />
+          <DialogTitle id={titleId} tabIndex={-1} className="outline-none">
+            {t.requestTitle}
+          </DialogTitle>
+        ) : (
+          <span
+            aria-hidden="true"
+            className="mt-1.5 block h-3 aspect-[606/159] bg-[#0060e6] [mask:url(/mitid-logo.png)_center/contain_no-repeat] forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]"
+          />
+        )}
+      </DialogHeader>
+      <DialogBody className="space-y-6">
+        {!asking && (
+          <DialogTitle id={titleId} tabIndex={-1} className="-mb-4 text-xl leading-7 text-foreground outline-none">
+            {held ? t.heldTitle : t.sheetTitle}
+          </DialogTitle>
+        )}
+        {asking ? (
+          <VerificationRequestForm />
         ) : (
           <>
             <DialogDescription as="div" className="space-y-2">

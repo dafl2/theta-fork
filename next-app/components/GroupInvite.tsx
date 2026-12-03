@@ -20,7 +20,7 @@ import { personNameIn } from "@/app/beskeder/participants";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { Dialog, DialogBody, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
+import { Dialog, DialogBody, DialogHeader, DialogTitle, useInsideDialog } from "@/components/ui/Dialog";
 import { Notice } from "@/components/ui/Notice";
 import { cn } from "@/components/ui/cn";
 import { useLocale, useT } from "@/lib/i18n/client";
@@ -301,14 +301,16 @@ export function InvitePerson({
 function EaseHeight({ children }: { children: React.ReactNode }) {
   const inner = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
+  // In a dialog the panel eases itself (ui/Dialog).
+  const inDialog = useInsideDialog();
   useLayoutEffect(() => {
     const el = inner.current;
-    if (!el || typeof ResizeObserver === "undefined") return;
+    if (inDialog || !el || typeof ResizeObserver === "undefined") return;
     setHeight(el.offsetHeight);
     const observer = new ResizeObserver(() => setHeight(el.offsetHeight));
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+  }, [inDialog]);
   return (
     <div style={height === null ? undefined : { height }} className="overflow-hidden transition-[height] duration-200 ease-out motion-reduce:transition-none">
       {/* flow-root: the Notice's top margin stays inside what is measured. */}
@@ -326,9 +328,9 @@ function EaseHeight({ children }: { children: React.ReactNode }) {
  */
 export function GroupInviteDialog({ group, onClose }: { group: Group; onClose: () => void }) {
   const t = useT(m);
-  // The site's own dialog, as every other: its width, corners and close button.
   return (
-    <Dialog open onClose={onClose}>
+    // The widest dialog size (Figma, 2026-12-03).
+    <Dialog open onClose={onClose} className="max-w-3xl">
       <DialogHeader onClose={onClose}>
         <DialogTitle>{t.inviteToGroup}</DialogTitle>
       </DialogHeader>

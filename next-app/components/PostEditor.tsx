@@ -123,7 +123,7 @@ export function PostEditor({
         </DialogTitle>
       </DialogHeader>
 
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="flex-1 overflow-y-auto px-8 pt-4 pb-6">
         <RichTextInput
           ref={mentionRef}
           ariaLabel={t.editThePost}
@@ -163,7 +163,7 @@ export function PostEditor({
         )}
       </div>
 
-      <div className="border-t border-border px-5 py-4 shrink-0">
+      <div className="px-8 pb-6 shrink-0">
         {/* Wraps: at a larger text size (OSO-1243) the icons no longer fit beside the words. */}
         <div className="flex flex-wrap items-center gap-1 mb-3 border border-border rounded-lg px-3 py-2">
           <span className="text-sm font-medium text-foreground flex-1">

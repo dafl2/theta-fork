@@ -342,7 +342,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
             <p className="text-xs text-subtle-foreground">{t.underDevelopment}</p>
           </DialogHeader>
 
-            <div className="px-5 py-4 space-y-4">
+            <div className="px-8 pt-4 pb-6 space-y-4">
               {done ? (
                 <div className="text-center py-6">
                   <div className="text-4xl mb-3">🙏</div>
@@ -514,21 +514,20 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                 </>
               )}
             </div>
+          {/* Inside the Dialog: its next step (ui/Dialog), so Escape steps
+              back to the form rather than closing it. */}
+          <ConfirmDialog
+            open={confirmDiscard}
+            title={t.discardTitle}
+            description={t.discardBody}
+            confirmLabel={t.discard}
+            cancelLabel={t.keepWriting}
+            // `handleClose` resets every field, so the next opening starts blank.
+            onConfirm={handleClose}
+            onCancel={() => setConfirmDiscard(false)}
+          />
         </Dialog>
 
-        {/* A sibling AFTER the Dialog: opened later, so
-            the escape-layer registry (registration order, last first) hands
-            Escape to the confirm — one press closes it, not both dialogs. */}
-        <ConfirmDialog
-          open={confirmDiscard}
-          title={t.discardTitle}
-          description={t.discardBody}
-          confirmLabel={t.discard}
-          cancelLabel={t.keepWriting}
-          // `handleClose` resets every field, so the next opening starts blank.
-          onConfirm={handleClose}
-          onCancel={() => setConfirmDiscard(false)}
-        />
         </>
       )}
     </FeedbackContext.Provider>
