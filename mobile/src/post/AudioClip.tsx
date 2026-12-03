@@ -102,7 +102,7 @@ export function AudioClip({
       {started ? (
         <Playing url={url} filename={filename} durationSeconds={durationSeconds} onBroken={() => setBroken(true)} waveform={waveform} active={active} t={t} speed={speed} setSpeed={setSpeed} bare={bare} />
       ) : (
-        <Look t={t} bare={bare} heights={BARS} running={false} filename={filename} playing={false} at={0} length={durationSeconds ?? 0} speed={speed} onSpeed={() => setSpeed((s) => (s + 1) % SPEEDS.length)} onPlay={() => setStarted(true)} />
+        <Look t={t} bare={bare} heights={BARS} running={false} still filename={filename} playing={false} at={0} length={durationSeconds ?? 0} speed={speed} onSpeed={() => setSpeed((s) => (s + 1) % SPEEDS.length)} onPlay={() => setStarted(true)} />
       )}
     </View>
   );
@@ -180,6 +180,7 @@ function Look({
   bare,
   heights,
   running,
+  still = false,
   filename,
   playing,
   at,
@@ -193,6 +194,8 @@ function Look({
   bare?: Bare;
   heights: readonly number[];
   running: boolean;
+  /** Not played yet: the bars are drawn plain, with nothing to animate (see `BarRow`). */
+  still?: boolean;
   filename: string;
   playing: boolean;
   at: number;
@@ -299,11 +302,11 @@ function Look({
           style={styles.bars}
         >
           {/* Dim underneath; bright over them, cut off where the sound has got to. */}
-          <BarRow fg={fg} opacity={0.35} heights={heights} running={running} />
+          <BarRow fg={fg} opacity={0.35} heights={heights} running={running} still={still} />
           {width > 0 && (
             <Animated.View pointerEvents="none" style={[styles.lit, litStyle]}>
               <View style={{ width, height: "100%" }}>
-                <BarRow fg={bare?.accent ?? fg} opacity={0.95} heights={heights} running={running} />
+                <BarRow fg={bare?.accent ?? fg} opacity={0.95} heights={heights} running={running} still={still} />
               </View>
             </Animated.View>
           )}
@@ -382,13 +385,21 @@ function Broken({ filename, t, bare }: { filename: string; t: Theme; bare?: Bare
 }
 
 /** One row of the wave's bars, filling its box: the same number for every clip, so a long one has more seconds to a bar. */
-function BarRow({ fg, opacity, heights, running }: { fg: string; opacity: number; heights: readonly number[]; running: boolean }) {
+function BarRow({ fg, opacity, heights, running, still }: { fg: string; opacity: number; heights: readonly number[]; running: boolean; still: boolean }) {
   return (
     // `none`: a touch belongs to the wave, measured from its start, never to one bar.
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.barRow, { opacity }]}>
-      {heights.map((h, i) => (
-        <Bar key={i} index={i} height={h} running={running} fg={fg} />
-      ))}
+      {heights.map((h, i) =>
+        // A clip not played yet has nothing to animate: plain bars. A chat
+        // full of clips had 64 animated bars each, and leaving it froze the
+        // phone for seconds while Reanimated wrote to every one of them after
+        // they were gone (Thea, 2026-12-03).
+        still ? (
+          <View key={i} style={[styles.bar, { backgroundColor: fg, height: `${h}%` }]} />
+        ) : (
+          <Bar key={i} index={i} height={h} running={running} fg={fg} />
+        ),
+      )}
     </View>
   );
 }
