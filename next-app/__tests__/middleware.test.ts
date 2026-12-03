@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { NextRequest } from "next/server";
 import { config, middleware } from "../middleware";
+import { handoffPage } from "../lib/mitidHandoff";
 import { SENTRY_TUNNEL } from "../lib/sentry-shared";
 import { resolveLegacyId } from "../lib/api/legacy-ids";
 
@@ -344,15 +345,57 @@ describe("middleware: the Sentry tunnel", () => {
  * scheme), and BEFORE the session check — the auth session has no `_t`.
  */
 describe("middleware: the MitID hand-off to the app", () => {
-  it("302s an app callback to theta://verificer with the whole query, signed out", async () => {
-    for (const query of [
-      "?code=abc-123&state=app.t1x2y3.Zm9vYmFyYmF6cXV4cXV1eA",
-      "?error=access_denied&error_description=user_aborted&state=app.t1x2y3.Zm9vYmFy",
-    ]) {
-      const res = await middleware(request(`/verificer${query}`, "GET", BROWSER));
-      expect(res.status).toBe(302);
-      expect(res.headers.get("location")).toBe(`theta://verificer${query}`);
+  const CHROME_ANDROID =
+    "Mozilla/5.0 (Linux; Android 16; FP6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/157.0.0.0 Mobile Safari/537.36";
+  const SAFARI_IOS =
+    "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+  const GECKO_ANDROID = "Mozilla/5.0 (Android 16; Mobile; rv:146.0) Gecko/146.0 Firefox/146.0";
+  const CODE = "?code=abc-123&state=app.t1x2y3.Zm9vYmFyYmF6cXV4cXV1eA";
+
+  it("302s an app callback to theta://verificer with the whole query, signed out, off Android", async () => {
+    for (const ua of [SAFARI_IOS, null]) {
+      for (const query of [CODE, "?error=access_denied&error_description=user_aborted&state=app.t1x2y3.Zm9vYmFy"]) {
+        const headers: Record<string, string> = { ...BROWSER };
+        if (ua) headers["user-agent"] = ua;
+        const res = await middleware(request(`/verificer${query}`, "GET", headers));
+        expect(res.status).toBe(302);
+        expect(res.headers.get("location")).toBe(`theta://verificer${query}`);
+      }
     }
+  });
+
+  it("gives every Android browser a page that jumps by itself and has an intent button (2026-12-03, /e/OS)", async () => {
+    for (const ua of [CHROME_ANDROID, GECKO_ANDROID]) {
+      const res = await middleware(request(`/verificer${CODE}`, "GET", { ...BROWSER, "user-agent": ua }));
+      expect(res.status).toBe(200);
+      expect(res.headers.get("cache-control")).toBe("no-store");
+      expect(res.headers.get("referrer-policy")).toBe("no-referrer");
+      const html = await res.text();
+      expect(html).toContain(`href="intent://verificer${CODE.replace(/&/g, "&amp;")}#Intent;scheme=theta;end"`);
+      expect(html).toContain(`location.href="theta://verificer${CODE}"`);
+      expect(html).toContain("Åbn Theta");
+    }
+  });
+
+  it("cannot be made to close the script or the attribute by the query", () => {
+    // Raw characters, as no URL parser would leave them: the escaping itself is what is tested.
+    const html = handoffPage(`?state=app.x&code="'></a></script><script>alert(1)</script>`, GECKO_ANDROID, "da");
+    expect(html.match(/<script>/g)).toHaveLength(1);
+    expect(html.match(/<\/script>/g)).toHaveLength(1);
+    expect(html).not.toContain(`"'></a>`);
+    expect(html).toContain("&quot;&#39;&gt;&lt;/a&gt;");
+    expect(html).toContain("\\u003c/script>");
+  });
+
+  it("speaks the reader's language from the locale cookie, and says Danish while Greenlandic is pending", async () => {
+    const page = (locale: string) =>
+      middleware(request(`/verificer${CODE}`, "GET", { ...BROWSER, "user-agent": GECKO_ANDROID, cookie: `theta_locale=${locale}` }));
+    const en = await (await page("en")).text();
+    expect(en).toContain("Open Theta");
+    expect(en).toContain('<html lang="en">');
+    const kl = await (await page("kl")).text();
+    expect(kl).toContain("Åbn Theta");
+    expect(kl).toContain('<html lang="da">');
   });
 
   it("leaves the website's own callback to the page", async () => {
