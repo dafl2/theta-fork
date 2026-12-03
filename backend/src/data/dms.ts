@@ -4701,6 +4701,9 @@ export interface MessageAttachmentRow {
   height: number | null;
   /** See `AttachmentRow.durationSeconds` (OSO-1158). */
   durationSeconds: number | null;
+  /** A sound clip's measured wave, 60 bars of 10–95 (`modules/uploads/audioWave.ts`); else `null`. */
+  waveform: number[] | null;
+  unplayable: boolean;
   /**
    * The picture's description (OSO-1339), OPENED: stored sealed on
    * `message_attachments.alt_text` (see `insertMessageAttachments`).
@@ -4739,6 +4742,8 @@ export async function messageAttachmentsFor(
       width: uploads.width,
       height: uploads.height,
       durationSeconds: uploads.durationSeconds,
+      waveform: uploads.waveform,
+      unplayable: sql<boolean>`(${uploads.waveMeasuredAt} IS NOT NULL AND ${uploads.waveform} IS NULL)`,
       sealedAltText: messageAttachments.altText,
       conversationId: messages.conversationId,
     })

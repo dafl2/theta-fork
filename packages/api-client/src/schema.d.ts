@@ -47343,6 +47343,8 @@ export interface components {
             width: number | null;
             height: number | null;
             durationSeconds: number | null;
+            waveform: number[] | null;
+            unplayable: boolean;
             altText: string | null;
             inDocuments?: boolean;
         };
@@ -48338,6 +48340,8 @@ export interface components {
             width: number | null;
             height: number | null;
             durationSeconds: number | null;
+            waveform: number[] | null;
+            unplayable: boolean;
             altText: string | null;
             inDocuments?: boolean;
             postId: EntityId<"post">;

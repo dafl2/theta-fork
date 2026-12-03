@@ -4,7 +4,7 @@ import { Keyboard, Platform, Pressable, StyleSheet, View, type ViewStyle } from 
 import { Gesture, GestureDetector, type ComposedGesture, type GestureType } from "react-native-gesture-handler";
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 
-import { Avatar } from "../ui/Avatar";
+import { Avatar, mediaUrl } from "../ui/Avatar";
 import { authorLabel, botGreeting, isJumboEmoji, messageText, separatorLabel, shortTime, type ClusterPos } from "./format";
 import type { Theme } from "../ui/theme";
 import type { Attachment, Message } from "./types";
@@ -20,6 +20,7 @@ import { LinkPreviewCard, describe } from "../post/LinkPreviewCard";
 import { ChatPostCard, LinkedCardView, useLinkedCard, type PostReaction } from "./ChatPostCard";
 import { splitMedia, type MediaSplit, type Tap } from "../post/Media";
 import { Described } from "../post/VideoDescription";
+import { AudioClip, veilFor } from "../post/AudioClip";
 import { attachmentLabel } from "../../../next-app/lib/attachmentMark";
 import { Text } from "../ui/Text";
 import { DOUBLE_TAP_MS } from "../../../next-app/lib/doubleTap";
@@ -137,6 +138,7 @@ export function BubbleBody({
   taps,
   tap,
   tapOrigin,
+  clipTouch,
   onOpenMedia,
   reaction,
 }: {
@@ -155,6 +157,12 @@ export function BubbleBody({
   tap?: Tap;
   /** Where the tapped part lies in this view (under the media), for the heart a double tap draws. */
   tapOrigin?: { current: { x: number; y: number } };
+  /**
+   * When a touch last began on a sound clip in the bubble: its buttons are the
+   * clip's, so the bubble's own taps (the time, the double-tap heart) stand
+   * down for that touch (Thea, 2026-11-30).
+   */
+  clipTouch?: { current: number };
   /** The thread's lightbox, over all the conversation's pictures and videos (OSO-1445); else this message's own. */
   onOpenMedia?: (a: Attachment) => void;
 }) {
@@ -240,14 +248,31 @@ export function BubbleBody({
                     </Text>
                   </Pressable>
                 )}
-                {files.map((a) => (
-                  <View key={a.id} style={[styles.file, { backgroundColor: mine ? MINE_TINT : "rgba(0,0,0,0.05)" }]}>
-                    <Ionicons name="document-outline" size={20} color={fg} />
-                    <Text style={{ color: fg, flexShrink: 1 }} numberOfLines={1}>
-                      {a.filename}
-                    </Text>
-                  </View>
-                ))}
+                {files.map((a) =>
+                  // A sound clip plays as in a post (and as on the web).
+                  a.kind === "audio" && a.url ? (
+                    <View key={a.id} style={styles.clip} onTouchStart={() => clipTouch && (clipTouch.current = Date.now())}>
+                      <AudioClip
+                        url={mediaUrl(a.url)!}
+                        filename={a.filename}
+                        durationSeconds={a.durationSeconds}
+                        waveform={a.waveform}
+                        unplayable={a.unplayable}
+                        active
+                        t={t}
+                        // On the bubble itself, in its own text colour, mine or theirs: never a box in a box.
+                        bare={{ fg, bg: mine ? t.mineBubble : t.theirBubble, field: mine ? veilFor(fg) : veilFor(t.primary), accent: mine ? undefined : t.primary }}
+                      />
+                    </View>
+                  ) : (
+                    <View key={a.id} style={[styles.file, { backgroundColor: mine ? MINE_TINT : "rgba(0,0,0,0.05)" }]}>
+                      <Ionicons name="document-outline" size={20} color={fg} />
+                      <Text style={{ color: fg, flexShrink: 1 }} numberOfLines={1}>
+                        {a.filename}
+                      </Text>
+                    </View>
+                  ),
+                )}
                 {!!text && (
                   <Linked
                     text={lead ? text.slice(lead.length) : text}
@@ -484,7 +509,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
   const tapOrigin = useRef({ x: 0, y: 0 });
   // A double tap opens what a hold opens (Thea, 2026-11-22), at the finger as a hold does.
   const openAt = (absoluteY: number, y: number) => {
-    if (!doubleGuard.acts()) return;
+    if (onClip() || !doubleGuard.acts()) return;
     frame.value = null;
     hoverSV.value = null;
     openMenu(absoluteY, y + tapOrigin.current.y);
@@ -497,7 +522,10 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
     .onEnd((e) => {
       runOnJS(openAt)(e.absoluteY, e.y);
     });
-  const toggleTime = () => acts() && setShowTime(!showTime);
+  // A touch that began on a sound clip's buttons is the clip's (BubbleBody's `clipTouch`).
+  const clipTouch = useRef(0);
+  const onClip = () => Date.now() - clipTouch.current < CLIP_TOUCH_MS;
+  const toggleTime = () => !onClip() && acts() && setShowTime(!showTime);
   const single = Gesture.Tap()
     .onBegin(() => runOnJS(begin)())
     .onEnd(() => {
@@ -578,7 +606,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
             style={[post ? styles.cardWrap : styles.bubbleWrap, wide && styles.wide, rowStyle, p.highlighted && styles.highlight]}
           >
             <View ref={ref} collapsable={false} style={[styles.measured, awaitingVideo && styles.awaiting]}>
-              <BubbleBody message={message} pos={pos} t={t} onQuotePress={p.onQuotePress} onOpenPath={p.onOpenPath} media={media} taps={taps} tap={doubleTap.press} tapOrigin={tapOrigin} onOpenMedia={p.onOpenMedia} reaction={p.reaction} />
+              <BubbleBody message={message} pos={pos} t={t} onQuotePress={p.onQuotePress} onOpenPath={p.onOpenPath} media={media} taps={taps} tap={doubleTap.press} tapOrigin={tapOrigin} clipTouch={clipTouch} onOpenMedia={p.onOpenMedia} reaction={p.reaction} />
             </View>
           </Animated.View>
         </GestureDetector>
@@ -619,6 +647,9 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
 const PILLS_OVERLAP = 8;
 const PILLS_INSET = 10;
 
+/** How long after a touch began on a sound clip the bubble's taps still count it as the clip's (a double tap's span). */
+const CLIP_TOUCH_MS = 600;
+
 const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "flex-end", paddingHorizontal: 12 },
   lineMine: { justifyContent: "flex-end" },
@@ -644,6 +675,7 @@ const styles = StyleSheet.create({
   // The pictures over the bubble, a little apart from it (OSO-1447).
   body: { gap: 4 },
   stretch: { alignSelf: "stretch" },
+  clip: { width: 260, maxWidth: "100%", marginBottom: 4 },
   file: { flexDirection: "row", alignItems: "center", gap: 6, padding: 8, borderRadius: 10, marginBottom: 4 },
   replyArrow: { position: "absolute", bottom: 8 },
   highlight: { opacity: 0.55 },

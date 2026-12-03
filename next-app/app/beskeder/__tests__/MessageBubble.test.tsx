@@ -84,6 +84,8 @@ function makeImage(id: number, url: string): Attachment {
     width: 800,
     height: 600,
     durationSeconds: null,
+    waveform: null,
+    unplayable: false,
     altText: null,
   };
 }

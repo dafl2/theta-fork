@@ -3,9 +3,12 @@ import { forgetSessionsOf } from "../auth/session-cache.ts";
 import {
   conversationParticipants,
   memberships,
+  messageAttachments,
+  postAttachments,
   uploads,
   users,
 } from "../db/schema/index.ts";
+import type { AttachmentKind } from "../lib/mime.ts";
 import type { DataContext } from "./context.ts";
 
 /**
@@ -1033,4 +1036,62 @@ export async function abandonedTusRows(
         sql`${uploads.createdAt} < now() - make_interval(secs => ${olderThanSeconds})`,
       ),
     );
+}
+
+/**
+ * Sound clips not yet measured for their wave (`modules/uploads/audioWave.ts`),
+ * newest first: a clip just posted is drawn with its own shape within a
+ * minute, and the older ones follow a batch at a time. Ready rows only.
+ */
+export async function audioWavePending(
+  ctx: DataContext,
+  limit: number,
+): Promise<{ id: number; sha1: string; extension: string | null }[]> {
+  return ctx.tx
+    .select({ id: uploads.id, sha1: uploads.sha1, extension: uploads.extension })
+    .from(uploads)
+    .where(
+      and(
+        isNull(uploads.waveMeasuredAt),
+        sql`${uploads.contentType} LIKE 'audio/%'`,
+        eq(uploads.status, "ready"),
+      ),
+    )
+    .orderBy(desc(uploads.id))
+    .limit(limit);
+}
+
+/**
+ * A clip measured: its wave and its length, or nothing (a file the measure
+ * could not read). Stamped either way, so it is not tried again.
+ */
+export async function setAudioWave(
+  ctx: DataContext,
+  id: number,
+  measured: { waveform: number[]; durationSeconds: number } | null,
+): Promise<void> {
+  await ctx.tx
+    .update(uploads)
+    .set({
+      waveMeasuredAt: sql`now()`,
+      ...(measured ? { waveform: measured.waveform, durationSeconds: measured.durationSeconds } : {}),
+    })
+    .where(eq(uploads.id, id));
+}
+
+/**
+ * The attachments that carry an upload, filed again as `kind` where they say
+ * otherwise: a post or message written while its `.webm` was still being
+ * processed was filed as a video, and the file turned out to be sound only
+ * (`modules/uploads/transcode.ts`). As the uploader, who wrote them.
+ */
+export async function refileAttachments(ctx: DataContext, uploadId: number, kind: AttachmentKind): Promise<void> {
+  await ctx.tx
+    .update(postAttachments)
+    .set({ kind })
+    .where(and(eq(postAttachments.uploadId, uploadId), ne(postAttachments.kind, kind)));
+  await ctx.tx
+    .update(messageAttachments)
+    .set({ kind })
+    .where(and(eq(messageAttachments.uploadId, uploadId), ne(messageAttachments.kind, kind)));
 }

@@ -68,6 +68,8 @@ function makeMessage(id: number, url = "/api/v1/media/1/card?exp=1&sig=a"): Mess
         width: 100,
         height: 100,
         durationSeconds: null,
+        waveform: null,
+        unplayable: false,
         altText: null,
       },
     ],
