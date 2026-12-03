@@ -34,12 +34,17 @@ import { z } from "zod";
  */
 
 /**
- * The cadence hint (`meta.pollAfterMs`). Ten seconds is the middle of the
- * three intervals this endpoint replaces, and the point of sending it at all
- * is that changing it later is a server deploy rather than an App Store
- * release.
+ * The cadence hint (`meta.pollAfterMs`). The point of sending it at all is
+ * that changing it is a server deploy rather than an App Store release.
+ *
+ * Thirty seconds since the launch load tests (2026-12-03): `/me` was a large
+ * share of all requests and almost always unchanged. The bell has its own
+ * five-second poll, and a change the viewer makes is shown at once because
+ * the web client invalidates `/me` after its own mutations. What does get
+ * slower is `groupActivity`, the marker that tells the groups list something
+ * new arrived elsewhere: up to thirty seconds late instead of ten.
  */
-const ME_POLL_AFTER_MS = 10_000;
+const ME_POLL_AFTER_MS = 30_000;
 
 const MeQuery = z.strictObject({
   /** The token from a previous read. A stale or unknown one simply misses. */
