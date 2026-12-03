@@ -164,12 +164,18 @@ const DeletePostQuery = z.strictObject({
 });
 
 /**
- * The two fastest polls in the app (§1.10/D12). `useFeedItem` and `useComments`
- * both run at 1 Hz while the post is open, so the cadence the server advertises
- * is the one the client is already using — this publishes it rather than
- * changing it.
+ * The cadence of an open post and its comments (§1.10/D12). `useFeedItem` and
+ * `useComments` follow it.
+ *
+ * Five seconds since the launch load tests (2026-12-03), down from 1 Hz: an
+ * open post was the costliest screen to leave idle, and a new comment
+ * arriving within five seconds still reads as live. The poster's own comment
+ * shows at once regardless, since the client writes it through
+ * (`useCreateComment`) rather than waiting for a poll. The
+ * adaptive floor (src/http/adaptive-poll-floor.ts) can still slow this further
+ * under load.
  */
-const POST_POLL_AFTER_MS = 1_000;
+const POST_POLL_AFTER_MS = 5_000;
 
 export async function postRoutes(app: FastifyInstance): Promise<void> {
   defineRoute(app, {

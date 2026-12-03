@@ -34,12 +34,18 @@ import { z } from "zod";
  */
 
 /**
- * The cadence hint (`meta.pollAfterMs`). Ten seconds is the middle of the
- * three intervals this endpoint replaces, and the point of sending it at all
- * is that changing it later is a server deploy rather than an App Store
- * release.
+ * The cadence hint (`meta.pollAfterMs`). The point of sending it at all is
+ * that changing it is a server deploy rather than an App Store release.
+ *
+ * Fifteen seconds since the launch load tests (2026-12-03): `/me` was a large
+ * share of all requests and almost always unchanged. Not slower than that,
+ * because the web header's DM badge (`badges.unreadConversationCount`) rides
+ * on this document and a new message should not wait half a minute for it.
+ * A change the viewer makes is shown at once: the web client invalidates
+ * `/me` after its own mutations. `groupActivity` (the groups-list marker)
+ * and the DM badge can be up to fifteen seconds late instead of ten.
  */
-const ME_POLL_AFTER_MS = 10_000;
+const ME_POLL_AFTER_MS = 15_000;
 
 const MeQuery = z.strictObject({
   /** The token from a previous read. A stale or unknown one simply misses. */
