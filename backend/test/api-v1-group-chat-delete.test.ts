@@ -12,7 +12,7 @@ import {
   type SeededGroup,
   type SeededUser,
 } from "./factories.ts";
-import { signIn } from "./groups-factories.ts";
+import { signIn, updateGroupRow } from "./groups-factories.ts";
 
 /**
  * DELETING A GROUP'S CHAT — OSO-1693. An admin who is a member may delete it,
@@ -70,9 +70,14 @@ describe("DELETE /groups/{ref}/chat", () => {
     await say(chatId, member, "Hej alle");
     const gone = await say(chatId, boss, "Velkommen");
     await admin`UPDATE messages SET deleted_at = now() WHERE id = ${gone}`;
+    // A post's card too: its BEFORE DELETE trigger (0156) runs in the cascade.
+    await updateGroupRow(group.id, { share_posts_in_chat: true });
+    const post = await send("POST", `/api/v1/groups/${group.id}/posts`, member, { bodyMarkdown: "Arbejdsdag lørdag" });
+    expect(post.statusCode).toBe(201);
+    await send("POST", `/api/v1/conversations/${chatId}/read`, member, {});
 
     const seen = await send("GET", `/api/v1/groups/${group.id}/chat`, boss);
-    expect(seen.json().data).toMatchObject({ conversationId: chatId, messageCount: 1, can: { create: false } });
+    expect(seen.json().data).toMatchObject({ conversationId: chatId, messageCount: 2, can: { create: false } });
     // A member has no use for the count.
     expect((await send("GET", `/api/v1/groups/${group.id}/chat`, member)).json().data.messageCount).toBeNull();
 
@@ -81,6 +86,8 @@ describe("DELETE /groups/{ref}/chat", () => {
     expect(res.json().data).toEqual({ conversationId: null, messageCount: null, can: { create: true } });
     expect(await chatExists(chatId)).toBe(false);
     expect(await admin`SELECT 1 FROM messages WHERE conversation_id = ${chatId}`).toHaveLength(0);
+    // The post stays: only its card in the chat went.
+    expect(await admin`SELECT 1 FROM posts WHERE id = ${post.json().data.id as number}`).toHaveLength(1);
     expect((await send("GET", `/api/v1/groups/${group.id}/chat`, member)).json().data.conversationId).toBeNull();
 
     // Again: nothing there, the same answer.
