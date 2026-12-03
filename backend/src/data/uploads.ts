@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { forgetSessionsOf } from "../auth/session-cache.ts";
 import {
   conversationParticipants,
   memberships,
@@ -621,6 +622,7 @@ export async function setAvatar(
     .update(users)
     .set({ avatarUploadId: uploadId })
     .where(eq(users.id, userId));
+  forgetSessionsOf(ctx.tx, userId);
   return true;
 }
 
