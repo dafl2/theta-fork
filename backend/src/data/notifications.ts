@@ -64,7 +64,8 @@ import { EMAIL_PREFERENCE_FIELDS } from "../modules/notifications/policy.ts";
 import { holdLockId, type HoldKey } from "../modules/notifications/push-hold.ts";
 import type { Block } from "../lib/body-blocks.ts";
 import { deleteVoipToken } from "./calls.ts";
-import type { DataContext, Viewer } from "./context.ts";
+import { txSql, type DataContext, type Viewer } from "./context.ts";
+import type { TransactionSql } from "postgres";
 import { reservePublicId } from "./public-ids.ts";
 import { rootPostIdSql } from "./thread.ts";
 import type { Locale } from "../lib/i18n.ts";
@@ -556,24 +557,10 @@ export interface NotificationPage {
   last: CursorPosition | null;
 }
 
-/**
- * A parameterised `(a, b, c)` list. Every value stays a bound parameter —
- * never interpolated text.
- *
- * An EMPTY list emits `(NULL)`, because `IN ()` is a syntax error and taking
- * the whole query down is a worse answer than "matches nothing". `x IN (NULL)`
- * evaluates to NULL, which every `WHERE` and every `CASE WHEN` here treats as
- * false — so an empty classification list degrades to "nothing collapses",
- * which is the safe direction.
- */
-function numberList(values: readonly number[]): SQL {
-  if (values.length === 0) return sql`(NULL)`;
-  return sql`(${sql.join(
-    values.map((v) => sql`${v}`),
-    sql`, `,
-  )})`;
-}
-
+// The GROUPABLE sets of ./types.ts as arrays, bound as one parameter each
+// (`= ANY(...)`). An empty set would match nothing (`= ANY('{}')` is false),
+// so an empty classification list degrades to "nothing collapses", the safe
+// direction.
 const GROUPABLE_LIST = [...GROUPABLE_TYPE_IDS];
 const GROUPABLE_BY_POST_LIST = [...GROUPABLE_BY_POST_TYPE_IDS];
 const GROUPABLE_BY_EVENT_LIST = [...GROUPABLE_BY_EVENT_TYPE_IDS];
@@ -589,7 +576,7 @@ const GROUPABLE_BY_GROUP_LIST = [...GROUPABLE_BY_GROUP_TYPE_IDS];
  * ROWS the list would show, so the day these two expressions differ is the day
  * the bell says three and shows two — the bug the number was changed to fix.
  * Hence one function and no second copy of the five `CASE`s — and no
- * parameters: both read the same three GROUPABLE sets from ./types.ts.
+ * parameters: both read the same GROUPABLE sets from ./types.ts.
  *
  * The first component is the row's OWN id for an uncollapsible row and NULL
  * for a collapsible one, so the two families can never collide; the other
@@ -609,17 +596,17 @@ const GROUPABLE_BY_GROUP_LIST = [...GROUPABLE_BY_GROUP_TYPE_IDS];
  * component is derived from the row alone, so dropping rows can empty a group
  * but can never merge or split one.
  */
-function collapseKey(): SQL {
-  const byRoot = sql`(n.root_post_id IS NOT NULL AND n.notification_type IN ${numberList(GROUPABLE_LIST)})`;
-  const byPost = sql`(n.notification_type IN ${numberList(GROUPABLE_BY_POST_LIST)})`;
+function collapseKey(q: TransactionSql) {
+  const byRoot = q`(n.root_post_id IS NOT NULL AND n.notification_type = ANY(${GROUPABLE_LIST}))`;
+  const byPost = q`(n.notification_type = ANY(${GROUPABLE_BY_POST_LIST}))`;
   // OSO-991: an event's sign-ups have no root post; their event is in `data`.
-  const byEvent = sql`(n.data->>'event_id' IS NOT NULL AND n.notification_type IN ${numberList(GROUPABLE_BY_EVENT_LIST)})`;
+  const byEvent = q`(n.data->>'event_id' IS NOT NULL AND n.notification_type = ANY(${GROUPABLE_BY_EVENT_LIST}))`;
   // OSO-1271: invite signups have neither; the type alone is the identity.
-  const byType = sql`(n.notification_type IN ${numberList(GROUPABLE_BY_TYPE_LIST)})`;
+  const byType = q`(n.notification_type = ANY(${GROUPABLE_BY_TYPE_LIST}))`;
   // OSO-1495: joins through sub-groups, one row per parent group.
-  const byGroup = sql`(n.group_id IS NOT NULL AND n.notification_type IN ${numberList(GROUPABLE_BY_GROUP_LIST)})`;
-  const collapsible = sql`(${byRoot} OR ${byEvent} OR ${byType} OR ${byGroup})`;
-  return sql`
+  const byGroup = q`(n.group_id IS NOT NULL AND n.notification_type = ANY(${GROUPABLE_BY_GROUP_LIST}))`;
+  const collapsible = q`(${byRoot} OR ${byEvent} OR ${byType} OR ${byGroup})`;
+  return q`
         CASE WHEN ${collapsible} THEN NULL ELSE n.id END,
         CASE WHEN ${byRoot} THEN n.root_post_id END,
         CASE WHEN ${collapsible} THEN n.notification_type END,
@@ -656,7 +643,14 @@ export async function notificationCollapsedPage(
 
   const fetch = opts.limit + 1;
 
-  const raw = await ctx.tx.execute(sql`
+  // RAW postgres.js, NOT DRIZZLE: the bell polls this, and building it with
+  // Drizzle's `sql` (the collapse key is 40-odd fragments) cost more Node CPU
+  // than Postgres spent running it: 339 µs of Node CPU per call through
+  // Drizzle, 118 µs raw (perf review, 2026-12-03). Same transaction, viewer
+  // and RLS as every other read here: see `txSql`. test/hot-statements-raw.test.ts keeps the Drizzle version
+  // and holds this one to it row for row; change both together.
+  const q = txSql(ctx);
+  const raw = await q`
     SELECT g.primary_id, g.member_ids, g.notification_count, g.unread_count,
            g.all_read, g.max_created_at_text
     FROM (
@@ -671,19 +665,19 @@ export async function notificationCollapsedPage(
         bool_and(n.read)                                             AS all_read
       FROM notifications n
       WHERE n.user_id = ${viewerId}
-        AND n.notification_type IN ${numberList(opts.types)}
+        AND n.notification_type = ANY(${[...opts.types]})
         AND n.in_bell
-        ${opts.unreadOnly ? sql`AND n.read = false` : sql``}
-      GROUP BY ${collapseKey()}
+        ${opts.unreadOnly ? q`AND n.read = false` : q``}
+      GROUP BY ${collapseKey(q)}
     ) g
     ${
       opts.after
-        ? sql`WHERE (g.max_created_at, g.primary_id) < (${opts.after.key}::timestamptz, ${opts.after.id})`
-        : sql``
+        ? q`WHERE (g.max_created_at, g.primary_id) < (${opts.after.key}::timestamptz, ${opts.after.id})`
+        : q``
     }
     ORDER BY g.max_created_at DESC, g.primary_id DESC
     LIMIT ${fetch}
-  `);
+  `;
 
   const all = (raw as unknown as Record<string, unknown>[]).map(
     (row): NotificationGroupRow => ({
@@ -692,7 +686,7 @@ export async function notificationCollapsedPage(
       notificationCount: Number(row["notification_count"]),
       unreadCount: Number(row["unread_count"]),
       allRead: row["all_read"] === true,
-      // `ctx.tx.execute` is raw: postgres.js hands back exactly the text
+      // A raw statement: postgres.js hands back exactly the text
       // Postgres rendered, which is the point — see the header.
       maxCreatedAt: String(row["max_created_at_text"]),
     }),
@@ -1213,17 +1207,25 @@ export async function unreadNotificationCount(
   const types = opts.types === undefined ? BELL_TYPE_IDS : opts.types;
   if (types !== null && types.length === 0) return 0;
 
-  const raw = await ctx.tx.execute(sql`
+  // RAW postgres.js, NOT DRIZZLE: every `/me` poll runs this, and building
+  // it with Drizzle's `sql` cost more Node CPU than Postgres spent running
+  // it: 442 µs of Node CPU per call through Drizzle, 162 µs raw (perf
+  // review, 2026-12-03). Same transaction, viewer and RLS as every other read
+  // here: see `txSql`.
+  // test/hot-statements-raw.test.ts keeps the Drizzle version and holds this
+  // one to it; change both together.
+  const q = txSql(ctx);
+  const raw = await q`
     SELECT count(*)::int AS count
     FROM (
       SELECT 1
       FROM notifications n
       WHERE n.user_id = ${userId}
         AND n.read = false
-        ${types === null ? sql`` : sql`AND n.notification_type IN ${numberList([...types])} AND n.in_bell`}
-      GROUP BY ${collapseKey()}
+        ${types === null ? q`` : q`AND n.notification_type = ANY(${[...types]}) AND n.in_bell`}
+      GROUP BY ${collapseKey(q)}
     ) g
-  `);
+  `;
 
   const row = (raw as unknown as Record<string, unknown>[])[0];
   return row ? Number(row["count"]) : 0;
