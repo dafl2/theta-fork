@@ -99,6 +99,8 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
   // "Forfatter til opslaget" (OSO-1663): said with the name, as it is drawn beside it.
   const name = c.byAnonymousPostAuthor ? `${label.name}, ${ta.postAuthor}` : label.name;
   const pending = c.publishedAt === null;
+  // Waiting for its video, said in words (the web's line, OSO-1698): the row is drawn at full strength.
+  const failed = pending && c.attachments.some((a) => a.status === "failed");
   const hasReactions = summary.counts.some((r) => r.count > 0);
   const { react: canReact, reply: canReply } = rowCan(c, !!onReply);
   // The post's rule (OSO-898), as the web draws it under every comment, in the feed's preview and the thread
@@ -118,7 +120,7 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
 
   const tap = useSingleTap();
   return (
-    <View style={[styles.row, pending && styles.dim]}>
+    <View style={styles.row}>
       {!removed && <AuthorAvatar anon={label.anon} user={c.author} size={reply ? REPLY_AVATAR : 32} t={t} app={label.app} onPress={c.author && !label.anon ? () => onOpenProfile(c.author!.id) : undefined} />}
       <View style={styles.main}>
         <View style={styles.bubbleBox}>
@@ -189,6 +191,15 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
               {c.editedAt ? tm.editedSuffix : ""}
             </Text>
             {c.isHidden && <HiddenChip t={t} />}
+            {pending && (
+              <Text style={[styles.meta, styles.pending, { color: failed ? t.danger : t.subtle }]} maxFontSizeMultiplier={CHROME_SCALE}>
+                {!failed
+                  ? tm.publishedWhenVideoReady
+                  : !commentText(c).trim() && c.attachments.every((a) => a.kind === "video" && a.status === "failed")
+                    ? tm.commentVideoFailedOnly
+                    : tm.commentVideoFailedRemove}
+              </Text>
+            )}
             {canReact && (
               <LikeButton summary={summary} group={group} t={t} onPick={toggle} style={styles.tight}>
                 <View style={styles.action}>
@@ -240,7 +251,6 @@ const MORE_SLOP = { top: NAME_TOP, bottom: 8, left: 6, right: NAME_SIDE };
 
 const styles = StyleSheet.create({
   row: { flexDirection: "row", gap: 8, alignItems: "flex-start" },
-  dim: { opacity: 0.6 },
   main: { flex: 1, minWidth: 0, alignItems: "flex-start" },
   bubbleBox: { maxWidth: "100%", position: "relative" },
   // OSO-954 trimmed the sides from 12: every pixel of a phone's width is the text's.
@@ -266,6 +276,8 @@ const styles = StyleSheet.create({
   // A row with no target and no pills over it (pending, or no way to react or reply): just the time, pulled up as before.
   actionsBare: { marginVertical: -6 },
   meta: { fontSize: 12 },
+  // The pending line wraps under the time when it does not fit beside it.
+  pending: { flexShrink: 1 },
   action: { flexDirection: "row", alignItems: "center", gap: 4, minHeight: 44 },
   tight: { marginVertical: -7 },
   actionText: { fontSize: 13, fontWeight: "600" },

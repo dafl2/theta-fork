@@ -559,15 +559,17 @@ function PostCardBody({
    *
    * TWO KINDS OF HELD BACK, AND THEY DO NOT GET THE SAME CARD.
    *
-   * `awaitingVideo` is a wait: the clip is encoding, the post goes out on its
-   * own, and there is nothing to do. That one is DIMMED, which is what "come
-   * back later" looks like.
+   * A wait: the clip is encoding, the post goes out on its own, and there is
+   * nothing to do. The line under the post says so, and the video's own box
+   * says "Behandler video…".
    *
    * `blockedByFailure` is not a wait — the transcode will never finish and the
    * post will never publish until the member acts. Telling them "Udgives, når
-   * videoen er klar" there would be a straight lie, and dimming the one
-   * control they must find would be the worst place on the card to spend
-   * contrast. So it keeps full opacity and says what is actually wrong.
+   * videoen er klar" there would be a straight lie, so it says what is
+   * actually wrong.
+   *
+   * NEITHER IS DIMMED (OSO-1698): a faded name, time and text fell below
+   * 4.5:1, and the post is the member's own words, to be read while it waits.
    */
   const pending = post.publishedAt === null;
   /**
@@ -584,7 +586,6 @@ function PostCardBody({
   }, [commentFieldShown]);
   const blockedByFailure =
     pending && post.attachments.some((a) => a.status === "failed");
-  const awaitingVideo = pending && !blockedByFailure;
 
   /**
    * WITHDRAWN FROM CIRCULATION, AND ON YOUR PAGE ANYWAY — OSO-582.
@@ -596,10 +597,8 @@ function PostCardBody({
    * — so this branch is only ever taken by somebody who is meant to see it.
    *
    * NOT DIMMED: the Skjult chip beside the timestamp says it, and the post
-   * stays readable (faded text was below 4.5:1, OSO-1339). Only a post still
-   * making its video is faded, for the moment that takes.
+   * stays readable (faded text was below 4.5:1, OSO-1339).
    */
-  const muted = awaitingVideo;
 
   /**
    * THE PARENT IS THE URL (C4): a top-level comment is posted to the post's
@@ -1084,7 +1083,7 @@ function PostCardBody({
           // A link in the post's own text that is no URL at all: not the post.
         }
       } : undefined}
-      className={`${channel ? "group/row relative pl-11 hover:bg-muted transition-colors" : threadParent ? "relative pl-11" : groupTab ? "bg-surface rounded-card border border-border max-sm:border-feed-edge" : "bg-surface rounded-card border border-border"}${muted ? " opacity-60" : ""}`}
+      className={channel ? "group/row relative pl-11 hover:bg-muted transition-colors" : threadParent ? "relative pl-11" : groupTab ? "bg-surface rounded-card border border-border max-sm:border-feed-edge" : "bg-surface rounded-card border border-border"}
       data-pending={pending || undefined}
       data-pending-reason={pending ? (blockedByFailure ? "failed" : "processing") : undefined}
     >

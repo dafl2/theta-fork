@@ -298,9 +298,6 @@ function PostCardBody(props: PostCardProps) {
 
   const pending = post.publishedAt === null;
   const failed = pending && post.attachments.some((a) => a.status === "failed");
-  // Faded only while it sends; a hidden post says so with its Skjult chip, at
-  // full strength (a faded one was below 4.5:1).
-  const muted = pending && !failed;
   // Reagér's bar, for the "Reagér" in the post's menu to open.
   const likeButton = useRef<LikeButtonHandle>(null);
   const label = authorLabel(post, selfId, locale);
@@ -584,8 +581,8 @@ function PostCardBody(props: PostCardProps) {
     >
       {/* The post screen's heading (WCAG 1.3.1), as the web's sr-only h1: most posts have no title, so it is who wrote it, and the title after that. */}
       {variant === "detail" && <HiddenHeading>{tm.postByTitled(label.name, showPostTitle(post) ? post.title : null)}</HiddenHeading>}
-      {groupTab && <GroupTab group={post.group} onPress={() => onOpenGroup(post.group)} dimmed={muted} style={styles.tab} />}
-      <View style={[styles.head, muted && styles.dim]}>
+      {groupTab && <GroupTab group={post.group} onPress={() => onOpenGroup(post.group)} style={styles.tab} />}
+      <View style={styles.head}>
         {post.broadcast?.parent && (
           <Pressable onPress={() => onOpenGroup(post.broadcast!.parent!)} style={[styles.broadcast, { backgroundColor: t.greenBg }]} hitSlop={6} accessibilityRole="link">
             <Ionicons name="megaphone-outline" size={12} color={t.green} />
@@ -671,7 +668,7 @@ function PostCardBody(props: PostCardProps) {
         {preview && <LinkPreviewCard url={preview} t={t} onOpenPath={onOpenPath} compact={drawn.grid.length + drawn.videos.length + youtubeIds.length > 0} />}
       </View>
 
-      <View style={[styles.media, muted && styles.dim]}>
+      <View style={styles.media}>
         {youtubeIds.length > 0 && <YouTubeList ids={youtubeIds} active={active} t={t} rowsStyle={styles.gutter} />}
         <Attachments attachments={post.attachments} active={active} t={t} edge />
         {/* OSO-1192: a connected app's card, right under the body (the web's place for it). */}
@@ -699,7 +696,7 @@ function PostCardBody(props: PostCardProps) {
         <>
           {/* Reactions only: the comments, or a pinned card's count (OSO-901), are right below. */}
           {/* Always mounted, empty without reactions: the pills animate in and out (OSO-1242). */}
-          <View style={[hasReactions && styles.summary, muted && styles.dim]}>
+          <View style={hasReactions && styles.summary}>
             <ReactionChips counts={summary.counts} t={t} rows={4} onToggle={post.can.react ? toggle : (emoji) => setWho({ emoji })} onWho={(emoji) => setWho({ emoji })} />
           </View>
           {/* ICONS ONLY WHERE A THIRD IS TOO NARROW FOR ITS WORD (Niels,
@@ -847,7 +844,6 @@ const styles = StyleSheet.create({
   // In a list, the web's card (PostCard.tsx: rounded-card, border): inset on the
   // grey ground so each post reads as one thing. The post screen fills the width.
   inset: { marginHorizontal: CARD_INSET, borderRadius: 12, borderWidth: StyleSheet.hairlineWidth },
-  dim: { opacity: 0.6 },
   head: { paddingHorizontal: GUTTER, gap: 8 },
   broadcast: { flexDirection: "row", alignItems: "center", gap: 5, alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3 },
   broadcastText: { fontSize: 12, fontWeight: "500" },

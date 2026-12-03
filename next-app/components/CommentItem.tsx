@@ -370,18 +370,13 @@ export function CommentItem({
    * inert — nobody can have reacted to a comment nobody has read, and the
    * root's `replyCount` does not count it either.
    *
-   * DIMMED ONLY WHILE IT IS A WAIT. See the same three lines in `PostCard`: a
-   * failed transcode is not "come back later", it is "this will not publish
-   * until you act", and the card must neither say the first nor spend its
-   * contrast dimming the control that ends it.
+   * NEVER DIMMED (OSO-1698), as `PostCard`: a failed transcode is not "come
+   * back later", it is "this will not publish until you act", and a wait is
+   * said by the line under it and the video's own "Behandler video…".
    */
   const pending = comment.publishedAt === null;
   const blockedByFailure =
     pending && comment.attachments.some((a) => a.status === "failed");
-  const awaitingVideo = pending && !blockedByFailure;
-  /** Faded only while its video is being made; a held or hidden comment says so
-   *  with its Skjult chip, at full strength (see `PostCard`'s note). */
-  const muted = awaitingVideo;
   /**
    * A TOMBSTONE — OSO-583. The server kept this row because replies to it
    * survived, and stripped everything else: no author, no body, no
@@ -469,7 +464,7 @@ export function CommentItem({
       id={`kommentar-${comment.id}`}
       // `flow-root` keeps the row's hover padding and its offsetting margins
       // inside this box — collapsed through it they grew every row by 8px.
-      className={cn("scroll-mt-20", muted && "opacity-60", row && "flow-root", joined && "-mt-2")}
+      className={cn("scroll-mt-20", row && "flow-root", joined && "-mt-2")}
       data-pending={pending || undefined}
       data-pending-reason={pending ? (blockedByFailure ? "failed" : "processing") : undefined}
     >
