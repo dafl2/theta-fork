@@ -47343,6 +47343,8 @@ export interface components {
             width: number | null;
             height: number | null;
             durationSeconds: number | null;
+            waveform: number[] | null;
+            unplayable: boolean;
             altText: string | null;
             inDocuments?: boolean;
         };
@@ -47737,6 +47739,7 @@ export interface components {
             author: components["schemas"]["UserSummary"] | null;
             importedAuthorName: string | null;
             excerpt: string;
+            attachmentKind: ("image" | "video" | "audio" | "file") | null;
         };
         Message: {
             id: EntityId<"message">;
@@ -48337,6 +48340,8 @@ export interface components {
             width: number | null;
             height: number | null;
             durationSeconds: number | null;
+            waveform: number[] | null;
+            unplayable: boolean;
             altText: string | null;
             inDocuments?: boolean;
             postId: EntityId<"post">;

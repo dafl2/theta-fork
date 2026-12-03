@@ -465,6 +465,8 @@ function draftAttachment(d: Draft, position: number): Attachment {
     posterUrl: null,
     hlsUrl: null,
     durationSeconds: null,
+    waveform: null,
+    unplayable: false,
     filename: d.name,
     contentType: d.type,
     filesize: 0,

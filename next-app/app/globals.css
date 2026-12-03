@@ -1578,9 +1578,10 @@ a.mention.mention-gone:hover {
   color: rgb(96 165 250); /* blue-400 */
 }
 
-@keyframes audioWave {
-  from { transform: scaleY(0.4); }
-  to   { transform: scaleY(1.0); }
+/* A sound clip loading (AudioPlayer, OSO-1339): a wave runs through its bars. */
+@keyframes audioRun {
+  from { transform: scaleY(0.25); }
+  to   { transform: scaleY(1); }
 }
 
 /* A page that is only a dialog (/feedback), opened by the app as a

@@ -2782,6 +2782,10 @@ export interface GroupAttachmentRow {
   height: number | null;
   /** See `AttachmentRow.durationSeconds` (OSO-1158). */
   durationSeconds: number | null;
+  /** A sound clip's measured wave, 60 bars of 10–95 (`modules/uploads/audioWave.ts`); else `null`. */
+  waveform: number[] | null;
+  /** Measured and found unreadable: a sound clip's `unplayable` (as `AttachmentRow.unplayable`). */
+  unplayable: boolean;
   /** See `AttachmentRow.altText` (OSO-1339). */
   altText: string | null;
   /**
@@ -2853,6 +2857,8 @@ export async function listGroupAttachmentsPage(
     width: number | null;
     height: number | null;
     duration_seconds: number | null;
+    waveform: number[] | null;
+    unplayable: boolean;
     alt_text: string | null;
     status: UploadStatus;
     host: UploadHost;
@@ -2869,7 +2875,8 @@ export async function listGroupAttachmentsPage(
            p.title AS post_title,
            a.upload_id, a.position, a.kind,
            u.url, u.original_filename, u.extension, u.content_type, u.filesize,
-           u.width, u.height, u.duration_seconds, a.alt_text, u.status, u.host,
+           u.width, u.height, u.duration_seconds, u.waveform,
+           (u.wave_measured_at IS NOT NULL AND u.waveform IS NULL) AS unplayable, a.alt_text, u.status, u.host,
            a.created_at, a.created_at::text AS sort_key,
            p.is_anonymous, p.author_id
       FROM post_attachments a
@@ -2909,6 +2916,8 @@ export async function listGroupAttachmentsPage(
     width: r.width,
     height: r.height,
     durationSeconds: r.duration_seconds,
+    waveform: r.waveform,
+    unplayable: r.unplayable,
     altText: r.alt_text,
     status: r.status,
     host: r.host,

@@ -1,4 +1,3 @@
-import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from "expo-audio";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import * as WebBrowser from "expo-web-browser";
@@ -14,10 +13,9 @@ import { youtubeRows } from "../../../next-app/lib/youtubeRows";
 import { THETA_URL } from "../config";
 import { mediaUrl } from "../ui/Avatar";
 import { GifCell, isGif } from "../ui/Gif";
-import { formatDuration } from "../dm/format";
 import type { Theme } from "../ui/theme";
 import { DurationBadge, InlineVideo, videoSource } from "../dm/VideoAttachment";
-import { GUTTER } from "../ui/layout";
+import { CHROME_SCALE, GUTTER } from "../ui/layout";
 import { Text } from "../ui/Text";
 import { useYouTubeVideo } from "./hooks";
 import { Lightbox, shareRemoteFile } from "./Lightbox";
@@ -26,13 +24,10 @@ import { useLocale, useT } from "../i18n";
 import m from "../i18n/messages/post";
 import common from "../i18n/messages/common";
 import { Ionicons } from "../ui/icons";
+import { AudioClip } from "./AudioClip";
 
-/**
- * Chrome text (chips, buttons, names, times) grows with the phone's text size
- * to twice its size, the most WCAG 1.4.4 asks for (OSO-1339); bodies are
- * uncapped. It was 1.4: a large text setting left buttons and labels small.
- */
-export const CHROME_SCALE = 2;
+/** Where it lives now: `src/ui/layout.ts` (AudioClip caps its chrome with it too, without a cycle through here). */
+export { CHROME_SCALE };
 
 /** A double-tap's `press` (ui/useDoubleTap): a picture's tap goes through it, so it can wait out the window. */
 export type Tap = (single: () => void) => (e: GestureResponderEvent) => void;
@@ -402,70 +397,11 @@ function YouTubeRow({ videoId, playing, position, total, onPress, focusRef, t }:
 // ---------------------------------------------------------------------------
 // Audio and files
 
-/**
- * An audio attachment — or a local recording (Giv feedback's voice memo). The
- * player is made on the first press, not for every card that scrolls by.
- */
-export function AudioChip({ a, active, t }: { a: Pick<Attachment, "url" | "filename">; active: boolean; t: Theme }) {
-  const [started, setStarted] = useState(false);
-  if (started && a.url) return <AudioPlaying url={mediaUrl(a.url)!} filename={a.filename} active={active} t={t} />;
-  return (
-    <View style={[styles.chip, { backgroundColor: t.surface, borderColor: t.border }]}>
-      <PlayButton playing={false} t={t} onPress={() => setStarted(true)} />
-      <Text style={[styles.chipName, { color: t.text }]} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
-        {a.filename}
-      </Text>
-    </View>
-  );
-}
-
-let audioModeSet = false;
-
-function AudioPlaying({ url, filename, active, t }: { url: string; filename: string; active: boolean; t: Theme }) {
-  const player = useAudioPlayer(url);
-  const status = useAudioPlayerStatus(player);
-  useEffect(() => {
-    // Heard with the ringer switch off, like a video — somebody pressed play.
-    if (!audioModeSet) {
-      audioModeSet = true;
-      setAudioModeAsync({ playsInSilentMode: true }).catch(() => {});
-    }
-    player.play();
-  }, [player]);
-  useEffect(() => {
-    if (!active) player.pause();
-  }, [active, player]);
-  const progress = status.duration > 0 ? status.currentTime / status.duration : 0;
-  const toggle = () => {
-    if (status.playing) return player.pause();
-    if (status.didJustFinish || progress >= 0.999) player.seekTo(0);
-    player.play();
-  };
-  return (
-    <View style={[styles.chip, { backgroundColor: t.surface, borderColor: t.border }]}>
-      <PlayButton playing={status.playing} t={t} onPress={toggle} />
-      <View style={{ flex: 1, gap: 6 }}>
-        <Text style={[styles.chipName, { color: t.text }]} numberOfLines={1} maxFontSizeMultiplier={CHROME_SCALE}>
-          {filename}
-        </Text>
-        <View style={[styles.track, { backgroundColor: t.surface2 }]}>
-          <View style={[styles.fill, { backgroundColor: t.primary, width: `${progress * 100}%` }]} />
-        </View>
-      </View>
-      <Text style={[styles.meta, { color: t.muted }]} maxFontSizeMultiplier={CHROME_SCALE}>
-        {formatDuration(status.playing || status.currentTime > 0 ? status.currentTime : status.duration)}
-      </Text>
-    </View>
-  );
-}
-
-function PlayButton({ playing, t, onPress }: { playing: boolean; t: Theme; onPress: () => void }) {
-  const tc = useT(common);
-  return (
-    <Pressable onPress={onPress} style={[styles.playSmall, { backgroundColor: t.primary }]} accessibilityRole="button" accessibilityLabel={playing ? tc.pause : tc.play} hitSlop={6}>
-      <Ionicons name={playing ? "pause" : "play"} size={18} color={t.primaryText} style={playing ? undefined : { marginLeft: 2 }} />
-    </Pressable>
-  );
+/** An audio attachment: the web's player look, with "Transskribér med AI" under it where asked (`AudioClip`). */
+export function AudioChip({ a, active, t }: { a: Pick<Attachment, "url" | "filename" | "durationSeconds" | "waveform"> & Partial<Pick<Attachment, "unplayable">>; active: boolean; t: Theme }) {
+  const url = a.url ? mediaUrl(a.url) : null;
+  if (!url) return null;
+  return <AudioClip url={url} filename={a.filename} durationSeconds={a.durationSeconds} waveform={a.waveform} unplayable={a.unplayable} active={active} t={t} />;
 }
 
 /**
@@ -558,14 +494,11 @@ const styles = StyleSheet.create({
   ytRowChannel: { fontSize: 12 },
   ytMore: { alignSelf: "flex-start", paddingHorizontal: 6, paddingVertical: 4 },
   ytMoreText: { fontSize: 14, fontWeight: "500" },
-  chip: { flexDirection: "row", alignItems: "center", gap: 10, borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingLeft: 10, paddingRight: 4, minHeight: 52 },
+  chip: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 10, paddingLeft: 10, paddingRight: 4 },
   chipName: { fontSize: 14, fontWeight: "500", flexShrink: 1 },
   meta: { fontSize: 12 },
-  track: { height: 4, borderRadius: 2, overflow: "hidden" },
-  fill: { height: 4 },
-  playSmall: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
   // The open button reaches the chip's left edge and its height: all of the chip but the share button opens the file.
-  fileChip: { paddingLeft: 0, gap: 0 },
+  fileChip: { flexDirection: "row", alignItems: "center", minHeight: 52, paddingLeft: 0, gap: 0 },
   fileOpen: { flex: 1, alignSelf: "stretch", flexDirection: "row", alignItems: "center", gap: 10, paddingLeft: 10, paddingRight: 6 },
   shareBtn: { width: 44, height: 44, alignItems: "center", justifyContent: "center" },
 });

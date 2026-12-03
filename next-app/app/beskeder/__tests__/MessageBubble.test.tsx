@@ -84,6 +84,8 @@ function makeImage(id: number, url: string): Attachment {
     width: 800,
     height: 600,
     durationSeconds: null,
+    waveform: null,
+    unplayable: false,
     altText: null,
   };
 }
@@ -763,7 +765,7 @@ describe("MessageBubble", () => {
       <MessageBubble
         message={makeMessage({
           replyToMessageId: 9 as Message["id"],
-          replyTo: { id: 9 as Message["id"], author: null, importedAuthorName: "Bo Udenfor", excerpt: "Ses i morgen" },
+          replyTo: { id: 9 as Message["id"], author: null, importedAuthorName: "Bo Udenfor", excerpt: "Ses i morgen", attachmentKind: null },
         })}
         showAuthor
       />
@@ -781,6 +783,7 @@ describe("MessageBubble", () => {
             author: makeUser(8, "Freja"),
             importedAuthorName: null,
             excerpt: "Kommer du i aften?",
+            attachmentKind: null,
           },
         })}
         showAuthor

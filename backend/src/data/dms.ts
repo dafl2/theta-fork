@@ -2758,6 +2758,12 @@ export interface ReplyPreviewV1Row {
   bodyHtml: string | null;
   /** A Messenger name with no account behind it yet (OSO-1016). */
   importedAuthorName: string | null;
+  /**
+   * What the quoted message carries first, for a quote with no words: the
+   * preview names it ("🎵 Lyd", not "📷 Billede" for every file). The inbox
+   * row's rule (`attachmentKind` there): the first the reader would be shown.
+   */
+  attachmentKind: MessageAttachmentRow["kind"] | null;
 }
 
 /** The bounds a caller may name on a stable message range. */
@@ -3086,6 +3092,13 @@ async function replyPreviewsV1(
       avatarUploadId: users.avatarUploadId,
       isBot: users.isBot,
       importedAuthorName: messages.importedAuthorName,
+      attachmentKind: sql<MessageAttachmentRow["kind"] | null>`(
+        SELECT ma.kind FROM message_attachments ma
+        JOIN uploads u ON u.id = ma.upload_id
+        WHERE ma.message_id = ${messages.id}
+          AND (u.status = 'ready' OR ${messages.authorId} = ${viewer})
+        ORDER BY ma.position LIMIT 1
+      )`,
     })
     .from(messages)
     .leftJoin(users, eq(users.id, messages.authorId))
@@ -4688,6 +4701,9 @@ export interface MessageAttachmentRow {
   height: number | null;
   /** See `AttachmentRow.durationSeconds` (OSO-1158). */
   durationSeconds: number | null;
+  /** A sound clip's measured wave, 60 bars of 10–95 (`modules/uploads/audioWave.ts`); else `null`. */
+  waveform: number[] | null;
+  unplayable: boolean;
   /**
    * The picture's description (OSO-1339), OPENED: stored sealed on
    * `message_attachments.alt_text` (see `insertMessageAttachments`).
@@ -4726,6 +4742,8 @@ export async function messageAttachmentsFor(
       width: uploads.width,
       height: uploads.height,
       durationSeconds: uploads.durationSeconds,
+      waveform: uploads.waveform,
+      unplayable: sql<boolean>`(${uploads.waveMeasuredAt} IS NOT NULL AND ${uploads.waveform} IS NULL)`,
       sealedAltText: messageAttachments.altText,
       conversationId: messages.conversationId,
     })
