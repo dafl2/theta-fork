@@ -23,6 +23,7 @@ import { formatMonthYear } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cProfile";
 import type { Locale } from "@/lib/i18n/core";
+import { fromTouch } from "@/lib/touchInput";
 
 /**
  * Where the card goes, and how tall it may be — the third field is not
@@ -120,6 +121,23 @@ export function computeHoverCardPosition(el: HTMLElement): HoverCardCoords {
   // `position: absolute`. See the note above on why this does not use
   // `position: fixed`.
   return { top: top + window.scrollY, left: left + window.scrollX, maxHeight };
+}
+
+/**
+ * THE CARD AT THE POINTER (`HoverCard`'s `at="cursor"`, 2026-12-02): to the
+ * right of the mouse, its top level with the pointer — or to the left of it
+ * when the right has no room — and moved up only as far as the screen's
+ * bottom needs. Page coordinates, as `computeHoverCardPosition`'s.
+ */
+export function computeHoverCardPositionAtPointer(x: number, y: number): HoverCardCoords {
+  const GAP = 12;
+  const EDGE = 8;
+  const vp = visualViewportRect();
+  const right = vp.left + vp.width;
+  let left = x + GAP;
+  if (left + HOVER_CARD_WIDTH > right - EDGE) left = Math.max(vp.left + EDGE, x - GAP - HOVER_CARD_WIDTH);
+  const top = Math.max(vp.top + EDGE, Math.min(y, vp.bottom - EDGE - CARD_HEIGHT_ESTIMATE));
+  return { top: top + window.scrollY, left: left + window.scrollX, maxHeight: vp.bottom - EDGE - top };
 }
 
 /**
@@ -531,7 +549,10 @@ export function HoverCard<P extends object>({
   panelProps,
   children,
   className,
+  at = "trigger",
 }: {
+  /** Where the card opens: under the trigger, or beside the mouse pointer (focus still opens it at the trigger). */
+  at?: "trigger" | "cursor";
   Panel: React.ComponentType<P & HoverCardPanelProps>;
   /** What the panel needs besides its place; `null`, no card. */
   panelProps: P | null;
@@ -553,11 +574,14 @@ export function HoverCard<P extends object>({
     if (closeTimer.current) clearTimeout(closeTimer.current);
   }, []);
 
+  /** Where the pointer last was over the trigger (client coordinates), for `at="cursor"`. */
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const position = useCallback(() => {
     const el = triggerRef.current;
     if (!el) return;
-    setCoords(computeHoverCardPosition(el));
-  }, []);
+    const p = at === "cursor" ? pointer.current : null;
+    setCoords(p ? computeHoverCardPositionAtPointer(p.x, p.y) : computeHoverCardPosition(el));
+  }, [at]);
 
   const scheduleOpen = useCallback(() => {
     if (closeTimer.current) clearTimeout(closeTimer.current);
@@ -565,6 +589,8 @@ export function HoverCard<P extends object>({
     // timer is orphaned rather than replaced.
     if (openTimer.current) clearTimeout(openTimer.current);
     if (open) return;
+    // A tap fires mouseenter and focus too; on touch the card stays shut (`touchInput`).
+    if (fromTouch()) return;
     openTimer.current = setTimeout(() => {
       position();
       setOpen(true);
@@ -639,8 +665,15 @@ export function HoverCard<P extends object>({
     <span
       ref={triggerRef}
       className={cn("inline-flex", className)}
-      onMouseEnter={scheduleOpen}
-      onMouseLeave={scheduleClose}
+      onMouseEnter={(e) => {
+        pointer.current = { x: e.clientX, y: e.clientY };
+        scheduleOpen();
+      }}
+      onMouseMove={at === "cursor" ? (e) => { pointer.current = { x: e.clientX, y: e.clientY }; } : undefined}
+      onMouseLeave={() => {
+        pointer.current = null;
+        scheduleClose();
+      }}
       // Focus takes the same delay as hover. Opening immediately meant tabbing
       // across a surface of many triggers — a poll's voters are 4×10 of them
       // (OSO-397) — flashed a 300px card at every stop. With the delay a
