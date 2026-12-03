@@ -6,6 +6,7 @@ import { inviteTokenFor, placeholderInviteHash, shortInviteToken } from "../auth
 /** Why an address may not be invited into the group. Each names a `groupMessages` sentence. */
 export type InviteRefusal =
   | "userBanned"
+  | "userExpelled"
   | "userAlreadyMember"
   | "userAlreadyInvited"
   | "emailAlreadyInvited";
@@ -23,6 +24,12 @@ export async function inviteByEmail(
     inviterId: number;
     email: string;
     existingUser: { id: number } | null;
+    /**
+     * May this inviter invite back somebody the group EXPELLED? Admins only
+     * (drizzle/0175): a member who may invite must not undo a moderator's
+     * decision. Absent = yes, for callers that are admin-only already.
+     */
+    mayReinviteExpelled?: boolean;
   },
 ): Promise<{ refused: InviteRefusal } | { refused: null; id: number; createdAt: Date; token: string }> {
   const { groupId, email, existingUser } = input;
@@ -35,9 +42,10 @@ export async function inviteByEmail(
     ? ((await authRepo.findMembership(ctx, existingUser.id, groupId))?.status ?? null)
     : null;
   if (prior === "banned") return { refused: "userBanned" };
+  if (prior === "expelled" && input.mayReinviteExpelled === false) return { refused: "userExpelled" };
   if (prior === "active" || prior === "pending") return { refused: "userAlreadyMember" };
   if (prior === "invited") return { refused: "userAlreadyInvited" };
-  if (await authRepo.findPendingInviteByEmail(ctx, groupId, email)) {
+  if (await authRepo.pendingInviteExists(ctx, groupId, email)) {
     return { refused: "emailAlreadyInvited" };
   }
 

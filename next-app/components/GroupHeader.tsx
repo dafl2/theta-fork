@@ -3,12 +3,12 @@
 import { useState, useCallback } from "react";
 import { memberCountLabel } from "@/lib/counts";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import type { Group } from "@theta/api-client";
 import { useJoinGroup, useV1Members, flatMembers } from "@/lib/hooks/useMembers";
 import { useUpdateGroup } from "@/lib/hooks/useGroups";
 import { useUpload } from "@/lib/hooks/useUpload";
-import { useCurrentUser, useMe } from "@/lib/hooks/useCurrentUser";
+import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { loginHref } from "@/lib/loginHref";
 import { Facepile } from "./Facepile";
 import { GROUP_ICON_BUTTON, GroupNotificationBell } from "./GroupNotificationBell";
@@ -16,7 +16,8 @@ import { GroupParentLink, GroupTopRow } from "./GroupTopRow";
 import { CARD_ACTIONS_ROW } from "./groupCardLayout";
 import { MessagesIcon, ShareIcon } from "./HeaderIcons";
 import { Notice, useNotice } from "./Notice";
-import { useNewInviteLink } from "./NewInviteLinkDialog";
+import { GroupInviteDialog } from "./GroupInvite";
+import { Button } from "./ui/Button";
 import { ActionMenu, ActionMenuItem, ActionMenuNote } from "./ui/ActionMenu";
 import { SendPostDialog } from "./SendPostDialog";
 import { usePageOrDialog } from "@/lib/hooks/usePageOrDialog";
@@ -39,7 +40,6 @@ import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 import shareMessages from "@/lib/i18n/messages/cShare";
 import postMessages from "@/lib/i18n/messages/cPost";
 import groupMessages from "@/lib/i18n/messages/cGroup";
-import inviterMessages from "@/lib/i18n/messages/inviter";
 import groupsAdmin2Messages from "@/lib/i18n/messages/groupsAdmin2";
 import { useGroupChatLink } from "@/lib/hooks/useGroupChat";
 import { useGroupReport } from "./GroupReport";
@@ -382,7 +382,9 @@ export function GroupHeader({ group }: { group: Group }) {
         </div>
 
         {isMember && (
-          <div className={CARD_ACTIONS_ROW}>
+          // With Inviter, the row is the card's width on a phone and Inviter takes what is left.
+          <div className={cn(CARD_ACTIONS_ROW, group.can.invite && "self-stretch lg:self-start")}>
+            {group.can.invite && <InviteButton group={group} />}
             <MembershipButton group={group} />
             {/* OSO-395: what you hear from THIS group. Members only — the
                 endpoint refuses anybody who is not active. */}
@@ -605,6 +607,29 @@ export function GroupHeader({ group }: { group: Group }) {
 }
 
 /**
+ * INVITER (2026-12-03): for everybody the group lets invite (`can.invite`,
+ * drizzle/0175) — every member of a public group; in a private or hidden one,
+ * whoever its "Hvem kan invitere" names. Opens "Inviter til gruppen": the open
+ * link and inviting a person. It replaced the share menu's "Åbent
+ * invitationslink" and "Inviter til Theta med denne gruppe".
+ */
+function InviteButton({ group }: { group: Group }) {
+  const t = useT(groupsAdmin2Messages);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button type="button" className="h-9 flex-1 lg:flex-none" onClick={() => setOpen(true)}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M5 12h14M12 5v14" />
+        </svg>
+        {t.inviteButton}
+      </Button>
+      {open && <GroupInviteDialog group={group} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/**
  * YOUR MEMBERSHIP, BESIDE THE BELL — the way out of the group where people
  * look for it: on the group itself (NN/g, information scent), in the shape
  * other group platforms use for it — a "member" button whose menu
@@ -717,25 +742,18 @@ function GroupMoreMenu({ group }: { group: Group }) {
  * DEL GRUPPEN — the group page's own address, in a menu like the
  * post's Del (OSO-958: a person-plus that shared an admin's invitation link
  * read as "add a person"): copy it, send it as a message, or the device's
- * share sheet. Every member; the group's own invitation link lives under
- * Administration → Invitationer, which an admin reaches from here too
- * (OSO-1101: admins shared the address, which only lets existing accounts
- * in), and a member's personal one (OSO-1015) is the menu's "Inviter til
- * Theta med denne gruppe". Built as the sidebar's
- * "Del link til gruppe" builds it.
+ * share sheet. Every member. Inviting somebody IN is the Inviter button beside
+ * it (2026-12-03), which took this menu's "Åbent invitationslink" and "Inviter
+ * til Theta med denne gruppe" away. Built as the sidebar's "Del link til
+ * gruppe" builds it.
  */
 function ShareGroupButton({ group }: { group: Group }) {
   const tg = useT(groupMessages);
   const tp = useT(postMessages);
   const ts = useT(shareMessages);
   const { status, copy } = useCopyToClipboard();
-  const ti = useT(inviterMessages);
-  const ta = useT(groupsAdmin2Messages);
-  const router = useRouter();
-  const { data: me } = useMe();
   // On a phone, writing is Ny besked's own page (OSO-1532); a dialog from `sm` up.
   const sending = usePageOrDialog(() => sendAsMessageHref(`/grupper/${group.slug}`));
-  const newLink = useNewInviteLink();
   const [notice, setNotice] = useNotice();
   // Read in the handlers, so the header renders on the server.
   const url = () => `${window.location.origin}/grupper/${group.slug}`;
@@ -764,16 +782,6 @@ function ShareGroupButton({ group }: { group: Group }) {
             {tp.moreShareOptions}
           </ActionMenuItem>
         )}
-        {/* Opens the page rather than copying: it explains that the link lets
-            anyone in without approval, and makes one if there is none yet. */}
-        {group.can.administer && (
-          <ActionMenuItem onSelect={() => router.push(`/grupper/${group.slug}/admin/invitationer`)}>
-            {ta.openLink}
-          </ActionMenuItem>
-        )}
-        {/* A personal link recommending this group (OSO-1015), as in the app's share sheet.
-            Not a members-only sub-group: the server refuses to recommend one (OSO-1492). */}
-        {me?.can.invite && group.audience !== "members_only" && <ActionMenuItem onSelect={() => newLink.start([group.id])}>{ti.withGroup}</ActionMenuItem>}
         {/* As under the sidebar's button: a Skjult group is found only by its link (OSO-932). */}
         {group.privacyLevel === "secret_group" && (
           <ActionMenuNote>
@@ -793,7 +801,6 @@ function ShareGroupButton({ group }: { group: Group }) {
           }}
         />
       )}
-      {newLink.dialog}
       <Notice notice={notice} />
     </div>
   );

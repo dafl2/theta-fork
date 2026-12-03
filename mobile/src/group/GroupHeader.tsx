@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
 import { Image } from "expo-image";
 import { useEffect, useRef, useState } from "react";
-import { AccessibilityInfo, ActivityIndicator, Alert, Platform, Pressable, Share, StyleSheet, useWindowDimensions, View } from "react-native";
+import { AccessibilityInfo, ActivityIndicator, Alert, Pressable, StyleSheet, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, useReducedMotion } from "react-native-reanimated";
 
 import { memberCountLabel } from "../../../next-app/lib/counts";
@@ -41,15 +41,16 @@ import searchMessages from "../i18n/messages/search";
 import groupsMessages from "../i18n/messages/groups";
 import common from "../i18n/messages/common";
 import postMessages from "../i18n/messages/post";
-import inviteMessages from "../i18n/messages/invites";
-import { useNewInviteLink } from "../profile/hooks";
+import webAdmin from "../../../next-app/lib/i18n/messages/groupsAdmin2";
+import { InviteSheet } from "./invite";
+import { share } from "./share";
 import { useOpenReport } from "../report/openReport";
 import groupReportMessages from "../i18n/messages/groupReport";
 import groupFollowMessages from "../i18n/messages/groupFollow";
 import { FEED_KEY } from "../cachePolicy";
 import { isFollowable } from "../../../next-app/lib/groupFollow";
 import { CARD_INSET, GUTTER } from "../ui/layout";
-import { gateBlocks, heldJoin, openVerificationSheet, takeHeldFor } from "../verification/gate";
+import { heldJoin, openVerificationSheet, takeHeldFor } from "../verification/gate";
 import { useHeldJoins } from "../verification/VerificationSheet";
 import verificationMessages from "../i18n/messages/verification";
 import { useCoverHeight } from "../shell/sides";
@@ -59,21 +60,7 @@ const facesShown = new Set<string>();
 /** As many faces as the card asks for (api `activeMembers`' limit). */
 const FACES = 8;
 
-/**
- * A link to the share sheet (iOS wants it as a url, Android as text). `title`
- * heads the sheet in the app's language: Android otherwise writes its own
- * "Sharing link", in the PHONE's language (Thea, 2026-10-08). It goes as
- * the chooser's title (the sheet's heading where the phone shows one) and the
- * subject an e-mail takes. Android 10+'s own sheet heads with the share's
- * EXTRA_TITLE, which React Native's Share does not set — that needs a native
- * module, i.e. a build.
- */
-export function share(url: string, title?: string) {
-  return Share.share(
-    Platform.OS === "ios" ? { url, title } : { message: url, title },
-    title ? { dialogTitle: title, subject: title } : undefined,
-  ).catch(() => {});
-}
+export { share };
 
 /** How far the header's chrome grows with the phone's text size: twice, as WCAG 1.4.4 asks (OSO-1339); its rows wrap. */
 const CAP = 2;
@@ -130,7 +117,7 @@ export function GroupHeader({
   const tc = useT(common);
   const tg = useT(groupsMessages);
   const tp = useT(postMessages);
-  const ti = useT(inviteMessages);
+  const tw = useT(webAdmin);
   const ts = useT(searchMessages);
   const tcv = useT(coverMessages);
   const tr = useT(groupReportMessages);
@@ -278,9 +265,8 @@ export function GroupHeader({
 
   /**
    * Del link til gruppe: the group page's own address, for every member, in a
-   * sheet like a post's Del — as the web does (OSO-958). The group's own
-   * invitation link lives under Administration → Invitationer; the member's
-   * personal one (OSO-975) is this sheet's last row, app only.
+   * sheet like a post's Del — as the web does (OSO-958). Inviting is the
+   * Inviter button's (2026-12-03), not this sheet's.
    */
   const groupUrl = `${THETA_URL}/grupper/${encodeURIComponent(slug)}`;
   const [sharing, setSharing] = useState(false);
@@ -288,26 +274,31 @@ export function GroupHeader({
     setSharing(false);
     then();
   };
-  // "Inviter til Theta med denne gruppe" (OSO-975): a personal link
-  // recommending this group, made on the spot and straight to the share sheet.
-  // Two requests and the sheet's dismiss before anything shows: say so, and
-  // let a second tap in the meantime make no second link.
-  const newInviteLink = useNewInviteLink();
-  const inviting = useRef(false);
-  const inviteWithGroup = async () => {
-    if (inviting.current || gateBlocks()) return;
-    inviting.current = true;
-    toast(ti.making);
-    try {
-      const { url } = await newInviteLink([group.id]);
-      if (url) await share(url, ti.shareTitle);
-      else toast(ti.madeShareFromList);
-    } catch (e) {
-      toast(serverMessage(e, ti.couldNotCreate));
-    } finally {
-      inviting.current = false;
-    }
-  };
+  // Inviter (2026-12-03): the group's open link and "Inviter en person", in a
+  // sheet, for whoever the group lets invite (`can.invite`) — admins too.
+  // "Inviter til Theta med denne gruppe" left the share sheet with it.
+  const canInvite = !!group.can.invite;
+  const [inviting, setInviting] = useState(false);
+
+  /** A member's buttons, as small pictures (the web's CARD_ACTIONS_ROW): membership, the group's bell, Del link til gruppe and Søg i gruppen. */
+  const memberButtons = (
+    <View style={styles.iconRow}>
+                  {/* Also for a member who may not leave: Anmeld gruppe is here (OSO-1527). */}
+                  <IconButton label={tm.membership} busy={busy === "leave"} onPress={() => setSheet(true)}>
+                    <Feather name="user-check" size={18} color={t.text} />
+                  </IconButton>
+                  <IconButton label={tm.notificationsFromGroup} onPress={() => setNotifications(true)}>
+                    <GroupBellIcon group={group} />
+                  </IconButton>
+                  <IconButton label={tm.shareGroup} onPress={() => setSharing(true)}>
+                    <ShareIcon size={18} color={t.text} />
+                  </IconButton>
+                  {/* "Søg i gruppen" (OSO-1282): search, scoped to this group — the web's pill. */}
+                  <IconButton label={ts.searchGroup} onPress={() => openPath(`/soeg?gruppe=${group.id}`)}>
+                    <SearchIcon size={18} color={t.text} />
+                  </IconButton>
+                </View>
+  );
 
   // The group's own chat (OSO-1016) is a tab after Opslag (GroupScreen); the
   // header has no message button.
@@ -433,27 +424,19 @@ export function GroupHeader({
                 )}
               </View>
 
-              {/* A member's buttons, as small pictures on the right (the web's
-                  CARD_ACTIONS_ROW): membership, the group's bell, Del link til
-                  gruppe and Søg i gruppen. */}
-              {isMember && (
-                <View style={styles.iconRow}>
-                  {/* Also for a member who may not leave: Anmeld gruppe is here (OSO-1527). */}
-                  <IconButton label={tm.membership} busy={busy === "leave"} onPress={() => setSheet(true)}>
-                    <Feather name="user-check" size={18} color={t.text} />
-                  </IconButton>
-                  <IconButton label={tm.notificationsFromGroup} onPress={() => setNotifications(true)}>
-                    <GroupBellIcon group={group} />
-                  </IconButton>
-                  <IconButton label={tm.shareGroup} onPress={() => setSharing(true)}>
-                    <ShareIcon size={18} color={t.text} />
-                  </IconButton>
-                  {/* "Søg i gruppen" (OSO-1282): search, scoped to this group — the web's pill. */}
-                  <IconButton label={ts.searchGroup} onPress={() => openPath(`/soeg?gruppe=${group.id}`)}>
-                    <SearchIcon size={18} color={t.text} />
-                  </IconButton>
-                </View>
-              )}
+              {isMember && !canInvite && memberButtons}
+            </View>
+          )}
+
+          {/* Inviter (2026-12-03): whoever may invite gets the button, with the
+              member's small buttons beside it on a row of their own — as the
+              web's phone layout, where Inviter takes what the icons leave. */}
+          {isMember && canInvite && (
+            <View style={[styles.iconRow, { marginTop: 12 }]}>
+              <View style={{ flex: 1 }}>
+                <HeaderButton t={t} primary icon="add" label={tw.inviteButton} onPress={() => setInviting(true)} />
+              </View>
+              {memberButtons}
             </View>
           )}
 
@@ -549,6 +532,8 @@ export function GroupHeader({
         </SheetRows>
       </Sheet>
 
+      {isMember && canInvite && <InviteSheet group={group} open={inviting} onClose={() => setInviting(false)} />}
+
       {isMember && <GroupNotificationsSheet group={group} open={notifications} onClose={() => setNotifications(false)} />}
 
       {isMember && (
@@ -566,8 +551,6 @@ export function GroupHeader({
               />
               <SheetRow icon="messages" label={tp.sendAsMessage} onPress={() => fromShareSheet(() => openPath(`/beskeder/ny?link=${encodeURIComponent(groupUrl)}`))} />
               <SheetRow icon="share-outline" label={tp.moreShareOptions} onPress={() => fromShareSheet(() => void share(groupUrl, group.name))} />
-              {/* Not a members-only sub-group: the server refuses to recommend one (OSO-1492). */}
-              {me?.can.invite && group.audience !== "members_only" && <SheetRow icon="person-add-outline" label={ti.withGroup} onPress={() => fromShareSheet(() => void inviteWithGroup())} />}
             </SheetRows>
           </Sheet>
         </>
@@ -661,7 +644,7 @@ const styles = StyleSheet.create({
   faces: { flexDirection: "row" },
   faceSlot: { width: 32, height: 32, borderRadius: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
-  button: { flexDirection: "row", alignItems: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10 },
+  button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10 },
   badge: { minWidth: 20, minHeight: 20, borderRadius: 999, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
   badgeText: { fontSize: 12, fontWeight: "600" },
 });

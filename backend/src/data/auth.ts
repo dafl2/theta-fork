@@ -833,6 +833,36 @@ export interface InviteRow {
 }
 
 /**
+ * IS THERE A PENDING INVITATION FOR THIS ADDRESS IN THIS GROUP? For the
+ * duplicate refusal when inviting. Through `app_pending_invite_exists`
+ * (drizzle/0175), because a member who may invite reads only the invitations
+ * they sent, and the refusal has to know about everybody's.
+ */
+export async function pendingInviteExists(
+  ctx: DataContext,
+  groupId: number,
+  email: string,
+): Promise<boolean> {
+  const rows = await ctx.tx.execute<{ exists: boolean }>(
+    sql`SELECT app_pending_invite_exists(${groupId}, ${email}) AS exists`,
+  );
+  return rows[0]?.exists === true;
+}
+
+/**
+ * HOW MANY INVITATIONS HAS THIS PERSON SENT SINCE `since`? For the limit on
+ * inviters who are not admins (drizzle/0175): every member of a public group
+ * may now send invitation mail, so one account must not send thousands.
+ */
+export async function countInvitesSentSince(ctx: DataContext, inviterId: number, since: Date): Promise<number> {
+  const rows = await ctx.tx
+    .select({ n: sql<number>`count(*)::int` })
+    .from(invites)
+    .where(and(eq(invites.invitedById, inviterId), gt(invites.createdAt, since)));
+  return rows[0]?.n ?? 0;
+}
+
+/**
  * Resolve an invite token to its invite AND its group, for a caller who may be
  * anonymous and is by definition not a member yet.
  *

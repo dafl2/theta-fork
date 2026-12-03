@@ -128,6 +128,8 @@ export interface GroupRow {
   customEmojisWhoCanAdd: "members" | "admins_only";
   /** Who may put a file in the document tab — OSO-717. */
   documentsWhoCanUpload: "members" | "moderators_only";
+  /** Who may invite to a private or hidden group (drizzle/0175). */
+  whoCanInvite: "members" | "moderators" | "admins";
   baseLocation: string | null;
   locationLat: number | null;
   locationLng: number | null;
@@ -186,6 +188,8 @@ export interface GroupAccessRow {
    * route already holds.
    */
   documentsWhoCanUpload: "members" | "moderators_only";
+  /** Who may invite, for `canInvite` (drizzle/0175). Read only for a private or hidden group. */
+  whoCanInvite: "members" | "moderators" | "admins";
   /** OSO-1452 (D1): who a sub-group is for; meaningless when `parentId` is null. */
   audience: "open" | "members_only";
   /** 1 for a top-level group (OSO-1375). */
@@ -419,6 +423,7 @@ function columnsFor(ctx: DataContext) {
     customEmojisEnabled: groups.customEmojisEnabled,
     customEmojisWhoCanAdd: groups.customEmojisWhoCanAdd,
     documentsWhoCanUpload: groups.documentsWhoCanUpload,
+    whoCanInvite: groups.whoCanInvite,
     baseLocation: groups.baseLocation,
     locationLat: groups.locationLat,
     locationLng: groups.locationLng,
@@ -770,6 +775,7 @@ export async function loadGroupAccessMany(
       applicationQuestions: groups.applicationQuestions,
       moderationMode: groups.moderationMode,
       documentsWhoCanUpload: groups.documentsWhoCanUpload,
+      whoCanInvite: groups.whoCanInvite,
       audience: sql<"open" | "members_only">`${groups.audience}`.as("audience"),
       depth: groupDepth(groups.id).as("depth"),
       viewerInParent: viewerInParentExpr(ctx.viewer.id).as("viewer_in_parent"),
@@ -810,6 +816,7 @@ async function loadAccessWhere(
       applicationQuestions: groups.applicationQuestions,
       moderationMode: groups.moderationMode,
       documentsWhoCanUpload: groups.documentsWhoCanUpload,
+      whoCanInvite: groups.whoCanInvite,
       audience: sql<"open" | "members_only">`${groups.audience}`.as("audience"),
       depth: groupDepth(groups.id).as("depth"),
       viewerInParent: viewerInParentExpr(ctx.viewer.id).as("viewer_in_parent"),
@@ -967,6 +974,7 @@ export interface GroupPatch {
   customEmojisEnabled?: boolean;
   customEmojisWhoCanAdd?: "members" | "admins_only";
   documentsWhoCanUpload?: "members" | "moderators_only";
+  whoCanInvite?: "members" | "moderators" | "admins";
   baseLocation?: string | null;
   /** `null` clears the pin. */
   point?: Point | null;

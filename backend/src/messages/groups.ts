@@ -62,7 +62,9 @@ export default defineMessages({
     answerQuestion: "Spørgsmålet skal besvares.",
     answerAllQuestions: "Alle spørgsmål skal besvares.",
 
-    onlyAdminsInvite: "Kun gruppens administratorer kan invitere.",
+    noRightToInvite: "Du kan ikke invitere til denne gruppe.",
+    userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
+    tooManyInvitations: "Du har sendt mange invitationer på kort tid. Prøv igen om en time.",
     emailOrPerson: "Angiv enten en e-mailadresse eller en person.",
     userBanned: "Denne bruger er udelukket fra gruppen.",
     userAlreadyMember: "Denne bruger er allerede medlem af gruppen.",
@@ -76,7 +78,6 @@ export default defineMessages({
     invitationJustSent: "Invitationen blev lige sendt. Prøv igen om et øjeblik.",
     invitationForOtherEmail: "Invitationen er sendt til en anden e-mailadresse.",
     invitationUsed: "Invitationen er allerede brugt.",
-    onlyAdminsInviteLink: "Kun gruppens administratorer kan lave et invitationslink.",
     onlyAdminsGroupChat: "Kun gruppens administratorer kan slå gruppechatten til.",
     /** Personal invitation links (OSO-454). */
     cannotInvite: "Du kan ikke invitere nye folk til Theta lige nu.",
@@ -143,7 +144,9 @@ export default defineMessages({
     answerQuestion: "This question needs an answer.",
     answerAllQuestions: "All questions need an answer.",
 
-    onlyAdminsInvite: "Only the group's admins can invite people.",
+    noRightToInvite: "You can't invite people to this group.",
+    userExpelled: "This person was removed from the group. Only an admin can invite them again.",
+    tooManyInvitations: "You've sent a lot of invitations in a short time. Try again in an hour.",
     emailOrPerson: "Provide either an email address or a person.",
     userBanned: "This user is banned from the group.",
     userAlreadyMember: "This user is already a member of the group.",
@@ -156,7 +159,6 @@ export default defineMessages({
     invitationJustSent: "The invitation was just sent. Try again in a moment.",
     invitationForOtherEmail: "The invitation was sent to a different email address.",
     invitationUsed: "The invitation has already been used.",
-    onlyAdminsInviteLink: "Only the group's admins can create an invitation link.",
     onlyAdminsGroupChat: "Only the group's admins can turn on the group chat.",
     cannotInvite: "You can't invite new people to Theta right now.",
     recommendOwnGroupsOnly: "You can only recommend groups you're a member of yourself.",
@@ -223,7 +225,9 @@ export default defineMessages({
     answerQuestion: "Apeqqut akineqassaaq.",
     answerAllQuestions: "Apeqqutit tamarmik akineqassapput.",
 
-    onlyAdminsInvite: "Eqimattat aqutsisui kisimik qaaqqusisinnaapput.",
+    noRightToInvite: "Du kan ikke invitere til denne gruppe.",
+    userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
+    tooManyInvitations: "Du har sendt mange invitationer på kort tid. Prøv igen om en time.",
     emailOrPerson: "E-mail imaluunniit inuk taaguk.",
     userBanned: "Atuisoq una eqimattamit anisitaanikuuvoq.",
     userAlreadyMember: "Atuisoq una eqimattani ilaasortaareerpoq.",
@@ -237,7 +241,6 @@ export default defineMessages({
     invitationJustSent: "Qaaqqusissut nassiunneqaqqammerpoq. Utaqqilaarliarlutit misileeqqigit.",
     invitationForOtherEmail: "Qaaqqusissut e-mailimut allamut nassiunneqarpoq.",
     invitationUsed: "Qaaqqusissut atorneqareerpoq.",
-    onlyAdminsInviteLink: "Eqimattat aqutsisui kisimik qaaqqusissuttip linkianik pilersitsinaapput.",
     // Not yet translated (group chat; review: OSO-1031) — English until it is.
     onlyAdminsGroupChat: "Eqimattami aqutsisut kisimik eqimattani oqallinneq qamissinnaavaat.",
     cannotInvite: "Maannakkut Theta-mut inunnik nutaanik qaaqqusisinnaanngilatit.",
@@ -255,9 +258,9 @@ export default defineMessages({
     "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
     "followPublicOnly", "groupCreationCodeInvalid", "groupCreationLinkInvalid",
     "groupReportDuplicate", "invalidInviteeEmail", "latLngTogether", "memberSuspended",
-    "moveNeedsBothAdmin", "notParentMemberFlip", "notSuspended", "onlyParentGroupsBroadcast",
+    "moveNeedsBothAdmin", "noRightToInvite", "notParentMemberFlip", "notSuspended", "onlyParentGroupsBroadcast",
     "personalLinkMembersOnly", "pinOutsideDenmark", "rejoinAfterSuspension",
     "reviewAccountStaysInItsGroups", "sidebarCardBodyRequired", "sidebarCardGroupsRequired",
-    "sidebarCardTitleRequired", "suspendOnlyActive", "theParentGroup",
+    "sidebarCardTitleRequired", "suspendOnlyActive", "theParentGroup", "tooManyInvitations", "userExpelled",
   ],
 });

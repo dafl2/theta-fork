@@ -500,6 +500,7 @@ function group(g: GroupSummary): Group {
     sharePostsInChat: false,
     shareEventsInChat: false,
     documentsWhoCanUpload: "members",
+    whoCanInvite: "admins",
     documentCount: g.id === HAVE.id ? 3 : 0,
     customEmojiCount: g.id === HAVE.id ? 2 : 0,
     isFavourite: !!m?.isFavourite,
@@ -515,6 +516,7 @@ function group(g: GroupSummary): Group {
       leave: active,
       withdraw: m?.status === "pending",
       uploadDocument: active,
+      invite: active && (!priv || m.role === "admin"),
       moderate: mod,
       administer: active && m.role === "admin",
       // D2/D13: an admin may make sub-groups below the deepest level, and move the group.

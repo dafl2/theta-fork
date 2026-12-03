@@ -531,6 +531,14 @@
               "moderators_only"
             ]
           },
+          "whoCanInvite": {
+            "type": "string",
+            "enum": [
+              "members",
+              "moderators",
+              "admins"
+            ]
+          },
           "hiddenTabs": {
             "type": "array",
             "items": {
@@ -6073,6 +6081,9 @@
           "uploadDocument": {
             "type": "boolean"
           },
+          "invite": {
+            "type": "boolean"
+          },
           "moderate": {
             "type": "boolean"
           },
@@ -6095,6 +6106,7 @@
           "leave",
           "withdraw",
           "uploadDocument",
+          "invite",
           "moderate",
           "administer",
           "createSubGroup",
@@ -6414,6 +6426,14 @@
               "moderators_only"
             ]
           },
+          "whoCanInvite": {
+            "type": "string",
+            "enum": [
+              "members",
+              "moderators",
+              "admins"
+            ]
+          },
           "documentCount": {
             "type": "integer",
             "minimum": 0,
@@ -6521,6 +6541,7 @@
           "customEmojisEnabled",
           "customEmojisWhoCanAdd",
           "documentsWhoCanUpload",
+          "whoCanInvite",
           "documentCount",
           "customEmojiCount",
           "isFavourite",
@@ -7142,6 +7163,14 @@
               "moderators_only"
             ]
           },
+          "whoCanInvite": {
+            "type": "string",
+            "enum": [
+              "members",
+              "moderators",
+              "admins"
+            ]
+          },
           "documentCount": {
             "type": "integer",
             "minimum": 0,
@@ -7263,6 +7292,7 @@
           "customEmojisEnabled",
           "customEmojisWhoCanAdd",
           "documentsWhoCanUpload",
+          "whoCanInvite",
           "documentCount",
           "customEmojiCount",
           "isFavourite",

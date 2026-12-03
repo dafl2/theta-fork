@@ -1361,6 +1361,7 @@ export async function groupCatalogueRoutes(app: FastifyInstance): Promise<void> 
         if (b.documentsWhoCanUpload !== undefined) {
           patch.documentsWhoCanUpload = b.documentsWhoCanUpload;
         }
+        if (b.whoCanInvite !== undefined) patch.whoCanInvite = b.whoCanInvite;
         if (b.customEmojisWhoCanAdd !== undefined) {
           patch.customEmojisWhoCanAdd = b.customEmojisWhoCanAdd;
         }
