@@ -14,6 +14,7 @@ import { THETA_URL } from "../config";
 import { useApi } from "../dm/hooks";
 import { Sheet } from "../ui/Sheet";
 import { useTheme, type Theme } from "../ui/theme";
+import { CoverButton } from "../ui/CoverButton";
 import { Feather, Ionicons, SearchIcon, ShareIcon } from "../ui/icons";
 import { SYSTEM_SAYS_COPIED, useToast } from "../ui/Toast";
 import type { Group } from "../post/types";
@@ -338,10 +339,7 @@ export function GroupHeader({
             >
               {picture}
               {/* "Skift cover" in the corner names the button, as on the web and the event page. */}
-              <View style={styles.coverPill} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                {coverChange.preview ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera-outline" size={15} color="#fff" />}
-                <Text style={{ color: "#fff", fontSize: 13, fontWeight: "500" }}>{tcv.changeCover}</Text>
-              </View>
+              <CoverButton label={tcv.changeCover} busy={!!coverChange.preview} />
             </Pressable>
           ) : (
             picture
@@ -631,7 +629,6 @@ const styles = StyleSheet.create({
   // The web's cropper ratio (lib/coverAspect): 3:1.
   cover: { width: "100%", aspectRatio: 3 },
   coverPressed: { opacity: 0.85 },
-  coverPill: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.55)" },
   // Its room left of the chevron: the path gives way, the words around it do not.
   parentLink: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", maxWidth: "100%", minHeight: 28, marginTop: 2 },
   parentText: { fontSize: 14, fontWeight: "400", flexShrink: 0 },

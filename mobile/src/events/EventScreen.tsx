@@ -2,7 +2,7 @@ import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-quer
 import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams, useNavigation } from "expo-router";
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { attendeeCountLabel, formatCount, interestedCountLabel } from "../../../next-app/lib/counts";
 import { THETA_URL } from "../config";
@@ -53,6 +53,7 @@ import { SYSTEM_SAYS_COPIED, useToast } from "../ui/Toast";
 import { EventNotVisible, JoinGroupsModal } from "./EventMembersOnly";
 import { EventOrganizers } from "./EventOrganizers";
 import { eventWhen } from "./format";
+import { CoverButton } from "../ui/CoverButton";
 import { Feather, Ionicons } from "../ui/icons";
 import { LoadFailed } from "../ui/LoadFailed";
 import { PinMapStill } from "../geo/PinMapStill";
@@ -264,15 +265,7 @@ export function EventScreen({ id }: { id: number }) {
               spot always. First, so a screen reader reaches it first. */}
           <CoverBack />
           {e.can.edit && (
-            <Pressable
-              onPress={() => void pickForCrop().then(setCrop, () => sayFailed(tm.imageUnreadable))}
-              disabled={busy === "cover"}
-              accessibilityRole="button"
-              style={styles.coverButton}
-            >
-              {busy === "cover" ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera-outline" size={15} color="#fff" />}
-              <Text style={{ color: "#fff", fontSize: 13, fontWeight: "500" }}>{tm.changeCover}</Text>
-            </Pressable>
+            <CoverButton label={tm.changeCover} onPress={() => void pickForCrop().then(setCrop, () => sayFailed(tm.imageUnreadable))} busy={busy === "cover"} />
           )}
         </View>
         <View style={styles.pad}>
@@ -576,7 +569,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 24, fontWeight: "700" },
   titleRow: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
   blockHead: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 36, marginBottom: 8 },
-  coverButton: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.55)" },
   map: { height: 160, borderRadius: 12, overflow: "hidden" },
   line: { flexDirection: "row", alignItems: "center", gap: 8, minHeight: 28 },
   rule: { height: StyleSheet.hairlineWidth, marginVertical: 10 },

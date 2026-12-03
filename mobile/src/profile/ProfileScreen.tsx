@@ -53,6 +53,7 @@ import m from "../i18n/messages/profile";
 import invites from "../i18n/messages/invites";
 import settings from "../i18n/messages/settings";
 import { useConfirm } from "../ui/confirm";
+import { CoverButton } from "../ui/CoverButton";
 import { FeedbackIcon, Feather, Ionicons, MessagesIcon } from "../ui/icons";
 import { CropModal, pickForCrop, type CropSource } from "../ui/CropModal";
 import { BRAND_COVER } from "../ui/GradientButton";
@@ -469,15 +470,7 @@ function Header({ profile, own, t, onEdit }: { profile: UserProfile; own: boolea
           <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND_COVER }]} />
         )}
         {own && (
-          <Pressable
-            onPress={() => void pickForCrop().then(setCrop, unreadable)}
-            disabled={busy === "cover"}
-            accessibilityRole="button"
-            style={styles.coverButton}
-          >
-            {busy === "cover" ? <ActivityIndicator color="#fff" size="small" /> : <Ionicons name="camera-outline" size={15} color="#fff" />}
-            <Text style={{ color: "#fff", fontSize: 13, fontWeight: "500" }}>{tm.changeCover}</Text>
-          </Pressable>
+          <CoverButton label={tm.changeCover} onPress={() => void pickForCrop().then(setCrop, unreadable)} busy={busy === "cover"} />
         )}
       </View>
       {/* The picture, and Redigér at the right end just under the cover —
@@ -819,7 +812,6 @@ const styles = StyleSheet.create({
   headerButtons: { flexDirection: "row", alignItems: "center", gap: 4 },
   // The web's cropper ratio for a profile (lib/coverAspect): 16:5.
   cover: { width: "100%", aspectRatio: PROFILE_COVER_ASPECT, overflow: "hidden" },
-  coverButton: { position: "absolute", right: 12, bottom: 12, flexDirection: "row", alignItems: "center", gap: 6, minHeight: 36, paddingHorizontal: 12, borderRadius: 10, backgroundColor: "rgba(0,0,0,0.55)" },
   editCorner: { position: "absolute", right: GUTTER, top: 16 },
   avatarWrap: { width: AVATAR + 8, height: AVATAR + 8, borderRadius: (AVATAR + 8) / 2, borderWidth: 4, marginTop: -(AVATAR + 8) / 2, marginLeft: GUTTER },
   page: { paddingVertical: 12, paddingHorizontal: CARD_INSET },

@@ -43,6 +43,7 @@ import { GroupInitial } from "@/components/GroupInitial";
 import roleMessages from "@/lib/i18n/messages/cProfile";
 import { linkDrafts, linkProblem, linksBody, linksDiffer, type ProfileLinkDraft } from "@/lib/profileLinks";
 import { NOTICE_MS } from "@/lib/notice";
+import { CoverButton } from "@/components/CoverButton";
 
 /**
  * THE PROFILE PAGE, ON /api/v1 AND ADDRESSED BY ID
@@ -557,27 +558,7 @@ export default function ProfileClient({
               `PATCH /me` needs nothing else: no session handle, no second
               condition, no silent no-op when the session has not landed. */}
           {isOwn && (
-            <button
-              type="button"
-              onClick={() => setPickingCover(true)}
-              className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 hover:bg-black/70 rounded-lg backdrop-blur-sm transition-colors"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-              {t.changeCover}
-            </button>
+            <CoverButton label={t.changeCover} onClick={() => setPickingCover(true)} />
           )}
         </div>
 

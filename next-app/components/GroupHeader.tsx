@@ -50,6 +50,7 @@ import { isFollowable } from "@/lib/groupFollow";
 import { CountBadge } from "./UnreadMarker";
 import { VerificationRequirementBanner } from "./interop/VerificationRequirementBanner";
 import { BUTTON_EDGE } from "@/components/ui/forcedColors";
+import { CoverChip } from "./CoverButton";
 import { isJoinHeld, useIsJoinKept } from "@/lib/hooks/useVerification";
 import { HeldJoinStatus } from "./VerificationSheet";
 
@@ -348,23 +349,10 @@ export function GroupHeader({ group }: { group: Group }) {
             // does not depend on the photo behind it.
             className="group/cover absolute inset-0 cursor-pointer active:bg-black/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:-outline-offset-2 forced-colors:focus-visible:outline-[color:Highlight]"
           >
-            <span className={`absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 ${BUTTON_EDGE} group-hover/cover:bg-black/70 forced-colors:bg-[color:Canvas] forced-colors:group-hover/cover:bg-[color:Canvas] rounded-lg backdrop-blur-sm transition-colors`}>
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-              {upload.isPending ? t.uploadingDots : t.changeCover}
-            </span>
+            <CoverChip
+              label={upload.isPending ? t.uploadingDots : t.changeCover}
+              className="group-hover/cover:bg-black/75 high-contrast:group-hover/cover:bg-black forced-colors:group-hover/cover:bg-[color:Canvas]"
+            />
           </button>
         )}
       </div>
