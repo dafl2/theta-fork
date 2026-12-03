@@ -916,3 +916,14 @@ export function flagInGroupQueue(flagGroupId: SQL | PgColumn, flagPostId: SQL | 
        AND qeg.group_id = ${groupId}
   ))`;
 }
+
+/**
+ * The `posts p` predicate that drops the viewer's own posts from the unread
+ * count (OSO-429). Anonymous posts included: `author_id` is still the writer,
+ * and the writer knows what they wrote. Moved here from src/data/groups.ts so
+ * test/hot-statements-raw.test.ts can pin the raw `groupActivityMarker` to it.
+ */
+export function ownPostExcluded(viewerId: number | null): SQL<boolean> {
+  if (viewerId == null) return sql<boolean>`true`;
+  return sql<boolean>`(p.author_id IS NULL OR p.author_id <> ${viewerId})`;
+}

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
-import type { TransactionSql } from "postgres";
+import type { Sql } from "postgres";
+import { txSql as transactionSql } from "../db/tx-sql.ts";
 import { db, readDb } from "../db/client.ts";
 import { withViewer } from "../db/rls.ts";
 import { replicaTransactions } from "../lib/metrics.ts";
@@ -38,29 +39,19 @@ export interface DataContext {
  * path that are written as postgres.js tagged templates instead of Drizzle
  * (see `unreadNotificationCount`; each says why it is raw).
  *
- * IT IS THE TRANSACTION, NOT THE POOL. Drizzle's postgres-js driver opens
- * `db.transaction` with postgres.js `begin` and keeps the scoped client it
- * hands the callback as `tx.session.client` (drizzle-orm postgres-js/session.js,
- * `PostgresJsSession.transaction`; a savepoint keeps its own the same way).
- * So a statement sent on it runs on the one connection and inside the one
- * transaction `withViewer` ran `set_config('app.user_id', …, true)` on: the
- * same viewer, the same RLS, the same snapshot as every Drizzle read in the
- * request. `session` is internal to Drizzle and untyped; the check below makes
- * a Drizzle upgrade that moves it fail loudly here rather than run anything
- * on a connection the viewer was never set on. Only a scoped client has
- * `savepoint` (postgres.js src/index.js `scope`); the pool does not. The `in`
- * test reaches through src/db/prepared.ts's Proxy, which has no `has` trap.
+ * IT IS THE TRANSACTION, NOT THE POOL: src/db/tx-sql.ts hands back the client
+ * Drizzle's postgres-js driver keeps for this transaction, and throws for
+ * anything that is not one. So a statement sent on it runs on the one
+ * connection and inside the one transaction `withViewer` ran
+ * `set_config('app.user_id', …, true)` on: the same viewer, the same RLS, the
+ * same snapshot as every Drizzle read in the request.
  *
  * Tagged templates on it are prepared: the pools in src/db/client.ts set
  * `prepare: !transactionPooling`, and postgres.js prepares a tagged template
  * unless that is false.
  */
-export function txSql(ctx: DataContext): TransactionSql {
-  const client = (ctx.tx as unknown as { session?: { client?: unknown } }).session?.client;
-  if (typeof client !== "function" || !("savepoint" in client)) {
-    throw new Error("txSql: ctx.tx carries no postgres.js transaction client");
-  }
-  return client as TransactionSql;
+export function txSql(ctx: DataContext): Sql {
+  return transactionSql(ctx.tx);
 }
 
 /**

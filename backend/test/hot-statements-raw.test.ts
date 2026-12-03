@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { sql, type SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { db } from "../src/db/client.ts";
-import { postContainerVisible, publishedSql } from "../src/db/visibility.ts";
+import { ownPostExcluded, postContainerVisible, publishedSql } from "../src/db/visibility.ts";
 import {
   ANONYMOUS,
   txSql,
@@ -11,7 +11,7 @@ import {
   type DataContext,
   type Viewer,
 } from "../src/data/context.ts";
-import { groupActivityMarker, ownPostExcluded } from "../src/data/groups.ts";
+import { groupActivityMarker } from "../src/data/groups.ts";
 import {
   NOTIFICATION_GROUP_MEMBER_LIMIT,
   notificationCollapsedPage,
@@ -332,7 +332,7 @@ describe("txSql: the raw statements run on the request's transaction", () => {
 
   it("refuses a handle that is not a transaction (the pool)", () => {
     const ctx = { viewer: ANONYMOUS, tx: db } as unknown as DataContext;
-    expect(() => txSql(ctx)).toThrow(/no postgres\.js transaction client/);
+    expect(() => txSql(ctx)).toThrow(/not a transaction/);
   });
 
   it.skipIf(process.env.DATABASE_TRANSACTION_POOLING === "1")(
@@ -495,8 +495,10 @@ describe("groupActivityMarker: raw = Drizzle", () => {
     let captured: { string?: string } | undefined;
     await withData(viewerOf(ada), async (ctx) => {
       const real = txSql(ctx) as unknown as (...a: unknown[]) => { string?: string };
-      const client = Object.assign((...a: unknown[]) => (captured = real(...a)), { savepoint: true });
-      await groupActivityMarker({ ...ctx, tx: { session: { client } } } as unknown as DataContext);
+      const client = Object.assign((...a: unknown[]) => (captured = real(...a)), { unsafe: () => {} });
+      // Inherits from the real transaction, so src/db/tx-sql.ts still sees a PgTransaction.
+      const tx = Object.create(ctx.tx, { session: { value: { client } } });
+      await groupActivityMarker({ ...ctx, tx } as unknown as DataContext);
     });
     const norm = (s: string) =>
       s.replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")").trim();

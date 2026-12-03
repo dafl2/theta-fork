@@ -65,7 +65,7 @@ import { holdLockId, type HoldKey } from "../modules/notifications/push-hold.ts"
 import type { Block } from "../lib/body-blocks.ts";
 import { deleteVoipToken } from "./calls.ts";
 import { txSql, type DataContext, type Viewer } from "./context.ts";
-import type { TransactionSql } from "postgres";
+import type { Sql } from "postgres";
 import { reservePublicId } from "./public-ids.ts";
 import { rootPostIdSql } from "./thread.ts";
 import type { Locale } from "../lib/i18n.ts";
@@ -596,7 +596,7 @@ const GROUPABLE_BY_GROUP_LIST = [...GROUPABLE_BY_GROUP_TYPE_IDS];
  * component is derived from the row alone, so dropping rows can empty a group
  * but can never merge or split one.
  */
-function collapseKey(q: TransactionSql) {
+function collapseKey(q: Sql) {
   const byRoot = q`(n.root_post_id IS NOT NULL AND n.notification_type = ANY(${GROUPABLE_LIST}))`;
   const byPost = q`(n.notification_type = ANY(${GROUPABLE_BY_POST_LIST}))`;
   // OSO-991: an event's sign-ups have no root post; their event is in `data`.

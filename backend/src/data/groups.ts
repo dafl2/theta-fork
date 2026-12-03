@@ -22,6 +22,7 @@ import {
   flagInGroupQueue,
   suspensionInForce,
   type ViewerId,
+  ownPostExcluded,
 } from "../db/visibility.ts";
 import {
   type CursorPosition,
@@ -283,17 +284,6 @@ function viewerIsStaffExpr(viewerId: number | null): SQL<boolean> {
  */
 function memberCountExpr(groupIdColumn: PgColumn | SQL): SQL<number> {
   return sql<number>`app_group_member_count(${groupIdColumn})`;
-}
-
-/**
- * The `posts p` predicate that drops the viewer's own posts from the unread
- * count (OSO-429). Anonymous posts included: `author_id` is still the writer,
- * and the writer knows what they wrote.
- */
-/** Exported for test/hot-statements-raw.test.ts, which pins the raw marker to it. */
-export function ownPostExcluded(viewerId: number | null): SQL<boolean> {
-  if (viewerId == null) return sql<boolean>`true`;
-  return sql<boolean>`(p.author_id IS NULL OR p.author_id <> ${viewerId})`;
 }
 
 /** Since when a follower's unread count runs (OSO-1524): their last visit, else the follow itself. NULL for no follow. */
