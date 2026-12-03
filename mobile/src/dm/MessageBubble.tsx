@@ -20,6 +20,7 @@ import { LinkPreviewCard, describe } from "../post/LinkPreviewCard";
 import { ChatPostCard, LinkedCardView, useLinkedCard, type PostReaction } from "./ChatPostCard";
 import { splitMedia, type MediaSplit, type Tap } from "../post/Media";
 import { Described } from "../post/VideoDescription";
+import { attachmentLabel } from "../../../next-app/lib/attachmentMark";
 import { Text } from "../ui/Text";
 import { DOUBLE_TAP_MS } from "../../../next-app/lib/doubleTap";
 import { useDoubleTap } from "../ui/useDoubleTap";
@@ -235,7 +236,7 @@ export function BubbleBody({
                       {message.replyTo.author?.id === message.author?.id && mine ? tm.yourselfQuote : authorLabel(message.replyTo, locale)}
                     </Text>
                     <Text style={{ color: mine ? "#fff" : t.muted, fontSize: 14 }} numberOfLines={2}>
-                      {message.replyTo.excerpt}
+                      {message.replyTo.excerpt || attachmentLabel(message.replyTo.attachmentKind, tm.attachmentKind)}
                     </Text>
                   </Pressable>
                 )}

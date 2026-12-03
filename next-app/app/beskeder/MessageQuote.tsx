@@ -5,6 +5,7 @@ import type { Message, MessageQuote } from "@/lib/api/messages";
 import { useT } from "@/lib/i18n/client";
 import { useAuthorName } from "@/experiments/messenger-import/authorName";
 import m from "@/lib/i18n/messages/dms";
+import { attachmentLabel } from "@/lib/attachmentMark";
 
 /**
  * Shown above the composer while the user is composing a reply to a specific
@@ -21,11 +22,12 @@ export function ReplyComposerBar({
 }) {
   const t = useT(m);
   const authorName = useAuthorName();
-  // A message with no text (e.g. an image-only message) reads as this instead.
-  const excerpt = cookedToPlainText(message.bodyHtml ?? "") || t.imageOnly;
+  // A message with no words reads as what it carries: "📷 Billede", "🎵 Lyd".
+  const excerpt = cookedToPlainText(message.bodyHtml ?? "") || attachmentLabel(message.attachments[0]?.kind, t.attachmentKind);
 
   return (
-    <div className="flex items-start gap-2 px-3 py-1.5 mb-1.5 rounded-lg bg-muted border-l-2 border-primary">
+    // Plain, no field and no edge (Thea, 2026-11-30), as the app's reply bar.
+    <div className="flex items-start gap-2 px-3 py-1.5 mb-1.5">
       <div className="flex-1 min-w-0">
         <p className="text-xs font-medium text-primary">
           {t.replyingTo(authorName(message))}
@@ -93,7 +95,7 @@ export function QuotedMessage({
         {authorName(replyTo)}
       </p>
       <p className={`truncate ${mine ? "text-white/90" : "text-muted-foreground"}`}>
-        {replyTo.excerpt || t.imageOnly}
+        {replyTo.excerpt || attachmentLabel(replyTo.attachmentKind, t.attachmentKind)}
       </p>
     </div>
   );

@@ -164,7 +164,7 @@ const a: Message[] = [
 a.push(
   msg(11, ANNA, 4, "Perfekt. Kan du også tage lidt ekstra stole med, hvis du har?", {
     replyToMessageId: a[4].id,
-    replyTo: { id: a[4].id, author: ME, importedAuthorName: null, excerpt: "Jeg har købt ind til en stor bulgursalat med granatæble" },
+    replyTo: { id: a[4].id, author: ME, importedAuthorName: null, excerpt: "Jeg har købt ind til en stor bulgursalat med granatæble", attachmentKind: null },
   }),
 );
 messages.set(11, a);
@@ -381,7 +381,7 @@ export function handle({ method, path, query, body }: ApiRequest): ApiResponse {
       });
       const created = msg(id, ME, 0, String(b.bodyMarkdown), {
         attachments: attached,
-        ...(quoted ? { replyToMessageId: quoted.id, replyTo: { id: quoted.id, author: quoted.author, importedAuthorName: quoted.importedAuthorName ?? null, excerpt: quoted.bodyMarkdown ?? "" } } : {}),
+        ...(quoted ? { replyToMessageId: quoted.id, replyTo: { id: quoted.id, author: quoted.author, importedAuthorName: quoted.importedAuthorName ?? null, excerpt: quoted.bodyMarkdown ?? "", attachmentKind: quoted.attachments[0]?.kind ?? null } } : {}),
       });
       // A video holds the message back, seen only by its author, until "Bunny" is done.
       const video = created.attachments.find((x) => x.kind === "video");

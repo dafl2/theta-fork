@@ -47737,6 +47737,7 @@ export interface components {
             author: components["schemas"]["UserSummary"] | null;
             importedAuthorName: string | null;
             excerpt: string;
+            attachmentKind: ("image" | "video" | "audio" | "file") | null;
         };
         Message: {
             id: EntityId<"message">;

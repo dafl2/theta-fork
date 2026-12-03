@@ -10835,13 +10835,30 @@
           },
           "excerpt": {
             "type": "string"
+          },
+          "attachmentKind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "video",
+                  "audio",
+                  "file"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "author",
           "importedAuthorName",
-          "excerpt"
+          "excerpt",
+          "attachmentKind"
         ],
         "additionalProperties": false
       },
