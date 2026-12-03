@@ -45,6 +45,13 @@ export function GroupChatBody({ slug }: { slug: string }) {
   const createChat = useCreateGroupChat(slug);
   const [confirmingChat, setConfirmingChat] = useState(false);
   const [deletingChat, setDeletingChat] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
+  // The count the warning rests on is asked for afresh: the page's may be
+  // minutes old, from before anybody wrote in the chat.
+  const askDelete = () => {
+    setCheckFailed(false);
+    void chat.refetch().then((r) => (r.isSuccess ? setDeletingChat(true) : setCheckFailed(true)));
+  };
 
   if (isLoading || !group || !isAdmin) return null;
 
@@ -80,6 +87,11 @@ export function GroupChatBody({ slug }: { slug: string }) {
             {!hasChat && chat.data && !chat.data.can.create && (
               <p className="text-xs text-muted-foreground mt-1">{t.groupChatMemberOnly}</p>
             )}
+            {checkFailed && (
+              <p role="alert" className="text-xs text-destructive mt-1">
+                {t.groupChatDeleteFailed}
+              </p>
+            )}
             {createChat.isError && (
               <p role="alert" className="text-xs text-destructive mt-1">
                 {t.groupChatFailed}
@@ -90,8 +102,8 @@ export function GroupChatBody({ slug }: { slug: string }) {
           <Switch
             aria-labelledby="group-chat"
             checked={hasChat}
-            onChange={() => (hasChat ? setDeletingChat(true) : setConfirmingChat(true))}
-            disabled={!hasChat && (!chat.data?.can.create || createChat.isPending)}
+            onChange={() => (hasChat ? askDelete() : setConfirmingChat(true))}
+            disabled={hasChat ? chat.isFetching : !chat.data?.can.create || createChat.isPending}
           />
         </div>
         {hasChat && (
@@ -135,7 +147,7 @@ export function GroupChatBody({ slug }: { slug: string }) {
         <DeleteChatDialog
           slug={slug}
           groupName={group.name}
-          messages={chat.data?.messageCount ?? 0}
+          messages={chat.data?.messageCount ?? null}
           onClose={() => setDeletingChat(false)}
         />
       )}
@@ -157,13 +169,14 @@ function DeleteChatDialog({
 }: {
   slug: string;
   groupName: string;
-  messages: number;
+  /** `null`: not known, so asked about as a full chat is. */
+  messages: number | null;
   onClose: () => void;
 }) {
   const t = useT(m);
   const deleteChat = useDeleteGroupChat(slug);
   const [typed, setTyped] = useState("");
-  const full = messages > 0;
+  const full = messages !== 0;
   const named = typed.trim().toLocaleLowerCase() === groupName.trim().toLocaleLowerCase();
   return (
     <ConfirmDialog
@@ -173,7 +186,7 @@ function DeleteChatDialog({
       // A full chat's gets a destructive `Notice`'s red box, drawn here: a
       // `Notice` is a `<p>`, and cannot sit in the description's.
       description={
-        full ? (
+        full && messages != null ? (
           <span className="mt-1 block rounded-lg bg-destructive-muted px-3 py-2 text-destructive-muted-foreground">
             {t.groupChatDeleteFull(messages)}
           </span>
@@ -187,19 +200,24 @@ function DeleteChatDialog({
       onConfirm={() => deleteChat.mutate(undefined, { onSuccess: onClose })}
       onCancel={onClose}
     >
-      {full && (
-        <Field label={t.groupChatDeleteTypeName(groupName)}>
-          {(input) => (
-            <Input {...input} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+      {/* Children only when there are some: an empty body would pad the plain confirm. */}
+      {full || deleteChat.isError ? (
+        <>
+          {full && (
+            <Field label={t.groupChatDeleteTypeName(groupName)}>
+              {(input) => (
+                <Input {...input} value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
+              )}
+            </Field>
           )}
-        </Field>
-      )}
-      {/* The server's own sentence: a report from the chat still waiting is one. */}
-      {deleteChat.isError && (
-        <p role="alert" className="text-xs text-destructive">
-          {errorText(deleteChat.error, t.groupChatDeleteFailed)}
-        </p>
-      )}
+          {/* The server's own sentence: a waiting report or a running call is one. */}
+          {deleteChat.isError && (
+            <p role="alert" className="text-xs text-destructive">
+              {errorText(deleteChat.error, t.groupChatDeleteFailed)}
+            </p>
+          )}
+        </>
+      ) : undefined}
     </ConfirmDialog>
   );
 }

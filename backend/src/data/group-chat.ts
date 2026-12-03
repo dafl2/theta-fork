@@ -45,11 +45,10 @@ export async function liveMessageCount(ctx: DataContext, conversationId: number)
   return row?.n ?? 0;
 }
 
-/** Delete the chat — `app_delete_group_chat` (0174). Refused while a report on it is pending. */
-export async function deleteGroupChat(
-  ctx: DataContext,
-  groupId: number,
-): Promise<"deleted" | "none" | "reported"> {
+type DeleteOutcome = "deleted" | "none" | "reported" | "in_call";
+
+/** Delete the chat — `app_delete_group_chat` (0174). Refused while a report on it is pending or a call runs. */
+export async function deleteGroupChat(ctx: DataContext, groupId: number): Promise<DeleteOutcome> {
   const rows = await ctx.tx.execute(sql`SELECT app_delete_group_chat(${groupId}) AS outcome`);
-  return (rows as unknown as { outcome: "deleted" | "none" | "reported" }[])[0]!.outcome;
+  return (rows as unknown as { outcome: DeleteOutcome }[])[0]!.outcome;
 }

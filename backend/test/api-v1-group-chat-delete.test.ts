@@ -125,4 +125,26 @@ describe("DELETE /groups/{ref}/chat", () => {
     expect(await chatExists(chatId)).toBe(false);
     expect(await admin`SELECT 1 FROM dm_reports WHERE id = ${report!.id}`).toHaveLength(0);
   });
+
+  it("waits for a call in the chat to end", async () => {
+    const { group, chatId } = await groupWithChat();
+    const [call] = await admin<{ id: string }[]>`
+      INSERT INTO calls (conversation_id, created_by, media, kind, ring_mode, state)
+      VALUES (${chatId}, ${boss.id}, 'audio', 'group', 'notify', 'active')
+      RETURNING id`;
+    const refused = await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(refused.statusCode).toBe(409);
+    expect(refused.json().error.message).toMatch(/opkald/);
+    expect(await chatExists(chatId)).toBe(true);
+
+    await admin`UPDATE calls SET state = 'ended', ended_at = now() WHERE id = ${call!.id}`;
+    expect((await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss)).statusCode).toBe(200);
+  });
+
+  it("answers a chat that already exists with its count when it is turned on again", async () => {
+    const { group, chatId } = await groupWithChat();
+    await say(chatId, member, "Hej");
+    const again = await send("PUT", `/api/v1/groups/${group.id}/chat`, boss);
+    expect(again.json().data).toMatchObject({ conversationId: chatId, messageCount: 1 });
+  });
 });

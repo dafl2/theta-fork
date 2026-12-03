@@ -284,6 +284,7 @@ export function GroupChatScreen({ slug }: { slug: string }) {
   const [asking, setAsking] = useState(false);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const [checking, setChecking] = useState(false);
   if (!group) return <Waiting title={ta.adminPage("gruppechat")} {...wait} />;
   // Buttons behind the questions rather than a switch a cancel would leave
   // half-flipped; the switch only says whether it is on. Only an admin with
@@ -301,7 +302,8 @@ export function GroupChatScreen({ slug }: { slug: string }) {
         .finally(() => setTurningOn(false));
     });
   const hasChat = chat?.conversationId != null;
-  const messages = chat?.messageCount ?? 0;
+  // `null`: not known, so asked about as a full chat is.
+  const messages = chat?.messageCount ?? null;
   const deleteChat = () => {
     setDeleting(true);
     api
@@ -318,15 +320,28 @@ export function GroupChatScreen({ slug }: { slug: string }) {
   };
   // An empty chat asks once. One with messages opens the field below, which
   // says how many go and holds the button until the group's name is typed.
+  // The count is asked for afresh first: the screen's may be minutes old.
   const askDelete = () => {
-    if (messages === 0) {
-      confirm(tw.groupChatDeleteTitle, tw.groupChatDeleteEmpty, tw.groupChatDelete, deleteChat);
+    if (asking) {
+      setAsking(false);
       return;
     }
-    const open = !asking;
-    setAsking(open);
-    setTyped("");
-    if (open) AccessibilityInfo.announceForAccessibility(tw.groupChatDeleteFull(messages));
+    setChecking(true);
+    api
+      .groupChat(ref)
+      .then((res) => {
+        qc.setQueryData(groupChatKey(ref), res.data);
+        const count = res.data.messageCount ?? null;
+        if (count === 0) {
+          confirm(tw.groupChatDeleteTitle, tw.groupChatDeleteEmpty, tw.groupChatDelete, deleteChat);
+          return;
+        }
+        setTyped("");
+        setAsking(true);
+        if (count != null) AccessibilityInfo.announceForAccessibility(tw.groupChatDeleteFull(count));
+      })
+      .catch(() => sayFailed(tw.groupChatDeleteFailed))
+      .finally(() => setChecking(false));
   };
   const named = typed.trim().toLocaleLowerCase() === group.name.trim().toLocaleLowerCase();
   return (
@@ -341,8 +356,8 @@ export function GroupChatScreen({ slug }: { slug: string }) {
                 label={tw.groupChatDelete}
                 destructive
                 onPress={askDelete}
-                busy={deleting && !asking}
-                expanded={messages > 0 ? asking : undefined}
+                busy={checking || (deleting && !asking)}
+                expanded={messages !== 0 ? asking : undefined}
               />
             </>
           ) : chat.can.create ? (
@@ -351,7 +366,7 @@ export function GroupChatScreen({ slug }: { slug: string }) {
         </Section>
       )}
       {hasChat && asking && (
-        <Section footer={tw.groupChatDeleteFull(messages)}>
+        <Section footer={messages != null ? tw.groupChatDeleteFull(messages) : tw.groupChatDeleteEmpty}>
           <FieldRow
             label={tw.groupChatDeleteTypeName(group.name)}
             value={typed}

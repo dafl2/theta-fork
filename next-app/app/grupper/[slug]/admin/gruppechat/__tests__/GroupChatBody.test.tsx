@@ -16,7 +16,12 @@ vi.mock("@/lib/hooks/useGroups", () => ({
   groupUpdateKey: (ref: string) => ["v1", "group-update", ref],
 }));
 vi.mock("@/lib/hooks/useGroupChat", () => ({
-  useGroupChat: () => ({ data: chat.value, isLoading: false }),
+  useGroupChat: () => ({
+    data: chat.value,
+    isLoading: false,
+    isFetching: false,
+    refetch: () => Promise.resolve({ isSuccess: true }),
+  }),
   useCreateGroupChat: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
   useDeleteGroupChat: () => ({ mutate: deleteMutate, isPending: false, ...deleting }),
 }));
@@ -88,24 +93,24 @@ describe("a group's Gruppechat admin page (OSO-1634)", () => {
 });
 
 describe("deleting the group chat (OSO-1693)", () => {
-  it("asks once, without a name, when the chat is empty", () => {
+  it("asks once, without a name, when the chat is empty", async () => {
     group.value = base;
     chat.value = { conversationId: 31, messageCount: 0, can: { create: false } };
-    const { getByRole, queryByRole } = render(<GroupChatBody slug="haven" />);
+    const { getByRole, findByRole, queryByRole } = render(<GroupChatBody slug="haven" />);
     fireEvent.click(getByRole("switch", { name: "Gruppechat" }));
-    const dialog = getByRole("dialog", { name: "Slet gruppechatten?" });
+    const dialog = await findByRole("dialog", { name: "Slet gruppechatten?" });
     expect(dialog).toHaveAccessibleDescription(/forsvinder for alle gruppens medlemmer/);
     expect(queryByRole("textbox")).toBeNull();
     fireEvent.click(getByRole("button", { name: "Slet gruppechat" }));
     expect(deleteMutate).toHaveBeenCalledTimes(1);
   });
 
-  it("says how many messages go, and holds the button until the group's name is typed", () => {
+  it("says how many messages go, and holds the button until the group's name is typed", async () => {
     group.value = base;
     chat.value = { conversationId: 31, messageCount: 1200, can: { create: false } };
-    const { getByRole } = render(<GroupChatBody slug="haven" />);
+    const { getByRole, findByRole } = render(<GroupChatBody slug="haven" />);
     fireEvent.click(getByRole("switch", { name: "Gruppechat" }));
-    expect(getByRole("dialog")).toHaveAccessibleDescription(/1\.200 beskeder\. De bliver alle slettet/);
+    expect(await findByRole("dialog")).toHaveAccessibleDescription(/1\.200 beskeder\. De bliver alle slettet/);
     const button = getByRole("button", { name: "Slet gruppechat" });
     expect(button).toBeDisabled();
     const name = getByRole("textbox", { name: "Skriv gruppens navn, Haven, for at slette" });
@@ -123,8 +128,18 @@ describe("deleting the group chat (OSO-1693)", () => {
     chat.value = { conversationId: 31, messageCount: 0, can: { create: false } };
     deleting.isError = true;
     deleting.error = new ThetaError({ code: "conflict", message: "Nogen har anmeldt beskeder i gruppechatten.", status: 409 });
-    const { getByRole } = render(<GroupChatBody slug="haven" />);
+    const { getByRole, findByRole } = render(<GroupChatBody slug="haven" />);
     fireEvent.click(getByRole("switch", { name: "Gruppechat" }));
-    expect(getByRole("alert")).toHaveTextContent("Nogen har anmeldt beskeder i gruppechatten.");
+    expect(await findByRole("alert")).toHaveTextContent("Nogen har anmeldt beskeder i gruppechatten.");
+  });
+
+  it("asks for the name when the count is not known", async () => {
+    group.value = base;
+    chat.value = { conversationId: 31, can: { create: false } };
+    const { getByRole, findByRole } = render(<GroupChatBody slug="haven" />);
+    fireEvent.click(getByRole("switch", { name: "Gruppechat" }));
+    await findByRole("dialog");
+    expect(getByRole("button", { name: "Slet gruppechat" })).toBeDisabled();
+    expect(getByRole("textbox", { name: /Skriv gruppens navn/ })).toBeTruthy();
   });
 });

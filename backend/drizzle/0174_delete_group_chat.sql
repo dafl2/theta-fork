@@ -16,10 +16,18 @@
 -- NOT WHILE A REPORT WAITS. `dm_reports.conversation_id` cascades too, and a
 -- pending report is somebody waiting for an answer, an illegal-content one
 -- included (which a group admin cannot even see). So a pending report on the
--- chat refuses the delete; handled reports go with it.
+-- chat refuses the delete; handled reports go with it. The chat's row is
+-- locked FOR UPDATE before the check: a report being filed holds a KEY SHARE
+-- lock on it (its foreign key) until it commits, so the check waits for it
+-- and sees it, and a report filed after the check fails on the missing chat
+-- rather than vanishing in the cascade.
 --
--- Answers 'deleted', 'none' (there was no chat) or 'reported'. The same lock
--- as creating, so a delete and a create of one group's chat take turns.
+-- NOT DURING A CALL. `calls` cascades as well, and a call still ringing or
+-- running would lose its row while its room and the people in it stay up,
+-- never told it ended.
+--
+-- Answers 'deleted', 'none' (there was no chat), 'reported' or 'in_call'. The
+-- same advisory lock as creating, so a delete and a create take turns.
 --
 -- Expand-only: a new function.
 
@@ -39,13 +47,16 @@ BEGIN
     RAISE EXCEPTION 'app_delete_group_chat: not a member' USING ERRCODE = '42501';
   END IF;
 
-  SELECT c.id INTO chat FROM conversations c WHERE c.group_id = p_group_id;
+  SELECT c.id INTO chat FROM conversations c WHERE c.group_id = p_group_id FOR UPDATE;
   IF chat IS NULL THEN
     RETURN 'none';
   END IF;
   IF EXISTS (SELECT 1 FROM dm_reports r
               WHERE r.conversation_id = chat AND r.status = 'pending') THEN
     RETURN 'reported';
+  END IF;
+  IF EXISTS (SELECT 1 FROM calls k WHERE k.conversation_id = chat AND k.state <> 'ended') THEN
+    RETURN 'in_call';
   END IF;
 
   DELETE FROM conversations WHERE id = chat;

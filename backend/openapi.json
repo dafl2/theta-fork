@@ -47785,7 +47785,7 @@
       },
       "delete": {
         "summary": "Slet gruppens chat.",
-        "description": "Group admins who are members (OSO-1693). Deletes the chat and every message in it for every member; it can be turned on again as a new, empty chat. `409` while a report from the chat waits to be handled. Idempotent — with no chat it answers the same.",
+        "description": "Group admins who are members (OSO-1693). Deletes the chat and every message in it for every member; it can be turned on again as a new, empty chat. `409` while a report from the chat waits to be handled, or while a call in it is ringing or running. Idempotent — with no chat it answers the same.",
         "parameters": [
           {
             "schema": {

@@ -75,11 +75,11 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
         throw new Problem("forbidden", { message: t(groupMessages).onlyAdminsGroupChat });
       }
       return ok(
-        await request.data(async (ctx) => ({
-          conversationId: await groupChatRepo.createGroupChat(ctx, access.groupId),
-          messageCount: 0,
-          can: { create: false },
-        })),
+        await request.data(async (ctx) => {
+          // Idempotent: a chat somebody else turned on may already hold messages.
+          const id = await groupChatRepo.createGroupChat(ctx, access.groupId);
+          return { conversationId: id, messageCount: await groupChatRepo.liveMessageCount(ctx, id), can: { create: false } };
+        }),
       );
     },
   });
@@ -92,7 +92,8 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
     description:
       "Group admins who are members (OSO-1693). Deletes the chat and every " +
       "message in it for every member; it can be turned on again as a new, " +
-      "empty chat. `409` while a report from the chat waits to be handled. " +
+      "empty chat. `409` while a report from the chat waits to be handled, or " +
+      "while a call in it is ringing or running. " +
       "Idempotent — with no chat it answers the same.",
     schema: { params: RefParams },
     response: { data: GroupChatSchema },
@@ -105,6 +106,9 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
       const outcome = await request.data((ctx) => groupChatRepo.deleteGroupChat(ctx, access.groupId));
       if (outcome === "reported") {
         throw new Problem("conflict", { message: t(groupMessages).groupChatHasPendingReport });
+      }
+      if (outcome === "in_call") {
+        throw new Problem("conflict", { message: t(groupMessages).groupChatInCall });
       }
       return ok({ conversationId: null, messageCount: null, can: { create: true } });
     },

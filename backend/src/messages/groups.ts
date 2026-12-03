@@ -81,6 +81,7 @@ export default defineMessages({
     onlyAdminsDeleteGroupChat: "Kun gruppens administratorer kan slette gruppechatten.",
     groupChatHasPendingReport:
       "Nogen har anmeldt beskeder i gruppechatten, og anmeldelsen er ikke behandlet endnu. Gruppechatten kan slettes, når den er.",
+    groupChatInCall: "Der er et opkald i gruppechatten lige nu. Gruppechatten kan slettes, når det er slut.",
     /** Personal invitation links (OSO-454). */
     cannotInvite: "Du kan ikke invitere nye folk til Theta lige nu.",
     recommendOwnGroupsOnly: "Du kan kun anbefale grupper, du selv er medlem af.",
@@ -164,6 +165,7 @@ export default defineMessages({
     onlyAdminsDeleteGroupChat: "Only the group's admins can delete the group chat.",
     groupChatHasPendingReport:
       "Someone has reported messages in the group chat, and the report hasn't been handled yet. The group chat can be deleted once it has.",
+    groupChatInCall: "There's a call in the group chat right now. The group chat can be deleted once it has ended.",
     cannotInvite: "You can't invite new people to Theta right now.",
     recommendOwnGroupsOnly: "You can only recommend groups you're a member of yourself.",
     descriptionTooLong: (n) => `The description can be at most ${n.toLocaleString("en-GB")} characters.`,
@@ -250,6 +252,7 @@ export default defineMessages({
     onlyAdminsDeleteGroupChat: "Eqimattami aqutsisut kisimik eqimattami oqallinneq peerisinnaavaat.",
     groupChatHasPendingReport:
       "Eqimattami oqallinnermi allakkat nalunaarutigineqarput, nalunaarullu suli suliarineqanngilaq. Suliarineqareerpat eqimattami oqallinneq peerneqarsinnaavoq.",
+    groupChatInCall: "Maannakkut eqimattami oqallinnermi sianerneqarpoq. Naammassippat eqimattami oqallinneq peerneqarsinnaavoq.",
     cannotInvite: "Maannakkut Theta-mut inunnik nutaanik qaaqqusisinnaanngilatit.",
     recommendOwnGroupsOnly: "Eqimattat nammineq ilaasortaaffigisatit kisiisa inassutigisinnaavatit.",
     descriptionTooLong: (n) => `Nassuiaat naqinnernik ${n} sinnerlugit imaqarsinnaanngilaq.`,
@@ -263,7 +266,7 @@ export default defineMessages({
   klPending: [
     "ancestorOrParent", "audienceTopLevel", "cannotPromoteSuspended", "cannotSuspendStaff",
     "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
-    "followPublicOnly", "groupChatHasPendingReport", "groupCreationCodeInvalid",
+    "followPublicOnly", "groupChatHasPendingReport", "groupChatInCall", "groupCreationCodeInvalid",
     "groupCreationLinkInvalid", "groupReportDuplicate", "invalidInviteeEmail", "latLngTogether", "memberSuspended",
     "moveNeedsBothAdmin", "notParentMemberFlip", "notSuspended", "onlyAdminsDeleteGroupChat",
     "onlyParentGroupsBroadcast",
