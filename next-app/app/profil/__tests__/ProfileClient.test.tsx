@@ -714,7 +714,7 @@ describe("ProfileClient", () => {
     renderProfile(181);
 
     const link = await screen.findByRole("link", { name: "Log ind" });
-    expect(link.getAttribute("href")).toBe("/login?redirect=%2Fprofil%2F181");
+    expect(link.getAttribute("href")).toBe("/login/log-ind?redirect=%2Fprofil%2F181");
     expect(screen.getByText(/for at se profilen/)).toBeDefined();
   });
 

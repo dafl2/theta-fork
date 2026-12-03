@@ -1,0 +1,29 @@
+import { describe, expect, it } from "vitest";
+import { loginHref, signUpHref } from "../loginHref";
+
+/**
+ * "LOG IND" AND "OPRET KONTO" FROM A PAGE (2026-12-02). A pressed "Log ind"
+ * goes to the sign-in on its own, `/login/log-ind`, and back to the page; an
+ * invitation's "Opret konto" is the invitation's own sign-up.
+ */
+describe("loginHref", () => {
+  it("goes to the sign-in page and carries the page back", () => {
+    expect(loginHref("/grupper/42")).toBe("/login/log-ind?redirect=%2Fgrupper%2F42");
+  });
+});
+
+describe("signUpHref", () => {
+  it("is the invitation's own sign-up on a personal group invitation", () => {
+    expect(signUpHref("/invitationer/k1.abc")).toBe("/login/opret-konto?invite=k1.abc");
+  });
+
+  it("joins through the link on an open group link", () => {
+    expect(signUpHref("/invitationer/link/k1.abc")).toBe("/login/opret-konto?link=k1.abc");
+  });
+
+  it("is the ordinary sign-up anywhere else, a member's personal link and Messenger's included", () => {
+    for (const path of ["/udforsk", "", "/invitationer/personlig/k1.abc", "/invitationer/messenger/k1.abc", "/invitationer/link"]) {
+      expect(signUpHref(path)).toBe("/login/opret-konto");
+    }
+  });
+});
