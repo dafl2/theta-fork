@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { thetaVerifiedAtOf, USERS_ID } from "../db/verified.ts";
+import { forgetSessionsOf } from "../auth/session-cache.ts";
 import { ancestorIds } from "../db/tree.ts";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import {
@@ -186,6 +187,8 @@ export async function siteAdminContacts(
  */
 export async function setReviewAccount(ctx: DataContext, id: number, on: boolean): Promise<void> {
   await ctx.tx.update(users).set({ reviewAccount: on }).where(eq(users.id, id));
+  // `verification` reads `review_account` (src/db/verified.ts).
+  forgetSessionsOf(ctx.tx, id);
   if (on) {
     await ctx.tx
       .delete(memberships)
@@ -1256,4 +1259,5 @@ export async function lockAccountDeletions(ctx: DataContext): Promise<void> {
  */
 export async function deleteAccount(ctx: DataContext, userId: number): Promise<void> {
   await ctx.tx.execute(sql`SELECT app_delete_account(${userId})`);
+  forgetSessionsOf(ctx.tx, userId);
 }
