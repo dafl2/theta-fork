@@ -5,6 +5,7 @@ import { ConversationAvatar } from "@/components/ConversationAvatar";
 import { TimeAgo } from "@/components/TimeAgo";
 import { Loader } from "@/components/ui/Loading";
 import { Button } from "@/components/ui/Button";
+import { CHOSEN_FILL } from "@/components/ui/forcedColors";
 import type { MessageSearchHit } from "@/lib/api/messages";
 import type { MessageSearch } from "@/lib/hooks/useMessageSearch";
 import { markExcerpt, rememberFoundWords } from "@/lib/messageSearch";
@@ -108,7 +109,7 @@ function MessageHitRow({ hit, words, selected }: { hit: MessageSearchHit; words:
       // The words go in memory, not the address (`rememberFoundWords`).
       onClick={() => rememberFoundWords(hit.messageId, words)}
       aria-current={selected ? "true" : undefined}
-      className={`flex items-center gap-3 rounded-xl py-3 px-3 transition-colors ${selected ? "bg-primary-muted" : "hover:bg-surface-2"}`}
+      className={`flex items-center gap-3 rounded-xl py-3 px-3 transition-colors ${selected ? `bg-primary-muted ${CHOSEN_FILL}` : "hover:bg-surface-2"}`}
     >
       <ConversationAvatar conversation={c} name={title} />
       <div className="flex-1 min-w-0">

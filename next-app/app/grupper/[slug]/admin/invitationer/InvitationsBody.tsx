@@ -348,7 +348,7 @@ function WhoCanInvite({ group }: { group: Group }) {
               onChange={() => choose(option.value)}
               // The system draws the radio in high contrast, its own
               // circle clear on the chosen card's Highlight.
-              className="mt-0.5 accent-violet-600 forced-colors:forced-color-adjust-auto"
+              className="mt-0.5 accent-primary forced-colors:forced-color-adjust-auto"
             />
             <span className="flex flex-col">
               <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
