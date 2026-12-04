@@ -1,0 +1,64 @@
+# Accessibility, in two checks (CONVENTIONS.md "Accessibility rules CI enforces").
+#
+#   Accessibility AA           WCAG 2.2 AA: the contrast of the colour tokens in
+#                              all four themes, web and Native. BLOCKS MERGING
+#                              (made a required check on main).
+#   Theta accessibility rules  Theta's stricter rules: 7:1 text everywhere,
+#                              edges you can see in Høj kontrast, colour tokens
+#                              instead of raw colours, Windows high contrast,
+#                              pictures under iPhone's Smart Invert. Goes red
+#                              with what broke, where and how to fix it, but is
+#                              NOT required, so it does not block.
+#
+# NO PATH FILTER, on purpose: a required check whose workflow a `paths:` filter
+# skipped never reports, and GitHub blocks the PR forever. Both jobs need no
+# install (plain Node reading files), so they cost a minute each.
+
+name: CI Accessibility
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-a11y-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  aa:
+    name: Accessibility AA
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # The contrast maths and the source scanners, tested before they judge.
+      - name: The checks' own tests
+        run: node --test scripts/a11y/*.test.mjs
+      - name: Colour contrast at WCAG AA
+        run: node scripts/a11y/check.mjs aa
+
+  house:
+    name: Theta accessibility rules
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Contrast 7:1, colour tokens, Windows high contrast
+        run: node scripts/a11y/check.mjs house
+      # Runs even when the step above failed, so every broken rule shows at once.
+      # Pictures, videos and maps keep their colours under iPhone's Smart Invert.
+      - name: Pictures under Smart Invert
+        if: ${{ !cancelled() }}
+        working-directory: mobile
+        run: node scripts/check-smart-invert.cjs
