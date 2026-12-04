@@ -27,8 +27,18 @@ export default defineMessages({
     noMessagesYet: "Ingen beskeder endnu",
     /** Read out when somebody else writes in the open conversation (OSO-1339). */
     newMessagesArrived: (n: number) => (n === 1 ? "1 ny besked" : `${n} nye beskeder`),
-    /** The inbox's search (OSO-1280): people's and conversations' names, never message text. */
-    searchLabel: "Søg efter person eller samtale",
+    /** The inbox's search: names (OSO-1280) and the messages' own text (OSO-815). */
+    searchLabel: "Søg i beskeder",
+    /** The header panel's search (OSO-1448): names only. */
+    searchNamesLabel: "Søg efter person eller samtale",
+    /** OSO-815: the search's two lists, under the field. */
+    searchPeople: "Personer",
+    searchMessages: "Beskeder",
+    searchFurther: "Søg længere tilbage",
+    searchingMessages: "Søger i beskederne…",
+    searchFailed: "Kunne ikke søge i beskederne",
+    messageHits: (n: number, more: boolean) => (more ? `Over ${n} beskeder` : n === 1 ? "1 besked" : `${n} beskeder`),
+    messageGone: "Beskeden findes ikke længere",
     /** The switch under the search (OSO-1339): every conversation, or the unread ones. */
     showLabel: "Vis samtaler",
     noMatches: "Ingen samtaler matcher",
@@ -115,6 +125,7 @@ export default defineMessages({
     notFound: "Samtalen findes ikke",
     threadFailed: "Samtalen kunne ikke hentes. Prøv igen.",
     loadOlder: "Hent ældre beskeder",
+    loadNewer: "Hent nyere beskeder",
 
     // Replying.
     replyingTo: (name: string) => `Svarer på ${name}`,
@@ -143,7 +154,15 @@ export default defineMessages({
     inboxFailed: "Couldn't load your messages. Please try again.",
     noMessagesYet: "No messages yet",
     newMessagesArrived: (n) => (n === 1 ? "1 new message" : `${n} new messages`),
-    searchLabel: "Search for a person or conversation",
+    searchLabel: "Search messages",
+    searchNamesLabel: "Search for a person or conversation",
+    searchPeople: "People",
+    searchMessages: "Messages",
+    searchFurther: "Search further back",
+    searchingMessages: "Searching the messages…",
+    searchFailed: "Couldn't search the messages",
+    messageHits: (n, more) => (more ? `More than ${n} messages` : n === 1 ? "1 message" : `${n} messages`),
+    messageGone: "The message is no longer there",
     showLabel: "Show conversations",
     noMatches: "No conversations match",
     noUnread: "No unread messages",
@@ -214,6 +233,7 @@ export default defineMessages({
     notFound: "This conversation doesn't exist",
     threadFailed: "Couldn't load the conversation. Please try again.",
     loadOlder: "Load older messages",
+    loadNewer: "Load newer messages",
 
     replyingTo: (name) => `Replying to ${name}`,
     cancelReply: "Cancel reply",
@@ -244,7 +264,15 @@ export default defineMessages({
     noMessagesYet: "Oqariartuuteqanngilaq suli",
     // Unreviewed Greenlandic (2026-11-16, OSO-1339): "Oqariartuut nutaaq" is newMessage's.
     newMessagesArrived: (n) => (n === 1 ? "Oqariartuut nutaaq 1" : `Oqariartuutit nutaat ${n}`),
-    searchLabel: "Inummik imaluunniit oqaloqatigiinnermik ujarlerit",
+    searchLabel: "Oqariartuutini ujarlerit",
+    searchNamesLabel: "Inummik imaluunniit oqaloqatigiinnermik ujarlerit",
+    searchPeople: "Inuit",
+    searchMessages: "Oqariartuutit",
+    searchFurther: "Siusinnerusuni ujarlerit",
+    searchingMessages: "Oqariartuutini ujaasisoqarpoq…",
+    searchFailed: "Oqariartuutini ujaasisoqarsinnaanngilaq",
+    messageHits: (n, more) => (more ? `Oqariartuutit ${n} sinnerlugit` : n === 1 ? "Oqariartuut 1" : `Oqariartuutit ${n}`),
+    messageGone: "Oqariartuut peereersimavoq",
     // Unreviewed Greenlandic (2026-11-27, OSO-1339): "takutikkit" the events switch's.
     showLabel: "Oqaloqatigiinnerit takutikkit",
     noMatches: "Oqaloqatigiinnernik naapertuuttoqanngilaq",
@@ -322,6 +350,7 @@ export default defineMessages({
     notFound: "Oqaloqatigiinneq pinngilaq",
     threadFailed: "Oqaloqatigiinneq aaneqarsinnaanngilaq. Misileeqqigit.",
     loadOlder: "Oqariartuutit pisoqaanerusut aakkit",
+    loadNewer: "Hent nyere beskeder",
 
     replyingTo: (name) => `Akineqartoq: ${name}`,
     cancelReply: "Akissut unitsiguk",
@@ -335,8 +364,12 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
+    "searchNamesLabel",
     "closeAboutConversation",
     "conversationCount", "conversationWith", "deletedPerson", "newMessagesArrived", "noUnread",
     "searchLabel", "showLabel", "yourself",
+    // OSO-815, drafted 2026-12-02.
+    "messageGone", "messageHits", "loadNewer", "searchPeople", "searchFailed", "searchFurther",
+    "searchingMessages", "searchMessages",
   ],
 });

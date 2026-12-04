@@ -23,6 +23,7 @@ import type {
   Envelope,
   Message,
   MessageReaction,
+  MessageSearchHit,
   Reactor,
   ReportTargets,
   Upload,
@@ -144,6 +145,10 @@ export function createApi(transport: Transport) {
     /** `unreadOnly` and `q` (names only): Ulæste and the inbox's search (OSO-1280). */
     conversations: (q: { state?: "accepted" | "pending"; unreadOnly?: "true"; q?: string; ifChanged?: string; limit?: number; cursor?: string } = {}) =>
       call<Conversation[] | null>({ method: "GET", path: "/conversations", query: { limit: 50, ...CARDS, ...q } }),
+
+    /** The viewer's messages holding `q` (OSO-815); `cursor` searches further back. */
+    searchMessages: (q: string, cursor?: string) =>
+      call<MessageSearchHit[]>({ method: "GET", path: "/conversations/search", query: { q, ...(cursor ? { cursor } : {}) } }),
 
     conversation: (id: number) => call<Conversation>({ method: "GET", path: `/conversations/${id}`, query: CARDS }),
 
