@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cn } from "@/components/ui/cn";
+import { ABOUT_COLUMN_CLASS } from "@/app/om/aboutColumn";
 import { PRIVACY_CONTACT_EMAIL } from "@/lib/privacy";
 
 /**
@@ -37,21 +39,27 @@ export const metadata: Metadata = {
 
 export default function PrivatlivspolitikPage() {
   return (
-    <div className="min-h-screen bg-background">
+    // Om Theta's ground, cards on grey, as the accessibility statement: in the
+    // app it is the header's colour too, so the page and the bar are one.
+    <div className="min-h-screen bg-ground">
       {/* Danish only, whatever language Theta is shown in (WCAG 3.1.1). */}
-      <article lang="da" className="max-w-3xl mx-auto px-4 py-8 space-y-6">
-        <header>
-          <h1 className="text-2xl font-bold text-foreground">Privatlivspolitik for Theta</h1>
-          <p className="text-sm text-muted-foreground mt-1">Senest opdateret {UPDATED}</p>
-        </header>
-
-        <Section title="Hvem er ansvarlig">
-          <p>
-            Theta drives af Os &amp; Data FMBA (CVR 45327809), Thoravej 29 2., 2400 København
-            NV, som er dataansvarlig for dine oplysninger. Har du spørgsmål, eller vil du
-            bruge dine rettigheder, så skriv til <Mail />.
-          </p>
-        </Section>
+      {/* Om Theta's column (its padding, the app's closer top), narrowed to a text's reading width. */}
+      <article lang="da" className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-6")}>
+        {/* As the accessibility statement: the page's name heads its first card, and in
+            the app it is the header's above (mobile WebScreen), so the card drops it there
+            and starts with its date. */}
+        <section className="bg-surface rounded-card border border-border p-6">
+          <h1 className="text-2xl font-bold text-foreground native:sr-only">Privatlivspolitik for Theta</h1>
+          <p className="text-sm text-muted-foreground mt-2 native:mt-0">Senest opdateret {UPDATED}</p>
+          <h2 className="mt-5 text-lg font-bold text-foreground">Hvem er ansvarlig</h2>
+          <div className="mt-3 space-y-3 text-sm text-foreground leading-relaxed">
+            <p>
+              Theta drives af Os &amp; Data FMBA (CVR 45327809), Thoravej 29 2., 2400 København
+              NV, som er dataansvarlig for dine oplysninger. Har du spørgsmål, eller vil du
+              bruge dine rettigheder, så skriv til <Mail />.
+            </p>
+          </div>
+        </section>
 
         <Section title="Hvad vi behandler, og hvorfor">
           <ul className="space-y-3">
