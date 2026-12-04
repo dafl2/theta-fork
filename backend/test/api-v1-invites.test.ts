@@ -472,7 +472,7 @@ describe("POST /api/v1/groups/{ref}/invites — who may invite", () => {
     }
     const stopped = await invite(closed.slug, "busy", `${uniq("mange")}@example.test`);
     expect(stopped.status).toBe(429);
-    expect(stopped.body).toContain("mange invitationer");
+    expect(stopped.body).toContain("20 invitationer i timen");
     // Admins keep today's rule.
     expect((await invite(closed.slug, "owner", `${uniq("mange")}@example.test`)).status).toBe(201);
   });

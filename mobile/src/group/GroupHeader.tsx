@@ -434,7 +434,7 @@ export function GroupHeader({
           {isMember && canInvite && (
             <View style={[styles.iconRow, { marginTop: 12 }]}>
               <View style={{ flex: 1 }}>
-                <HeaderButton t={t} primary icon="add" label={tw.inviteButton} onPress={() => setInviting(true)} />
+                <HeaderButton t={t} primary slim icon="add" label={tw.inviteButton} onPress={() => setInviting(true)} />
               </View>
               {memberButtons}
             </View>
@@ -573,6 +573,7 @@ function HeaderButton({
   badge = 0,
   a11yLabel,
   a11yHint,
+  slim,
 }: {
   t: Theme;
   /** Absent for an icon-only button, which then needs `a11yLabel`. */
@@ -588,6 +589,8 @@ function HeaderButton({
   badge?: number;
   a11yLabel?: string;
   a11yHint?: string;
+  /** As tall as the icon buttons on its row (ui/IconButton, 36), its reach still 44. */
+  slim?: boolean;
 }) {
   const tm = useT(m);
   const bg = primary ? t.primary : muted ? t.primaryMuted : warn ? t.warnBg : t.surface;
@@ -602,7 +605,8 @@ function HeaderButton({
       accessibilityLabel={a11yLabel ?? (chevron && label ? tm.moreChoices(label) : label)}
       accessibilityHint={a11yHint}
       accessibilityState={{ busy: !!busy, disabled: !!disabled }}
-      style={({ pressed }) => [styles.button, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}
+      hitSlop={slim ? { top: 4, bottom: 4 } : undefined}
+      style={({ pressed }) => [styles.button, slim && styles.slim, { backgroundColor: bg, opacity: disabled ? 0.5 : pressed ? 0.8 : 1 }]}
     >
       {busy ? <ActivityIndicator size="small" color={fg} /> : icon && <Ionicons name={icon} size={17} color={fg} />}
       {label ? (
@@ -645,6 +649,7 @@ const styles = StyleSheet.create({
   faceSlot: { width: 32, height: 32, borderRadius: 16 },
   actions: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 },
   button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, minHeight: 44, paddingHorizontal: 14, borderRadius: 10 },
+  slim: { minHeight: 36, borderRadius: 8 },
   badge: { minWidth: 20, minHeight: 20, borderRadius: 999, paddingHorizontal: 5, alignItems: "center", justifyContent: "center" },
   badgeText: { fontSize: 12, fontWeight: "600" },
 });
