@@ -64,7 +64,20 @@ export function InvitePersonSection({ slug, onSent }: { slug: string; onSent?: (
   const email = typedEmail(query);
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<{ ok: boolean; text: string } | null>(null);
+  // Shut by a pick until the next keystroke, so a refusal ("allerede sendt")
+  // shows under the field, not under the list again.
+  const [picked, setPicked] = useState(false);
+  const open = !picked && !sending;
+  const type = (text: string) => {
+    // Only a real change: a keyboard committing the same text is not typing.
+    if (text !== query) setPicked(false);
+    setQuery(text);
+  };
   const send = async (to: { userId: number } | { email: string }) => {
+    const term = query;
+    setPicked(true);
+    // Picked: the keyboard goes, so the answer below the field shows.
+    Keyboard.dismiss();
     setSending(true);
     // The last answer stays until the next one replaces it, so the drawer does not shrink and grow again.
     try {
@@ -77,9 +90,8 @@ export function InvitePersonSection({ slug, onSent }: { slug: string; onSent?: (
         ok: true,
         text: parents.length > 0 ? `${sentText} ${ts.inviteeAlsoJoins(who, parents)}` : sentText,
       });
-      setQuery("");
-      // Sent: the keyboard goes, so the confirmation shows. A refusal keeps it, to pick somebody else.
-      Keyboard.dismiss();
+      // Cleared only if it still holds what was sent: a next name typed meanwhile stays.
+      setQuery((now) => (now === term ? "" : now));
       onSent?.();
     } catch (e) {
       setSent({ ok: false, text: serverMessage(e, tm.somethingWentWrong) });
@@ -97,7 +109,7 @@ export function InvitePersonSection({ slug, onSent }: { slug: string; onSent?: (
       <View style={styles.search}>
         <TextInput
           value={query}
-          onChangeText={setQuery}
+          onChangeText={type}
           placeholder={tm.namePlaceholder}
           accessibilityLabel={tm.nameLabel}
           autoCapitalize="none"
@@ -106,9 +118,10 @@ export function InvitePersonSection({ slug, onSent }: { slug: string; onSent?: (
         />
         {(sending || (isFetching && !!debounced)) && <ActivityIndicator />}
       </View>
-      {!sending && people.map((u) => <PersonRow key={u.id} user={u} onPress={() => void send({ userId: u.id })} />)}
-      {!sending && email && <ButtonRow icon="mail-outline" label={tm.sendInvitationTo(email)} onPress={() => void send({ email })} />}
-      {!sending && debounced && !isFetching && people.length === 0 && !email && (
+      {open && people.map((u) => <PersonRow key={u.id} user={u} onPress={() => void send({ userId: u.id })} />)}
+      {open && email && <ButtonRow icon="mail-outline" label={tm.sendInvitationTo(email)} onPress={() => void send({ email })} />}
+      {/* Not for a field just emptied: the last term's search is still settling then. */}
+      {open && !!query.trim() && debounced && !isFetching && people.length === 0 && !email && (
         <Text style={[styles.none, { color: t.muted }]}>{failed ? tp.failed(failed) : tm.noPeopleFound}</Text>
       )}
     </Section>
