@@ -275,6 +275,51 @@ Opdater status for tabellerne på tilgængelighed-side.". What the PR
 makes complete is `done` there, as the page ships with it (Thea,
 2026-11-27); a criterion with work still open stays `part`.
 
+### Accessibility rules CI enforces
+
+`.github/workflows/ci-a11y.yml` runs on every PR, with no path filter. Two
+checks, plain Node, no install:
+
+- **`Accessibility AA` blocks merging.** It measures the colour tokens of all
+  four themes (Lys, Mørk, Høj kontrast light and dark) on the web
+  (`next-app/app/globals.css`) and in Native (`mobile/src/ui/theme.ts`): text
+  at 4.5:1 on every ground it can land on; a control's only edge, a state mark
+  and the focus ring at 3:1. Under that is a WCAG 2.2 AA failure.
+- **`Theta accessibility rules` goes red but does not block.** Theta promises
+  more than AA:
+  - text at 7:1 in every theme, Lys and Mørk included;
+  - every tappable thing outlined in Høj kontrast (edges at 3:1) and in
+    Windows high contrast: an icon-only button drawn by a fill alone needs
+    `BUTTON_EDGE` (`next-app/components/ui/forcedColors.ts`) or a `border`;
+  - a chosen state not shown by fill alone: `CHOSEN_FILL` (`UNCHOSEN_TAB` on
+    a tab row), or a border, underline or tick as well;
+  - photos marked for iPhone's Smart Invert (`mobile/scripts/check-smart-invert.cjs`);
+  - colour tokens (`bg-primary`, `text-muted-foreground` …), not raw palette
+    colours (`bg-violet-600`, `text-red-500`).
+
+  Red means: fix it, or say in the PR why not. Each message names the rule,
+  the file and line, why it matters and the fix — in the log, as an
+  annotation on the line, and in the job's summary.
+
+The pairs measured are listed, each with its reason, in
+`scripts/a11y/tokens.mjs`; a new token that carries text goes in that list.
+
+**Run them before you push**, from the repo root:
+
+```sh
+node scripts/a11y/check.mjs aa
+node scripts/a11y/check.mjs house
+node --test scripts/a11y/*.test.mjs   # the checks' own tests
+```
+
+**The ratchets.** Raw colours and the two Windows high contrast patterns are
+counted per file in `scripts/a11y/ratchets.json`, so the code that was there
+when the check came passes and new code does not. A count may only fall:
+after cleaning a file up, run `node scripts/a11y/check.mjs house
+--write-ratchets` and commit the lower numbers. Raise one only on purpose (a
+brand mark, a picture's overlay), with the reason in the commit message.
+Contrast is never ratcheted: a token under the bar is fixed in the token.
+
 ## Frontend (`next-app/`)
 
 - **Package manager is `pnpm`.** The deploy builds with `pnpm install --frozen-lockfile`.
@@ -499,6 +544,7 @@ bill and removes no coverage.
 | **CI Frontend** | `next-app/**`, `packages/api-client/**`, the root lockfile and `pnpm-workspace.yaml` | typecheck, lint, `test:coverage` (coverage-gated, not a bare `test`), ratchets, build — ~5 billed min |
 | **CI Backend** | `backend/**` | typecheck + the full vitest suite against real Postgres — ~6 billed min |
 | **CI Contract** | `backend/**`, `packages/api-client/**`, `scripts/ci/**` | the four contract gates, then `scripts/ci/semgrep-raw-sql.sh` (no built text in `sql.raw()`, `.execute()` or `.unsafe()`; rules in `backend/semgrep/raw-sql.yaml`) — ~1 billed min |
+| **CI Accessibility** | every PR, no path filter | `Accessibility AA` (blocking) and `Theta accessibility rules` (red, not blocking) — see [Accessibility rules CI enforces](#accessibility-rules-ci-enforces); ~2 billed min |
 
 Lint gates on **errors only**; warnings print but do not fail.
 

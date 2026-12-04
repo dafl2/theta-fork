@@ -2,3 +2,14 @@
 
 The conventions for changing this code, for people and coding agents alike, are
 in [CONVENTIONS.md](CONVENTIONS.md). Read it before making a change.
+
+## Accessibility rules CI enforces
+
+WCAG 2.2 AA colour contrast blocks merging (`Accessibility AA`). Theta's
+stricter rules show red but do not block (`Theta accessibility rules`): 7:1
+text everywhere, every tappable thing outlined in Windows high contrast and Høj
+kontrast, a chosen state not shown by fill alone, photos marked for Smart
+Invert, colour tokens instead of raw colours. Run
+`node scripts/a11y/check.mjs aa` and `node scripts/a11y/check.mjs house` before
+you push. The details, and how to update a ratchet, are in
+[CONVENTIONS.md](CONVENTIONS.md#accessibility-rules-ci-enforces).
