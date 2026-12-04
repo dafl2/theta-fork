@@ -73,7 +73,7 @@ describe("axe: Beskeder", () => {
           showAuthor
           conversationId={5}
         />
-        <MessageBubble message={message({ id: 2 as Message["id"], isMine: true, author: user(30, "Mig"), bodyHtml: "<p>Fint</p>" })} conversationId={5} />
+        <MessageBubble message={message({ id: 2 as Message["id"], isMine: true, author: user(30, "Mig"), bodyHtml: "<p>Fint</p>" })} showAuthor={false} conversationId={5} />
         <ReplyComposerBar message={quoted} onCancel={() => {}} />
         <MessageComposer draftScope="message:axe" onSend={vi.fn()} />
       </QueryClientProvider>,
