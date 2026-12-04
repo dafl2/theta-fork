@@ -381,7 +381,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
     // picture, whose place in the wrap is not known here: measured where it is (`off` 0).
     frame.value = null;
     hoverSV.value = null;
-    wrap.current?.measureInWindow((_x, by) => openMenu(pageY, (pageY - by) / (scale.value || 1)));
+    wrap.current?.measureInWindow((_x, by) => openMenu(pageY, (pageY - by) / drawnScale()));
   });
   const ref = useRef<View>(null);
   /** The wrap the gestures are on: a finger's place in it is what `openMenu` corrects the measure by. */
@@ -390,7 +390,22 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
   const tick = () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
   // A touch that closes a menu or a bar does nothing else (ui/Floating).
   const guard = useTouchGuard();
-  const begin = guard.begin;
+  /**
+   * The swipe's and the hold's moving parts (below) are tied to the bubble
+   * only from the first touch on it. Tied to every bubble from the start, a
+   * long thread had some 180 of them, each updated by the animation library
+   * as the thread was built and again as it closed, the screen standing still
+   * meanwhile. A touch ties them before the finger has moved far enough to swipe.
+   */
+  const [live, setLive] = useState(false);
+  // What is drawn: until the moving parts are tied, the bubble is not shrunk, whatever `scale` holds.
+  const liveRef = useRef(live);
+  liveRef.current = live;
+  const drawnScale = () => (liveRef.current ? scale.value || 1 : 1);
+  const begin = () => {
+    guard.begin();
+    setLive(true);
+  };
   const acts = guard.acts;
   /**
    * `fingerY`, `boxY`: the finger in the window and in the wrap (`wrap`,
@@ -421,13 +436,13 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
       return;
     }
     if (fingerY === null) return measure(0, noBar);
-    wrap.current?.measureInWindow((_bx, by) => measure(fingerY - (by + boxY * (scale.value || 1)), noBar));
+    wrap.current?.measureInWindow((_bx, by) => measure(fingerY - (by + boxY * drawnScale()), noBar));
   };
   /** `off`: how far the measure is from where the bubble really is (above). */
   const measure = (off: number, noBar: boolean) => {
     // Measured mid-press, while the bubble is shrunk: undo the scale (it is
     // around the centre) so the bar lands by the bubble's real edge.
-    const s = scale.value || 1;
+    const s = drawnScale();
     ref.current?.measureInWindow((mx, my, w, h) => {
       const width = w / s;
       const height = h / s;
@@ -560,7 +575,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
    * with it is placed as one without.
    */
   const more = (
-    <Animated.View style={[styles.moreSlot, moreStyle]}>
+    <Animated.View style={[styles.moreSlot, live && moreStyle]}>
       <MoreButton
         label={post ? tp.postActions(postAuthorLabel(post, selfId, locale).name) : tm.messageActionsFrom(authorLabel(message, locale), separatorLabel(message.createdAt, locale))}
         onPressIn={begin}
@@ -593,7 +608,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
       <View style={[styles.line, mine ? styles.lineMine : styles.lineTheirs]}>
         {!mine && !post && <View style={styles.avatarSlot}>{p.showAvatar && <Avatar user={message.author} size={28} />}</View>}
         {/* In the space the bubble leaves: its start edge (after the avatar), or the right margin for mine. */}
-        <Animated.View style={[styles.replyArrow, mine ? { right: 18 } : { left: post ? 18 : 54 }, arrowStyle]}>
+        <Animated.View style={[styles.replyArrow, mine ? { right: 18 } : { left: post ? 18 : 54 }, live ? arrowStyle : styles.unswiped]}>
           <Ionicons name="arrow-undo" size={18} color={t.muted} />
         </Animated.View>
         {mine && more}
@@ -603,7 +618,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
             ref={wrap}
             collapsable={false}
             onLayout={(e) => setBubbleWidth(e.nativeEvent.layout.width)}
-            style={[post ? styles.cardWrap : styles.bubbleWrap, wide && styles.wide, rowStyle, p.highlighted && styles.highlight]}
+            style={[post ? styles.cardWrap : styles.bubbleWrap, wide && styles.wide, live && rowStyle, p.highlighted && styles.highlight]}
           >
             <View ref={ref} collapsable={false} style={[styles.measured, awaitingVideo && styles.awaiting]}>
               <BubbleBody message={message} pos={pos} t={t} onQuotePress={p.onQuotePress} onOpenPath={p.onOpenPath} media={media} taps={taps} tap={doubleTap.press} tapOrigin={tapOrigin} clipTouch={clipTouch} onOpenMedia={p.onOpenMedia} reaction={p.reaction} />
@@ -615,7 +630,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
       {/* A pill per emoji under the message, on its side (Thea, 2026-11-22): a tap shows who, a double tap is yours on or off.
           Over the bubble's bottom edge when they fit under it, ringed in the thread's colour, so they are plainly this
           message's (OSO-1632), and moved with it by a swipe; under them, the edited line. */}
-      <Animated.View style={[styles.pillsSlot, !measured && styles.unmeasured, pillsStyle]}>
+      <Animated.View style={[styles.pillsSlot, !measured && styles.unmeasured, live && pillsStyle]}>
         <ReactionChips
           counts={message.reactions}
           t={t}
@@ -678,6 +693,8 @@ const styles = StyleSheet.create({
   clip: { width: 260, maxWidth: "100%", marginBottom: 4 },
   file: { flexDirection: "row", alignItems: "center", gap: 6, padding: 8, borderRadius: 10, marginBottom: 4 },
   replyArrow: { position: "absolute", bottom: 8 },
+  // The arrow before any swipe: unseen, as its animated style starts it.
+  unswiped: { opacity: 0 },
   highlight: { opacity: 0.55 },
   // The web's opacity-60 on a message waiting for its video.
   awaiting: { opacity: 0.6 },

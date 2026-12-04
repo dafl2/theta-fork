@@ -244,9 +244,13 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  // A quoted message outside the rows drawn (three screens either side) fails
+  // the first jump: it goes near by an estimate, then again, a few times at most.
+  const jumpTries = useRef(0);
   const jumpTo = useCallback((messageId: number) => {
     const index = itemsRef.current.findIndex((it) => it.kind === "message" && it.message.id === messageId);
     if (index < 0) return;
+    jumpTries.current = 0;
     list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
     setHighlight(messageId);
     setTimeout(() => setHighlight(null), 900);
@@ -547,6 +551,9 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
             inverted
             keyExtractor={(it) => it.key}
             renderItem={renderItem}
+            // Three screens either side drawn ahead, not ten: a long thread opened
+            // and closed drew all of its loaded messages, most never seen.
+            windowSize={7}
             renderScrollComponent={(props) => <ChatScroll {...props} bottomOffset={insets.bottom} />}
             onEndReached={thread.hasOlder ? thread.loadOlder : undefined}
             onEndReachedThreshold={0.4}
@@ -555,7 +562,10 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
             keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ paddingTop: 10, paddingBottom: 8 }}
-            onScrollToIndexFailed={(info) => list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true })}
+            onScrollToIndexFailed={(info) => {
+              list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+              if (jumpTries.current++ < 3) setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }), 100);
+            }}
             ListFooterComponent={
               thread.loadingOlder ? (
                 <Loader fill={false} />
