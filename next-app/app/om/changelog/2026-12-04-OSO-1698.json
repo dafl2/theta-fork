@@ -5,7 +5,8 @@
     "**Lyse knapper med mørk tekst** — i Lys er knapper som Slå op og Slet nu lyse med mørk tekst.",
     "**Farve efter filtype** — et dokuments ikon viser nu, om det er PDF, tekst, regneark, præsentation eller noget andet.",
     "**Opslag med video står klart** — et opslag eller en kommentar med en video under behandling vises ikke længere nedtonet.",
-    "**Ét Skift coverbillede** — knappen på gruppers, profilers og begivenheders forsider ser nu ens ud overalt, også i Høj kontrast."
+    "**Ét Skift coverbillede** — knappen på gruppers, profilers og begivenheders forsider ser nu ens ud overalt, også i Høj kontrast.",
+    "**Afstemninger har runde markeringer** — alle svar har nu en rund markering."
   ],
   "fikset": [
     "**Dokumentlisten i Høj kontrast** — linjen under et dokuments navn (størrelse, dato, navn) brydes ikke længere op ord for ord."

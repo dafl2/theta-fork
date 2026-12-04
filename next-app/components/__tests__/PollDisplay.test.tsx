@@ -104,7 +104,10 @@ describe("PollDisplay", () => {
 
     expect(screen.getByText("Yes")).toBeDefined();
     expect(screen.getByText("No")).toBeDefined();
-    expect(screen.getAllByRole("button").length).toBeGreaterThanOrEqual(2);
+    // The round marker is the same for every type, so the group's label says it is one answer.
+    expect(screen.getByRole("group", { name: "Vælg én" })).toBeDefined();
+    expect(screen.queryByRole("radio")).toBeNull();
+    expect(screen.getAllByRole("button", { name: /Yes|No/ }).map((r) => r.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
     expect(screen.queryByText("75%")).toBeNull();
   });
 
@@ -188,6 +191,15 @@ describe("PollDisplay — multiple choice", () => {
 
     fireEvent.click(screen.getByText("Yes"));
     expect((screen.getByText("Stem") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("tells a screen reader that several may be chosen, and which are", () => {
+    renderPoll(multiPoll());
+    expect(screen.getByRole("group", { name: "Vælg flere" })).toBeDefined();
+    fireEvent.click(screen.getByText("Yes"));
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    expect(screen.getByRole("button", { name: "Yes" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "No" })).toHaveAttribute("aria-pressed", "false");
   });
 
   it("deselects an option when it is clicked twice", () => {
