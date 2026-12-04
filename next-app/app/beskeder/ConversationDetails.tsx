@@ -318,6 +318,9 @@ export function ConversationInfoDialog({
       </DialogHeader>
       {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- listens for clicks bubbling up from links inside; Enter on a link fires the same click */}
       <div
+        // The content keeps its own 16px sides (it is also a side panel); with
+        // these, the dialog's 32.
+        className="px-4"
         onClick={
           closeOnLink
             ? (e) => {

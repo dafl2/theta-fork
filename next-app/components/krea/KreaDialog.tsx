@@ -128,21 +128,22 @@ export function KreaDialog({
           cover={cover}
           sheet={kreaSheet(draftKey, aspect)}
         />
+        {/* Inside, so it is the dialog's next step (ui/Dialog). */}
+        <ConfirmDialog
+          open={asking}
+          title={t.leaveTitle}
+          description={t.leaveHelp}
+          confirmLabel={t.leave}
+          cancelLabel={t.stay}
+          variant="primary"
+          onConfirm={() => {
+            setAsking(false);
+            underway.current = false;
+            onClose();
+          }}
+          onCancel={() => setAsking(false)}
+        />
       </Dialog>
-      <ConfirmDialog
-        open={asking}
-        title={t.leaveTitle}
-        description={t.leaveHelp}
-        confirmLabel={t.leave}
-        cancelLabel={t.stay}
-        variant="primary"
-        onConfirm={() => {
-          setAsking(false);
-          underway.current = false;
-          onClose();
-        }}
-        onCancel={() => setAsking(false)}
-      />
     </>
   );
 }

@@ -462,7 +462,7 @@ export function PostComposer({
         </DialogTitle>
       </DialogHeader>
 
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="flex-1 overflow-y-auto px-8 pt-4 pb-6">
         {currentUser && (
           <div className="flex items-center gap-3 mb-3">
             {anonymous ? (
@@ -614,7 +614,7 @@ export function PostComposer({
         )}
       </div>
 
-      <div className="border-t border-border px-5 py-4 shrink-0">
+      <div className="px-8 pb-6 shrink-0">
         {/* Wraps: at a larger text size (OSO-1243) the icons no longer fit beside the words. */}
         <div className="flex flex-wrap items-center gap-1 mb-3 border border-border rounded-lg px-3 py-2">
           <span className="text-sm font-medium text-foreground flex-1">
@@ -817,19 +817,16 @@ export function PostComposer({
       */}
       {open &&
         createPortal(
-          <>
-            <Dialog
-              open
-              onClose={handleClose}
-              className="max-w-lg"
-            >
-              {form}
-            </Dialog>
-
-            {/* A SIBLING of the composer, not a child: it is a dialog of its
-                own, and Dialog gives the keyboard to whichever one is on top. */}
+          <Dialog
+            open
+            onClose={handleClose}
+            className="max-w-lg"
+          >
+            {form}
+            {/* Inside the composer, so it becomes the composer's next step
+                with a ‹ back to the post (ui/Dialog), not a dialog over it. */}
             {confirmDialog}
-          </>,
+          </Dialog>,
           document.body
         )}
     </>
