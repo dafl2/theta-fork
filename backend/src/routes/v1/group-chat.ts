@@ -26,6 +26,8 @@ function canCreate(access: GroupAccessRow): boolean {
 }
 
 const RefParams = z.object({ ref: z.string().min(1).meta({ description: "Group id or slug" }) });
+/** `?count=true`: the delete's warning asks for the count, and only it; the Chat tab's read stays one lookup. */
+const ChatQuery = z.object({ count: z.enum(["true", "false"]).optional() });
 
 export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
   defineRoute(app, {
@@ -36,19 +38,20 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
     description:
       "The chat's conversation id when it exists and the viewer has a seat in " +
       "it (every active member does), whether the viewer may turn it on, and " +
-      "for an admin who may delete it, how many messages it holds.",
-    schema: { params: RefParams },
+      "with `?count=true`, for an admin who may delete it, how many messages it holds.",
+    schema: { params: RefParams, querystring: ChatQuery },
     response: { data: GroupChatSchema },
     handler: async (request) => {
       const { access } = requireGroupScope(request);
       const admin = request.optionalUser() != null && canCreate(access);
+      const count = (request.query as z.infer<typeof ChatQuery>).count === "true";
       return ok(
         await request.data(async (ctx) => {
           const chat = await groupChatRepo.groupChatFor(ctx, access.groupId);
           return {
             conversationId: chat?.id ?? null,
-            // Admins only: a member has no use for it, and it is a count per page view.
-            messageCount: admin && chat ? await groupChatRepo.liveMessageCount(ctx, chat.id) : null,
+            // Admins only, and only when asked: a member has no use for it.
+            messageCount: count && admin && chat ? await groupChatRepo.liveMessageCount(ctx, chat.id) : null,
             can: { create: admin && chat == null },
           };
         }),
@@ -75,11 +78,11 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
         throw new Problem("forbidden", { message: t(groupMessages).onlyAdminsGroupChat });
       }
       return ok(
-        await request.data(async (ctx) => {
-          // Idempotent: a chat somebody else turned on may already hold messages.
-          const id = await groupChatRepo.createGroupChat(ctx, access.groupId);
-          return { conversationId: id, messageCount: await groupChatRepo.liveMessageCount(ctx, id), can: { create: false } };
-        }),
+        await request.data(async (ctx) => ({
+          conversationId: await groupChatRepo.createGroupChat(ctx, access.groupId),
+          messageCount: null,
+          can: { create: false },
+        })),
       );
     },
   });
@@ -92,8 +95,8 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
     description:
       "Group admins who are members (OSO-1693). Deletes the chat and every " +
       "message in it for every member; it can be turned on again as a new, " +
-      "empty chat. `409` while a report from the chat waits to be handled, or " +
-      "while a call in it is ringing or running. " +
+      "empty chat. Reports from it are kept. `409` while a call in it is " +
+      "ringing or running. " +
       "Idempotent — with no chat it answers the same.",
     schema: { params: RefParams },
     response: { data: GroupChatSchema },
@@ -104,9 +107,6 @@ export async function groupChatRoutes(app: FastifyInstance): Promise<void> {
         throw new Problem("forbidden", { message: t(groupMessages).onlyAdminsDeleteGroupChat });
       }
       const outcome = await request.data((ctx) => groupChatRepo.deleteGroupChat(ctx, access.groupId));
-      if (outcome === "reported") {
-        throw new Problem("conflict", { message: t(groupMessages).groupChatHasPendingReport });
-      }
       if (outcome === "in_call") {
         throw new Problem("conflict", { message: t(groupMessages).groupChatInCall });
       }

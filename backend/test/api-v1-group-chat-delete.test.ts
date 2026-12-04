@@ -16,8 +16,8 @@ import { signIn, updateGroupRow } from "./groups-factories.ts";
 
 /**
  * DELETING A GROUP'S CHAT — OSO-1693. An admin who is a member may delete it,
- * messages and all, and turn it on again as a new one; not while a report from
- * it waits to be handled.
+ * messages and all, and turn it on again as a new one; not during a call. A
+ * report from it outlives it, with the key its snapshot is sealed under.
  */
 
 let app: FastifyInstance;
@@ -76,10 +76,11 @@ describe("DELETE /groups/{ref}/chat", () => {
     expect(post.statusCode).toBe(201);
     await send("POST", `/api/v1/conversations/${chatId}/read`, member, {});
 
-    const seen = await send("GET", `/api/v1/groups/${group.id}/chat`, boss);
+    const seen = await send("GET", `/api/v1/groups/${group.id}/chat?count=true`, boss);
     expect(seen.json().data).toMatchObject({ conversationId: chatId, messageCount: 2, can: { create: false } });
-    // A member has no use for the count.
-    expect((await send("GET", `/api/v1/groups/${group.id}/chat`, member)).json().data.messageCount).toBeNull();
+    // Only when asked (the Chat tab's read), and never for a member.
+    expect((await send("GET", `/api/v1/groups/${group.id}/chat`, boss)).json().data.messageCount).toBeNull();
+    expect((await send("GET", `/api/v1/groups/${group.id}/chat?count=true`, member)).json().data.messageCount).toBeNull();
 
     const res = await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss);
     expect(res.statusCode).toBe(200);
@@ -96,7 +97,7 @@ describe("DELETE /groups/{ref}/chat", () => {
     const again = await send("PUT", `/api/v1/groups/${group.id}/chat`, boss);
     expect(again.statusCode).toBe(200);
     expect(again.json().data.conversationId).not.toBe(chatId);
-    const fresh = await send("GET", `/api/v1/groups/${group.id}/chat`, boss);
+    const fresh = await send("GET", `/api/v1/groups/${group.id}/chat?count=true`, boss);
     expect(fresh.json().data.messageCount).toBe(0);
   });
 
@@ -107,7 +108,7 @@ describe("DELETE /groups/{ref}/chat", () => {
     expect(await chatExists(chatId)).toBe(true);
   });
 
-  it("waits for a pending report to be handled, then keeps the report and the key it is sealed under", async () => {
+  it("keeps a report from the chat, pending or not, and the key it is sealed under, without a word to the admin", async () => {
     const { group, chatId } = await groupWithChat();
     await say(chatId, member, "Køb billige solbriller");
     const [report] = await admin<{ id: string }[]>`
@@ -115,18 +116,14 @@ describe("DELETE /groups/{ref}/chat", () => {
       VALUES (${chatId}, ${member.id}, ${boss.id}, ${group.id}, 'spam', '[]'::jsonb, 'pending')
       RETURNING id`;
 
-    const refused = await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss);
-    expect(refused.statusCode).toBe(409);
-    expect(refused.json().error).toMatchObject({ code: "conflict", message: expect.stringMatching(/anmeldt/) });
-    expect(await chatExists(chatId)).toBe(true);
-
-    await admin`UPDATE dm_reports SET status = 'handled', handled_at = now() WHERE id = ${report!.id}`;
     await updateGroupRow(group.id, { share_posts_in_chat: true });
+    // A pending report does not stop it: refusing would tell the admin it exists.
     expect((await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss)).statusCode).toBe(200);
 
-    // The report stays, and so does the row its snapshot's key is on: out of
-    // the group, with no messages and no seats.
-    expect(await admin`SELECT 1 FROM dm_reports WHERE id = ${report!.id}`).toHaveLength(1);
+    // The report stays, still pending, and so does the row its snapshot's key
+    // is on: out of the group, with no messages and no seats.
+    const [kept] = await admin<{ status: string }[]>`SELECT status FROM dm_reports WHERE id = ${report!.id}`;
+    expect(kept).toEqual({ status: "pending" });
     const [husk] = await admin<{ group_id: string | null }[]>`SELECT group_id FROM conversations WHERE id = ${chatId}`;
     expect(husk).toEqual({ group_id: null });
     expect(await admin`SELECT 1 FROM messages WHERE conversation_id = ${chatId}`).toHaveLength(0);
@@ -154,12 +151,5 @@ describe("DELETE /groups/{ref}/chat", () => {
 
     await admin`UPDATE calls SET state = 'ended', ended_at = now() WHERE id = ${call!.id}`;
     expect((await send("DELETE", `/api/v1/groups/${group.id}/chat`, boss)).statusCode).toBe(200);
-  });
-
-  it("answers a chat that already exists with its count when it is turned on again", async () => {
-    const { group, chatId } = await groupWithChat();
-    await say(chatId, member, "Hej");
-    const again = await send("PUT", `/api/v1/groups/${group.id}/chat`, boss);
-    expect(again.json().data).toMatchObject({ conversationId: chatId, messageCount: 1 });
   });
 });

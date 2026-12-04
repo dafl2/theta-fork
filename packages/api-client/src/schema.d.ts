@@ -23711,11 +23711,13 @@ export interface paths {
         };
         /**
          * Gruppens egen chat.
-         * @description The chat's conversation id when it exists and the viewer has a seat in it (every active member does), whether the viewer may turn it on, and for an admin who may delete it, how many messages it holds.
+         * @description The chat's conversation id when it exists and the viewer has a seat in it (every active member does), whether the viewer may turn it on, and with `?count=true`, for an admin who may delete it, how many messages it holds.
          */
         get: {
             parameters: {
-                query?: never;
+                query?: {
+                    count?: "true" | "false";
+                };
                 header?: never;
                 path: {
                     /** @description Group id or slug */
@@ -23970,7 +23972,7 @@ export interface paths {
         post?: never;
         /**
          * Slet gruppens chat.
-         * @description Group admins who are members (OSO-1693). Deletes the chat and every message in it for every member; it can be turned on again as a new, empty chat. `409` while a report from the chat waits to be handled, or while a call in it is ringing or running. Idempotent — with no chat it answers the same.
+         * @description Group admins who are members (OSO-1693). Deletes the chat and every message in it for every member; it can be turned on again as a new, empty chat. Reports from it are kept. `409` while a call in it is ringing or running. Idempotent — with no chat it answers the same.
          */
         delete: {
             parameters: {

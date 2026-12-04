@@ -5,7 +5,7 @@ import type { components } from "@theta/api-client";
 import { useRouter } from "next/navigation";
 import { useV1Group } from "@/lib/hooks/useGroupPage";
 import { useTitle } from "@/lib/hooks/useTitle";
-import { useCreateGroupChat, useDeleteGroupChat, useGroupChat } from "@/lib/hooks/useGroupChat";
+import { fetchGroupChatCount, useCreateGroupChat, useDeleteGroupChat, useGroupChat } from "@/lib/hooks/useGroupChat";
 import { errorText } from "@/lib/errors";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/groupsAdmin";
@@ -44,17 +44,21 @@ export function GroupChatBody({ slug }: { slug: string }) {
   const chat = useGroupChat(slug, isAdmin);
   const createChat = useCreateGroupChat(slug);
   const [confirmingChat, setConfirmingChat] = useState(false);
-  const [deletingChat, setDeletingChat] = useState(false);
+  // Deleting: the chat's message count once asked for, `null` when not known.
+  const [deletingChat, setDeletingChat] = useState<{ messages: number | null } | null>(null);
+  const [checking, setChecking] = useState(false);
   const [checkFailed, setCheckFailed] = useState(false);
-  // The count the warning rests on is asked for afresh: the page's may be
-  // minutes old, from before anybody wrote in the chat.
+  // The count the warning rests on is asked for at the press, and only then.
+  // The dialog opens only on a chat still there: another admin may have deleted it.
   const askDelete = () => {
     setCheckFailed(false);
-    // Opened only on a chat still there: another admin may have deleted it.
-    void chat.refetch().then((r) => {
-      if (!r.isSuccess) setCheckFailed(true);
-      else if (r.data?.conversationId != null) setDeletingChat(true);
-    });
+    setChecking(true);
+    fetchGroupChatCount(slug)
+      .then((fresh) => {
+        if (fresh.conversationId != null) setDeletingChat({ messages: fresh.messageCount });
+      })
+      .catch(() => setCheckFailed(true))
+      .finally(() => setChecking(false));
   };
 
   if (isLoading || !group || !isAdmin) return null;
@@ -107,7 +111,7 @@ export function GroupChatBody({ slug }: { slug: string }) {
             aria-labelledby="group-chat"
             checked={hasChat}
             onChange={() => (hasChat ? askDelete() : setConfirmingChat(true))}
-            disabled={hasChat ? chat.isFetching : !chat.data?.can.create || createChat.isPending}
+            disabled={hasChat ? checking : !chat.data?.can.create || createChat.isPending}
           />
         </div>
         {hasChat && (
@@ -151,8 +155,8 @@ export function GroupChatBody({ slug }: { slug: string }) {
         <DeleteChatDialog
           slug={slug}
           groupName={group.name}
-          messages={chat.data?.messageCount ?? null}
-          onClose={() => setDeletingChat(false)}
+          messages={deletingChat.messages}
+          onClose={() => setDeletingChat(null)}
         />
       )}
     </AdminCard>

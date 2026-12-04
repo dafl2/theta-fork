@@ -50,7 +50,8 @@ export function groupCalls(call: Call) {
      * turned it on, and whether this viewer may. A backend from before it
      * 404s; the caller treats that as "none".
      */
-    groupChat: (ref: string) => call<S["GroupChat"]>({ method: "GET", path: `/groups/${seg(ref)}/chat` }),
+    groupChat: (ref: string, count = false) =>
+      call<S["GroupChat"]>({ method: "GET", path: `/groups/${seg(ref)}/chat`, query: count ? { count: "true" } : undefined }),
     /** Turn it on. Idempotent. */
     createGroupChat: (ref: string) => call<S["GroupChat"]>({ method: "PUT", path: `/groups/${seg(ref)}/chat` }),
     /** Delete it, every message for every member (OSO-1693); `409` while a report from it waits. */

@@ -280,8 +280,9 @@ export function GroupChatScreen({ slug }: { slug: string }) {
   const { confirm, sayFailed } = useConfirm();
   const chat = useGroupChat(ref, !!group).data;
   const [turningOn, setTurningOn] = useState(false);
-  // Deleting (OSO-1693): `asking` opens the name field under a chat with messages.
-  const [asking, setAsking] = useState(false);
+  // Deleting (OSO-1693): `asking` opens the name field under a chat with
+  // messages, with their count (`null`: not known).
+  const [asking, setAsking] = useState<{ messages: number | null } | null>(null);
   const [typed, setTyped] = useState("");
   const [deleting, setDeleting] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -302,8 +303,6 @@ export function GroupChatScreen({ slug }: { slug: string }) {
         .finally(() => setTurningOn(false));
     });
   const hasChat = chat?.conversationId != null;
-  // `null`: not known, so asked about as a full chat is.
-  const messages = chat?.messageCount ?? null;
   const deleteChat = () => {
     setDeleting(true);
     api
@@ -313,26 +312,25 @@ export function GroupChatScreen({ slug }: { slug: string }) {
         void qc.invalidateQueries({ queryKey: conversationsKey });
         // The share switches went off with the chat.
         void qc.invalidateQueries({ queryKey: groupKey(ref), exact: true });
-        setAsking(false);
+        setAsking(null);
         setTyped("");
       })
-      // The server's own sentence: a report from the chat still waiting is one.
+      // The server's own sentence: a call still running in the chat is one.
       .catch((e) => Alert.alert(tw.groupChatDeleteFailed, serverMessage(e, tco.checkConnection)))
       .finally(() => setDeleting(false));
   };
   // An empty chat asks once. One with messages opens the field below, which
   // says how many go and holds the button until the group's name is typed.
-  // The count is asked for afresh first: the screen's may be minutes old.
+  // The count is asked for at the press, and only then (`?count=true`).
   const askDelete = () => {
     if (asking) {
-      setAsking(false);
+      setAsking(null);
       return;
     }
     setChecking(true);
     api
-      .groupChat(ref)
+      .groupChat(ref, true)
       .then((res) => {
-        qc.setQueryData(groupChatKey(ref), res.data);
         const count = res.data.messageCount ?? null;
         // Another admin may have deleted it meanwhile.
         if (res.data.conversationId == null) return;
@@ -341,7 +339,7 @@ export function GroupChatScreen({ slug }: { slug: string }) {
           return;
         }
         setTyped("");
-        setAsking(true);
+        setAsking({ messages: count });
         if (count != null) AccessibilityInfo.announceForAccessibility(tw.groupChatDeleteFull(count));
       })
       .catch(() => sayFailed(tw.groupChatDeleteFailed))
@@ -361,7 +359,7 @@ export function GroupChatScreen({ slug }: { slug: string }) {
                 destructive
                 onPress={askDelete}
                 busy={checking || (deleting && !asking)}
-                expanded={messages !== 0 ? asking : undefined}
+                expanded={!!asking}
               />
             </>
           ) : chat.can.create ? (
@@ -370,7 +368,7 @@ export function GroupChatScreen({ slug }: { slug: string }) {
         </Section>
       )}
       {hasChat && asking && (
-        <Section footer={messages != null ? tw.groupChatDeleteFull(messages) : tw.groupChatDeleteEmpty}>
+        <Section footer={asking.messages != null ? tw.groupChatDeleteFull(asking.messages) : tw.groupChatDeleteEmpty}>
           <FieldRow
             label={tw.groupChatDeleteTypeName(group.name)}
             value={typed}

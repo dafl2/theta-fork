@@ -47,6 +47,17 @@ export function useCreateGroupChat(ref: string) {
   });
 }
 
+/**
+ * The chat with its message count (`?count=true`), asked for when an admin
+ * presses delete (OSO-1693): what the warning rests on. Not cached: the Chat
+ * tab's read stays a lookup.
+ */
+export function fetchGroupChatCount(ref: string): Promise<GroupChat> {
+  return thetaApi.http
+    .GET("/groups/{ref}/chat", { params: { path: { ref }, query: { count: "true" } } })
+    .then(dataOf<GroupChat>);
+}
+
 /** Delete the chat and every message in it, for every member (OSO-1693). */
 export function useDeleteGroupChat(ref: string) {
   const queryClient = useQueryClient();
@@ -57,7 +68,7 @@ export function useDeleteGroupChat(ref: string) {
       queryClient.setQueryData(groupChatKey(ref), chat);
       // The inbox has one conversation fewer, and the group's share switches went off.
       void queryClient.invalidateQueries({ queryKey: conversationsKey });
-      void queryClient.invalidateQueries({ queryKey: groupDocumentKey(ref) });
+      void queryClient.invalidateQueries({ queryKey: groupDocumentKey(ref), exact: true });
     },
   });
 }

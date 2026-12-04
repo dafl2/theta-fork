@@ -14,31 +14,27 @@
 -- membership. The route checks this too; it is repeated here because the
 -- function is SECURITY DEFINER.
 --
--- NOT WHILE A REPORT WAITS. `dm_reports.conversation_id` cascades too, and a
--- pending report is somebody waiting for an answer, an illegal-content one
--- included (which a group admin cannot even see). So a pending report on the
--- chat refuses the delete.
+-- A REPORT OUTLIVES THE CHAT, pending or handled, as it outlives the
+-- accounts it names (0157): otherwise whoever was reported could make the case
+-- go away, and a moderator waiting on it would lose it. It does not stop the
+-- delete either, which would tell the admin a report exists, an illegal-content
+-- one to Theta about themselves included. A report's snapshot is sealed under
+-- the conversation's key, which lives on the conversation's row (`dek_wrapped`,
+-- read through `app_dm_report_keys`), so with a report on it the row stays:
+-- detached from the group (which frees `group_id` for a new chat) and emptied
+-- of seats, calls, imports and messages. With no seats nobody can open it; the
+-- report can still be read. Without a report the row goes too.
 --
--- A HANDLED REPORT OUTLIVES THE CHAT, as it outlives the accounts it names
--- (0157): otherwise whoever was reported could make the case go away early,
--- before the 90-day purge. Its snapshot is sealed under the conversation's
--- key, which lives on the conversation's row (`dek_wrapped`, read through
--- `app_dm_report_keys`), so with a report on it the row stays: detached from
--- the group (which frees `group_id` for a new chat) and emptied of messages,
--- seats, calls and imports. With no seats nobody can open it; the report can
--- still be read. Without a report the row goes too.
---
--- The chat's row is
--- locked FOR UPDATE before the check: a report being filed holds a KEY SHARE
--- lock on it (its foreign key) until it commits, so the check waits for it
--- and sees it, and a report filed after the check fails on the missing chat
--- rather than vanishing in the cascade.
+-- The chat's row is locked FOR UPDATE before the reports are looked at: a
+-- report being filed holds a KEY SHARE lock on it (its foreign key) until it
+-- commits, so the look waits for it and sees it, and a report filed after
+-- fails on the missing chat rather than vanishing in the cascade.
 --
 -- NOT DURING A CALL. `calls` cascades as well, and a call still ringing or
 -- running would lose its row while its room and the people in it stay up,
 -- never told it ended.
 --
--- Answers 'deleted', 'none' (there was no chat), 'reported' or 'in_call'. The
+-- Answers 'deleted', 'none' (there was no chat) or 'in_call'. The
 -- same advisory lock as creating, so a delete and a create take turns.
 --
 -- Expand-only: a new function.
@@ -63,10 +59,6 @@ BEGIN
   IF chat IS NULL THEN
     RETURN 'none';
   END IF;
-  IF EXISTS (SELECT 1 FROM dm_reports r
-              WHERE r.conversation_id = chat AND r.status = 'pending') THEN
-    RETURN 'reported';
-  END IF;
   IF EXISTS (SELECT 1 FROM calls k WHERE k.conversation_id = chat AND k.state <> 'ended') THEN
     RETURN 'in_call';
   END IF;
@@ -74,10 +66,11 @@ BEGIN
   IF EXISTS (SELECT 1 FROM dm_reports r WHERE r.conversation_id = chat) THEN
     -- Detached first: the seat sync (0097) follows `group_id`.
     UPDATE conversations SET group_id = NULL, updated_at = now() WHERE id = chat;
-    DELETE FROM messages WHERE conversation_id = chat;
+    -- Seats before messages: a card's step-back trigger (0156) has none to move.
     DELETE FROM conversation_participants WHERE conversation_id = chat;
     DELETE FROM calls WHERE conversation_id = chat;
     DELETE FROM messenger_imports WHERE conversation_id = chat;
+    DELETE FROM messages WHERE conversation_id = chat;
   ELSE
     DELETE FROM conversations WHERE id = chat;
   END IF;
