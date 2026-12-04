@@ -5,6 +5,8 @@ import { Gesture, GestureDetector, type ComposedGesture, type GestureType } from
 import Animated, { Easing, interpolate, runOnJS, useAnimatedStyle, useSharedValue, withSpring, withTiming, type SharedValue } from "react-native-reanimated";
 
 import { Avatar, mediaUrl } from "../ui/Avatar";
+import { markWords } from "../../../next-app/lib/messageSearch";
+import { searchMarkStyle } from "./searchMark";
 import { authorLabel, botGreeting, isJumboEmoji, messageText, separatorLabel, shortTime, type ClusterPos } from "./format";
 import type { Theme } from "../ui/theme";
 import type { Attachment, Message } from "./types";
@@ -96,8 +98,22 @@ const URL_RE = /(https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]'])/g;
  * body's `openLink`. `lead` is drawn first, outside the link search: a group
  * DM's "Kære <navn>" (`botGreeting`).
  */
-function Linked({ text, lead, style, linkColor, onOpenPath }: { text: string; lead?: ReactElement | false; style: object; linkColor: string; onOpenPath: (path: string) => void }) {
+function Linked({ text, lead, style, linkColor, onOpenPath, marked, t }: { text: string; lead?: ReactElement | false; style: object; linkColor: string; onOpenPath: (path: string) => void; marked?: string; t: Theme }) {
   const parts = text.split(URL_RE);
+  // The words a search found here (OSO-815), marked in the text and in a
+  // link's text alike; a marked run inside a link stays part of the link.
+  const mark = (p: string, i: number) =>
+    marked
+      ? markWords(p, marked).map((r, j) =>
+          r.marked ? (
+            <Text key={`${i}.${j}`} style={searchMarkStyle(t)}>
+              {r.text}
+            </Text>
+          ) : (
+            r.text
+          ),
+        )
+      : p;
   return (
     <Text style={style}>
       {lead}
@@ -105,10 +121,10 @@ function Linked({ text, lead, style, linkColor, onOpenPath }: { text: string; le
         i % 2 === 1 ? (
           // Short, and without its trackers (OSO-1675, the web's `tidyBodyLinks`).
           <Text key={i} style={{ color: linkColor, textDecorationLine: "underline" }} onPress={() => openLink(stripTrackers(p), onOpenPath)}>
-            {shortLinkText(p)}
+            {mark(shortLinkText(p), i)}
           </Text>
         ) : (
-          p
+          mark(p, i)
         ),
       )}
     </Text>
@@ -141,7 +157,10 @@ export function BubbleBody({
   clipTouch,
   onOpenMedia,
   reaction,
+  marked,
 }: {
+  /** The words a search found in this message (OSO-815): marked where they occur. */
+  marked?: string;
   /** A post's card (OSO-1610): the post's reactions with their write; absent on the lifted copy. */
   reaction?: PostReaction;
   message: Message;
@@ -280,6 +299,8 @@ export function BubbleBody({
                     style={[styles.text, { color: fg }]}
                     linkColor={fg}
                     onOpenPath={onOpenPath}
+                    marked={marked}
+                    t={t}
                   />
                 )}
               </View>
@@ -313,6 +334,8 @@ type Props = {
   showName: boolean;
   showAvatar: boolean;
   highlighted: boolean;
+  /** The words a search found in this message (OSO-815). */
+  marked?: string;
   t: Theme;
   onReply: (m: Message) => void;
   /**
@@ -606,7 +629,7 @@ export const MessageBubble = memo(function MessageBubble(p: Props) {
             style={[post ? styles.cardWrap : styles.bubbleWrap, wide && styles.wide, rowStyle, p.highlighted && styles.highlight]}
           >
             <View ref={ref} collapsable={false} style={[styles.measured, awaitingVideo && styles.awaiting]}>
-              <BubbleBody message={message} pos={pos} t={t} onQuotePress={p.onQuotePress} onOpenPath={p.onOpenPath} media={media} taps={taps} tap={doubleTap.press} tapOrigin={tapOrigin} clipTouch={clipTouch} onOpenMedia={p.onOpenMedia} reaction={p.reaction} />
+              <BubbleBody message={message} pos={pos} t={t} onQuotePress={p.onQuotePress} onOpenPath={p.onOpenPath} media={media} taps={taps} tap={doubleTap.press} tapOrigin={tapOrigin} clipTouch={clipTouch} onOpenMedia={p.onOpenMedia} reaction={p.reaction} marked={p.marked} />
             </View>
           </Animated.View>
         </GestureDetector>

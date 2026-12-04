@@ -16,6 +16,7 @@ import { EmojiReactionPicker, type EmojiPickerHandle } from "@/components/EmojiR
 import { AttachedFiles } from "@/components/AttachedFiles";
 import { ImageLightbox } from "@/components/ImageLightbox";
 import { RichContent } from "@/components/RichContent";
+import { markHtml } from "@/lib/messageSearch";
 import { useDoubleTap } from "@/lib/hooks/useDoubleTap";
 import { useLongPress } from "@/lib/hooks/useLongPress";
 import {
@@ -245,7 +246,10 @@ export function MessageBubble({
   onReacted,
   onOpenMedia,
   row = false,
+  marked,
 }: {
+  /** The words a search found in this message (OSO-815): marked where they occur. */
+  marked?: string;
   message: Message;
   /** Show avatar + name above the bubble (first message of a run, or a group). */
   showAuthor: boolean;
@@ -829,6 +833,7 @@ export function MessageBubble({
         row ? " -mx-2 rounded-md px-2 py-0.5 hover:bg-muted" : ""
       }${awaitingVideo ? " opacity-60" : ""}`}
       data-pending={pending || undefined}
+      data-message-id={message.id}
       data-pending-reason={pending ? (blockedByFailure ? "failed" : "processing") : undefined}
     >
       {!side && (
@@ -979,6 +984,7 @@ export function MessageBubble({
           ) : (
           <RichContent
             {...rich}
+            html={marked ? markHtml(bodyHtml ?? "", marked) : rich.html}
             part={row ? undefined : "body"}
             // A long code line scrolls inside its block (OSO-858): the bubble is
             // capped at the column (`max-w-full` above), and the block with it.

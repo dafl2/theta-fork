@@ -145,8 +145,8 @@ function MessagesPanel({
             type="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder={td.searchLabel}
-            aria-label={td.searchLabel}
+            placeholder={td.searchNamesLabel}
+            aria-label={td.searchNamesLabel}
             maxLength={100}
             autoFocus
             // The × beside it ends the search; the browser's own would only empty it.
