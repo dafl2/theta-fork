@@ -24,6 +24,7 @@ import { GroupCoverFallback } from "../groups/GroupTile";
 import { Chip } from "../ui/Chip";
 import { IconButton } from "../ui/IconButton";
 import { CoverBack } from "../ui/HeaderBack";
+import { KeepColours } from "../ui/KeepColours";
 import { SheetRow, SheetRows, SheetTitle } from "../ui/SheetRow";
 import { DISPLAY, Text } from "../ui/Text";
 import { useLook } from "../settings/appearance";
@@ -324,7 +325,8 @@ export function GroupHeader({
   return (
     <View>
       <View style={[styles.card, { backgroundColor: t.card, borderColor: t.cardBorder }]}>
-        <View>
+        {/* The cover, the ‹ and "Skift cover" on it keep their colours together under Smart Invert. */}
+        <KeepColours style={null}>
           {/* The way back: the page has no top bar (OSO-1552). First, so a
               screen reader reaches it before the cover's own button. */}
           {back && <CoverBack />}
@@ -344,7 +346,7 @@ export function GroupHeader({
           ) : (
             picture
           )}
-        </View>
+        </KeepColours>
         {group.can.administer && coverChange.modal}
         <View style={styles.body}>
           {/* The way into the admin pages, which open on their overview: the

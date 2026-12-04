@@ -668,7 +668,7 @@ export function LoginScreen() {
         onBack={back}
         step={card ?? undefined}
         depth={card ? STEP_DEPTH[card] : 0}
-        head={<Image source={wordmark} style={styles.smallWordmark} contentFit="contain" accessibilityLabel="Theta" accessibilityRole="image" />}
+        head={<Image accessibilityIgnoresInvertColors source={wordmark} style={styles.smallWordmark} contentFit="contain" accessibilityLabel="Theta" accessibilityRole="image" />}
       >
         {content}
       </AuthSheet>
@@ -705,7 +705,7 @@ export function OfflineScreen() {
   const tc = useT(common);
   return (
     <View style={[styles.offline, { backgroundColor: c.page }]}>
-      <Image source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
+      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
       <Text style={[styles.title, { color: c.text, marginBottom: 0 }]}>{t.noConnection}</Text>
       <Text style={{ color: c.subtle, textAlign: "center", fontSize: 14 }}>{t.serverUnreachable}</Text>
       <GradientButton label={tc.tryAgain} onPress={retry} style={{ alignSelf: "stretch", marginTop: 20 }} />
@@ -737,7 +737,7 @@ export function LanguageScreen({ other, onChoose }: { other: Locale; onChoose: (
       style={{ backgroundColor: c.page }}
       contentContainerStyle={[styles.languagePage, { paddingTop: insets.top + 24, paddingBottom: insets.bottom + 24 }]}
     >
-      <Image source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
+      <Image accessibilityIgnoresInvertColors source={wordmark} style={[styles.wordmarkLarge, { marginBottom: 16 }]} contentFit="contain" accessibilityLabel="Theta" />
       <Text accessibilityRole="header" accessibilityLanguage={other} style={[styles.title, { color: c.text, marginBottom: 8, textAlign: "center" }]}>
         {theirs.languageHeading}
       </Text>

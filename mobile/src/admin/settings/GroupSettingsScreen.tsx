@@ -109,7 +109,7 @@ export function GroupSettingsScreen({ slug }: { slug: string }) {
       <Stack.Screen options={{ title: ta.adminPage("indstillinger") }} />
       <Section title={tm.cover}>
         {cover ? (
-          <Image source={{ uri: cover }} style={{ width: "100%", aspectRatio: COVER_ASPECT }} contentFit="cover" accessibilityLabel={tm.coverA11y} />
+          <Image accessibilityIgnoresInvertColors source={{ uri: cover }} style={{ width: "100%", aspectRatio: COVER_ASPECT }} contentFit="cover" accessibilityLabel={tm.coverA11y} />
         ) : null}
         <ButtonRow
           label={coverPreview ? tm.uploading : tm.changeCover}

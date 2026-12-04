@@ -24,6 +24,7 @@ import m from "../i18n/messages/dm";
 import compose from "../i18n/messages/compose";
 import common from "../i18n/messages/common";
 import { Ionicons } from "../ui/icons";
+import { KeepColours } from "../ui/KeepColours";
 import { LiveText } from "../ui/LiveText";
 import { AttachmentKindText } from "./AttachmentKind";
 
@@ -417,22 +418,23 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
               onAccessibilityAction={(e) => e.nativeEvent.actionName === "remove" && removeDraft(d.key)}
               style={[styles.draft, { backgroundColor: t.surface, borderColor: d.failed ? t.danger : t.border }]}>
               {d.isVideo ? (
-                <VideoDraftThumb uri={d.uri} duration={d.duration} />
+                <VideoDraftThumb uri={d.uri} duration={d.duration}>
+                  <DraftOnTile draft={d} onRemove={() => removeDraft(d.key)} />
+                </VideoDraftThumb>
               ) : d.isImage ? (
-                <Image source={{ uri: d.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                <KeepColours>
+                  <Image source={{ uri: d.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                  <DraftOnTile draft={d} onRemove={() => removeDraft(d.key)} />
+                </KeepColours>
               ) : (
-                <View style={styles.draftFile}>
-                  <Ionicons name="document-outline" size={22} color={t.muted} />
-                  <Text numberOfLines={2} style={{ color: t.text, fontSize: 10, textAlign: "center" }}>{d.name}</Text>
-                </View>
+                <>
+                  <View style={styles.draftFile}>
+                    <Ionicons name="document-outline" size={22} color={t.muted} />
+                    <Text numberOfLines={2} style={{ color: t.text, fontSize: 10, textAlign: "center" }}>{d.name}</Text>
+                  </View>
+                  <DraftOnTile draft={d} onRemove={() => removeDraft(d.key)} />
+                </>
               )}
-              {d.uploadId === null && !d.failed && <UploadOverlay draft={d} compact />}
-              {d.failed && (
-                <View style={[styles.draftOverlay, { backgroundColor: "rgba(185,28,28,0.8)" }]}>
-                  <Ionicons name="refresh" size={20} color="#fff" />
-                </View>
-              )}
-              <TileButton icon="close" small onPress={() => removeDraft(d.key)} label={tc.remove(d.name)} style={styles.draftRemove} />
             </Pressable>
           ))}
           {picks.pending.map((id) => (
@@ -530,15 +532,36 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
 });
 
 /** A picked video's tile: a frame from it, and how long it is. */
-function VideoDraftThumb({ uri, duration }: { uri: string; duration: number | null }) {
+function VideoDraftThumb({ uri, duration, children }: { uri: string; duration: number | null; children?: ReactNode }) {
   const thumb = useVideoThumbnail(uri);
   return (
-    <>
+    <KeepColours>
       {thumb ? <Image source={thumb} style={StyleSheet.absoluteFill} contentFit="cover" /> : <View style={[StyleSheet.absoluteFill, { backgroundColor: "#1f2937" }]} />}
       <View style={styles.videoBadge}>
         <Ionicons name="videocam" size={10} color="#fff" />
         {duration != null && <Text style={styles.videoBadgeText}>{formatDuration(duration)}</Text>}
       </View>
+      {children}
+    </KeepColours>
+  );
+}
+
+/**
+ * What lies on a draft tile: the upload's scrim and bar, a failed upload's red
+ * and the ✕. On a picture it goes inside the picture's KeepColours, as its
+ * badges do: inverted alone, the white marks would turn black on the photo.
+ */
+function DraftOnTile({ draft: d, onRemove }: { draft: Draft; onRemove: () => void }) {
+  const tc = useT(common);
+  return (
+    <>
+      {d.uploadId === null && !d.failed && <UploadOverlay draft={d} compact />}
+      {d.failed && (
+        <View style={[styles.draftOverlay, { backgroundColor: "rgba(185,28,28,0.8)" }]}>
+          <Ionicons name="refresh" size={20} color="#fff" />
+        </View>
+      )}
+      <TileButton icon="close" small onPress={onRemove} label={tc.remove(d.name)} style={styles.draftRemove} />
     </>
   );
 }

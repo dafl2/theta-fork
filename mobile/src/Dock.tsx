@@ -157,11 +157,12 @@ export function Dock({ tabs, active, badges, who, avatarUrl, offline = false, bo
                     importantForAccessibility="no"
                   />
                 ) : tab.key === "profil" && avatarUrl ? (
-                  <Image
-                    source={{ uri: avatarUrl }}
-                    style={[styles.avatar, isActive && { borderColor: c.active, borderWidth: 2 }]}
-                    contentFit="cover"
-                  />
+                  // The ring is the dock's colour, drawn over the photo's edge but
+                  // outside the photo Smart Invert keeps (ui/KeepColours); the photo stays 32pt.
+                  <View style={styles.avatar}>
+                    <Image accessibilityIgnoresInvertColors source={{ uri: avatarUrl }} style={StyleSheet.absoluteFill} contentFit="cover" />
+                    {isActive && <View style={[styles.avatarRing, { borderColor: c.active }]} />}
+                  </View>
                 ) : tab.messages ? (
                   <MessagesIcon size={24} color={isActive ? c.active : c.icon} />
                 ) : tab.feather ? (
@@ -402,6 +403,16 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
+    overflow: "hidden",
+  },
+  avatarRing: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: 16,
+    borderWidth: 2,
   },
   badge: {
     position: "absolute",

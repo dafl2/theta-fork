@@ -57,6 +57,7 @@ import { CoverButton } from "../ui/CoverButton";
 import { FeedbackIcon, Feather, Ionicons, MessagesIcon } from "../ui/icons";
 import { CropModal, pickForCrop, type CropSource } from "../ui/CropModal";
 import { BRAND_COVER } from "../ui/GradientButton";
+import { KeepColours } from "../ui/KeepColours";
 import { IconButton } from "../ui/IconButton";
 import { SheetRow, SheetRows } from "../ui/SheetRow";
 import { Sheet } from "../ui/Sheet";
@@ -464,14 +465,17 @@ function Header({ profile, own, t, onEdit }: { profile: UserProfile; own: boolea
   return (
     <View>
       <View style={[styles.cover, { aspectRatio: undefined, height: coverHeight }]}>
-        {cover ? (
-          <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityIgnoresInvertColors />
-        ) : (
-          <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND_COVER }]} />
-        )}
-        {own && (
-          <CoverButton label={tm.changeCover} onPress={() => void pickForCrop().then(setCrop, unreadable)} busy={busy === "cover"} />
-        )}
+        {/* The cover and "Skift cover" on it keep their colours together under Smart Invert. */}
+        <KeepColours>
+          {cover ? (
+            <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, { backgroundColor: BRAND_COVER }]} />
+          )}
+          {own && (
+            <CoverButton label={tm.changeCover} onPress={() => void pickForCrop().then(setCrop, unreadable)} busy={busy === "cover"} />
+          )}
+        </KeepColours>
       </View>
       {/* The picture, and Redigér at the right end just under the cover —
           where an event's edit button sits (the web's profile does the same). */}

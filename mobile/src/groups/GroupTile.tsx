@@ -3,6 +3,7 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { StyleProp, ViewStyle } from "react-native";
 import { StyleSheet, View } from "react-native";
 
+import { SMART_INVERT } from "../ui/KeepColours";
 import { mediaUrl } from "../ui/mediaUrl";
 import { useTheme } from "../ui/theme";
 import { Text } from "../ui/Text";
@@ -29,7 +30,12 @@ export function GroupTile({ id, name, cover, size = 48, fade = false }: { id: nu
   const uri = mediaUrl(cover);
   const box = { width: size, height: size, borderRadius: tileRadius(size) };
   // Kept decoded in memory: the same picture is drawn again on every list redraw (⇅, a tab switch).
-  if (uri) return <Image source={{ uri }} style={[box, { backgroundColor: t.surface2 }]} contentFit="cover" cachePolicy="memory-disk" transition={0} accessibilityIgnoresInvertColors />;
+  if (uri) {
+    const frame = [box, { backgroundColor: t.surface2 }];
+    const picture = <Image source={{ uri }} style={SMART_INVERT ? StyleSheet.absoluteFill : frame} contentFit="cover" cachePolicy="memory-disk" transition={0} accessibilityIgnoresInvertColors />;
+    // On iPhone the theme's grey behind, outside the picture Smart Invert keeps (ui/KeepColours).
+    return SMART_INVERT ? <View style={[frame, styles.clip]}>{picture}</View> : picture;
+  }
   const colors = defaultTileColors(id);
   return (
     <View style={[box, styles.letter, !fade && { backgroundColor: colors.background }]} accessibilityElementsHidden importantForAccessibility="no">
@@ -64,4 +70,4 @@ function GroupFade({ background, soft = false }: { background: string; soft?: bo
   return <LinearGradient colors={[background, `${background}${soft ? "99" : "4d"}`]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />;
 }
 
-const styles = StyleSheet.create({ letter: { alignItems: "center", justifyContent: "center", overflow: "hidden" } });
+const styles = StyleSheet.create({ clip: { overflow: "hidden" }, letter: { alignItems: "center", justifyContent: "center", overflow: "hidden" } });

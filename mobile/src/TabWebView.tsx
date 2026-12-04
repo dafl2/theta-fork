@@ -140,6 +140,7 @@ export const TabWebView = forwardRef<TabWebViewHandle, Props>(
     // web view inside it (the lesson of OSO-745).
     return (
       <View style={StyleSheet.absoluteFill}>
+        {/* invert-ok: web content: photos here may show inverted under Smart Invert; the website has no inverted-colors rule (not verified on a device). */}
         <WebView
           ref={web}
           style={styles.web}

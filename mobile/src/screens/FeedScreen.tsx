@@ -289,7 +289,7 @@ export function FeedScreen() {
         accessibilityLabel={tm.toTop}
         hitSlop={8}
       >
-        <Image source={wordmark} style={styles.logo} contentFit="contain" />
+        <Image accessibilityIgnoresInvertColors source={wordmark} style={styles.logo} contentFit="contain" />
       </Pressable>
       {/* The feed's order, left of search and drawn as it (Thea, 2026-11-05); on Nyheder there is none. */}
       <View style={styles.pushRight}>
