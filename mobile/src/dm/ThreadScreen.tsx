@@ -44,6 +44,7 @@ import { useAuthMaybe, useOffline } from "../auth/AuthProvider";
 import { OfflineState } from "../ui/OfflineState";
 import { Text } from "../ui/Text";
 import { Arrive, Loader, useLoadGate, ListLoader } from "../ui/Loading";
+import { holdUntil } from "../loadClock";
 import { useConfirm } from "../ui/confirm";
 import { groupDmBots } from "../../../next-app/lib/botAddress";
 import { normalizeAltText } from "../../../next-app/lib/altText";
@@ -295,6 +296,15 @@ export function ThreadScreen({
     const giveUp = setTimeout(() => setPlaced(true), 8000);
     return () => clearTimeout(giveUp);
   }, [placed]);
+  // The cover goes once the list stands there, but a circle that came up keeps
+  // its half second first, as every loader does (`holdUntil`): gone sooner, it
+  // only flashes, a blink.
+  const [covered, setCovered] = useState(!placed);
+  useEffect(() => {
+    if (!placed || !covered) return;
+    const timer = setTimeout(() => setCovered(false), Math.max(0, holdUntil(true) - Date.now()));
+    return () => clearTimeout(timer);
+  }, [placed, covered]);
   // While it is covered, the list is not built until the found message is
   // loaded; then it is built with every row down to that message drawn and
   // measured at once, so the scroll to it is exact on the first try (an
@@ -684,7 +694,7 @@ export function ThreadScreen({
           {/* Outside the fade-in, so it is whole from the first frame: inside it,
               Android fades each child on its own, and the list showed through a
               half-faded cover, jumping, before the cover went solid. */}
-          {!placed && (
+          {covered && (
             <Animated.View exiting={FadeOut.duration(150)} style={[StyleSheet.absoluteFill, { backgroundColor: t.bg }]}>
               <Loader label={tm.loadingConversation} fill={false} style={{ flex: 1, justifyContent: "center" }} />
             </Animated.View>
@@ -693,7 +703,7 @@ export function ThreadScreen({
       )}
 
       {/* Not over the cover: only once the list stands at the found message. */}
-      {(scrolledUp || (placed && thread.hasNewer)) && (
+      {(scrolledUp || (!covered && thread.hasNewer)) && (
         <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={[styles.fabWrap, { bottom: (composerVisible ? 64 : 16) + insets.bottom }]}>
           <Pressable onPress={scrollToBottom} style={[styles.fab, { backgroundColor: t.menu }]} accessibilityLabel={tm.toNewest}>
             <Ionicons name="arrow-down" size={20} color={t.text} />
@@ -705,6 +715,8 @@ export function ThreadScreen({
           </Pressable>
         </Animated.View>
       )}
+        )}
+      </Animated.View>
 
       {conversation?.isRequest ? (
         <RequestBanner
