@@ -974,7 +974,7 @@ export function SiteHeader() {
           tabIndex={-1}
           inert={drawer.closing}
           aria-hidden={drawer.closing || undefined}
-          className={`lg:hidden fixed top-0 h-[calc(100lvh+1px)] left-0 w-76 max-w-[85vw] bg-ground z-[60] shadow-xl flex flex-col pb-[calc(100lvh-100dvh)] transition-[padding] duration-300 ease-out motion-reduce:transition-none outline-none ${drawer.closing ? "animate-slide-out-left" : "animate-slide-in-left"}`}
+          className={`lg:hidden fixed top-0 h-[calc(100lvh+1px)] left-0 w-76 max-w-[85vw] bg-ground z-[60] shadow-xl forced-colors:border-r forced-colors:border-[color:CanvasText] flex flex-col pb-[calc(100lvh-100dvh)] transition-[padding] duration-300 ease-out motion-reduce:transition-none outline-none ${drawer.closing ? "animate-slide-out-left" : "animate-slide-in-left"}`}
         >
           {/* ABOVE the page's own floating things (`z-[60]`, they are `z-50`):
               the "Installer Theta" banner covered Feedback and Om Theta at

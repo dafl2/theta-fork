@@ -342,9 +342,13 @@ export function GroupHeader({ group }: { group: Group }) {
           <button
             type="button"
             onClick={() => setPickingCover(true)}
-            className="group/cover absolute inset-0 cursor-pointer active:bg-black/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+            // High contrast drops the focus ring (a shadow): an outline in the
+            // selection colour there, inside, as the cover clips its edges.
+            // The label is on the page's Canvas there, opaque, so its text
+            // does not depend on the photo behind it.
+            className="group/cover absolute inset-0 cursor-pointer active:bg-black/10 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring forced-colors:focus-visible:outline-2 forced-colors:focus-visible:-outline-offset-2 forced-colors:focus-visible:outline-[color:Highlight]"
           >
-            <span className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 group-hover/cover:bg-black/70 rounded-lg backdrop-blur-sm transition-colors">
+            <span className={`absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 ${BUTTON_EDGE} group-hover/cover:bg-black/70 forced-colors:bg-[color:Canvas] forced-colors:group-hover/cover:bg-[color:Canvas] rounded-lg backdrop-blur-sm transition-colors`}>
               <svg
                 width="14"
                 height="14"
