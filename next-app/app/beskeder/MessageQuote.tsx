@@ -5,8 +5,8 @@ import type { Message, MessageQuote } from "@/lib/api/messages";
 import { useT } from "@/lib/i18n/client";
 import { useAuthorName } from "@/experiments/messenger-import/authorName";
 import m from "@/lib/i18n/messages/dms";
-import { attachmentLabel } from "@/lib/attachmentMark";
 import { firstName } from "./participants";
+import { AttachmentKindText } from "./AttachmentKind";
 
 /**
  * Shown above the composer while the user is composing a reply to a specific
@@ -26,8 +26,9 @@ export function ReplyComposerBar({
 }) {
   const t = useT(m);
   const authorName = useAuthorName();
-  // A message with no text reads as what it holds instead ("📷 Billede", "🎤 Lydklip" …).
-  const excerpt = cookedToPlainText(message.bodyHtml ?? "") || attachmentLabel(message.attachments[0]?.kind, t.attachmentKind);
+  // A message with no words reads as what it carries: the inbox's icon and the kind's name.
+  const kind = message.attachments[0]?.kind;
+  const excerpt = cookedToPlainText(message.bodyHtml ?? "") || <AttachmentKindText kind={kind} name={kind ? t.attachmentKind(kind) : t.quoteNoWords} />;
 
   return (
     <div className="flex items-center gap-2 px-1 mb-2">
@@ -107,8 +108,8 @@ export function QuotedMessage({
     line = fromYou
       ? self ? t.repliedYouSelf : t.repliedYouTo(to)
       : self ? t.repliedSelf(from) : toYou ? t.repliedToYou(from) : t.repliedTo(from, to);
-    // A message with no words reads as what it carries ("📷 Billede"), or a neutral word.
-    const text = quote.excerpt || attachmentLabel(quote.attachmentKind, t.attachmentKind) || t.quoteNoWords;
+    // A message with no words reads as what it carries ("Billede"), or a neutral word.
+    const text = quote.excerpt || (quote.attachmentKind ? t.attachmentKind(quote.attachmentKind) : t.quoteNoWords);
     label = toYou ? t.quoteLabelYou(text) : t.quoteLabel(to, text);
   }
 
@@ -129,7 +130,9 @@ export function QuotedMessage({
         }`}
       >
         <p className={`line-clamp-2 break-words ${quote ? "" : "italic"}`}>
-          {quote ? quote.excerpt || attachmentLabel(quote.attachmentKind, t.attachmentKind) || t.quoteNoWords : t.quoteGone}
+          {quote
+            ? quote.excerpt || <AttachmentKindText kind={quote.attachmentKind} name={quote.attachmentKind ? t.attachmentKind(quote.attachmentKind) : t.quoteNoWords} />
+            : t.quoteGone}
         </p>
       </div>
     </div>

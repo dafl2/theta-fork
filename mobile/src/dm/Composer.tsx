@@ -25,7 +25,7 @@ import compose from "../i18n/messages/compose";
 import common from "../i18n/messages/common";
 import { Ionicons } from "../ui/icons";
 import { LiveText } from "../ui/LiveText";
-import { attachmentLabel } from "../../../next-app/lib/attachmentMark";
+import { AttachmentKindText } from "./AttachmentKind";
 
 export type ComposerHandle = {
   focus: () => void;
@@ -73,7 +73,7 @@ type Props = {
   inputLabel?: string;
   sendLabel?: string;
   /** Replaces the reply/edit bar built from `replyTo`/`editing` (a DM message). */
-  bar?: { icon?: "pencil" | "arrow-undo"; title: string; body: string } | null;
+  bar?: { icon?: "pencil" | "arrow-undo"; title: string; body: ReactNode } | null;
   /** Between the bar and the field: the mention list, a link preview. */
   above?: ReactNode;
   /** Right above the field, under the tray: the comment box's formatting row. */
@@ -369,7 +369,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
   };
 
   // A message's reply bar is words alone, as the web's: "Svarer <name>" in bold, the text under it, a round ✕.
-  const bar = props.bar !== undefined ? props.bar : editing ? { icon: "pencil" as const, title: tm.editMessage, body: messageText(editing) } : replyTo ? { title: tm.replyingTo(replyTo.isMine ? tm.yourself : authorLabel(replyTo, locale)), body: messageText(replyTo) || attachmentLabel(replyTo.attachments[0]?.kind, tm.attachmentKind) } : null;
+  const bar: { icon?: "pencil" | "arrow-undo"; title: string; body: ReactNode } | null = props.bar !== undefined ? props.bar : editing ? { icon: "pencil" as const, title: tm.editMessage, body: messageText(editing) } : replyTo ? { title: tm.replyingTo(replyTo.isMine ? tm.yourself : authorLabel(replyTo, locale)), body: messageText(replyTo) || <AttachmentKindText kind={replyTo.attachments[0]?.kind} name={replyTo.attachments[0] ? tm.attachmentKind(replyTo.attachments[0].kind) : tm.quoteNoWords} /> } : null;
 
   return (
     <View style={[styles.wrap, { backgroundColor: t.bg, borderTopColor: t.border }]}>

@@ -18,6 +18,7 @@ import { Button } from "../ui/Button";
 import { useOffline } from "../auth/AuthProvider";
 import { useConfirm } from "../ui/confirm";
 import { Ionicons, MessagesIcon } from "../ui/icons";
+import { ATTACHMENT_ICONS } from "./AttachmentKind";
 import { ContextMenu, measureTarget, type ContextAction, type ContextTarget } from "../ui/ContextMenu";
 import { useDebounced, useOnReturn } from "../group/ui";
 import { SearchField } from "../ui/SearchField";
@@ -327,7 +328,6 @@ function MessageHitRow({ hit, words, now }: { hit: MessageSearchHit; words: stri
   );
 }
 
-const ATTACHMENT_ICONS = { image: "image-outline", video: "videocam-outline", audio: "mic-outline", file: "attach-outline" } as const;
 
 const ConversationRow = memo(function ConversationRow({ conversation: c, now, onOpen }: { conversation: Conversation; now: number; onOpen: (id: number) => void }) {
   const onPress = useCallback(() => onOpen(c.id), [onOpen, c.id]);

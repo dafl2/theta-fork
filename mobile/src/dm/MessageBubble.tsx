@@ -23,7 +23,7 @@ import { ChatPostCard, LinkedCardView, useLinkedCard, type PostReaction } from "
 import { splitMedia, type MediaSplit, type Tap } from "../post/Media";
 import { Described } from "../post/VideoDescription";
 import { AudioClip, veilFor } from "../post/AudioClip";
-import { attachmentLabel } from "../../../next-app/lib/attachmentMark";
+import { AttachmentKindText } from "./AttachmentKind";
 import { Text } from "../ui/Text";
 import { DOUBLE_TAP_MS } from "../../../next-app/lib/doubleTap";
 import { useDoubleTap } from "../ui/useDoubleTap";
@@ -163,8 +163,8 @@ function ReplyQuote({ message, t, onPress }: { message: Message; t: Theme; onPre
     const toYou = (fromYou && self) || (selfId != null && quote.author?.id === selfId);
     const to = authorLabel(quote, locale);
     line = fromYou ? (self ? tm.repliedYouSelf : tm.repliedYouTo(to)) : self ? tm.repliedSelf(from) : toYou ? tm.repliedToYou(from) : tm.repliedTo(from, to);
-    // A message with no words reads as what it carries ("📷 Billede"), or a neutral word, as on the web.
-    const text = quote.excerpt || attachmentLabel(quote.attachmentKind, tm.attachmentKind) || tm.quoteNoWords;
+    // A message with no words reads as what it carries ("Billede"), or a neutral word, as on the web.
+    const text = quote.excerpt || (quote.attachmentKind ? tm.attachmentKind(quote.attachmentKind) : tm.quoteNoWords);
     label = toYou ? tm.quoteLabelYou(text) : tm.quoteLabel(to, text);
   }
   const press = quote && onPress ? () => onPress(quote.id) : undefined;
@@ -184,7 +184,9 @@ function ReplyQuote({ message, t, onPress }: { message: Message; t: Theme; onPre
         style={[styles.quote, { backgroundColor: t.quote }, t.contrast && { borderWidth: 1, borderColor: t.border }]}
       >
         <Text style={[styles.quoteText, { color: t.quoteText }, !quote && styles.italic]} numberOfLines={2}>
-          {quote ? quote.excerpt || attachmentLabel(quote.attachmentKind, tm.attachmentKind) || tm.quoteNoWords : tm.quoteGone}
+          {quote
+            ? quote.excerpt || <AttachmentKindText kind={quote.attachmentKind} name={quote.attachmentKind ? tm.attachmentKind(quote.attachmentKind) : tm.quoteNoWords} />
+            : tm.quoteGone}
         </Text>
       </Pressable>
     </View>

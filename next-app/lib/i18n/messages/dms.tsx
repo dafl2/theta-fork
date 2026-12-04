@@ -134,7 +134,7 @@ export default defineMessages({
     quoteGone: "Beskeden er slettet",
     // A quoted message with no words whose kind is not known (an upload still
     // being processed): a neutral word, never an empty quote.
-    quoteNoWords: "📎 Vedhæftning",
+    quoteNoWords: "Vedhæftning",
     // The line over a reply's quote: who answered whom, by first name.
     repliedYouTo: (to: string) => `Du svarede ${to}`,
     repliedToYou: (from: string) => `${from} svarede dig`,
@@ -255,7 +255,7 @@ export default defineMessages({
     replyingToSelf: "Replying to yourself",
     cancelReply: "Cancel reply",
     quoteGone: "This message was deleted",
-    quoteNoWords: "📎 Attachment",
+    quoteNoWords: "Attachment",
     repliedYouTo: (to) => `You replied to ${to}`,
     repliedToYou: (from) => `${from} replied to you`,
     repliedTo: (from, to) => `${from} replied to ${to}`,
@@ -385,7 +385,7 @@ export default defineMessages({
     cancelReply: "Akissut unitsiguk",
     // Unreviewed Greenlandic (OSO-1698).
     quoteGone: "Oqariartuut peerneqarpoq",
-    quoteNoWords: "📎 Ilanngussaq",
+    quoteNoWords: "Ilanngussaq",
     // Unreviewed Greenlandic (OSO-1698).
     repliedYouTo: (to) => `${to} akivat`,
     repliedToYou: (from) => `${from}-p akivaatit`,

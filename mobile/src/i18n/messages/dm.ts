@@ -151,7 +151,7 @@ export default defineMessages({
     quoteGone: "Beskeden er slettet",
     // A quoted message with no words whose kind is not known (an upload still
     // being processed): a neutral word, never an empty quote.
-    quoteNoWords: "📎 Vedhæftning",
+    quoteNoWords: "Vedhæftning",
     // The quote, for a screen reader.
     quoteLabel: (to: string, text: string) => `Svar til ${to}: ${text}`,
     quoteLabelYou: (text: string) => `Svar til dig: ${text}`,
@@ -379,7 +379,7 @@ export default defineMessages({
     repliedGoneYou: "You replied to a message",
     repliedGone: (from) => `${from} replied to a message`,
     quoteGone: "This message was deleted",
-    quoteNoWords: "📎 Attachment",
+    quoteNoWords: "Attachment",
     quoteLabel: (to, text) => `Reply to ${to}: ${text}`,
     quoteLabelYou: (text) => `Reply to you: ${text}`,
     edited: "edited",
@@ -608,7 +608,7 @@ export default defineMessages({
     repliedGoneYou: "Oqariartuut akivat",
     repliedGone: (from) => `${from}-p oqariartuut akivaa`,
     quoteGone: "Oqariartuut peerneqarpoq",
-    quoteNoWords: "📎 Ilanngussaq",
+    quoteNoWords: "Ilanngussaq",
     quoteLabel: (to, text) => `Akissut, ${to}: ${text}`,
     quoteLabelYou: (text) => `Akissut, illit: ${text}`,
     edited: "aaqqissorneqarpoq",

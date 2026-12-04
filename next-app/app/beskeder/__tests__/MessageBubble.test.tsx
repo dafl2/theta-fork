@@ -836,15 +836,16 @@ describe("MessageBubble", () => {
         showAuthor
       />
     );
-    expect(screen.getByText("🎵 Lyd")).toBeInTheDocument();
-    expect(screen.getByText("Svar til Freja: 🎵 Lyd")).toHaveClass("sr-only");
+    // The inbox's mic icon and the kind's name; a screen reader hears the name.
+    expect(screen.getByText("Lyd").querySelector("svg")).not.toBeNull();
+    expect(screen.getByText("Svar til Freja: Lyd")).toHaveClass("sr-only");
   });
 
   it.each([
-    ["image", "📷 Billede"],
-    ["audio", "🎵 Lyd"],
-    ["file", "📎 Fil"],
-    ["video", "🎬 Video"],
+    ["image", "Billede"],
+    ["audio", "Lyd"],
+    ["file", "Fil"],
+    ["video", "Video"],
   ] as const)("names a wordless %s in the bar over the field by its kind", (kind, words) => {
     renderBubble(
       <ReplyComposerBar
@@ -852,7 +853,8 @@ describe("MessageBubble", () => {
         onCancel={() => {}}
       />
     );
-    expect(screen.getByText(words)).toBeInTheDocument();
+    // Its icon sits by the name, as in the inbox.
+    expect(screen.getByText(words).querySelector("svg")).not.toBeNull();
   });
 
   it("falls back to an unavailable-message notice when the reply target no longer resolves", () => {
