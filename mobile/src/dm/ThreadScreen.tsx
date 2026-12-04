@@ -18,7 +18,7 @@ import { Composer, type ComposerHandle } from "./Composer";
 import { EmojiPickerSheet } from "./EmojiPickerSheet";
 import { authorLabel, buildRows, conversationTitle, firstName, isOwn, messageText, separatorLabel, systemLine, titleUsers, type ClusterPos, type Row } from "./format";
 import { useApi, useConversation, useOnScreen, usePatchConversation, useThread, type PendingMessage } from "./hooks";
-import { ChatScroll, StickyComposer, useKeyboardLift } from "./keyboard";
+import { ChatScroll, StickyComposer, isKeyboardSliding, useKeyboardLift } from "./keyboard";
 import { MORE_BUTTON, MORE_SLOT, MessageBubble, bubbleCorners, type BubbleRect } from "./MessageBubble";
 import { MessageMenu, type MenuAction, type MessageMenuProps } from "./MessageMenu";
 import { useShell } from "../shell/Shell";
@@ -274,6 +274,9 @@ export function ThreadScreen({ id, focusComposer = false, embedded = false }: { 
   }, []);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // Android: a sliding keyboard scrolls the list along and leaves it where
+    // the reader was, so the arrow stays as it was (it stayed up at the newest).
+    if (Platform.OS === "android" && isKeyboardSliding()) return;
     // The event's own inset, not the live keyboard: the library moves the inset
     // and the offset in one step as the keyboard starts to move, so only the
     // pair from the same event agrees.
