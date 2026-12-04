@@ -12,6 +12,7 @@
     "components/PostEditor.tsx",
     "components/PostHtml.tsx",
     "components/ProfileHoverCard.tsx",
+    "components/ui/Dialog.tsx",
     "components/ui/Drawer.tsx",
     "components/perler/PerlerDialog.tsx",
     "components/BodyPortal.tsx"
