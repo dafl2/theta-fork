@@ -396,7 +396,7 @@
   --placeholder-foreground: #9ca3af; /* gray-400: AA, and not what was typed */
   --primary: #b4affe;             /* violet-300 */
   --primary-hover: #d1cffe;       /* violet-200 */
-  --primary-muted: #40189d;       /* violet-900 */
+  --primary-muted: #2e1065;       /* violet-950: --primary on it 7.6:1 */
   --primary-muted-foreground: #e6e5ff; /* violet-100 */
   --primary-solid: #3c04c8;       /* violet-800: white on it 10.3:1 */
   --primary-solid-hover: #5d17e0; /* violet-700: white 7.9:1, a clear step lighter */
@@ -412,7 +412,7 @@
   --success-muted-foreground: #d3f4e8;
   --warning-muted: #78350f;       /* amber-900 */
   --warning-muted-foreground: #fef3c7; /* amber-100 */
-  --highlight-muted: #0c4a6e;     /* sky-900 */
+  --highlight-muted: #062638;     /* below sky-950: --primary on it 7.8:1 */
   --highlight: #3f87be;           /* Thea's pick, 2026-11-05 */
   --search-mark: #bae6fd;
 }

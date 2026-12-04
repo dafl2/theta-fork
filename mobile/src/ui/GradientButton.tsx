@@ -2,15 +2,14 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 
 import { Text } from "./Text";
+import { useTheme } from "./theme";
 
 /** What stands in for a missing cover (events, profiles, sub-groups): Violet Light, the web's `bg-violet-400`.
  *  Solid — Theta has no brand gradients (the indigo→pink one read as Meta's). */
 export const BRAND_COVER = "#a783ff";
 
-/** Deep Violet, the web's `bg-violet-600`: white on it is 5.9:1. */
-const BUTTON_FILL = "#6e31ff";
-
-/** The web's primary call to action (login's "Log ind"): white on Deep Violet, rounded-xl.
+/** The web's primary call to action (login's "Log ind"): white on the theme's solid violet
+ *  (Deep Violet, 5.9:1; violet-800 with Høj kontrast, 10.3:1), rounded-xl.
  *  Pressed darkens it rather than fading it, which would pale it under the white text. */
 export function GradientButton({
   label,
@@ -27,6 +26,7 @@ export function GradientButton({
   style?: ViewStyle;
   icon?: ReactNode;
 }) {
+  const t = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -36,7 +36,7 @@ export function GradientButton({
       style={[styles.wrap, { opacity: disabled ? 0.5 : 1 }, style]}
     >
       {({ pressed }) => (
-        <View style={[styles.fill, { backgroundColor: BUTTON_FILL }]}>
+        <View style={[styles.fill, { backgroundColor: t.primarySolid }, t.solidEdge ? { borderWidth: 1, borderColor: t.solidEdge } : null]}>
           {pressed && <View pointerEvents="none" style={styles.pressed} />}
           {busy ? <ActivityIndicator color="#fff" /> : icon}
           <Text style={styles.label}>{label}</Text>

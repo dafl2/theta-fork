@@ -156,7 +156,7 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
                     @{replyToName}
                   </Text>
                 )}
-                <Fold long={commentText(c).length > FOLD_CHARS} lines={FOLD_LINES} expanded={expanded} onToggle={() => setExpanded(!expanded)} fadeTo={unread ? t.highlight : t.fill} t={t}>
+                <Fold long={commentText(c).length > FOLD_CHARS} lines={FOLD_LINES} expanded={expanded} onToggle={() => setExpanded(!expanded)} fadeTo={unread ? t.highlight : t.fill} tinted={unread} t={t}>
                   <BlockBody blocks={c.bodyBlocks} fallback={messageText({ bodyHtml: c.bodyHtml, bodyMarkdown: null })} t={t} links={{ onOpenPath, onOpenProfile }} selectable={selectable} hideLink={hideLink} />
                 </Fold>
               </>

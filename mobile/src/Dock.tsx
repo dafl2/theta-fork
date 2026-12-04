@@ -7,6 +7,7 @@ import { Platform, Pressable, StyleSheet, View, useColorScheme, type LayoutChang
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
 
 import { useT } from "./i18n";
+import { useLook } from "./settings/appearance";
 import m from "./i18n/messages/shell";
 import { lastDockCounts, sayRise } from "./shell/dockCounts";
 import type { Tab, TabKey } from "./tabs";
@@ -84,7 +85,9 @@ type Props = {
  */
 
 export function Dock({ tabs, active, badges, who, avatarUrl, offline = false, bottomInset, onPress }: Props) {
-  const scheme = useColorScheme() === "dark" ? dark : light;
+  const isDark = useColorScheme() === "dark";
+  const contrast = useLook().contrast;
+  const scheme = isDark ? (contrast ? darkContrast : dark) : contrast ? lightContrast : light;
   const t = useT(m);
   // An opaque violet-50 pill on glass reads as a sticker; let it tint instead.
   const c = GLASS ? { ...scheme, activeBg: scheme.activeBgGlass } : scheme;
@@ -314,6 +317,27 @@ const dark: Palette = {
   // as its header does: a filled shape, not a colour alone.
   activeBg: "#27046a",
   activeBgGlass: "#27046a",
+};
+
+// Høj kontrast, as the web header's (globals.css .high-contrast, headerIconClass):
+// the icons in the one ink; the chosen one violet-800 on violet-100 (8.3:1) in
+// light and the pale violet ink on violet-900 (9.3:1) in dark. The count is
+// white on violet-800 (10.3:1) in light, gray-950 on the pale violet in dark.
+const lightContrast: Palette = {
+  ...light,
+  icon: "#000000",
+  active: "#3c04c8",
+  activeBg: "#e6e5ff",
+  activeBgGlass: "#e6e5ff",
+};
+
+const darkContrast: Palette = {
+  ...dark,
+  border: "#9ca3af", // gray-400, the web's dark Høj kontrast --border
+  icon: "#ffffff",
+  active: "#e6e5ff",
+  activeBg: "#40189d",
+  activeBgGlass: "#40189d",
 };
 
 const styles = StyleSheet.create({

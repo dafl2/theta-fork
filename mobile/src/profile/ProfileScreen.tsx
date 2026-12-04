@@ -499,7 +499,8 @@ function Header({ profile, own, t, onEdit }: { profile: UserProfile; own: boolea
       >
         {avatar && <Image source={{ uri: avatar }} style={styles.avatar} contentFit="cover" accessibilityIgnoresInvertColors />}
         {own && (
-          <View style={[styles.camera, { backgroundColor: t.surface, borderColor: t.bg }]}>
+          // Høj kontrast: an edge in the text's colour, as every tappable thing has there; otherwise the page's own colour rings it off the picture.
+          <View style={[styles.camera, { backgroundColor: t.surface, borderColor: t.contrast ? t.text : t.bg }]}>
             {busy === "avatar" ? <ActivityIndicator size="small" color={t.muted} /> : <Ionicons name="camera-outline" size={16} color={t.muted} />}
           </View>
         )}

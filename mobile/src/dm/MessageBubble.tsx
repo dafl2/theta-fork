@@ -256,7 +256,7 @@ export function BubbleBody({
             tapped(
           <View>
             {bubbleShape && (
-              <View style={[styles.bubble, bubbleShape, { backgroundColor: mine ? t.mineBubble : t.theirBubble }]}>
+              <View style={[styles.bubble, bubbleShape, { backgroundColor: mine ? t.mineBubble : t.theirBubble }, mine && t.solidEdge ? { borderWidth: 1, borderColor: t.solidEdge } : null]}>
                 {message.replyTo && (
                   <Pressable onPress={() => onQuotePress?.(message.replyTo!.id)} style={[styles.quote, { borderLeftColor: mine ? "rgba(255,255,255,0.7)" : t.primary, backgroundColor: mine ? MINE_TINT : "rgba(0,0,0,0.05)" }]}>
                     <Text style={[styles.quoteAuthor, { color: mine ? "#fff" : t.primary }]} numberOfLines={1}>

@@ -112,9 +112,12 @@ export function EventCard({ event: e, onPress, moreDates = false }: { event: Eve
 /** `inline` in a row of text, `stacked` in a column that places it, else in the card's corner. */
 export function PublicBadge({ inline, stacked }: { inline?: boolean; stacked?: boolean }) {
   const tm = useT(m);
+  const t = useTheme();
+  // Høj kontrast: the theme's green ink on its green ground, 7:1 or more, edged in that ink.
+  const hc = t.contrast;
   return (
-    <View style={[styles.public, inline ? { alignSelf: "flex-start" } : stacked ? null : styles.corner]}>
-      <Text maxFontSizeMultiplier={2} style={styles.publicText}>
+    <View style={[styles.public, hc && { backgroundColor: t.greenBg, borderWidth: 1, borderColor: t.green }, inline ? { alignSelf: "flex-start" } : stacked ? null : styles.corner]}>
+      <Text maxFontSizeMultiplier={2} style={[styles.publicText, hc && { color: t.green }]}>
         {tm.publicBadge}
       </Text>
     </View>

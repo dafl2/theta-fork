@@ -474,7 +474,7 @@ const ConversationRow = memo(function ConversationRow({ conversation: c, now, on
                 {!last && !c.isRequest ? tm.noMessages : null}
               </Text>
               {c.lastMessage && (
-                <Text style={[styles.time, { color: unread ? t.primary : t.muted, fontWeight: unread ? "600" : "400" }]}>
+                <Text style={[styles.time, { color: unread ? (t.contrast ? t.text : t.primary) : t.muted, fontWeight: unread ? "600" : "400" }]}>
                   {timeAgo(c.lastMessage.createdAt, locale, now)}
                 </Text>
               )}

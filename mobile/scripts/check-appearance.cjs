@@ -179,6 +179,19 @@ for (const dark of [false, true]) {
       assert.ok(r >= 3, `${name} HC: ${edge} on ${ground} is ${r.toFixed(2)}:1`);
     }
   }
+  // Your own bubble, the bot greeting on both bubbles, a red button and a solid violet one at 7:1.
+  for (const [ink, ground] of [["mineText", "mineBubble"], ["mineBotAddress", "mineBubble"], ["botAddress", "theirBubble"], ["botAddress", "field"], ["onDanger", "dangerSolid"], ["mineText", "primarySolid"]]) {
+    const r = ratio(hc[ink], hc[ground]);
+    assert.ok(r >= 7, `${name} HC: ${ink} on ${ground} is ${r.toFixed(2)}:1`);
+  }
+  // Høj kontrast: a solid fill that does not stand off the page at 3:1 (a deep violet
+  // button, your own bubble, a red button) gets solidEdge, itself 3:1 on that fill and the page.
+  for (const fill of ["primarySolid", "mineBubble", "dangerSolid"]) {
+    const onPage = Math.min(...["bg", "card"].map((g) => ratio(hc[fill], hc[g])));
+    if (onPage >= 3) continue;
+    assert.ok(hc.solidEdge, `${name} HC: ${fill} is ${onPage.toFixed(2)}:1 on the page and has no solidEdge`);
+    for (const g of [fill, "bg", "card"]) assert.ok(ratio(hc.solidEdge, hc[g]) >= 3, `${name} HC: solidEdge on ${g} is ${ratio(hc.solidEdge, hc[g]).toFixed(2)}:1`);
+  }
   // A button's words on its fill (src/ui/Button.tsx): primary, and destructive's page-ground words on red.
   for (const p of [base, hc]) {
     for (const [ink, fill] of [["primaryText", "primary"], ["onDanger", "dangerSolid"]]) {

@@ -959,7 +959,7 @@ function PendingBubble({ p, t, onRetry, onDiscard }: { p: PendingMessage; t: The
             </View>
           )}
           {hasBubble && (
-            <View style={[styles.pendingBubble, bubbleCorners(true, "single"), { backgroundColor: t.mineBubble }, p.failed && { borderWidth: 1.5, borderColor: t.danger }]}>
+            <View style={[styles.pendingBubble, bubbleCorners(true, "single"), { backgroundColor: t.mineBubble }, t.solidEdge ? { borderWidth: 1, borderColor: t.solidEdge } : null, p.failed && { borderWidth: 1.5, borderColor: t.danger }]}>
               {others > 0 && <Text style={{ color: t.mineText }}>📎 {tm.attachedCount(others)}</Text>}
               {!!p.body && <Text style={{ color: t.mineText, fontSize: 16, lineHeight: 21 }}>{p.body}</Text>}
             </View>

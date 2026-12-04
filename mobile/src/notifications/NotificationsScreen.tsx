@@ -307,7 +307,7 @@ const NotificationRow = memo(function NotificationRow({ n, t, now, onOpen, onMar
                 )}
               </Text>
               <View style={styles.meta}>
-                <Text style={[styles.time, { color: unread ? t.primary : t.muted, fontWeight: unread ? "600" : "400" }]}>{timeAgo(n.createdAt, locale, now)}</Text>
+                <Text style={[styles.time, { color: unread ? (t.contrast ? t.text : t.primary) : t.muted, fontWeight: unread ? "600" : "400" }]}>{timeAgo(n.createdAt, locale, now)}</Text>
                 {!!n.excerpt && (
                   <Text numberOfLines={1} style={[styles.excerpt, { color: t.muted }]}>
                     “{n.excerpt}”

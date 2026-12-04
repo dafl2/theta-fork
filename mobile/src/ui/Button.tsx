@@ -16,7 +16,7 @@ const LOOK: Record<ButtonVariant, (t: Theme) => { bg: string; fg: string; edge: 
   secondary: (t) => ({ bg: t.field, fg: t.text, edge: t.fieldBorder }),
   outline: (t) => ({ bg: "transparent", fg: t.primary, edge: t.primary }),
   // The words in the page's ground, not white: white on dark mode's light red is 2.8:1.
-  destructive: (t) => ({ bg: t.dangerSolid, fg: t.onDanger, edge: t.dangerSolid }),
+  destructive: (t) => ({ bg: t.dangerSolid, fg: t.onDanger, edge: t.solidEdge ?? t.dangerSolid }),
 };
 
 /**
