@@ -13,7 +13,7 @@ export default defineMessages({
     aboutTheta: "Om Theta",
     /** Om Theta's changelog page (/om/nyheder) in the header (OSO-1684). */
     news: "Nyheder",
-    /** The accessibility statement's header (a web page, Danish only). */
+    /** The accessibility statement's header (a web page, in Danish or English). */
     accessibility: "Tilgængelighed",
     copyLink: "Kopiér link",
     copied: "Kopieret ✓",
