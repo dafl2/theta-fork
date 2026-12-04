@@ -18,7 +18,7 @@ import { Composer, type ComposerHandle } from "./Composer";
 import { EmojiPickerSheet } from "./EmojiPickerSheet";
 import { authorLabel, buildRows, conversationTitle, firstName, isOwn, messageText, separatorLabel, systemLine, titleUsers, type ClusterPos, type Row } from "./format";
 import { useApi, useConversation, useOnScreen, usePatchConversation, useThread, type PendingMessage } from "./hooks";
-import { ChatScroll, StickyComposer, useKeyboardLift } from "./keyboard";
+import { ChatScroll, StickyComposer, isKeyboardSliding, useKeyboardLift } from "./keyboard";
 import { MORE_BUTTON, MORE_SLOT, MessageBubble, bubbleCorners, type BubbleRect } from "./MessageBubble";
 import { MessageMenu, type MenuAction, type MessageMenuProps } from "./MessageMenu";
 import { useShell } from "../shell/Shell";
@@ -263,9 +263,13 @@ export function ThreadScreen({
 
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  // A quoted message outside the rows drawn (three screens either side) fails
+  // the first jump: it goes near by an estimate, then again, a few times at most.
+  const jumpTries = useRef(0);
   const jumpTo = useCallback((messageId: number) => {
     const index = itemsRef.current.findIndex((it) => it.kind === "message" && it.message.id === messageId);
     if (index < 0) return;
+    jumpTries.current = 0;
     list.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 });
     setHighlight(messageId);
     setTimeout(() => setHighlight(null), 900);
@@ -355,6 +359,9 @@ export function ThreadScreen({
   }, []);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+    // Android: a sliding keyboard scrolls the list along and leaves it where
+    // the reader was, so the arrow stays as it was (it stayed up at the newest).
+    if (Platform.OS === "android" && isKeyboardSliding()) return;
     // The event's own inset, not the live keyboard: the library moves the inset
     // and the offset in one step as the keyboard starts to move, so only the
     // pair from the same event agrees.
@@ -629,6 +636,9 @@ export function ThreadScreen({
                 inverted
                 keyExtractor={(it) => it.key}
                 renderItem={renderItem}
+                // Three screens either side drawn ahead, not ten: a long thread opened
+                // and closed drew all of its loaded messages, most never seen.
+                windowSize={7}
                 // Read once, when the list is built: down to a found message (see `buildList`).
                 initialNumToRender={findIndex >= 0 ? findIndex + 10 : undefined}
                 renderScrollComponent={(props) => <ChatScroll {...props} bottomOffset={insets.bottom} />}
@@ -653,7 +663,9 @@ export function ThreadScreen({
                 contentContainerStyle={{ paddingTop: 10, paddingBottom: 8 }}
                 onScrollToIndexFailed={(info) => {
                   indexFailed.current = true;
-                  list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: placed });
+                  list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+                  // A quote's jump (the found message's has its own tries, under the cover).
+                  if (placed && jumpTries.current++ < 3) setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 }), 100);
                 }}
                 ListFooterComponent={
                   thread.olderFailed && !thread.loadingOlder ? (

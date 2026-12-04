@@ -1,6 +1,6 @@
 import * as Haptics from "../ui/haptics";
 import { useIsFocused, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, FlatList, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector, Pressable as GesturePressable } from "react-native-gesture-handler";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -50,6 +50,10 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
   // The rows' "5m", "2t": moved on each minute, as Notifikationer's.
   const now = useMinute(focused);
   const router = useRouter();
+  // Stable, so a row is drawn again only when its own conversation changes:
+  // the list re-renders on every poll and every flip of the hiding header,
+  // and drawing all its rows each time stalled the app ~150 ms (Thea, 2026-12-03).
+  const openConversation = useCallback((id: number) => router.push(`/beskeder/${id}`), [router]);
   const { dockSpace } = useShell();
   const [query, setQuery] = useState("");
   // OSO-1280: the search (names only: message text is sealed at rest, OSO-935)
@@ -121,6 +125,14 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
       AccessibilityInfo.announceForAccessibility(found);
     }
   }, [filtered, settled]);
+  const renderRow = useCallback(
+    ({ item }: { item: Conversation }) => (
+      <Arrive fade={gate.fade}>
+        <ConversationRow conversation={item} now={now} onOpen={openConversation} />
+      </Arrive>
+    ),
+    [gate.fade, now, openConversation],
+  );
   return frame((scroll) => (
       <FlatList
         ref={list}
@@ -203,11 +215,7 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
             {search.on && gate.show && <MessageResults search={search} words={searchWords(q)} now={now} />}
           </>
         }
-        renderItem={({ item }) => (
-          <Arrive fade={gate.fade}>
-            <ConversationRow conversation={item} now={now} onPress={() => router.push(`/beskeder/${item.id}`)} />
-          </Arrive>
-        )}
+        renderItem={renderRow}
       />
   ));
 }
@@ -321,7 +329,8 @@ function MessageHitRow({ hit, words, now }: { hit: MessageSearchHit; words: stri
 
 const ATTACHMENT_ICONS = { image: "image-outline", video: "videocam-outline", audio: "mic-outline", file: "attach-outline" } as const;
 
-function ConversationRow({ conversation: c, now, onPress }: { conversation: Conversation; now: number; onPress: () => void }) {
+const ConversationRow = memo(function ConversationRow({ conversation: c, now, onOpen }: { conversation: Conversation; now: number; onOpen: (id: number) => void }) {
+  const onPress = useCallback(() => onOpen(c.id), [onOpen, c.id]);
   const t = useTheme();
   const { confirm, sayFailed } = useConfirm();
   const locale = useLocale();
@@ -485,7 +494,7 @@ function ConversationRow({ conversation: c, now, onPress }: { conversation: Conv
       </View>
     </GestureDetector>
   );
-}
+});
 
 /** How far a full swipe reaches, as a share of the row's width (Niels, 2026-10-26: "omkring 50-60 %"). */
 const FULL_SWIPE = 0.55;

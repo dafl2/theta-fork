@@ -258,9 +258,26 @@ const AROUND = 20;
 
 const byId = (a: Message, b: Message) => a.id - b.id;
 
+/** The same message, to the letter: its media links too (signed alike for an hour, `sign-url.ts`). */
+const sameMessage = (a: Message, b: Message) => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * The thread with `incoming` laid over it. A message that did not change keeps
+ * its object, and the list its array when nothing did: a poll answers with the
+ * whole window as soon as anything in it changes, and new objects for all of
+ * it drew every bubble again — a stall of ~400 ms in a chat full of sound
+ * clips, every few seconds (Thea, 2026-12-03).
+ */
 function merge(current: Message[], incoming: Message[]): Message[] {
   const map = new Map(current.map((m) => [m.id, m]));
-  for (const m of incoming) map.set(m.id, m);
+  let changed = false;
+  for (const m of incoming) {
+    const old = map.get(m.id);
+    if (old && sameMessage(old, m)) continue;
+    map.set(m.id, m);
+    changed = true;
+  }
+  if (!changed && map.size === current.length) return current;
   return [...map.values()].sort(byId);
 }
 
@@ -442,7 +459,9 @@ export function useThread(conversationId: number, focused: boolean, around?: num
         const returned = new Set(rows.map((m) => m.id));
         const complete = rows.length < 100;
         const kept = s.messages.filter((m) => m.id <= anchor || returned.has(m.id) || !complete);
-        return { ...s, messages: merge(kept, rows), error: null };
+        // Nothing changed: the array on screen stays, so nothing is drawn or stored again.
+        const merged = merge(kept, rows);
+        return { ...s, messages: merged === kept && kept.length === s.messages.length ? s.messages : merged, error: null };
       });
     } catch (error) {
       if (seq === pollSeq.current) setState((s) => ({ ...s, error }));

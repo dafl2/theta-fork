@@ -169,6 +169,19 @@ KeyboardEvents.addListener("keyboardWillHide", () => void (keyboardUp = false));
 KeyboardEvents.addListener("keyboardDidHide", () => void (keyboardUp = false));
 
 /**
+ * Sliding, up or down: from the moment it starts until it has settled. On
+ * Android a chat's list (`ChatScroll`) moves with it by scrolling, and only
+ * those steps reach `onScroll`: once the keyboard is down the list stands where
+ * it stood before, but its last scroll event still counts the keyboard's lift.
+ */
+let keyboardSliding = false;
+KeyboardEvents.addListener("keyboardWillShow", () => void (keyboardSliding = true));
+KeyboardEvents.addListener("keyboardWillHide", () => void (keyboardSliding = true));
+KeyboardEvents.addListener("keyboardDidShow", () => void (keyboardSliding = false));
+KeyboardEvents.addListener("keyboardDidHide", () => void (keyboardSliding = false));
+export const isKeyboardSliding = () => keyboardSliding;
+
+/**
  * The keyboard for a text field. A TextInput's focus() skips a field that has
  * the focus, and one whose keyboard was put away (Back, a drawer) keeps it, so
  * that one is let go and taken again: only a focus asks Android for the
