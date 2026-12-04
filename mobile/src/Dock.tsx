@@ -25,10 +25,13 @@ export const DOCK_HEIGHT = 60;
  */
 const PILL = Platform.OS === "ios";
 /**
- * iOS's tab bars switch the moment a finger lands, not when it lifts; so does
- * ours there. Android's bottom bars switch on release, and so does ours.
+ * iOS's own tab bars switch the moment a finger lands. Ours opens the tab when
+ * the finger lifts, on both platforms (WCAG 2.5.2: a finger that lands on the
+ * wrong tab can slide off and nothing happens). On iOS the highlight still
+ * moves to the tab as the finger lands, the feel of the system's bars, and
+ * goes back if the finger slides off instead.
  */
-const ON_TOUCH_DOWN = Platform.OS === "ios";
+const SLIDE_ON_TOUCH = Platform.OS === "ios";
 /** The pill's gap to the screen's sides, and its least gap to the bottom. */
 const PILL_MARGIN = 16;
 /** How far the pill sits into the home indicator's strip. */
@@ -120,10 +123,20 @@ export function Dock({ tabs, active, badges, who, avatarUrl, offline = false, bo
   }, [badgeKey, who, t]);
   // The highlight sets off on the UI thread first, so it moves while React
   // is still drawing the tab it is going to.
+  const chose = useRef(false);
+  const activeIndex = tabs.findIndex((tab) => tab.key === active);
   const choose = (i: number) => {
+    chose.current = true;
     slide.to(i);
     onPress(tabs[i].key);
   };
+  // A press that ended without choosing (the finger slid off): the highlight back
+  // on the open tab. After the frame, so a press that does choose is seen first.
+  const released = () =>
+    requestAnimationFrame(() => {
+      if (!chose.current) slide.to(activeIndex);
+      chose.current = false;
+    });
 
   return (
     <View
@@ -142,8 +155,9 @@ export function Dock({ tabs, active, badges, who, avatarUrl, offline = false, bo
               accessibilityRole="tab"
               accessibilityLabel={cloud ? t.tabOffline(t.tab(tab.key)) : count > 0 ? t.tabUnread(t.tab(tab.key), count) : t.tab(tab.key)}
               accessibilityState={{ selected: isActive }}
-              onPressIn={ON_TOUCH_DOWN ? () => choose(i) : undefined}
-              onPress={ON_TOUCH_DOWN ? undefined : () => choose(i)}
+              onPressIn={SLIDE_ON_TOUCH ? () => slide.to(i) : undefined}
+              onPressOut={SLIDE_ON_TOUCH ? released : undefined}
+              onPress={() => choose(i)}
               style={styles.item}
               hitSlop={4}
             >

@@ -22,6 +22,12 @@ export function sourceFiles(root) {
   return out.sort();
 }
 
+/** The source with its comments blanked (same length, so lines stay right): a rule reads code, not prose. */
+export function code(text) {
+  const blank = (c) => c.replace(/[^\n]/g, " ");
+  return text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|[\s;{}])\/\/[^\n]*/g, (c, lead) => lead + blank(c.slice(lead.length)));
+}
+
 // ---------------------------------------------------------------------------
 // Raw palette colours: `bg-violet-600`, `hover:text-red-500`, `border-gray-300/50`.
 // ---------------------------------------------------------------------------
@@ -148,7 +154,7 @@ export const RATCHET_FILE = "scripts/a11y/ratchets.json";
 export function scanAll(root) {
   const hits = { rawPalette: {}, fillOnlyIconButton: {}, chosenByFillOnly: {} };
   for (const file of sourceFiles(root)) {
-    const text = readFileSync(join(root, file), "utf8");
+    const text = code(readFileSync(join(root, file), "utf8"));
     const add = (rule, index, detail) => ((hits[rule][file] ??= []).push({ line: lineOf(text, index), detail }));
     for (const h of rawPaletteHits(text)) add("rawPalette", h.index, h.match);
     for (const h of forcedColourHits(text)) add(h.rule, h.index, `<${h.tag}>`);

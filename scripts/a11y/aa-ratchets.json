@@ -2,27 +2,11 @@
   "_about": "Per-file counts that may only fall (scripts/a11y/check.mjs aa). Lower them when you clean a file up; raise one only on purpose, saying why in the commit. Rewrite with: node scripts/a11y/check.mjs aa --write-ratchets",
   "focusOutlineRemoved": {},
   "singleKeyShortcut": {},
-  "actionOnPress": {
-    "mobile/src/Dock.tsx": 1,
-    "mobile/src/ui/Floating.tsx": 1
-  },
+  "actionOnPress": {},
   "pageWithoutTitle": {},
   "autoplayWithSound": {},
-  "nativeFontScalingOff": {
-    "mobile/src/dm/MediaStack.tsx": 1,
-    "mobile/src/dm/VideoAttachment.tsx": 1
-  },
-  "nativePressableWithoutRole": {
-    "mobile/src/dm/ConversationListScreen.tsx": 2,
-    "mobile/src/dm/NewConversationScreen.tsx": 1,
-    "mobile/src/dm/ReactionSheet.tsx": 1,
-    "mobile/src/dm/ThreadScreen.tsx": 3,
-    "mobile/src/post/CommentRow.tsx": 1,
-    "mobile/src/post/PostCard.tsx": 1,
-    "mobile/src/ui/ContextMenu.tsx": 2,
-    "mobile/src/ui/PageHeader.tsx": 2,
-    "mobile/src/ui/Sheet.tsx": 1
-  },
+  "nativeFontScalingOff": {},
+  "nativePressableWithoutRole": {},
   "orientationLocked": {},
   "motionActuation": {}
 }

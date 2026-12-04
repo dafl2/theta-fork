@@ -79,7 +79,7 @@ export function MediaStack({ items, t, onOpen, tap }: { items: Attachment[]; t: 
           {behind.length > 0 && (
             <View style={styles.count} pointerEvents="none">
               <Ionicons name="copy-outline" size={12} color="#fff" />
-              <Text style={styles.countText} maxFontSizeMultiplier={1.2}>
+              <Text style={styles.countText}>
                 {items.length}
               </Text>
             </View>
@@ -137,10 +137,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // Padding round the number, never a set height: it grows with the phone's
+  // text size (WCAG 1.4.4), and wraps inside the picture rather than off it.
   count: {
     position: "absolute",
     right: 8,
     bottom: 8,
+    maxWidth: "80%",
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
@@ -149,5 +152,5 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "rgba(0,0,0,0.6)",
   },
-  countText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  countText: { color: "#fff", fontSize: 12, fontWeight: "600", flexShrink: 1 },
 });

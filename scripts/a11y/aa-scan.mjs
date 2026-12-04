@@ -6,7 +6,7 @@
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join, relative, sep, posix } from "node:path";
 import { lineOf } from "./tokens.mjs";
-import { sourceFiles, openingTags, classText } from "./scan.mjs";
+import { sourceFiles, openingTags, classText, code } from "./scan.mjs";
 
 export const AA_RATCHET_FILE = "scripts/a11y/aa-ratchets.json";
 
@@ -45,12 +45,6 @@ function braced(text, i) {
   return null;
 }
 
-/** The source with its comments blanked (same length, so lines stay right): a rule reads code, not prose. */
-function code(text) {
-  const blank = (c) => c.replace(/[^\n]/g, " ");
-  return text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|[\s;{}])\/\/[^\n]*/g, (c, lead) => lead + blank(c.slice(lead.length)));
-}
-
 /** The body of a function named `name` in `text` (`const name = (…) => …` or `function name(…) {…}`), or null. */
 function bodyOf(text, name) {
   const m = new RegExp(`(?:const|let)\\s+${name}\\s*=\\s*(?:async\\s*)?\\([^)]*\\)\\s*(?::[^=]+)?=>\\s*|function\\s+${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?`).exec(text);
@@ -66,6 +60,12 @@ function bodyOf(text, name) {
  * gap. Add one only after checking it, with the reason in the commit.
  */
 const NOT_A_BREAK = [
+  {
+    rule: "actionOnPress",
+    file: "mobile/src/Dock.tsx",
+    line: /^\s*SLIDE_ON_TOUCH \? \(\) => slide\.to\(i\) : undefined\s*$/,
+    why: "on iOS the highlight slides under the finger as it lands, feedback only: the tab opens on release, and the highlight goes back if the finger slides off",
+  },
   {
     rule: "nativeFontScalingOff",
     file: "mobile/src/events/EventCard.tsx",
@@ -178,6 +178,7 @@ const downEvent = {
           const arms = expr.includes("?") && !expr.includes("=>") ? [expr] : expr.match(/^[^?]*\?\s*([\s\S]*?)\s*:\s*([\s\S]*)$/) && !/^\s*\(?[\w\s,:]*\)?\s*=>/.test(expr) ? expr.match(/^[^?]*\?\s*([\s\S]*?)\s*:\s*([\s\S]*)$/).slice(1) : [expr];
           const fn = (a) => a.trim().replace(/^\(?[\w\s,:<>]*\)?\s*(?::\s*\w+)?\s*=>\s*/, "").replace(/^\{([\s\S]*)\}$/, "$1");
           if (arms.every((a) => a.trim() === "undefined" || a.trim() === "null" || harmless(fn(a), text))) continue;
+          if (notABreak("actionOnPress", file, expr)) continue;
           out.push({ file, line: lineOf(text, tag.index + m.index), detail: `on${m[1]}` });
         }
       }

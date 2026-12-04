@@ -464,7 +464,7 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
 
       {/* Not over the thread itself, when it is shown in place. */}
       {current != null && !toSelf && !threadId && !opensAtOnce && !link && (
-        <Pressable onPress={() => goTo(current)} style={[styles.existing, { backgroundColor: t.surface }]}>
+        <Pressable onPress={() => goTo(current)} accessibilityRole="link" style={[styles.existing, { backgroundColor: t.surface }]}>
           <MessagesIcon size={18} color={t.primary} />
           <Text style={{ color: t.text, flex: 1 }}>{tm.existingConversation}</Text>
           <Text style={{ color: t.primary, fontWeight: "600" }}>{tm.open}</Text>
