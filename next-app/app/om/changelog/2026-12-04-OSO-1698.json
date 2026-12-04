@@ -6,7 +6,8 @@
     "**Farve efter filtype** — et dokuments ikon viser nu, om det er PDF, tekst, regneark, præsentation eller noget andet.",
     "**Opslag med video står klart** — et opslag eller en kommentar med en video under behandling vises ikke længere nedtonet.",
     "**Ét Skift coverbillede** — knappen på gruppers, profilers og begivenheders forsider ser nu ens ud overalt, også i Høj kontrast.",
-    "**Afstemninger har runde markeringer** — alle svar har nu en rund markering."
+    "**Afstemninger har runde markeringer** — alle svar har nu en rund markering.",
+    "**Svar i beskeder står over svaret** — den besked, du svarer på, står nu i en grå boble over dit svar med en linje om, hvem der svarede hvem."
   ],
   "fikset": [
     "**Dokumentlisten i Høj kontrast** — linjen under et dokuments navn (størrelse, dato, navn) brydes ikke længere op ord for ord."

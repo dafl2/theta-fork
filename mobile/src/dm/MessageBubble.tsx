@@ -131,6 +131,66 @@ function Linked({ text, lead, style, linkColor, onOpenPath, marked, t }: { text:
   );
 }
 
+type Who = Pick<Message, "author" | "importedAuthorName">;
+
+/** The same person wrote both: the same account, or the same unclaimed Messenger name. */
+function sameAuthor(a: Who, b: Who): boolean {
+  if (a.author || b.author) return a.author?.id != null && a.author.id === b.author?.id;
+  return !!a.importedAuthorName && a.importedAuthorName === b.importedAuthorName;
+}
+
+/**
+ * What a reply quotes, as the web's QuotedMessage: ABOVE the bubble, not in
+ * it — a muted line saying who answered whom ("Thea svarede dig"), then the
+ * quoted words in a grey bubble on the reply's side, at most two lines, its
+ * foot tucked 8 under the reply's bubble. A tap goes to the original. Screen
+ * readers hear "Svar til <name>: <text>".
+ */
+function ReplyQuote({ message, t, onPress }: { message: Message; t: Theme; onPress?: (id: number) => void }) {
+  const locale = useLocale();
+  const tm = useT(m);
+  const selfId = useSelfId();
+  const quote = message.replyTo;
+  const fromYou = message.isMine;
+  const from = authorLabel(message, locale);
+  let line: string;
+  let label: string;
+  if (!quote) {
+    line = fromYou ? tm.repliedGoneYou : tm.repliedGone(from);
+    label = tm.quoteGone;
+  } else {
+    const self = sameAuthor(message, quote);
+    const toYou = (fromYou && self) || (selfId != null && quote.author?.id === selfId);
+    const to = authorLabel(quote, locale);
+    line = fromYou ? (self ? tm.repliedYouSelf : tm.repliedYouTo(to)) : self ? tm.repliedSelf(from) : toYou ? tm.repliedToYou(from) : tm.repliedTo(from, to);
+    // A message with no words reads as what it carries ("📷 Billede"), or a neutral word, as on the web.
+    const text = quote.excerpt || attachmentLabel(quote.attachmentKind, tm.attachmentKind) || tm.quoteNoWords;
+    label = toYou ? tm.quoteLabelYou(text) : tm.quoteLabel(to, text);
+  }
+  const press = quote && onPress ? () => onPress(quote.id) : undefined;
+  return (
+    <View style={[styles.quoteWrap, { alignItems: fromYou ? "flex-end" : "flex-start" }]}>
+      <View style={styles.quoteLine} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Ionicons name="arrow-undo" size={12} color={t.muted} />
+        <Text style={[styles.quoteLineText, { color: t.muted }]} numberOfLines={1}>
+          {line}
+        </Text>
+      </View>
+      <Pressable
+        onPress={press}
+        disabled={!press}
+        accessibilityRole={press ? "button" : "text"}
+        accessibilityLabel={label}
+        style={[styles.quote, { backgroundColor: t.quote }, t.contrast && { borderWidth: 1, borderColor: t.border }]}
+      >
+        <Text style={[styles.quoteText, { color: t.quoteText }, !quote && styles.italic]} numberOfLines={2}>
+          {quote ? quote.excerpt || attachmentLabel(quote.attachmentKind, tm.attachmentKind) || tm.quoteNoWords : tm.quoteGone}
+        </Text>
+      </Pressable>
+    </View>
+  );
+}
+
 /**
  * The message's whole shape — its pictures and videos on their own over the
  * words (OSO-1447), then the text bubble with the card joined under it — and
@@ -185,14 +245,12 @@ export function BubbleBody({
   /** The thread's lightbox, over all the conversation's pictures and videos (OSO-1445); else this message's own. */
   onOpenMedia?: (a: Attachment) => void;
 }) {
-  const locale = useLocale();
-  const tm = useT(m);
   const tc = useT(common);
   // Frozen at the tap, as Attachments': a poll that re-signs a URL must not move the open lightbox.
   const [box, setBox] = useState<{ items: Attachment[]; index: number } | null>(null);
   const mine = message.isMine;
   const text = messageText(message);
-  const jumbo = !message.replyTo && message.attachments.length === 0 && isJumboEmoji(text);
+  const jumbo = message.replyToMessageId == null && message.attachments.length === 0 && isJumboEmoji(text);
   const fg = mine ? t.mineText : t.theirText;
   const greeting = botGreeting(message.bodyHtml);
   const lead = greeting && text.startsWith(greeting) ? greeting : null;
@@ -226,7 +284,7 @@ export function BubbleBody({
   // Pictures and videos stand over both, on their own (OSO-1447).
   const { grid, videos } = media;
   const files = message.attachments.filter((a) => !grid.includes(a) && !videos.includes(a));
-  const hasBubble = !!message.replyTo || files.length > 0 || !!text;
+  const hasBubble = files.length > 0 || !!text;
   const shape = bubbleCorners(mine, pos);
   const n = (hasBubble ? 1 : 0) + (card ? 1 : 0);
   const bubbleShape = hasBubble ? pieceCorners(shape, 0, n) : null;
@@ -234,6 +292,7 @@ export function BubbleBody({
 
   return (
     <View style={[styles.body, { alignItems: mine ? "flex-end" : "flex-start" }]}>
+      {message.replyToMessageId != null && <ReplyQuote message={message} t={t} onPress={onQuotePress} />}
       {/* One picture whole, several as a stack (OSO-1447); the lightbox opens on the first. */}
       {grid.length > 0 && (
         <MediaStack items={grid} t={t} onOpen={() => (onOpenMedia ? onOpenMedia(grid[0]) : setBox({ items: grid, index: 0 }))} tap={tap} />
@@ -257,16 +316,6 @@ export function BubbleBody({
           <View>
             {bubbleShape && (
               <View style={[styles.bubble, bubbleShape, { backgroundColor: mine ? t.mineBubble : t.theirBubble }, mine && t.solidEdge ? { borderWidth: 1, borderColor: t.solidEdge } : null]}>
-                {message.replyTo && (
-                  <Pressable onPress={() => onQuotePress?.(message.replyTo!.id)} style={[styles.quote, { borderLeftColor: mine ? "rgba(255,255,255,0.7)" : t.primary, backgroundColor: mine ? MINE_TINT : "rgba(0,0,0,0.05)" }]}>
-                    <Text style={[styles.quoteAuthor, { color: mine ? "#fff" : t.primary }]} numberOfLines={1}>
-                      {message.replyTo.author?.id === message.author?.id && mine ? tm.yourselfQuote : authorLabel(message.replyTo, locale)}
-                    </Text>
-                    <Text style={{ color: mine ? "#fff" : t.muted, fontSize: 14 }} numberOfLines={2}>
-                      {message.replyTo.excerpt || attachmentLabel(message.replyTo.attachmentKind, tm.attachmentKind)}
-                    </Text>
-                  </Pressable>
-                )}
                 {files.map((a) =>
                   // A sound clip plays as in a post (and as on the web).
                   a.kind === "audio" && a.url ? (
@@ -708,8 +757,14 @@ const styles = StyleSheet.create({
   text: { fontSize: 16, lineHeight: 21 },
   jumbo: { fontSize: 44, lineHeight: 52, paddingHorizontal: 2 },
   name: { fontSize: 12, marginLeft: 60, marginBottom: 2 },
-  quote: { borderLeftWidth: 3, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 5, marginBottom: 6 },
-  quoteAuthor: { fontSize: 13, fontWeight: "600", marginBottom: 1 },
+  // The reply's bubble overlaps the quote's foot by 8 (the body's gap is 4); its
+  // padding leaves the words clear of it.
+  quoteWrap: { maxWidth: "100%", marginBottom: -12 },
+  quoteLine: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 4, marginBottom: 2 },
+  quoteLineText: { fontSize: 12, flexShrink: 1 },
+  quote: { maxWidth: "100%", borderRadius: 16, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 14 },
+  quoteText: { fontSize: 13, lineHeight: 18 },
+  italic: { fontStyle: "italic" },
   // The pictures over the bubble, a little apart from it (OSO-1447).
   body: { gap: 4 },
   stretch: { alignSelf: "stretch" },

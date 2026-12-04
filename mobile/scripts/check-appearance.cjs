@@ -236,6 +236,11 @@ for (const dark of [false, true]) {
     const r = ratio(base[ink], over(base[ground], base.card));
     assert.ok(r >= 7, `${name}: ${ink} on ${ground} is ${r.toFixed(2)}:1`);
   }
+  // A reply's quoted message: 7:1 in every look (WCAG 1.4.6, OSO-1698).
+  for (const p of [base, hc]) {
+    const r = ratio(p.quoteText, p.quote);
+    assert.ok(r >= 7, `${name}${p.contrast ? " HC" : ""}: quoteText on quote is ${r.toFixed(2)}:1`);
+  }
   // Red text on its own box: AA, and 7:1 under Høj kontrast (as the web's).
   assert.ok(ratio(hc.danger, hc.dangerBg) >= 7, `${name} HC: danger on dangerBg is ${ratio(hc.danger, hc.dangerBg).toFixed(2)}:1`);
   // The pale grounds are stronger: further from the card than without.

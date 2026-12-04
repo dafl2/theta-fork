@@ -11,6 +11,10 @@ const light = {
   bg: "#ffffff",
   surface: "#f3f4f6",
   surface2: "#e5e7eb",
+  // The quoted message over a reply in a chat (the web's --quote): gray-200,
+  // a step darker than their bubble, under gray-700 (8.3:1), as the web's.
+  quote: "#e5e7eb",
+  quoteText: "#374151",
   // The segmented control (the web's Segmented): gray-200 track, white chip.
   segTrack: "#e5e7eb",
   segChip: "#ffffff",
@@ -147,6 +151,9 @@ const dark: typeof light = {
   bg: "#030712",
   surface: "#111827",
   surface2: "#1f2937",
+  // A hair under gray-700, under gray-300 (7.1:1), as the web's dark --quote.
+  quote: "#36404f",
+  quoteText: "#d1d5db",
   // gray-800 track, gray-700 chip.
   segTrack: "#1f2937",
   segChip: "#374151",
@@ -246,6 +253,7 @@ const lightContrast: Theme = {
   // All text is the one ink, pure black: no grey levels left (OSO-1300).
   text: "#000000",
   theirText: "#000000",
+  quoteText: "#000000",
   muted: "#000000",
   subtle: "#000000",
   // A placeholder alone stays grey (gray-700, 9.4:1 on the grey field), or it would read as typed text.
@@ -303,6 +311,7 @@ const darkContrast: Theme = {
   ...dark,
   text: "#ffffff",
   theirText: "#ffffff",
+  quoteText: "#ffffff",
   muted: "#ffffff",
   subtle: "#ffffff",
   // Mørk's hint grey, 7.5:1 on the grey field, not the white of typed text.

@@ -5,6 +5,7 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { ReactNode } from "react";
 import { MessageBubble } from "../MessageBubble";
+import { ReplyComposerBar } from "../MessageQuote";
 import type { Attachment, Message, UserSummary } from "@/lib/api/messages";
 
 // A chat's "Anmeld" and "Om samtalen" go to their pages on a phone through
@@ -770,17 +771,18 @@ describe("MessageBubble", () => {
         showAuthor
       />
     );
-    expect(screen.getByText("Bo Udenfor · importeret")).toBeInTheDocument();
+    // Whole, with "· importeret": it is not an account's name to shorten.
+    expect(screen.getByText("Niels svarede Bo Udenfor · importeret")).toBeInTheDocument();
   });
 
-  it("renders the quoted preview for a reply whose target still resolves", () => {
+  it("renders the quoted preview above the bubble for a reply whose target still resolves", () => {
     renderBubble(
       <MessageBubble
         message={makeMessage({
           replyToMessageId: 9 as Message["id"],
           replyTo: {
             id: 9 as Message["id"],
-            author: makeUser(8, "Freja"),
+            author: makeUser(8, "Freja Holm"),
             importedAuthorName: null,
             excerpt: "Kommer du i aften?",
             attachmentKind: null,
@@ -791,8 +793,66 @@ describe("MessageBubble", () => {
       />
     );
 
-    expect(screen.getByText("Freja")).toBeInTheDocument();
-    expect(screen.getByText("Kommer du i aften?")).toBeInTheDocument();
+    expect(screen.getByText("Niels svarede Freja")).toBeInTheDocument();
+    const quote = screen.getByText("Kommer du i aften?");
+    // Not inside the reply's bubble.
+    expect(screen.getByText("Hej").closest(".rounded-2xl")).not.toContainElement(quote);
+    // A screen reader hears one line for it.
+    expect(screen.getByText("Svar til Freja: Kommer du i aften?")).toHaveClass("sr-only");
+  });
+
+  it.each([
+    // [who wrote the reply, who wrote the quote, the viewer, the line]
+    ["the viewer", "Freja", 7, "Du svarede Freja"],
+    ["Freja", "the viewer", 7, "Freja svarede dig"],
+    ["Freja", "Luke", 7, "Freja svarede Luke"],
+    ["the viewer", "the viewer", 7, "Du svarede dig selv"],
+    ["Freja", "Freja", 7, "Freja svarede sig selv"],
+  ])("says who answered whom: %s to %s", (from, to, selfId, line) => {
+    const viewer = makeUser(7, "Niels Berg");
+    const person = (who: string) => (who === "the viewer" ? viewer : makeUser(who === "Freja" ? 8 : 9, `${who} Holm`));
+    renderBubble(
+      <MessageBubble
+        message={makeMessage({
+          author: person(from),
+          isMine: from === "the viewer",
+          replyToMessageId: 9 as Message["id"],
+          replyTo: { id: 9 as Message["id"], author: person(to), importedAuthorName: null, excerpt: "Ja", attachmentKind: null },
+        })}
+        showAuthor
+        selfId={selfId}
+      />
+    );
+    expect(screen.getByText(line)).toBeInTheDocument();
+  });
+
+  it("quotes a message with no words as what it carries", () => {
+    renderBubble(
+      <MessageBubble
+        message={makeMessage({
+          replyToMessageId: 9 as Message["id"],
+          replyTo: { id: 9 as Message["id"], author: makeUser(8, "Freja Holm"), importedAuthorName: null, excerpt: "", attachmentKind: "audio" },
+        })}
+        showAuthor
+      />
+    );
+    expect(screen.getByText("🎵 Lyd")).toBeInTheDocument();
+    expect(screen.getByText("Svar til Freja: 🎵 Lyd")).toHaveClass("sr-only");
+  });
+
+  it.each([
+    ["image", "📷 Billede"],
+    ["audio", "🎵 Lyd"],
+    ["file", "📎 Fil"],
+    ["video", "🎬 Video"],
+  ] as const)("names a wordless %s in the bar over the field by its kind", (kind, words) => {
+    renderBubble(
+      <ReplyComposerBar
+        message={makeMessage({ bodyHtml: "", attachments: [{ ...makeImage(1, "https://cdn.example.com/a"), kind }] })}
+        onCancel={() => {}}
+      />
+    );
+    expect(screen.getByText(words)).toBeInTheDocument();
   });
 
   it("falls back to an unavailable-message notice when the reply target no longer resolves", () => {
@@ -806,9 +866,8 @@ describe("MessageBubble", () => {
       />
     );
 
-    expect(
-      screen.getByText("Beskeden er ikke længere tilgængelig")
-    ).toBeInTheDocument();
+    expect(screen.getByText("Beskeden er slettet")).toHaveClass("italic");
+    expect(screen.getByText("Niels svarede på en besked")).toBeInTheDocument();
   });
 
   it("shows one pill per emoji under the bubble, as a post does", () => {

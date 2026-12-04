@@ -148,6 +148,10 @@
      edge darker than a plain card's, so the card stands off the page (Thea,
      2026-11-05, option J). */
   --feed-edge: #c0c4cc;
+  /* The quoted message above a reply in Beskeder: one step darker than the
+     other person's bubble, under muted text (8:1). Not `--border`, which is
+     the same grey but turns darker in Høj kontrast. */
+  --quote: #e5e7eb;               /* gray-200 */
 
   /* Text */
   --foreground: #111827;          /* primary text           (gray-900)  */
@@ -312,6 +316,7 @@
   --border: #374151;              /* gray-700 */
   --border-strong: #4b5563;       /* gray-600 */
   --feed-edge: #4b5563;           /* gray-600 */
+  --quote: #36404f;               /* a hair under gray-700: muted text 7.1:1 */
 
   /* Text */
   --foreground: #f3f4f6;          /* gray-100 */
@@ -675,6 +680,7 @@ mark.search-mark {
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-feed-edge: var(--feed-edge);
+  --color-quote: var(--quote);
 
   /* Text */
   --color-foreground: var(--foreground);

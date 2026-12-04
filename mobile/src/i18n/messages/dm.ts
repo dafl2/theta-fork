@@ -139,7 +139,22 @@ export default defineMessages({
     chooseMorePhotos: "Vælg flere billeder",
     /** The pictures over the bubble (OSO-1447): one, or a stack that opens the lightbox. */
     showMedia: (n: number, videos: boolean) => (videos ? `Vis ${n} billeder og videoer` : n === 1 ? "Vis billede" : `Vis ${n} billeder`),
-    yourselfQuote: "Dig selv",
+    // The line over a reply's quote: who answered whom, by first name (the web's dms).
+    repliedYouTo: (to: string) => `Du svarede ${to}`,
+    repliedToYou: (from: string) => `${from} svarede dig`,
+    repliedTo: (from: string, to: string) => `${from} svarede ${to}`,
+    repliedYouSelf: "Du svarede dig selv",
+    repliedSelf: (from: string) => `${from} svarede sig selv`,
+    // …and over a quote whose message is gone.
+    repliedGoneYou: "Du svarede på en besked",
+    repliedGone: (from: string) => `${from} svarede på en besked`,
+    quoteGone: "Beskeden er slettet",
+    // A quoted message with no words whose kind is not known (an upload still
+    // being processed): a neutral word, never an empty quote.
+    quoteNoWords: "📎 Vedhæftning",
+    // The quote, for a screen reader.
+    quoteLabel: (to: string, text: string) => `Svar til ${to}: ${text}`,
+    quoteLabelYou: (text: string) => `Svar til dig: ${text}`,
     edited: "redigeret",
     /** Under "Dig", on the sheet's row that takes yours back. */
     removeYours: "Fjern din reaktion",
@@ -356,7 +371,17 @@ export default defineMessages({
     recentPhoto: (n) => `Recent photo ${n}`,
     chooseMorePhotos: "Choose more photos",
     showMedia: (n, videos) => (videos ? `Show ${n} pictures and videos` : n === 1 ? "Show picture" : `Show ${n} pictures`),
-    yourselfQuote: "Yourself",
+    repliedYouTo: (to) => `You replied to ${to}`,
+    repliedToYou: (from) => `${from} replied to you`,
+    repliedTo: (from, to) => `${from} replied to ${to}`,
+    repliedYouSelf: "You replied to yourself",
+    repliedSelf: (from) => `${from} replied to themselves`,
+    repliedGoneYou: "You replied to a message",
+    repliedGone: (from) => `${from} replied to a message`,
+    quoteGone: "This message was deleted",
+    quoteNoWords: "📎 Attachment",
+    quoteLabel: (to, text) => `Reply to ${to}: ${text}`,
+    quoteLabelYou: (text) => `Reply to you: ${text}`,
     edited: "edited",
     removeYours: "Remove your reaction",
     addYours: "Add",
@@ -574,7 +599,18 @@ export default defineMessages({
     recentPhoto: (n) => `Asseq kingulleq ${n}`,
     chooseMorePhotos: "Assit amerlanerit toqqakkit",
     showMedia: (n, videos) => (videos ? `Assit videollu ${n} takutikkit` : n === 1 ? "Asseq takutiguk" : `Assit ${n} takutikkit`),
-    yourselfQuote: "Illit imminut",
+    // Unreviewed Greenlandic (OSO-1698).
+    repliedYouTo: (to) => `${to} akivat`,
+    repliedToYou: (from) => `${from}-p akivaatit`,
+    repliedTo: (from, to) => `${from}-p ${to} akivaa`,
+    repliedYouSelf: "Imminut akivutit",
+    repliedSelf: (from) => `${from} imminut akivoq`,
+    repliedGoneYou: "Oqariartuut akivat",
+    repliedGone: (from) => `${from}-p oqariartuut akivaa`,
+    quoteGone: "Oqariartuut peerneqarpoq",
+    quoteNoWords: "📎 Ilanngussaq",
+    quoteLabel: (to, text) => `Akissut, ${to}: ${text}`,
+    quoteLabelYou: (text) => `Akissut, illit: ${text}`,
     edited: "aaqqissorneqarpoq",
     // Unreviewed Greenlandic (OSO-1607).
     removeYours: "Qisuariarnerit peeruk",
@@ -701,5 +737,8 @@ export default defineMessages({
     // OSO-815, drafted 2026-12-02.
     "messageGone", "messageHits", "searchPeople", "searchFailed", "searchFurther",
     "searchingMessages", "searchMessages", "searchOffline",
+    // OSO-1698: replies with the quote above them.
+    "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
+    "repliedGoneYou", "repliedGone", "quoteGone", "quoteNoWords", "quoteLabel", "quoteLabelYou",
   ],
 });

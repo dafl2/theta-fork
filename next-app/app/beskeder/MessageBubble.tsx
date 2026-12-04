@@ -247,10 +247,13 @@ export function MessageBubble({
   onOpenMedia,
   row = false,
   marked,
+  selfId,
 }: {
   /** The words a search found in this message (OSO-815): marked where they occur. */
   marked?: string;
   message: Message;
+  /** The viewer's user id: a reply's quote says "dig" when they wrote what it quotes. */
+  selfId?: number;
   /** Show avatar + name above the bubble (first message of a run, or a group). */
   showAuthor: boolean;
   /** Show the per-message timestamp (first message of a run, or a big enough
@@ -874,20 +877,23 @@ export function MessageBubble({
             no break opportunity. Nothing about that floor is capped by the
             column's `max-w-[80%]`, so a bubble whose content has one wide
             unbreakable chunk grows past the column and, being right-aligned,
-            hangs off the LEFT edge of the thread. Three ordinary messages do
-            it: a quoted reply (QuotedMessage's `truncate` paragraphs are
-            `white-space: nowrap`, so the FULL untruncated excerpt is one
-            chunk), a long URL, and text pasted with non-breaking spaces.
+            hangs off the LEFT edge of the thread. Ordinary messages did it: a
+            quoted reply (its quote was a `truncate`, `white-space: nowrap`
+            line inside the bubble then), a long URL, and text pasted with
+            non-breaking spaces.
 
             `min-w-0` used to stand here for the same reason and never worked:
             the automatic minimum size applies on a flex container's MAIN axis,
             and this is a flex-COLUMN item, so its `min-width` was already 0.
             That is how OSO-367 came back as OSO-487. Capping the width is what
-            holds — `break-words` below then breaks the long chunk, and the
-            quote ellipsizes as it was always meant to. */}
+            holds — `break-words` below then breaks the long chunk. */}
         {/* The bubble and the pills under it. The pills are not inside the
             joined shape: that one rounds every child it has. */}
         <div className={`flex max-w-full flex-col ${side ? "items-end" : "items-start"}`}>
+        {/* What a reply quotes, above the bubble and tucked under it. */}
+        {message.replyToMessageId != null && (
+          <QuotedMessage message={message} selfId={selfId} side={side} row={row} />
+        )}
         {/* The double-tap listens on the pictures and the joined shape under
             them alike (OSO-928 × OSO-936). */}
         {/* On the viewer's own (right-aligned) messages the actions sit to the
@@ -947,10 +953,6 @@ export function MessageBubble({
                 }`
           }`}
         >
-          {message.replyToMessageId != null && (
-            <QuotedMessage replyTo={message.replyTo} mine={side} />
-          )}
-
           {editing ? (
             <MessageEditor
               inputRef={draftRef}
