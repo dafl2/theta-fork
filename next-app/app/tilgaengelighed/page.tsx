@@ -20,7 +20,7 @@ import { LEVEL_A, LEVEL_AA, LEVEL_AAA, type WcagRow, type WcagStatus } from "./w
  * rest of the feedback does. The address is the privacy policy's, for anyone
  * who cannot use the button — the very people this page is for.
  */
-const UPDATED = "30. november 2026";
+const UPDATED = "4. december 2026";
 
 export const metadata: Metadata = {
   title: "Tilgængelighed",
