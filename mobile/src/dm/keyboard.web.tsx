@@ -27,6 +27,11 @@ export function StickyComposer({ children }: { bottomInset: number; children: Re
   return <>{children}</>;
 }
 
+/** No keyboard to ride: nothing moves. */
+export function useRideKeyboard(_bottomInset: number) {
+  return undefined;
+}
+
 export function showKeyboardFor(input: { focus(): void } | null) {
   input?.focus();
 }

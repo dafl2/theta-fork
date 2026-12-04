@@ -18,7 +18,7 @@ import { Composer, type ComposerHandle } from "./Composer";
 import { EmojiPickerSheet } from "./EmojiPickerSheet";
 import { authorLabel, buildRows, conversationTitle, firstName, isOwn, messageText, separatorLabel, systemLine, titleUsers, type ClusterPos, type Row } from "./format";
 import { useApi, useConversation, useOnScreen, usePatchConversation, useThread, type PendingMessage } from "./hooks";
-import { ChatScroll, StickyComposer, isKeyboardSliding, useKeyboardLift } from "./keyboard";
+import { ChatScroll, StickyComposer, isKeyboardSliding, useKeyboardLift, useRideKeyboard } from "./keyboard";
 import { MORE_BUTTON, MORE_SLOT, MessageBubble, bubbleCorners, type BubbleRect } from "./MessageBubble";
 import { MessageMenu, type MenuAction, type MessageMenuProps } from "./MessageMenu";
 import { useShell } from "../shell/Shell";
@@ -254,6 +254,8 @@ export function ThreadScreen({
   // Scrolling there reads the keyboard live: a throttled scroll event may be
   // stale. Android lifts the list otherwise, so 0 there, as before.
   const lift = useKeyboardLift();
+  // The arrow to the newest stands above the composer, so it goes up with it.
+  const rideKeyboard = useRideKeyboard(insets.bottom);
   const keyboardInset = () => (Platform.OS === "ios" ? Math.max(0, -lift.value - insets.bottom) : 0);
   const scrollToBottom = () => {
     setNewBelow(0);
@@ -703,18 +705,18 @@ export function ThreadScreen({
       )}
 
       {/* Not over the cover: only once the list stands at the found message. */}
-      {(scrolledUp || (!covered && thread.hasNewer)) && (
-        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={[styles.fabWrap, { bottom: (composerVisible ? 64 : 16) + insets.bottom }]}>
-          <Pressable onPress={scrollToBottom} style={[styles.fab, { backgroundColor: t.menu }]} accessibilityLabel={tm.toNewest}>
-            <Ionicons name="arrow-down" size={20} color={t.text} />
-            {newBelow > 0 && (
-              <View style={[styles.fabBadge, { backgroundColor: t.primary }]}>
-                <Text style={{ color: t.primaryText, fontSize: 11, fontWeight: "700" }}>{newBelow}</Text>
-              </View>
-            )}
-          </Pressable>
-        </Animated.View>
-      )}
+      <Animated.View style={[styles.fabWrap, { bottom: (composerVisible ? 64 : 16) + insets.bottom }, rideKeyboard]}>
+        {(scrolledUp || (!covered && thread.hasNewer)) && (
+          <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)}>
+            <Pressable onPress={scrollToBottom} style={[styles.fab, { backgroundColor: t.menu }]} accessibilityLabel={tm.toNewest}>
+              <Ionicons name="arrow-down" size={20} color={t.text} />
+              {newBelow > 0 && (
+                <View style={[styles.fabBadge, { backgroundColor: t.primary }]}>
+                  <Text style={{ color: t.primaryText, fontSize: 11, fontWeight: "700" }}>{newBelow}</Text>
+                </View>
+              )}
+            </Pressable>
+          </Animated.View>
         )}
       </Animated.View>
 
