@@ -43,7 +43,7 @@ function CardChip({ chosen, onClick, children }: { chosen: boolean; onClick: () 
       className={cn(
         "rounded-full border px-3 py-1 text-xs transition-colors",
         chosen
-          ? `border-transparent bg-primary-muted font-semibold text-primary ${CHOSEN_FILL}`
+          ? `border-transparent bg-primary-muted font-semibold text-primary [.dark.high-contrast_&]:text-primary-muted-foreground ${CHOSEN_FILL}`
           : "border-border font-medium text-muted-foreground hover:text-foreground",
       )}
     >

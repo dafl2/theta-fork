@@ -170,7 +170,7 @@ function GroupRow({ group: summary, onMember }: { group: HostGroup; onMember: ()
       {group?.coverImageUrl ? (
         <img src={group.coverSquareUrl2x ?? group.coverImageUrl} alt="" className="w-9 h-9 rounded-lg object-cover shrink-0" />
       ) : (
-        <div aria-hidden className="w-9 h-9 rounded-lg shrink-0 bg-primary-muted/50 flex items-center justify-center text-primary font-bold text-sm">
+        <div aria-hidden className="w-9 h-9 rounded-lg shrink-0 bg-primary-muted/50 flex items-center justify-center text-primary [.dark.high-contrast_&]:text-primary-muted-foreground font-bold text-sm">
           {summary.name[0]}
         </div>
       )}

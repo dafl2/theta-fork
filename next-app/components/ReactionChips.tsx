@@ -28,7 +28,7 @@ const CHIP =
 // tinted fill and the primary count carry the "yours" as much as the edge.
 const chipColours = (mine: boolean) =>
   mine
-    ? `border-primary/35 bg-primary-muted text-primary ${CHOSEN_FILL}`
+    ? `border-primary/35 bg-primary-muted text-primary [.dark.high-contrast_&]:text-primary-muted-foreground ${CHOSEN_FILL}`
     : "border-transparent bg-foreground/[0.08] text-foreground forced-colors:border-[color:ButtonText]";
 
 /** `.animate-pill-out`'s length in globals.css: how long a pill that went is still drawn. */

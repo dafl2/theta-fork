@@ -9,6 +9,9 @@ import { NOT_READY_CLASS } from "./notReady";
  * (Thea, 2026-10-08; the app's dock does the same). Either way there is no hover change on top of it, so an
  * open icon never looks merely hovered.
  *
+ * Høj kontrast in dark: the icon in the muted ink, as the violet itself is
+ * 5.7:1 on that fill and the ink 9.3:1.
+ *
  * `forced-colors`: high-contrast mode repaints the icon in the text colour,
  * which would leave "active" invisible, so it gets an inset outline there.
  *
@@ -21,7 +24,7 @@ import { NOT_READY_CLASS } from "./notReady";
  */
 export function headerIconClass(active: boolean): string {
   return active
-    ? "text-primary bg-primary-muted forced-colors:outline forced-colors:outline-2 forced-colors:-outline-offset-2"
+    ? "text-primary bg-primary-muted [.dark.high-contrast_&]:text-primary-muted-foreground forced-colors:outline forced-colors:outline-2 forced-colors:-outline-offset-2"
     : "text-muted-foreground hover:text-foreground hover:bg-muted transition-colors";
 }
 

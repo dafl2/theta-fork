@@ -169,6 +169,11 @@
      dark fill is bright with dark ink; a token, so Høj kontrast darkens it. */
   --primary-solid: #6e31ff;       /* violet-600: white on it 5.9:1 */
   --primary-solid-hover: #5d17e0; /* violet-700 */
+  /* A switch that is not in effect (`Switch`'s `muted`): its grey track,
+     ring and knob, and the tick in the white knob when on. Gray-500: 3.7:1
+     or more on the page in both themes, the white knob 4.8:1 on it. */
+  --control-muted: #6b7280;       /* gray-500 */
+  --control-muted-knob: #ffffff;
 
   /* Accent (havgrøn): the sign-in pages' pitch headline (Figma "Theta —
      Opslagskort", Login, 2026-11-27). Large text, past 5:1 on --muted. */
@@ -367,6 +372,7 @@
   --primary-muted-foreground: #3c04c8; /* violet-800 */
   --primary-solid: #3c04c8;       /* violet-800: white on it 10.3:1 */
   --primary-solid-hover: #27046a; /* violet-950: white 16:1, a clear step darker */
+  --control-muted: #4b5563;       /* gray-600: the tick 7.6:1 on the white knob */
   --accent: #014e3d;              /* havgroen-900: 7.7:1 on --muted */
   --destructive: #7f1d1d;         /* red-900: error text past 7:1, on its box too */
   --destructive-muted: #fee2e2;   /* red-100 */
@@ -394,6 +400,10 @@
   --primary-muted-foreground: #e6e5ff; /* violet-100 */
   --primary-solid: #3c04c8;       /* violet-800: white on it 10.3:1 */
   --primary-solid-hover: #5d17e0; /* violet-700: white 7.9:1, a clear step lighter */
+  /* No grey is both 7:1 under white and 3:1 on the dark page, so the knob
+     turns black: the grey tick on it 8.3:1, the track 5.8:1 or more. */
+  --control-muted: #9ca3af;       /* gray-400 */
+  --control-muted-knob: #000000;
   --accent: #66cbad;              /* havgroen-300: 8:1 on --muted */
   --destructive: #fee2e2;         /* red-100: error text past 7:1, on its box too */
   --destructive-muted: #7f1d1d;   /* red-900 */
@@ -604,6 +614,8 @@ mark.search-mark {
   --color-primary-muted-foreground: var(--primary-muted-foreground);
   --color-primary-solid: var(--primary-solid);
   --color-primary-solid-hover: var(--primary-solid-hover);
+  --color-control-muted: var(--control-muted);
+  --color-control-muted-knob: var(--control-muted-knob);
   --color-accent: var(--accent);
 
   /* Destructive */

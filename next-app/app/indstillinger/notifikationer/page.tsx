@@ -71,8 +71,8 @@ function BareToggle({
   disabled?: boolean;
   /** Not loaded yet (`Switch`). */
   unknown?: boolean;
-  // The preference is on, but it cannot be delivered on this device. Rendered
-  // washed-out so an enabled toggle is never mistaken for working notifications.
+  // The preference cannot be delivered on this device. Drawn grey (`Switch`)
+  // so an enabled toggle is never mistaken for working notifications.
   muted?: boolean;
   ariaLabel?: string;
   ariaDescribedBy?: string;
@@ -86,7 +86,6 @@ function BareToggle({
       muted={muted}
       aria-label={ariaLabel}
       aria-describedby={ariaDescribedBy}
-      className={muted ? "opacity-60" : undefined}
     />
   );
 }
@@ -419,13 +418,7 @@ export default function NotifikationerPage() {
         <div className="flex items-end mb-2">
           <div className="flex-1" />
           <div className="flex gap-2 sm:gap-4">
-            <span
-              className={`w-11 text-center text-xs font-medium uppercase ${
-                pushInactiveHere
-                  ? "text-subtle-foreground opacity-50"
-                  : "text-muted-foreground"
-              }`}
-            >
+            <span className="w-11 text-center text-xs font-medium text-muted-foreground uppercase">
               {t.columnPush}
             </span>
             <span className="w-11 text-center text-xs font-medium text-muted-foreground uppercase">

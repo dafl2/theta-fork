@@ -504,7 +504,7 @@ function PillTip({ open, touch, className }: { open: boolean; touch: boolean; cl
   if (!show) return null;
   return (
     <div aria-hidden="true" className={cn("rounded-card border border-border bg-surface p-3", className)}>
-      <span className="inline-block rounded-full border border-transparent bg-primary-muted px-3 py-1 text-xs font-semibold text-primary forced-colors:border-[Highlight]">
+      <span className="inline-block rounded-full border border-transparent bg-primary-muted px-3 py-1 text-xs font-semibold text-primary [.dark.high-contrast_&]:text-primary-muted-foreground forced-colors:border-[Highlight]">
         {tf.tipsChip}
       </span>
       <p className="mt-2 text-xs leading-relaxed text-foreground">{t.pillTip(touch)}</p>

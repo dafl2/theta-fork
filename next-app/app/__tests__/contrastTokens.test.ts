@@ -179,6 +179,15 @@ describe.each([
     expect(r, `${mode} HC: the edge on --primary-solid is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXT);
   });
 
+  it("draws a switch not in effect at 7:1 for its tick and 3:1 for its track and knob", () => {
+    const tick = ratio(tokens["control-muted"], tokens["control-muted-knob"]);
+    expect(tick, `${mode} HC: the tick on its knob is ${tick.toFixed(2)}:1`).toBeGreaterThanOrEqual(AAA_BODY);
+    for (const ground of GROUNDS) {
+      const r = ratio(tokens["control-muted"], tokens[ground]);
+      expect(r, `${mode} HC: --control-muted on --${ground} is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXT);
+    }
+  });
+
   it("keeps red text at 7:1 on its own box", () => {
     const r = ratio(tokens["destructive"], tokens["destructive-muted"]);
     expect(r, `${mode} HC: --destructive on --destructive-muted is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AAA_BODY);

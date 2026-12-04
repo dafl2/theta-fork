@@ -623,7 +623,7 @@ function InviteSteps({ group }: { group: Group }) {
   const address = `${window.location.origin}/grupper/${group.slug}`;
   const item = (n: number, title: ReactNode, body: ReactNode, extra?: ReactNode) => (
     <li className="flex gap-3">
-      <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-muted text-sm font-semibold text-primary">
+      <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary-muted text-sm font-semibold text-primary [.dark.high-contrast_&]:text-primary-muted-foreground">
         {n}
       </span>
       <div className="min-w-0 flex-1">

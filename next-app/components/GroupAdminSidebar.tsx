@@ -774,7 +774,7 @@ export function UnifiedGroupSidebar({ slug }: { slug: string | null }) {
               )}
               <Link
                 href="/grupper"
-                className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-sm font-medium text-primary bg-primary-muted hover:bg-violet-100 dark:hover:bg-violet-900 rounded-lg transition-colors"
+                className="flex items-center justify-center gap-2 w-full px-3 py-2.5 text-sm font-medium text-primary [.dark.high-contrast_&]:text-primary-muted-foreground bg-primary-muted hover:underline rounded-lg transition-colors"
               >
                 <svg
                   width="16"

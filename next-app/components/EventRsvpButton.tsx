@@ -176,7 +176,7 @@ export function EventRsvpButton({
               title={full ? t.fullyBooked : undefined}
               className={`w-full min-h-11 flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
                 option.value === currentStatus
-                  ? "text-primary bg-primary-muted"
+                  ? "text-primary bg-primary-muted [.dark.high-contrast_&]:text-primary-muted-foreground"
                   : "text-foreground hover:bg-muted"
               }`}
             >
