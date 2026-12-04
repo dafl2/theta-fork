@@ -50,7 +50,7 @@ describe("the home feed's order", () => {
     // The other sort's pages are cached, but not fetched since the switch.
     fetchedAfterMount = false;
     fireEvent.click(screen.getByRole("button", { name: "Sortér opslag: Seneste opslag" }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Seneste kommentarer" }));
+    fireEvent.click(screen.getByRole("menuitemcheckbox", { name: "Seneste kommentarer" }));
     expect(sorts.at(-1)).toBe("recent_comments");
     expect(screen.getByRole("button", { name: "Sortér opslag: Seneste kommentarer" })).toBeInTheDocument();
     expect(document.querySelector("[data-loader]")).not.toBeNull();
