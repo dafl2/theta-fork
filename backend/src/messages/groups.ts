@@ -64,7 +64,8 @@ export default defineMessages({
 
     noRightToInvite: "Du kan ikke invitere til denne gruppe.",
     userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
-    tooManyInvitations: "Du har sendt mange invitationer på kort tid. Prøv igen om en time.",
+    tooManyInvitations: (max: number) =>
+      `Du kan højst sende ${max} invitationer i timen. Grænsen er der, så ingen kan bruge Theta til at sende spam. Prøv igen om en time.`,
     emailOrPerson: "Angiv enten en e-mailadresse eller en person.",
     userBanned: "Denne bruger er udelukket fra gruppen.",
     userAlreadyMember: "Denne bruger er allerede medlem af gruppen.",
@@ -146,7 +147,8 @@ export default defineMessages({
 
     noRightToInvite: "You can't invite people to this group.",
     userExpelled: "This person was removed from the group. Only an admin can invite them again.",
-    tooManyInvitations: "You've sent a lot of invitations in a short time. Try again in an hour.",
+    tooManyInvitations: (max: number) =>
+      `You can send at most ${max} invitations an hour. The limit is there so nobody can use Theta to send spam. Try again in an hour.`,
     emailOrPerson: "Provide either an email address or a person.",
     userBanned: "This user is banned from the group.",
     userAlreadyMember: "This user is already a member of the group.",
@@ -227,7 +229,8 @@ export default defineMessages({
 
     noRightToInvite: "Du kan ikke invitere til denne gruppe.",
     userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
-    tooManyInvitations: "Du har sendt mange invitationer på kort tid. Prøv igen om en time.",
+    tooManyInvitations: (max: number) =>
+      `Du kan højst sende ${max} invitationer i timen. Grænsen er der, så ingen kan bruge Theta til at sende spam. Prøv igen om en time.`,
     emailOrPerson: "E-mail imaluunniit inuk taaguk.",
     userBanned: "Atuisoq una eqimattamit anisitaanikuuvoq.",
     userAlreadyMember: "Atuisoq una eqimattani ilaasortaareerpoq.",

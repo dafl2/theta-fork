@@ -271,7 +271,7 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
               const since = new Date(Date.now() - INVITE_LIMIT_WINDOW_MS);
               if ((await authRepo.countInvitesSentSince(ctx, user.id, since)) >= INVITE_LIMIT) {
                 throw new Problem("rateLimited", {
-                  message: t(groupMessages).tooManyInvitations,
+                  message: t(groupMessages).tooManyInvitations(INVITE_LIMIT),
                   retryAfter: INVITE_LIMIT_WINDOW_MS / 1000,
                 });
               }
