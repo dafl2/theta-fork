@@ -684,7 +684,7 @@ function FlagCard({
           {content.contextHref && (
             <a
               href={withModerationReturn(content.contextHref, returnTo)}
-              className="inline-flex items-center gap-1 text-xs text-primary hover:text-violet-700 dark:hover:text-violet-300 font-medium"
+              className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary-muted-foreground hover:underline font-medium"
             >
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -795,9 +795,9 @@ const STATUS_LABELS = {
 } as const satisfies Record<FlagStatus, keyof T>;
 
 const STATUS_STYLES: Record<FlagStatus, string> = {
-  pending: "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400",
-  dismissed: "bg-havgroen-100 dark:bg-havgroen-800/30 text-havgroen-600 dark:text-havgroen-300",
-  post_hidden: "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400",
+  pending: "bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400 high-contrast:text-warning-muted-foreground",
+  dismissed: "bg-havgroen-100 dark:bg-havgroen-800/30 text-havgroen-600 dark:text-havgroen-300 high-contrast:text-success-muted-foreground",
+  post_hidden: "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 high-contrast:text-warning-muted-foreground",
   post_deleted: "bg-red-100 dark:bg-red-900/30 text-destructive-muted-foreground",
 };
 

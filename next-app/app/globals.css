@@ -164,6 +164,11 @@
   --primary-foreground: #ffffff;
   --primary-muted: #f1f1fe;       /* violet-50  */
   --primary-muted-foreground: #5d17e0; /* violet-700 */
+  /* A violet FILL under white text, the same in light and dark: the raw
+     violet buttons and your own message bubble. Apart from --primary, whose
+     dark fill is bright with dark ink; a token, so Høj kontrast darkens it. */
+  --primary-solid: #6e31ff;       /* violet-600: white on it 5.9:1 */
+  --primary-solid-hover: #5d17e0; /* violet-700 */
 
   /* Accent (havgrøn): the sign-in pages' pitch headline (Figma "Theta —
      Opslagskort", Login, 2026-11-27). Large text, past 5:1 on --muted. */
@@ -360,6 +365,8 @@
   --primary-hover: #40189d;       /* violet-900 */
   --primary-muted: #e6e5ff;       /* violet-100 */
   --primary-muted-foreground: #3c04c8; /* violet-800 */
+  --primary-solid: #3c04c8;       /* violet-800: white on it 10.3:1 */
+  --primary-solid-hover: #27046a; /* violet-950: white 16:1, a clear step darker */
   --accent: #014e3d;              /* havgroen-900: 7.7:1 on --muted */
   --destructive: #7f1d1d;         /* red-900: error text past 7:1, on its box too */
   --destructive-muted: #fee2e2;   /* red-100 */
@@ -385,6 +392,8 @@
   --primary-hover: #d1cffe;       /* violet-200 */
   --primary-muted: #40189d;       /* violet-900 */
   --primary-muted-foreground: #e6e5ff; /* violet-100 */
+  --primary-solid: #3c04c8;       /* violet-800: white on it 10.3:1 */
+  --primary-solid-hover: #5d17e0; /* violet-700: white 7.9:1, a clear step lighter */
   --accent: #66cbad;              /* havgroen-300: 8:1 on --muted */
   --destructive: #fee2e2;         /* red-100: error text past 7:1, on its box too */
   --destructive-muted: #7f1d1d;   /* red-900 */
@@ -483,6 +492,15 @@ mark.search-mark {
 }
 .high-contrast .unread-row {
   box-shadow: inset 4px 0 0 var(--primary);
+}
+/* In dark Høj kontrast the solid violet is 1.7:1 on the dark grounds: a
+   button, your own bubble or a chosen option drawn in it (Privatliv's
+   choice, today in the calendar) would rest on its fill alone. An edge in
+   the text colour, inside it; written into Tailwind's shadow stack, so a
+   focus ring or shadow on the same element stays. */
+.dark.high-contrast .bg-primary-solid {
+  --tw-inset-ring-shadow: inset 0 0 0 1px var(--foreground);
+  box-shadow: var(--tw-inset-shadow, 0 0 #0000), var(--tw-inset-ring-shadow), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow, 0 0 #0000);
 }
 /* Windows high contrast drops the tint and the shadow edge, so the new
    comment gets a frame in the text colour (not `Highlight`, which there
@@ -584,6 +602,8 @@ mark.search-mark {
   --color-primary-foreground: var(--primary-foreground);
   --color-primary-muted: var(--primary-muted);
   --color-primary-muted-foreground: var(--primary-muted-foreground);
+  --color-primary-solid: var(--primary-solid);
+  --color-primary-solid-hover: var(--primary-solid-hover);
   --color-accent: var(--accent);
 
   /* Destructive */

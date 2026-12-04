@@ -292,7 +292,7 @@ function GroupOverrideModal({
         <button
           onClick={handleSave}
           disabled={selectedGroupId == null || draft == null || emptyCustom}
-          className={`px-4 py-2 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} hover:bg-violet-700 rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
+          className={`px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} hover:bg-primary-solid-hover rounded-xl transition-colors disabled:opacity-50 disabled:cursor-not-allowed`}
         >
           {tc.save}
         </button>
@@ -934,7 +934,7 @@ export default function NotifikationerPage() {
 
         <button
           onClick={() => setOverrideModalOpen(true)}
-          className="text-sm font-medium text-primary hover:text-violet-700 dark:hover:text-violet-300 transition-colors"
+          className="text-sm font-medium text-primary hover:text-primary-muted-foreground hover:underline transition-colors"
         >
           {t.editOverride}
         </button>

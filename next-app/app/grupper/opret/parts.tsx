@@ -58,7 +58,7 @@ const MAX_QUESTIONS = 5;
 
 export const FIELD_CLASS =
   "w-full rounded-lg border border-border-strong bg-surface px-3 py-2 text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:border-transparent";
-const ADD_CLASS = "text-sm font-medium text-primary hover:text-violet-700 dark:hover:text-violet-300";
+const ADD_CLASS = "text-sm font-medium text-primary hover:text-primary-muted-foreground hover:underline";
 const LABEL_CLASS = "mb-1 block text-sm font-medium text-foreground";
 const useFoldingRows = foldingRows({ useEffect, useRef, useState });
 /** How long a removed row folds shut before it leaves the answers (`useFoldingRows`): the fold, and a frame more. */

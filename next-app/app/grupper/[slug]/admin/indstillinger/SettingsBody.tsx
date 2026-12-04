@@ -289,7 +289,7 @@ export function SettingsBody({ slug }: { slug: string }) {
                 },
               )
             }
-            className={`rounded-lg bg-violet-600 ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50 transition-colors`}
+            className={`rounded-lg bg-primary-solid ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-white hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
           >
             {privacyMutation.isPending ? t.changingPrivacy : t.changePrivacy}
           </button>
@@ -433,7 +433,7 @@ export function SettingsBody({ slug }: { slug: string }) {
                   aria-pressed={level === privacyLevel}
                   className={`flex-1 py-2 text-sm font-medium transition-colors ${
                     level === privacyLevel
-                      ? `bg-violet-600 text-white ${CHOSEN_FILL}`
+                      ? `bg-primary-solid text-white ${CHOSEN_FILL}`
                       : "text-muted-foreground hover:bg-surface-2"
                   }`}
                 >
@@ -602,7 +602,7 @@ export function SettingsBody({ slug }: { slug: string }) {
                 <button
                   type="button"
                   onClick={addQuestion}
-                  className="mt-2 text-sm text-primary hover:text-violet-700 dark:hover:text-violet-300 font-medium"
+                  className="mt-2 text-sm text-primary hover:text-primary-muted-foreground hover:underline font-medium"
                 >
                   {t.addQuestion}
                 </button>
@@ -615,7 +615,7 @@ export function SettingsBody({ slug }: { slug: string }) {
               type="button"
               onClick={handleSave}
               disabled={saveMutation.isPending}
-              className={`w-full rounded-lg bg-violet-600 ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-white hover:bg-violet-700 disabled:opacity-50 transition-colors`}
+              className={`w-full rounded-lg bg-primary-solid ${BUTTON_EDGE} px-4 py-2 text-sm font-medium text-white hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
             >
               {saveMutation.isPending ? t.saving : t.saveSettings}
             </button>

@@ -807,7 +807,7 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
         <button
           type="button"
           onClick={twoSteps && !squareStep ? () => goToStep(2) : handleCrop}
-          className={`px-4 py-2.5 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} rounded-xl hover:bg-violet-700 transition-colors`}
+          className={`px-4 py-2.5 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors`}
         >
           {twoSteps && !squareStep ? t.nextStep : tc.save}
         </button>

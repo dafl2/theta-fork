@@ -1271,7 +1271,7 @@ export function EventComposer({
               : { endOtherDay: true, endsAt: form.endsAt || endLocal },
           )
         }
-        className="mt-1 text-xs font-medium text-violet-600 dark:text-violet-400 hover:underline"
+        className="mt-1 text-xs font-medium text-primary hover:underline"
       >
         {form.endOtherDay ? t.endSameDay : t.endOtherDay}
       </button>
@@ -1707,7 +1707,7 @@ export function EventComposer({
           type="button"
           onClick={() => void save()}
           disabled={!canSave || saveMutation.isPending || upload.isPending || saveInvitees.isPending}
-          className={`px-4 py-2 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors`}
+          className={`px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
         >
           {upload.isPending
             ? t.uploading

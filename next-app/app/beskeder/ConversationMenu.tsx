@@ -729,7 +729,7 @@ export function ConversationMenu({
               setConfirmingAdd(true);
             }}
             disabled={picked.length === 0}
-            className={`px-4 py-2 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} rounded-xl hover:bg-violet-700 transition-colors disabled:opacity-50`}
+            className={`px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors disabled:opacity-50`}
           >
             {tc.add}
           </button>

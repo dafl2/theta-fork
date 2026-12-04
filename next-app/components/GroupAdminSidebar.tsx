@@ -429,7 +429,7 @@ function NavLink({
       {/* Read out as words; the bubble is for the eye. */}
       {!!count && (
         <>
-          <span aria-hidden="true" className="shrink-0 min-w-[1.25rem] h-5 px-1.5 flex items-center justify-center rounded-full bg-violet-600 text-white text-xs font-medium">
+          <span aria-hidden="true" className="shrink-0 min-w-[1.25rem] h-5 px-1.5 flex items-center justify-center rounded-full bg-primary-solid text-white text-xs font-medium">
             {count}
           </span>
           <span className="sr-only">, {t.waiting(count)}</span>
@@ -763,7 +763,7 @@ export function UnifiedGroupSidebar({ slug }: { slug: string | null }) {
               {currentUser && (
                 <Link
                   href="/grupper/opret"
-                  className={`flex items-center justify-center gap-2 w-full px-3 py-2.5 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} hover:bg-violet-700 rounded-lg transition-colors`}
+                  className={`flex items-center justify-center gap-2 w-full px-3 py-2.5 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} hover:bg-primary-solid-hover rounded-lg transition-colors`}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="12" y1="5" x2="12" y2="19" />

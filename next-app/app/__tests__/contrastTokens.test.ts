@@ -103,6 +103,12 @@ describe.each([
     expect(r, `${mode}: ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AA_BODY);
   });
 
+  it("white passes AA on --primary-solid, the violet that stays violet in dark", () => {
+    const solid = tokens["primary-solid"] ?? tokensIn(":root {")["primary-solid"];
+    const r = ratio("#ffffff", solid);
+    expect(r, `${mode}: ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AA_BODY);
+  });
+
   it("--destructive passes AA as text on --destructive-muted, an error box", () => {
     const r = ratio(tokens["destructive"], tokens["destructive-muted"]);
     expect(r, `${mode}: ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AA_BODY);
@@ -156,6 +162,21 @@ describe.each([
   it("keeps the filled button readable", () => {
     const r = ratio(tokens["primary-foreground"], tokens["primary"]);
     expect(r, `${mode} HC: ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AAA_BODY);
+  });
+
+  it("keeps white at 7:1 on the solid violet: raw violet buttons, your own bubble", () => {
+    const r = ratio("#ffffff", tokens["primary-solid"]);
+    expect(r, `${mode} HC: white on --primary-solid is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(AAA_BODY);
+  });
+
+  it("edges the solid violet where its fill alone does not stand off the page (3:1)", () => {
+    const fillOnPage = Math.min(...["background", "surface", "muted"].map((g) => ratio(tokens["primary-solid"], tokens[g])));
+    if (fillOnPage >= NON_TEXT) return;
+    expect(css, `${mode} HC: --primary-solid is ${fillOnPage.toFixed(2)}:1 on the page, so it needs an edge`).toMatch(
+      /\.dark\.high-contrast \.bg-primary-solid \{[^}]*inset 0 0 0 1px var\(--foreground\)/,
+    );
+    const r = ratio(tokens["foreground"], tokens["primary-solid"]);
+    expect(r, `${mode} HC: the edge on --primary-solid is ${r.toFixed(2)}:1`).toBeGreaterThanOrEqual(NON_TEXT);
   });
 
   it("keeps red text at 7:1 on its own box", () => {

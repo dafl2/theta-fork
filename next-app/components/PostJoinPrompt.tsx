@@ -14,7 +14,7 @@ import { BUTTON_EDGE } from "@/components/ui/forcedColors";
 import { HeldJoinStatus } from "./VerificationSheet";
 
 const CTA =
-  `px-3 py-1.5 rounded-lg text-xs font-medium bg-violet-600 ${BUTTON_EDGE} text-white hover:bg-violet-700 disabled:opacity-50 transition-colors`;
+  `px-3 py-1.5 rounded-lg text-xs font-medium bg-primary-solid ${BUTTON_EDGE} text-white hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`;
 
 /**
  * Shown under a post when a react or a comment is refused.

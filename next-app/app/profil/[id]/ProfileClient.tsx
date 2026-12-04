@@ -518,8 +518,8 @@ export default function ProfileClient({
         <div
           className={`px-4 py-3 rounded-xl text-sm font-medium ${
             toast.type === "success"
-              ? "bg-havgroen-50 dark:bg-havgroen-950 border border-havgroen-200 dark:border-havgroen-700 text-havgroen-700 dark:text-havgroen-200"
-              : "bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300"
+              ? "bg-havgroen-50 dark:bg-havgroen-950 border border-havgroen-200 dark:border-havgroen-700 text-havgroen-700 dark:text-havgroen-200 high-contrast:text-success-muted-foreground"
+              : "bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 high-contrast:text-destructive-muted-foreground"
           }`}
         >
           {toast.message}
@@ -537,7 +537,7 @@ export default function ProfileClient({
           </p>
           <button
             onClick={() => setEditing(true)}
-            className={`flex items-center whitespace-nowrap gap-1.5 px-4 py-2 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} rounded-xl hover:bg-violet-700 transition-colors`}
+            className={`flex items-center whitespace-nowrap gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors`}
           >
             {t.editProfile}
           </button>
@@ -710,7 +710,7 @@ export default function ProfileClient({
                     else saveProfile.mutate();
                   }}
                   disabled={saveProfile.isPending}
-                  className={`px-4 py-2 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} rounded-xl hover:bg-violet-700 transition-colors disabled:opacity-50`}
+                  className={`px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors disabled:opacity-50`}
                 >
                   {saveProfile.isPending ? t.saving : t.save}
                 </button>

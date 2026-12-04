@@ -560,7 +560,7 @@ function MemberActionDialog({
               : action === "expel"
               ? "bg-orange-600 hover:bg-orange-700"
               : action === "lift"
-              ? "bg-violet-600 hover:bg-violet-700"
+              ? "bg-primary-solid hover:bg-primary-solid-hover"
               : "bg-amber-600 hover:bg-amber-700"
           }`}
         >

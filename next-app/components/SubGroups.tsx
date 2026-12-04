@@ -191,7 +191,7 @@ export function CreateSubGroupForm({
             )
           }
           disabled={!name.trim() || mutation.isPending}
-          className={`min-h-11 px-3 py-1.5 text-sm font-medium text-white bg-violet-600 ${BUTTON_EDGE} rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors`}
+          className={`min-h-11 px-3 py-1.5 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
         >
           {mutation.isPending ? t.creating : tc.create}
         </button>
@@ -278,7 +278,7 @@ export function SubGroups({ group }: { group: Group }) {
           autoFocus={returnFocus}
           onClick={() => setShowCreate(true)}
           // 44pt to tap; the negative margin lines its words up with the list's.
-          className="mt-2 -ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-primary hover:text-violet-700 dark:hover:text-violet-300 transition-colors"
+          className="mt-2 -ml-2 inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-medium text-primary hover:text-primary-muted-foreground hover:underline transition-colors"
         >
           {t.addSubGroup}
         </button>
