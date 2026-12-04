@@ -5,6 +5,7 @@ import { chargeAuthAttempt } from "../../auth/rate-limit.ts";
 import { hashToken } from "../../auth/tokens.ts";
 import { isKnownKeyId } from "../../crypto/keys.ts";
 import { authRepo, groupsRepo, identityVerificationRepo, usersRepo, type DataContext } from "../../data/index.ts";
+import type { GroupAccessRow } from "../../data/groups.ts";
 import {
   AUTHENTICATED,
   defineRoute,
@@ -25,7 +26,7 @@ import {
   placeholderInviteLinkHash,
   shortInviteToken,
 } from "../../modules/auth/tokens.ts";
-import { canAdminister } from "../../modules/groups/access.ts";
+import { canAdminister, canInvite } from "../../modules/groups/access.ts";
 import { refuseReviewAccount } from "../../modules/users/review-account.ts";
 import { isHeldBack } from "../../modules/verification/policy.ts";
 import { groupMentions, groupSummary, renderDescription } from "../../modules/groups/serialize.ts";
@@ -129,7 +130,8 @@ export async function inviteLinkRoutes(app: FastifyInstance): Promise<void> {
     response: { data: GroupInviteLinkSchema.nullable() },
     handler: async (request) => {
       const { access } = requireGroupScope(request);
-      if (!canAdminister(access)) throw new Problem("notFound");
+      // Whoever may invite sees the live link (drizzle/0177), to copy it.
+      if (!canInvite(access)) throw new Problem("notFound");
 
       const link = await request.data(async (ctx) => {
         const row = await authRepo.findLiveGroupInviteLink(ctx, access.groupId);
@@ -160,9 +162,9 @@ export async function inviteLinkRoutes(app: FastifyInstance): Promise<void> {
       const user = request.optionalUser();
       if (!user) throw new Problem("unauthenticated");
       const { access } = requireGroupScope(request);
-      if (!canAdminister(access)) {
+      if (!canInvite(access)) {
         throw new Problem("forbidden", {
-          message: t(groupMessages).onlyAdminsInviteLink,
+          message: t(groupMessages).noRightToInvite,
         });
       }
 
@@ -224,7 +226,7 @@ export async function inviteLinkRoutes(app: FastifyInstance): Promise<void> {
     response: { data: InviteLinkSchema },
     handler: async (request) => {
       const url = await request.data(async (ctx) => {
-        const link = await requireAdministrableLink(ctx, request.params.id);
+        const link = await requireLink(ctx, request.params.id, canInvite);
         return { url: groupInviteLinkUrl(await liveLinkToken(ctx, link)) };
       });
       return ok(url);
@@ -250,7 +252,7 @@ export async function inviteLinkRoutes(app: FastifyInstance): Promise<void> {
       if (!user) throw new Problem("unauthenticated");
 
       await request.data(async (ctx) => {
-        const link = await requireAdministrableLink(ctx, request.params.id);
+        const link = await requireLink(ctx, request.params.id, canAdminister);
         const revoked = await authRepo.revokeGroupInviteLink(ctx, link.id, user.id);
         if (!revoked) throw new Problem("notFound");
       });
@@ -685,18 +687,20 @@ async function serialize(
 }
 
 /**
- * The link, if the viewer administers ITS group — otherwise the `404` that a
- * link they may not administer deserves. A REVOKED link is `404` too: there is
- * nothing left to do to it, and its id is as walkable as a live one's.
+ * The link, if `may` admits the viewer in ITS group — otherwise the `404` that
+ * a link they may not touch deserves. Copying asks `canInvite` (drizzle/0177),
+ * deleting `canAdminister`. A REVOKED link is `404` too: there is nothing left
+ * to do to it, and its id is as walkable as a live one's.
  */
-async function requireAdministrableLink(
+async function requireLink(
   ctx: Parameters<typeof authRepo.findGroupInviteLinkById>[0],
   linkId: number,
+  may: (access: GroupAccessRow) => boolean,
 ): Promise<{ id: number; groupId: number; tokenKeyId: string }> {
   const link = await authRepo.findGroupInviteLinkById(ctx, linkId);
   if (!link || link.revokedAt != null) throw new Problem("notFound");
   const access = await groupsRepo.loadGroupAccess(ctx, link.groupId);
-  if (!access || !canAdminister(access)) throw new Problem("notFound");
+  if (!access || !may(access)) throw new Problem("notFound");
   return { id: link.id, groupId: link.groupId, tokenKeyId: link.tokenKeyId };
 }
 

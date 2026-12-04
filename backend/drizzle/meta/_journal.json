@@ -1240,6 +1240,13 @@
       "when": 1796289998146,
       "tag": "0176_invite_preview",
       "breakpoints": true
+    },
+    {
+      "idx": 177,
+      "version": "7",
+      "when": 1796297767941,
+      "tag": "0177_group_invite_rights",
+      "breakpoints": true
     }
   ]
 }

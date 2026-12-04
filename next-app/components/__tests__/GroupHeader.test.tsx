@@ -136,6 +136,7 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
     customEmojisEnabled: false,
     customEmojisWhoCanAdd: "admins_only",
     documentsWhoCanUpload: "moderators_only",
+    whoCanInvite: "admins",
     documentCount: 0,
     customEmojiCount: 0,
     isFavourite: false,
@@ -158,6 +159,7 @@ function makeGroup(overrides: Partial<Group> = {}): Group {
       leave: true,
       withdraw: false,
       uploadDocument: false,
+      invite: false,
       moderate: false,
       administer: false,
       createSubGroup: false,
@@ -709,40 +711,28 @@ describe("GroupHeader — the chat tab and Del gruppen", () => {
     expect(await screen.findByRole("dialog", { name: "Send gruppe som besked" })).toBeInTheDocument();
   });
 
-  it("invites to Theta with this group — the link's dialog, the group already ticked (OSO-1015)", async () => {
-    render(<GroupHeader group={makeGroup()} />);
+  it("keeps inviting out of Del gruppen: only sharing is in it (2026-12-03)", () => {
+    meCan.invite = true;
+    render(<GroupHeader group={makeGroup({ can: { ...makeGroup().can, administer: true, moderate: true, invite: true } })} />);
     fireEvent.click(screen.getByRole("button", { name: SHARE }));
     expect(screen.queryByRole("menuitem", { name: "Inviter til Theta med denne gruppe" })).toBe(null);
+    expect(screen.queryByRole("menuitem", { name: "Åbent invitationslink" })).toBe(null);
+  });
+
+  it("draws Inviter only for somebody the group lets invite, and opens Inviter til gruppen (2026-12-03)", async () => {
+    render(<GroupHeader group={makeGroup()} />);
+    expect(screen.queryByRole("button", { name: "Inviter" })).toBe(null);
     cleanup();
 
-    meCan.invite = true;
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <GroupHeader group={makeGroup()} />
+        <GroupHeader group={makeGroup({ can: { ...makeGroup().can, invite: true } })} />
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole("button", { name: SHARE }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Inviter til Theta med denne gruppe" }));
-    expect(await screen.findByRole("dialog", { name: "Lav et invitationslink" })).toBeInTheDocument();
-  });
-
-  it("does not offer to recommend a members-only sub-group, which the server refuses (OSO-1492)", () => {
-    meCan.invite = true;
-    render(<GroupHeader group={makeGroup({ audience: "members_only" })} />);
-    fireEvent.click(screen.getByRole("button", { name: SHARE }));
-    expect(screen.queryByRole("menuitem", { name: "Inviter til Theta med denne gruppe" })).toBe(null);
-  });
-
-  it("gives an admin the way to the group's open invitation link (OSO-1101)", () => {
-    render(<GroupHeader group={makeGroup()} />);
-    fireEvent.click(screen.getByRole("button", { name: SHARE }));
-    expect(screen.queryByRole("menuitem", { name: "Åbent invitationslink" })).toBe(null);
-    cleanup();
-
-    render(<GroupHeader group={makeGroup({ can: { ...makeGroup().can, administer: true, moderate: true } })} />);
-    fireEvent.click(screen.getByRole("button", { name: SHARE }));
-    fireEvent.click(screen.getByRole("menuitem", { name: "Åbent invitationslink" }));
-    expect(push).toHaveBeenCalledWith("/grupper/test-group/admin/invitationer");
+    fireEvent.click(screen.getByRole("button", { name: "Inviter" }));
+    const dialog = await screen.findByRole("dialog", { name: "Inviter til gruppen" });
+    expect(dialog).toHaveTextContent("Åbent invitationslink");
+    expect(dialog).toHaveTextContent("Inviter en person");
   });
 
   it("tells a signed-out newcomer which link gets them in, and nobody else (OSO-1101)", () => {

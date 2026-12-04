@@ -70,6 +70,7 @@ const server = setupServer(
         customEmojisEnabled: true,
         customEmojisWhoCanAdd: "admins_only",
         documentsWhoCanUpload: "moderators_only",
+        whoCanInvite: "admins",
         viewerMembership: { status: "active", role: "member" },
       },
       meta,

@@ -179,6 +179,12 @@ export const GroupCapabilitiesSchema = z
      * every active member could upload.
      */
     uploadDocument: z.boolean(),
+    /**
+     * INVITE SOMEBODY, OR MAKE OR COPY THE OPEN LINK (drizzle/0177). Every
+     * member of a public group; in a private or hidden one, whoever
+     * `whoCanInvite` names. The group page's Inviter button follows this.
+     */
+    invite: z.boolean(),
     moderate: z.boolean(),
     /** Settings, membership roles, invitations. */
     administer: z.boolean(),
@@ -421,6 +427,12 @@ export const GroupSchema = z
      * route actually applies (D11).
      */
     documentsWhoCanUpload: z.enum(["members", "moderators_only"]),
+    /**
+     * WHO MAY INVITE to a private or hidden group (drizzle/0177); a public
+     * group lets every member, whatever this says. For the settings screen:
+     * whether to draw the Inviter button is `can.invite`.
+     */
+    whoCanInvite: z.enum(["members", "moderators", "admins"]),
     documentCount: z.number().int().nonnegative(),
     customEmojiCount: z.number().int().nonnegative(),
 
@@ -531,6 +543,7 @@ export const HIDEABLE_TABS = [
 const MODERATION_MODES = ["flag_mode", "approval_mode"] as const;
 const EMOJI_POLICIES = ["members", "admins_only"] as const;
 const DOCUMENT_UPLOAD_POLICIES = ["members", "moderators_only"] as const;
+const INVITE_POLICIES = ["members", "moderators", "admins"] as const;
 
 /**
  * A Danish typed location token, matching the `groups_base_location_format`
@@ -867,6 +880,8 @@ export const UpdateGroupBodySchema = z
     customEmojisEnabled: z.boolean().optional(),
     customEmojisWhoCanAdd: z.enum(EMOJI_POLICIES).optional(),
     documentsWhoCanUpload: z.enum(DOCUMENT_UPLOAD_POLICIES).optional(),
+    /** Who may invite (drizzle/0177). Stored for a public group too; read only once it is private or hidden. */
+    whoCanInvite: z.enum(INVITE_POLICIES).optional(),
     hiddenTabs: z.array(z.enum(HIDEABLE_TABS)).optional(),
     baseLocation: baseLocationField.nullable().optional(),
     point: PointSchema.nullable().optional(),

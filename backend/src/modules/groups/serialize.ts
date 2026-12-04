@@ -295,6 +295,7 @@ export function serializeGroup(
     customEmojisEnabled: row.customEmojisEnabled,
     customEmojisWhoCanAdd: row.customEmojisWhoCanAdd,
     documentsWhoCanUpload: row.documentsWhoCanUpload,
+    whoCanInvite: row.whoCanInvite,
     documentCount: row.documentCount,
     customEmojiCount: row.customEmojiCount,
 
@@ -414,6 +415,7 @@ export function accessRowFromGroupRow(row: GroupRow): GroupAccessRow {
     applicationQuestions: row.applicationQuestions,
     moderationMode: row.moderationMode,
     documentsWhoCanUpload: row.documentsWhoCanUpload,
+    whoCanInvite: row.whoCanInvite,
     audience: row.audience,
     depth: row.depth,
     viewerInParent: row.viewerInParent,

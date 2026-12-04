@@ -46158,6 +46158,8 @@ export interface components {
             customEmojisWhoCanAdd?: "members" | "admins_only";
             /** @enum {string} */
             documentsWhoCanUpload?: "members" | "moderators_only";
+            /** @enum {string} */
+            whoCanInvite?: "members" | "moderators" | "admins";
             hiddenTabs?: ("begivenheder" | "medlemmer" | "medier" | "dokumenter" | "undergrupper")[];
             baseLocation?: string | null;
             point?: components["schemas"]["PointInput"] | null;
@@ -47247,6 +47249,7 @@ export interface components {
             leave: boolean;
             withdraw: boolean;
             uploadDocument: boolean;
+            invite: boolean;
             moderate: boolean;
             administer: boolean;
             createSubGroup: boolean;
@@ -47306,6 +47309,8 @@ export interface components {
             customEmojisWhoCanAdd: "members" | "admins_only";
             /** @enum {string} */
             documentsWhoCanUpload: "members" | "moderators_only";
+            /** @enum {string} */
+            whoCanInvite: "members" | "moderators" | "admins";
             documentCount: number;
             customEmojiCount: number;
             isFavourite: boolean;
@@ -47421,6 +47426,8 @@ export interface components {
             customEmojisWhoCanAdd: "members" | "admins_only";
             /** @enum {string} */
             documentsWhoCanUpload: "members" | "moderators_only";
+            /** @enum {string} */
+            whoCanInvite: "members" | "moderators" | "admins";
             documentCount: number;
             customEmojiCount: number;
             isFavourite: boolean;

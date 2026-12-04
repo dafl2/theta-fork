@@ -20,6 +20,7 @@ import type { GroupSidebarCard } from "../../lib/group-sidebar-card.ts";
 import { createdAtOnly, fk, pk, publicPk, timestamps, ts } from "./_shared.ts";
 import {
   documentUploadPolicy,
+  groupInvitePolicy,
   emojiAddPolicy,
   membershipRole,
   membershipStatus,
@@ -129,6 +130,13 @@ export const groups = pgTable(
      * (`canUploadDocument`), not a new mechanism.
      */
     documentsWhoCanUpload: documentUploadPolicy().notNull().default("moderators_only"),
+
+    /**
+     * WHO MAY INVITE — drizzle/0177. Read only for a private or hidden group;
+     * in a public one every member may. `admins` is today's rule and the
+     * default, so nobody gains the right without an admin choosing it.
+     */
+    whoCanInvite: groupInvitePolicy().notNull().default("admins"),
 
     /** Outbound ActivityPub federation. Only meaningful for public groups. */
     activityPubEnabled: boolean().notNull().default(false),

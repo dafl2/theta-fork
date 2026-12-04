@@ -70,6 +70,13 @@ export const documentUploadPolicy = pgEnum("document_upload_policy", [
   "moderators_only",
 ]);
 
+/** Who may invite to a private or hidden group (drizzle/0177). A public group lets every member. */
+export const groupInvitePolicy = pgEnum("group_invite_policy", [
+  "members",
+  "moderators",
+  "admins",
+]);
+
 /**
  * What a post hangs off. See posts.container_type in schema/posts.ts.
  *

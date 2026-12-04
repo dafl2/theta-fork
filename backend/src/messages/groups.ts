@@ -62,7 +62,10 @@ export default defineMessages({
     answerQuestion: "Spørgsmålet skal besvares.",
     answerAllQuestions: "Alle spørgsmål skal besvares.",
 
-    onlyAdminsInvite: "Kun gruppens administratorer kan invitere.",
+    noRightToInvite: "Du kan ikke invitere til denne gruppe.",
+    userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
+    tooManyInvitations: (max: number) =>
+      `Du kan højst sende ${max} invitationer i timen. Grænsen er der, så ingen kan bruge Theta til at sende spam. Prøv igen om en time.`,
     emailOrPerson: "Angiv enten en e-mailadresse eller en person.",
     userBanned: "Denne bruger er udelukket fra gruppen.",
     userAlreadyMember: "Denne bruger er allerede medlem af gruppen.",
@@ -76,7 +79,6 @@ export default defineMessages({
     invitationJustSent: "Invitationen blev lige sendt. Prøv igen om et øjeblik.",
     invitationForOtherEmail: "Invitationen er sendt til en anden e-mailadresse.",
     invitationUsed: "Invitationen er allerede brugt.",
-    onlyAdminsInviteLink: "Kun gruppens administratorer kan lave et invitationslink.",
     onlyAdminsGroupChat: "Kun gruppens administratorer kan slå gruppechatten til.",
     onlyAdminsDeleteGroupChat: "Kun gruppens administratorer kan slette gruppechatten.",
     groupChatInCall: "Der er et opkald i gruppechatten lige nu. Gruppechatten kan slettes, når det er slut.",
@@ -145,7 +147,10 @@ export default defineMessages({
     answerQuestion: "This question needs an answer.",
     answerAllQuestions: "All questions need an answer.",
 
-    onlyAdminsInvite: "Only the group's admins can invite people.",
+    noRightToInvite: "You can't invite people to this group.",
+    userExpelled: "This person was removed from the group. Only an admin can invite them again.",
+    tooManyInvitations: (max: number) =>
+      `You can send at most ${max} invitations an hour. The limit is there so nobody can use Theta to send spam. Try again in an hour.`,
     emailOrPerson: "Provide either an email address or a person.",
     userBanned: "This user is banned from the group.",
     userAlreadyMember: "This user is already a member of the group.",
@@ -158,7 +163,6 @@ export default defineMessages({
     invitationJustSent: "The invitation was just sent. Try again in a moment.",
     invitationForOtherEmail: "The invitation was sent to a different email address.",
     invitationUsed: "The invitation has already been used.",
-    onlyAdminsInviteLink: "Only the group's admins can create an invitation link.",
     onlyAdminsGroupChat: "Only the group's admins can turn on the group chat.",
     onlyAdminsDeleteGroupChat: "Only the group's admins can delete the group chat.",
     groupChatInCall: "There's a call in the group chat right now. The group chat can be deleted once it has ended.",
@@ -227,7 +231,10 @@ export default defineMessages({
     answerQuestion: "Apeqqut akineqassaaq.",
     answerAllQuestions: "Apeqqutit tamarmik akineqassapput.",
 
-    onlyAdminsInvite: "Eqimattat aqutsisui kisimik qaaqqusisinnaapput.",
+    noRightToInvite: "Du kan ikke invitere til denne gruppe.",
+    userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
+    tooManyInvitations: (max: number) =>
+      `Du kan højst sende ${max} invitationer i timen. Grænsen er der, så ingen kan bruge Theta til at sende spam. Prøv igen om en time.`,
     emailOrPerson: "E-mail imaluunniit inuk taaguk.",
     userBanned: "Atuisoq una eqimattamit anisitaanikuuvoq.",
     userAlreadyMember: "Atuisoq una eqimattani ilaasortaareerpoq.",
@@ -241,7 +248,6 @@ export default defineMessages({
     invitationJustSent: "Qaaqqusissut nassiunneqaqqammerpoq. Utaqqilaarliarlutit misileeqqigit.",
     invitationForOtherEmail: "Qaaqqusissut e-mailimut allamut nassiunneqarpoq.",
     invitationUsed: "Qaaqqusissut atorneqareerpoq.",
-    onlyAdminsInviteLink: "Eqimattat aqutsisui kisimik qaaqqusissuttip linkianik pilersitsinaapput.",
     // Not yet translated (group chat; review: OSO-1031) — English until it is.
     onlyAdminsGroupChat: "Eqimattami aqutsisut kisimik eqimattani oqallinneq qamissinnaavaat.",
     // Drafts for the translator (OSO-1693); klPending, so readers get the Danish.
@@ -260,12 +266,12 @@ export default defineMessages({
   klPending: [
     "ancestorOrParent", "audienceTopLevel", "cannotPromoteSuspended", "cannotSuspendStaff",
     "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
-    "followPublicOnly", "groupChatInCall", "groupCreationCodeInvalid",
-    "groupCreationLinkInvalid", "groupReportDuplicate", "invalidInviteeEmail", "latLngTogether", "memberSuspended",
-    "moveNeedsBothAdmin", "notParentMemberFlip", "notSuspended", "onlyAdminsDeleteGroupChat",
-    "onlyParentGroupsBroadcast",
+    "followPublicOnly", "groupChatInCall", "groupCreationCodeInvalid", "groupCreationLinkInvalid",
+    "groupReportDuplicate", "invalidInviteeEmail", "latLngTogether", "memberSuspended",
+    "moveNeedsBothAdmin", "noRightToInvite", "notParentMemberFlip", "notSuspended",
+    "onlyAdminsDeleteGroupChat", "onlyParentGroupsBroadcast",
     "personalLinkMembersOnly", "pinOutsideDenmark", "rejoinAfterSuspension",
     "reviewAccountStaysInItsGroups", "sidebarCardBodyRequired", "sidebarCardGroupsRequired",
-    "sidebarCardTitleRequired", "suspendOnlyActive", "theParentGroup",
+    "sidebarCardTitleRequired", "suspendOnlyActive", "theParentGroup", "tooManyInvitations", "userExpelled",
   ],
 });

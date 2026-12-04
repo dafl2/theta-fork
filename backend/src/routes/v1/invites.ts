@@ -38,7 +38,7 @@ import {
   shortInviteToken,
 } from "../../modules/auth/tokens.ts";
 import { inviteByEmail } from "../../modules/groups/invite.ts";
-import { canAdminister } from "../../modules/groups/access.ts";
+import { canAdminister, canInvite } from "../../modules/groups/access.ts";
 import { refuseReviewAccount } from "../../modules/users/review-account.ts";
 import { isHeldBack } from "../../modules/verification/policy.ts";
 import { loadRelationship } from "../../modules/users/serialize.ts";
@@ -123,6 +123,9 @@ const TokenParams = z.object({
 
 /** One resend per invitation per minute — see the route. */
 const RESEND_COOLDOWN_MS = 60_000;
+/** Invitations an inviter who is not an admin may send an hour (drizzle/0177). */
+const INVITE_LIMIT = 20;
+const INVITE_LIMIT_WINDOW_MS = 60 * 60_000;
 
 export async function inviteRoutes(app: FastifyInstance): Promise<void> {
   /* the admin list */
@@ -216,9 +219,10 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
       const user = request.optionalUser();
       if (!user) throw new Problem("unauthenticated");
       const { access } = requireGroupScope(request);
-      if (!canAdminister(access)) {
+      // drizzle/0177: whoever the group lets invite, not only its admins.
+      if (!canInvite(access)) {
         throw new Problem("forbidden", {
-          message: t(groupMessages).onlyAdminsInvite,
+          message: t(groupMessages).noRightToInvite,
         });
       }
 
@@ -257,6 +261,22 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
           async () => {
             await refuseReviewAccount(ctx, user.id);
             /**
+             * A LIMIT FOR INVITERS WHO ARE NOT ADMINS (drizzle/0177): every
+             * member of a public group may now send invitation mail, so an
+             * account sends at most INVITE_LIMIT an hour across its groups.
+             * Admins keep today's rule. Counted from the rows, as the resend
+             * cooldown is: the fact is already in the table.
+             */
+            if (!canAdminister(access)) {
+              const since = new Date(Date.now() - INVITE_LIMIT_WINDOW_MS);
+              if ((await authRepo.countInvitesSentSince(ctx, user.id, since)) >= INVITE_LIMIT) {
+                throw new Problem("rateLimited", {
+                  message: t(groupMessages).tooManyInvitations(INVITE_LIMIT),
+                  retryAfter: INVITE_LIMIT_WINDOW_MS / 1000,
+                });
+              }
+            }
+            /**
              * THE INVITEE, RESOLVED ONCE, AND THE ADDRESS COMES OUT OF IT.
              * Below this line the two arms are one path: an invitation is an
              * address plus, when the address has an account, that account.
@@ -270,6 +290,8 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
               inviterId: user.id,
               email,
               existingUser,
+              // Undoing an expulsion stays an admin's decision.
+              mayReinviteExpelled: canAdminister(access),
             });
             if (invite.refused) {
               throw new Problem("validationFailed", {
