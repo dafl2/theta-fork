@@ -123,6 +123,23 @@ function Spinner({ track, arc }: { track: string; arc: string }) {
 }
 
 /**
+ * WHERE A LIST GOES ON (Thea, 2026-12-03): the circle at the end of what is
+ * loaded, there for as long as there is more. Scrolling to it stops at it, it
+ * loads the next stretch, and that stretch takes its place, so the reader's
+ * own place stays put. No second's wait, unlike a screen's loader: it is
+ * part of the list, seen only by a reader who scrolled to it.
+ */
+export function ListLoader({ label }: { label?: string }) {
+  const t = useTheme();
+  const tc = useT(common);
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label ?? tc.loading} style={styles.listEnd}>
+      <Spinner track={t.border} arc={t.text} />
+    </View>
+  );
+}
+
+/**
  * A whole screen on its way: its ground, nothing for a second, then the
  * loader at its top, where the content will be — a native screen before its
  * data, a web page before the WebView has drawn it (WebPage `placeholder`).
@@ -257,6 +274,7 @@ export function Arrive({ fade, style, children }: { fade: number; style?: StyleP
 
 const styles = StyleSheet.create({
   row: { alignItems: "center", paddingVertical: 48 },
+  listEnd: { alignItems: "center", paddingVertical: 20 },
   spinner: { width: 40, height: 40 },
   shown: { opacity: 1 },
 });

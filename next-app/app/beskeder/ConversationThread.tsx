@@ -27,7 +27,7 @@ import { ReplyComposerBar } from "./MessageQuote";
 import { RequestBanner } from "./RequestBanner";
 import { NewArrivalsAnnouncer } from "@/components/NewArrivalsAnnouncer";
 import { ConversationThreadLoading } from "@/components/PageLoading";
-import { useLoadGate } from "@/components/ui/Loading";
+import { Loader, useLoadGate } from "@/components/ui/Loading";
 import { useLocale, useT } from "@/lib/i18n/client";
 import verificationGate from "@/lib/i18n/messages/verificationGate";
 import { useUserMessaging } from "@/lib/hooks/useUserMessaging";
@@ -172,19 +172,22 @@ export function ConversationThread({
   const contentResizeObserverRef = useRef<ResizeObserver | null>(null);
   const atBottomRef = useRef(true);
   /**
-   * A found message the view is held on (OSO-815): kept in the middle as the
-   * thread's content grows, until the reader scrolls, taps or types.
+   * A message the view is held on, as the thread's content grows above and
+   * around it, until the reader scrolls, taps or types: a found one in the
+   * middle (OSO-815), or the one the reader was at when older messages came in
+   * above it, where it was (Thea, 2026-12-03: the page must not jump).
    */
-  const anchorRef = useRef<number | null>(null);
-  const centerAnchor = useCallback(() => {
+  const anchorRef = useRef<{ id: number; at: "middle" | number } | null>(null);
+  const holdAnchor = useCallback(() => {
     const sc = scrollRef.current;
-    const id = anchorRef.current;
-    const el = id == null ? null : sc?.querySelector<HTMLElement>(`[data-message-id="${id}"]`);
-    if (!sc || !el) return;
+    const anchor = anchorRef.current;
+    const el = anchor == null ? null : sc?.querySelector<HTMLElement>(`[data-message-id="${anchor.id}"]`);
+    if (!sc || !el || !anchor) return;
     const a = el.getBoundingClientRect();
     const b = sc.getBoundingClientRect();
+    const at = anchor.at === "middle" ? Math.max(0, (sc.clientHeight - a.height) / 2) : anchor.at;
     // Its own scroller only: scrollIntoView would move the page as well.
-    sc.scrollTop += a.top - b.top - Math.max(0, (sc.clientHeight - a.height) / 2);
+    sc.scrollTop += a.top - b.top - at;
   }, []);
   const releaseAnchor = useCallback(() => {
     anchorRef.current = null;
@@ -207,6 +210,7 @@ export function ConversationThread({
   const lastMarkedRef = useRef(0);
   // Reactions on my own messages, as of the last mark-read. See below.
   const lastReactionTotalRef = useRef(0);
+  const holdNextRef = useRef<{ id: number; at: number } | null>(null);
   const pendingScrollRef = useRef<{ prevHeight: number; prevTop: number } | null>(
     null
   );
@@ -306,6 +310,11 @@ export function ConversationThread({
         prevHeight: el.scrollHeight,
         prevTop: el.scrollTop,
       };
+      // The message at the top, where the reader is: held where it is once the
+      // older page is in, and as that page's pictures load in above it.
+      const first = messages[0];
+      const node = first ? el.querySelector<HTMLElement>(`[data-message-id="${first.id}"]`) : null;
+      holdNextRef.current = node && first ? { id: first.id, at: node.getBoundingClientRect().top - el.getBoundingClientRect().top } : null;
     }
     // Reading history is an explicit move away from the live tail, so stop
     // following it until the reader scrolls back down (onScroll re-arms this
@@ -328,15 +337,15 @@ export function ConversationThread({
     } finally {
       setLoadingOlder(false);
     }
-  }, [fetchOlder, frontCursor, loadingOlder, t.olderFailed]);
+  }, [fetchOlder, frontCursor, loadingOlder, t.olderFailed, messages]);
 
   /**
    * SCROLLING TO THE TOP LOADS THE NEXT PAGE, as the app's inverted list does
    * (`onEndReached`) — an imported Messenger chat is thousands of messages, a
    * click per fifty of them (OSO-1016). The anchor above keeps the reader's
    * place. Only a reader who has scrolled AWAY from the bottom: the thread is
-   * at its top for a moment before it is pinned down, and a short thread that
-   * barely scrolls reads as both — the button stays for that one.
+   * at its top for a moment before it is pinned down. A thread too short to
+   * scroll loads on by itself.
    */
   const loadOlderRef = useRef(loadOlder);
   useEffect(() => {
@@ -348,20 +357,35 @@ export function ConversationThread({
     if (!olderSentinel || !root || typeof IntersectionObserver === "undefined") return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting && !atBottomRef.current && root.scrollHeight > root.clientHeight) {
+        // A reader scrolled up to it; or a thread too short to scroll, which
+        // fills on by itself (its button is out of sight now).
+        if (entry?.isIntersecting && (root.scrollHeight <= root.clientHeight || !atBottomRef.current)) {
           void loadOlderRef.current();
         }
       },
-      { root, rootMargin: "400px 0px 0px 0px" },
+      // At the very top, not before it (Thea, 2026-12-03): the reader's
+      // scroll has stopped there, at the circle, and the page comes in above
+      // the message they were at instead of under a scroll still moving.
+      { root },
     );
     observer.observe(olderSentinel);
     return () => observer.disconnect();
-  }, [olderSentinel]);
+  }, [olderSentinel, messages.length]);
 
   /** Away from the newest (a found message): scrolling to the bottom loads the next page down. */
-  const loadNewerRef = useRef(thread.loadNewer);
+  const [loadingNewer, setLoadingNewer] = useState(false);
+  const fetchNewer = thread.loadNewer;
+  const loadNewer = useCallback(async () => {
+    setLoadingNewer(true);
+    try {
+      await fetchNewer();
+    } finally {
+      setLoadingNewer(false);
+    }
+  }, [fetchNewer]);
+  const loadNewerRef = useRef(loadNewer);
   useEffect(() => {
-    loadNewerRef.current = thread.loadNewer;
+    loadNewerRef.current = loadNewer;
   });
   const [newerSentinel, setNewerSentinel] = useState<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -442,12 +466,12 @@ export function ConversationThread({
       // precisely when the anchor has just written a scrollTop, and nothing
       // here should depend on that ordering holding.
       if (!el || pendingScrollRef.current) return;
-      if (anchorRef.current != null) centerAnchor();
+      if (anchorRef.current != null) holdAnchor();
       else if (atBottomRef.current) el.scrollTop = el.scrollHeight;
     });
     observer.observe(node);
     contentResizeObserverRef.current = observer;
-  }, [centerAnchor]);
+  }, [holdAnchor]);
 
   // Keep the reading position stable when an older page is prepended.
   useLayoutEffect(() => {
@@ -457,7 +481,13 @@ export function ConversationThread({
     const el = scrollRef.current;
     if (!el) return;
     el.scrollTop = el.scrollHeight - pending.prevHeight + pending.prevTop;
-  }, [prependTick]);
+    const hold = holdNextRef.current;
+    holdNextRef.current = null;
+    if (hold) {
+      anchorRef.current = hold;
+      holdAnchor();
+    }
+  }, [prependTick, holdAnchor]);
 
   // Track visibility reactively. A conversation opened in a background tab
   // (cmd-click from the inbox) resolves its first fetch while hidden; without
@@ -557,8 +587,8 @@ export function ConversationThread({
       // again, and the message is held in the middle while pictures and cards
       // above it finish loading, until the reader scrolls themselves.
       atBottomRef.current = false;
-      anchorRef.current = findId;
-      centerAnchor();
+      anchorRef.current = { id: findId, at: "middle" };
+      holdAnchor();
       return;
     }
     // Read around it and not there: deleted since the search. Only once the
@@ -569,7 +599,7 @@ export function ConversationThread({
       setSought(findId);
       setFindGone(true);
     }
-  }, [seeking, findId, messages, thread.readAround, thread.isLoading, gate.show, centerAnchor]);
+  }, [seeking, findId, messages, thread.readAround, thread.isLoading, gate.show, holdAnchor]);
 
   const handleSend = useCallback(
     async (composed: ComposedMessage) => {
@@ -664,16 +694,22 @@ export function ConversationThread({
         className={`flex-1 overflow-y-auto no-scrollbar ${compact ? "px-3 py-2" : "px-4 py-3"}${gate.fade ? " animate-arrive" : ""}`}
       >
         <div ref={setContentRef} className="space-y-2">
+          {/* Where the thread goes on (Thea, 2026-12-03): the circle while the
+              next page loads, at the top, where the reader's scroll stopped.
+              The button stays for the keyboard, seen when it has focus. */}
           {frontCursor && (
-            <div ref={setOlderSentinel} className="text-center pb-2">
-              <button
-                type="button"
-                onClick={loadOlder}
-                disabled={loadingOlder}
-                className="px-4 py-2 text-sm font-medium text-foreground bg-muted rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors disabled:opacity-50"
-              >
-                {loadingOlder ? t.fetching : t.loadOlder}
-              </button>
+            <div ref={setOlderSentinel} className="flex min-h-14 items-center justify-center">
+              {loadingOlder ? (
+                <Loader late fill={false} label={t.fetching} className="py-2" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={loadOlder}
+                  className="sr-only focus:not-sr-only px-4 py-2 text-sm font-medium text-foreground bg-muted rounded-xl"
+                >
+                  {t.loadOlder}
+                </button>
+              )}
             </div>
           )}
 
@@ -712,14 +748,18 @@ export function ConversationThread({
           ))}
 
           {hasNewer && (
-            <div ref={setNewerSentinel} className="text-center pt-2">
-              <button
-                type="button"
-                onClick={() => void thread.loadNewer()}
-                className="px-4 py-2 text-sm font-medium text-foreground bg-muted rounded-xl hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-              >
-                {t.loadNewer}
-              </button>
+            <div ref={setNewerSentinel} className="flex min-h-14 items-center justify-center">
+              {loadingNewer ? (
+                <Loader late fill={false} label={t.fetching} className="py-2" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void loadNewer()}
+                  className="sr-only focus:not-sr-only px-4 py-2 text-sm font-medium text-foreground bg-muted rounded-xl"
+                >
+                  {t.loadNewer}
+                </button>
+              )}
             </div>
           )}
         </div>

@@ -43,7 +43,7 @@ import { canSaveMedia, mediaKind, saveMedia, type SaveItem } from "./saveMedia";
 import { useAuthMaybe, useOffline } from "../auth/AuthProvider";
 import { OfflineState } from "../ui/OfflineState";
 import { Text } from "../ui/Text";
-import { Arrive, Loader, useLoadGate } from "../ui/Loading";
+import { Arrive, Loader, useLoadGate, ListLoader } from "../ui/Loading";
 import { useConfirm } from "../ui/confirm";
 import { groupDmBots } from "../../../next-app/lib/botAddress";
 import { normalizeAltText } from "../../../next-app/lib/altText";
@@ -636,13 +636,16 @@ export function ThreadScreen({
                 // Opened at a found message: newer ones load as the reader scrolls
                 // down, and the list stays where it is as they come in below.
                 onStartReached={placed && thread.hasNewer ? thread.loadNewer : undefined}
-                onStartReachedThreshold={0.4}
+                onStartReachedThreshold={0.1}
                 // Both only once it stands at the found message: the list starts at
                 // its bottom, which counts as reached, and newer messages loaded
                 // below it then pushed the view away from the found one.
                 maintainVisibleContentPosition={placed && (thread.hasNewer || thread.loadingNewer) ? { minIndexForVisible: 0 } : undefined}
-                ListHeaderComponent={thread.loadingNewer ? <Loader fill={false} late /> : null}
-                onEndReachedThreshold={0.4}
+                ListHeaderComponent={thread.hasNewer ? <ListLoader /> : null}
+                // At the very end, not before it (Thea, 2026-12-03): the reader's
+                // scroll stops at the circle there, and the next stretch takes its
+                // place, instead of coming in under a scroll still moving.
+                onEndReachedThreshold={0.1}
                 onScroll={onScroll}
                 scrollEventThrottle={32}
                 keyboardDismissMode="interactive"
@@ -653,9 +656,13 @@ export function ThreadScreen({
                   list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: placed });
                 }}
                 ListFooterComponent={
-                  thread.loadingOlder ? (
-                    <Loader fill={false} />
-                  ) : !thread.hasOlder && conversation ? (
+                  thread.olderFailed && !thread.loadingOlder ? (
+                    <View style={styles.olderFailed}>
+                      <Button label={tc.tryAgain} variant="outline" size="small" onPress={thread.loadOlder} />
+                    </View>
+                  ) : thread.hasOlder ? (
+                    <ListLoader />
+                  ) : conversation ? (
                     <ConversationStart c={conversation} t={t} />
                   ) : null
                 }
@@ -1020,7 +1027,9 @@ const styles = StyleSheet.create({
   pendingColumn: { maxWidth: "78%", flexShrink: 1, alignItems: "flex-end", gap: 4 },
   pendingBubble: { paddingHorizontal: 13, paddingVertical: 8 },
   pendingMeta: { fontSize: 11, marginTop: 3, marginRight: 4 },
-  fabWrap: { position: "absolute", right: 16 },
+  olderFailed: { alignItems: "center", paddingVertical: 20 },
+  // Centred over the thread (Thea, 2026-12-03); only the button takes touches.
+  fabWrap: { position: "absolute", left: 0, right: 0, alignItems: "center", pointerEvents: "box-none" },
   fab: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", shadowColor: "#000", shadowOpacity: 0.18, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 6 },
   fabBadge: { position: "absolute", top: -4, right: -4, minWidth: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center", paddingHorizontal: 4 },
   request: { borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 14, paddingHorizontal: 20, alignItems: "center" },
