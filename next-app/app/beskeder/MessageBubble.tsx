@@ -995,7 +995,7 @@ export function MessageBubble({
               MP3 played in a DM and vanished from a group post; they are a
               shared component now so a fourth surface cannot be written
               without them. */}
-          <AttachedFiles attachments={message.attachments} />
+          <AttachedFiles attachments={message.attachments} onBubble={row ? undefined : side ? "mine" : "theirs"} />
         </div>
 
         {/* Under the bubble, not in it (OSO-936): a card on "mine"'s purple

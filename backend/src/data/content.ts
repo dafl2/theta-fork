@@ -250,6 +250,10 @@ export interface AttachmentRow {
   height: number | null;
   /** A ready video's length in whole seconds (OSO-1158); else `null`. */
   durationSeconds: number | null;
+  /** A sound clip's measured wave, 60 bars of 10–95 (`modules/uploads/audioWave.ts`); else `null`. */
+  waveform: number[] | null;
+  /** Measured and found unreadable: a sound clip's `unplayable`. */
+  unplayable: boolean;
   /** The uploader's description of the picture (OSO-1339); else `null`. */
   altText: string | null;
 }
@@ -2212,6 +2216,8 @@ export async function attachmentsFor(
       width: uploads.width,
       height: uploads.height,
       durationSeconds: uploads.durationSeconds,
+      waveform: uploads.waveform,
+      unplayable: sql<boolean>`(${uploads.waveMeasuredAt} IS NOT NULL AND ${uploads.waveform} IS NULL)`,
       altText: postAttachments.altText,
     })
     .from(postAttachments)

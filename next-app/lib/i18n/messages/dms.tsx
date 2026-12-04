@@ -98,7 +98,6 @@ export default defineMessages({
         {name} {isGroup ? "vil starte en gruppesamtale med dig" : "har sendt dig en besked"}
       </>
     ),
-    imageOnly: "📷 Billede",
     moreWaiting: (n: number) => `+${n} ${n === 1 ? "besked mere" : "beskeder mere"} venter`,
     requestNotTold: (firstName: string) =>
       `Hverken en accept eller et afvis giver ${firstName} besked om, hvad du valgte. Afviser du, forsvinder samtalen for altid.`,
@@ -199,7 +198,6 @@ export default defineMessages({
         {name} {isGroup ? "wants to start a group conversation with you" : "has sent you a message"}
       </>
     ),
-    imageOnly: "📷 Image",
     moreWaiting: (n) => `+${n} more ${n === 1 ? "message" : "messages"} waiting`,
     requestNotTold: (firstName) =>
       `${firstName} won't be told whether you accept or decline. If you decline, the conversation is gone for good.`,
@@ -308,7 +306,6 @@ export default defineMessages({
           : "oqariartuummik nassissimavaatit"}
       </>
     ),
-    imageOnly: "📷 Asseq",
     moreWaiting: (n) => (n === 1 ? "+1 oqariartuut utaqqivoq" : `+${n} oqariartuutit utaqqipput`),
     requestNotTold: (firstName) =>
       `Akuerigukku itigartikkukkuluunniit ${firstName} sumik toqqaasimanerit nalunaarfigineqassanngilaq. Itigartikkukku oqaloqatigiinneq peerluinnassaaq.`,

@@ -115,6 +115,11 @@ export const QUEUES = {
    */
   reapStuckUploads: "theta.reap-stuck-uploads",
   /**
+   * Measure sound clips' waves (`modules/uploads/audioWave.ts`): every minute,
+   * the newest few not yet measured. OSO-1339, Thea 2026-11-30.
+   */
+  audioWave: "theta.audio-wave",
+  /**
    * Generate and post a group bot's reply to a feed mention or a DM —
    * `modules/llm-bot/job.ts`. Async for the reason every job here is: the
    * triggering write (a post, a message) must not hold its own HTTP

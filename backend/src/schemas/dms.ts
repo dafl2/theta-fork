@@ -477,6 +477,8 @@ export const MessageQuoteSchema = z
     /** With no `author`: the Messenger name the quoted message was imported under (OSO-1016). */
     importedAuthorName: z.string().nullable(),
     excerpt: z.string(),
+    /** What the quoted message carries first, for a quote with no words: the preview names its kind. */
+    attachmentKind: z.enum(["image", "video", "audio", "file"]).nullable(),
   })
   .meta({ id: "MessageQuote" });
 

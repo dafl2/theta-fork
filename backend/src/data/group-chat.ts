@@ -6,7 +6,7 @@ import type { DataContext } from "./context.ts";
  * A GROUP'S OWN CHAT (OSO-1016): one conversation per group whose seats are
  * the group's active members — `conversations.group_id`, kept so by the seat
  * trigger on `memberships` (drizzle/0097). Any group's admin turns it on, and
- * may delete it again (OSO-1693, drizzle/0174).
+ * may delete it again (OSO-1693, drizzle/0175).
  */
 
 /**
@@ -47,7 +47,7 @@ export async function liveMessageCount(ctx: DataContext, conversationId: number)
 
 type DeleteOutcome = "deleted" | "none" | "in_call";
 
-/** Delete the chat — `app_delete_group_chat` (0174). Refused while a call in it runs. */
+/** Delete the chat — `app_delete_group_chat` (0175). Refused while a call in it runs. */
 export async function deleteGroupChat(ctx: DataContext, groupId: number): Promise<DeleteOutcome> {
   const rows = await ctx.tx.execute(sql`SELECT app_delete_group_chat(${groupId}) AS outcome`);
   return (rows as unknown as { outcome: DeleteOutcome }[])[0]!.outcome;

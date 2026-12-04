@@ -8425,6 +8425,24 @@
               }
             ]
           },
+          "waveform": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unplayable": {
+            "type": "boolean"
+          },
           "altText": {
             "anyOf": [
               {
@@ -8455,6 +8473,8 @@
           "width",
           "height",
           "durationSeconds",
+          "waveform",
+          "unplayable",
           "altText"
         ],
         "additionalProperties": false
@@ -10835,13 +10855,30 @@
           },
           "excerpt": {
             "type": "string"
+          },
+          "attachmentKind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "video",
+                  "audio",
+                  "file"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "id",
           "author",
           "importedAuthorName",
-          "excerpt"
+          "excerpt",
+          "attachmentKind"
         ],
         "additionalProperties": false
       },
@@ -14496,6 +14533,24 @@
               }
             ]
           },
+          "waveform": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 100
+                }
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unplayable": {
+            "type": "boolean"
+          },
           "altText": {
             "anyOf": [
               {
@@ -14557,6 +14612,8 @@
           "width",
           "height",
           "durationSeconds",
+          "waveform",
+          "unplayable",
           "altText",
           "postId",
           "postTitle",
