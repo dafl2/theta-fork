@@ -37,7 +37,7 @@ const QrDialog = dynamic(() => import("@/components/QrDialog").then((mod) => mod
  *
  * Who may use them is `group.can.invite`: every member of a public group, and
  * in a private or hidden one whoever the group's "Hvem kan invitere" names
- * (drizzle/0175). Deleting the open link, its join count and the list of
+ * (drizzle/0177). Deleting the open link, its join count and the list of
  * invitations sent stay with the admins (`manage`).
  *
  * The open link's own story (one live link per group, minted on click, never

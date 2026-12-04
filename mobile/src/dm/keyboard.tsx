@@ -122,6 +122,15 @@ export const keyboardFull = makeMutable(0);
  * composer stopped short, then jumped the rest when the keyboard had settled.
  */
 export function StickyComposer({ bottomInset, children }: { bottomInset: number; children: ReactNode }) {
+  return <Animated.View style={useRideKeyboard(bottomInset)}>{children}</Animated.View>;
+}
+
+/**
+ * The composer's ride on the keyboard (`StickyComposer`), for anything that
+ * stands just above the composer and must go up with it: a thread's arrow to
+ * its newest message stayed down behind the keyboard.
+ */
+export function useRideKeyboard(bottomInset: number) {
   const { height } = useReanimatedKeyboardAnimation();
   // On the way up Android stops reporting the keyboard's height ~100px short of where it
   // lands, then gives the rest in one step when it is up: the composer stood still with the
@@ -150,11 +159,10 @@ export function StickyComposer({ bottomInset, children }: { bottomInset: number;
     },
     [],
   );
-  const style = useAnimatedStyle(() => {
+  return useAnimatedStyle(() => {
     const lift = Math.max(-height.value, rising.value, keyboardHold.value);
     return { transform: [{ translateY: -Math.max(0, lift - bottomInset) }] };
   });
-  return <Animated.View style={style}>{children}</Animated.View>;
 }
 
 /**
@@ -167,6 +175,19 @@ KeyboardEvents.addListener("keyboardWillShow", () => void (keyboardUp = true));
 KeyboardEvents.addListener("keyboardWillHide", () => void (keyboardUp = false));
 // Put away with no slide, it says only that it is gone.
 KeyboardEvents.addListener("keyboardDidHide", () => void (keyboardUp = false));
+
+/**
+ * Sliding, up or down: from the moment it starts until it has settled. On
+ * Android a chat's list (`ChatScroll`) moves with it by scrolling, and only
+ * those steps reach `onScroll`: once the keyboard is down the list stands where
+ * it stood before, but its last scroll event still counts the keyboard's lift.
+ */
+let keyboardSliding = false;
+KeyboardEvents.addListener("keyboardWillShow", () => void (keyboardSliding = true));
+KeyboardEvents.addListener("keyboardWillHide", () => void (keyboardSliding = true));
+KeyboardEvents.addListener("keyboardDidShow", () => void (keyboardSliding = false));
+KeyboardEvents.addListener("keyboardDidHide", () => void (keyboardSliding = false));
+export const isKeyboardSliding = () => keyboardSliding;
 
 /**
  * The keyboard for a text field. A TextInput's focus() skips a field that has

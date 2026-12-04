@@ -583,6 +583,126 @@ describe("GET /conversations — ?unreadOnly= and ?q= (OSO-1280)", () => {
   });
 });
 
+// search in message text — OSO-815
+
+describe("GET /conversations/search (OSO-815)", () => {
+  interface Hit {
+    messageId: number;
+    conversation: Conv;
+    isMine: boolean;
+    author: { id: number } | null;
+    excerpt: string;
+    matchStart: number;
+    matchLength: number;
+  }
+  async function freshViewer(name: string): Promise<SeededUser> {
+    const user = await createUser({ name });
+    await createMembership(user.id, sharedG.id);
+    cookies[user.id] = await signIn(user.id);
+    return user;
+  }
+  const search = async (q: string, user: SeededUser, cursor?: string) => {
+    const url = `/api/v1/conversations/search?q=${encodeURIComponent(q)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+    const res = await get(url, user);
+    expect(res.statusCode).toBe(200);
+    return res.json<Envelope<Hit[]> & { page: { nextCursor: string | null; hasMore: boolean } }>();
+  };
+  const texts = (hits: Hit[]) => hits.map((h) => h.excerpt);
+
+  it("finds words in any message of the viewer's, newest first, and marks where they are", async () => {
+    const viewer = await freshViewer("Sigrid Soeger");
+    const conv = await startConversation(viewer, [peer], "Ses vi i Nuuk på fredag?");
+    expect((await sendMessage(peer, conv.id, "Ja! Mødet i NUUK er flyttet til kulturhuset")).statusCode).toBe(201);
+    expect((await sendMessage(viewer, conv.id, "Intet her")).statusCode).toBe(201);
+
+    const body = await search("nuuk", viewer);
+    expect(texts(body.data)).toEqual(["Ja! Mødet i NUUK er flyttet til kulturhuset", "Ses vi i Nuuk på fredag?"]);
+    expect(body.data.map((h) => h.isMine)).toEqual([false, true]);
+    expect(body.data[0]!.author?.id).toBe(peer.id);
+    expect(body.data[0]!.conversation.id).toBe(conv.id);
+    for (const h of body.data) {
+      expect(h.excerpt.slice(h.matchStart, h.matchStart + h.matchLength).toLowerCase()).toBe("nuuk");
+    }
+    expect(body.page.hasMore).toBe(false);
+    expect(body.page.nextCursor).toBeNull();
+  });
+
+  it("never shows a request's text, a left or declined conversation, a deleted message or someone else's", async () => {
+    const viewer = await freshViewer("Viggo Vaerdig");
+    // A request to the viewer: its text stays hidden until they accept.
+    const request = await startConversation(peer, [viewer], "zebrakode i anmodningen");
+    expect(texts((await search("zebrakode", viewer)).data)).toEqual([]);
+    expect((await send("POST", `/api/v1/conversations/${request.id}/accept`, viewer)).statusCode).toBeLessThan(300);
+    expect(texts((await search("zebrakode", viewer)).data)).toEqual(["zebrakode i anmodningen"]);
+
+    const left = await startConversation(viewer, [third], "zebrakode i en samtale jeg forlader");
+    expect((await search("zebrakode", viewer)).data).toHaveLength(2);
+    await send("POST", `/api/v1/conversations/${left.id}/leave`, viewer);
+    expect(texts((await search("zebrakode", viewer)).data)).toEqual(["zebrakode i anmodningen"]);
+
+    const declined = await startConversation(third, [viewer], "zebrakode i en afvist");
+    await send("POST", `/api/v1/conversations/${declined.id}/decline`, viewer);
+    expect(texts((await search("zebrakode", viewer)).data)).toEqual(["zebrakode i anmodningen"]);
+
+    const mine = await sendMessage(viewer, request.id, "zebrakode som jeg sletter");
+    expect(mine.statusCode).toBe(201);
+    expect((await search("zebrakode", viewer)).data).toHaveLength(2);
+    const id = mine.json<Envelope<{ id: number }>>().data.id;
+    expect((await send("DELETE", `/api/v1/messages/${id}`, viewer)).statusCode).toBeLessThan(300);
+    expect(texts((await search("zebrakode", viewer)).data)).toEqual(["zebrakode i anmodningen"]);
+
+    // Two other people's conversation.
+    await startConversation(peer, [third], "zebrakode mellem andre");
+    expect(texts((await search("zebrakode", viewer)).data)).toEqual(["zebrakode i anmodningen"]);
+  });
+
+  it("is case-insensitive by Danish rules and keeps æ, ø and å as their own letters", async () => {
+    const viewer = await freshViewer("Aase Aeblegaard");
+    await startConversation(viewer, [peer], "Vi plukker blåbær og ØLLEBRØD i weekenden");
+    expect(texts((await search("BLÅBÆR", viewer)).data)).toHaveLength(1);
+    expect(texts((await search("øllebrød", viewer)).data)).toHaveLength(1);
+    expect(texts((await search("blabaer", viewer)).data)).toEqual([]);
+  });
+
+  it("cuts a long message around the match", async () => {
+    const viewer = await freshViewer("Lise Langtekst");
+    const long = `${"ord ".repeat(40)}fyrtårnet ${"mere ".repeat(40)}`.trim();
+    await startConversation(viewer, [peer], long);
+    const [hit] = (await search("fyrtårnet", viewer)).data;
+    expect(hit!.excerpt.startsWith("…")).toBe(true);
+    expect(hit!.excerpt.endsWith("…")).toBe(true);
+    expect(hit!.excerpt.length).toBeLessThan(120);
+    expect(hit!.excerpt.slice(hit!.matchStart, hit!.matchStart + hit!.matchLength)).toBe("fyrtårnet");
+  });
+
+  it("stops at 20 hits and goes on from there with the cursor, which belongs to its own words", async () => {
+    const viewer = await freshViewer("Mange Fund");
+    const conv = await startConversation(viewer, [peer], "kvarts 0");
+    for (let i = 1; i <= 20; i++) {
+      expect((await sendMessage(viewer, conv.id, `kvarts ${i}`)).statusCode).toBe(201);
+    }
+    const first = await search("kvarts", viewer);
+    expect(texts(first.data)).toEqual(Array.from({ length: 20 }, (_, i) => `kvarts ${20 - i}`));
+    expect(first.page.hasMore).toBe(true);
+    const second = await search("kvarts", viewer, first.page.nextCursor!);
+    expect(texts(second.data)).toEqual(["kvarts 0"]);
+    expect(second.page.hasMore).toBe(false);
+    // Another search's words cannot reuse it.
+    const other = await get(
+      `/api/v1/conversations/search?q=kvartsen&cursor=${encodeURIComponent(first.page.nextCursor!)}`,
+      viewer,
+    );
+    expect(other.statusCode).toBe(400);
+  });
+
+  it("needs two characters, and a signed-in viewer", async () => {
+    expect((await get("/api/v1/conversations/search?q=%20a%20", me)).statusCode).toBe(422);
+    expect((await get("/api/v1/conversations/search", me)).statusCode).toBe(400);
+    expect((await get(`/api/v1/conversations/search?q=${"a".repeat(101)}`, me)).statusCode).toBe(400);
+    expect((await get("/api/v1/conversations/search?q=hej")).statusCode).toBe(401);
+  });
+});
+
 // the inbox is pollable, completely — §1.10
 
 describe("GET /conversations — ?ifChanged= completeness", () => {
@@ -2035,6 +2155,34 @@ describe("a conversation with yourself", () => {
     // In a room the seat goes, as before.
     const roomRes = await get(`/api/v1/conversations/${room.id}`, anna);
     expect(roomRes.json<Envelope<Conv>>().data.deletedParticipantCount).toBe(0);
+  });
+
+  it("is found by your own name in the inbox search (OSO-815)", async () => {
+    const conv = await startConversation(solo, [solo], "noter");
+    const res = await get(`/api/v1/conversations?q=${encodeURIComponent("Sol Selv")}`, solo);
+    expect(res.statusCode).toBe(200);
+    expect(res.json<Envelope<{ id: number }[]>>().data.map((c) => c.id)).toContain(conv.id);
+  });
+
+  it("is the only chat found by your own name — not a group's chat you are alone in (OSO-815)", async () => {
+    const lone = await createGroup({ privacyLevel: "private_group", slug: uniq("alene") });
+    await createMembership(solo.id, lone.id, { role: "admin" });
+    const [chat] = await admin.begin(async (tx) => {
+      await tx`SELECT set_config('app.user_id', ${String(solo.id)}, true)`;
+      return tx<{ id: string }[]>`SELECT app_create_group_chat(${lone.id}) AS id`;
+    });
+    const res = await get(`/api/v1/conversations?q=${encodeURIComponent("Sol Selv")}`, solo);
+    expect(res.json<Envelope<{ id: number }[]>>().data.map((c) => c.id)).not.toContain(Number(chat!.id));
+  });
+
+  it("is not a 1:1 whose other person deleted their account — a nameless seat is still someone (OSO-815)", async () => {
+    await createMembership(solo.id, sharedG.id);
+    const conv = await startConversation(me, [solo], "Hej Sol");
+    // Account deletion keeps the seat with no person (0108).
+    await admin`UPDATE conversation_participants SET user_id = NULL, state = 'left', left_at = now()
+                 WHERE conversation_id = ${conv.id} AND user_id = ${me.id}`;
+    const res = await get(`/api/v1/conversations?q=${encodeURIComponent("Sol Selv")}`, solo);
+    expect(res.json<Envelope<{ id: number }[]>>().data.map((c) => c.id)).not.toContain(conv.id);
   });
 
   it("still drops yourself NEXT TO others — that is an ordinary conversation", async () => {

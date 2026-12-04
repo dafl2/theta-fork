@@ -268,7 +268,8 @@ export function PrivacyChoice({
 }
 
 /**
- * A checkbox, not a switch: a group's chat can't be taken away again (OSO-1034 #8).
+ * A checkbox, not a switch (OSO-1034 #8): it says what is made with the group.
+ * Taking the chat away again deletes it, on the Gruppechat page (OSO-1693).
  * Its name is set as the field names are.
  */
 export function ChatChoice({ answers }: { answers: Answers }) {

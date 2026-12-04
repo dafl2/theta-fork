@@ -811,6 +811,8 @@ describe("ConversationThread lightbox (OSO-1447)", () => {
     width: 800,
     height: 600,
     durationSeconds: null,
+    waveform: null,
+    unplayable: false,
     altText: null,
   });
   const withImages = (id: number, imageIds: number[]) => ({ ...makeMessage(id), attachments: imageIds.map(image) });

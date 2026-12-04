@@ -59,6 +59,7 @@ import { ALLOWED_SIZES, SQUARE_SIZES } from "../media/variants.ts";
 import { bunnyApi, runBunnySweepJob } from "../uploads/bunny.ts";
 import { runBunnyMigrationJob } from "../uploads/bunny-migration.ts";
 import { runTusSweepJob } from "../uploads/tus.ts";
+import { runAudioWaveJob } from "../uploads/audioWave.ts";
 import { sourceKey, uploadStore } from "../uploads/store.ts";
 import { VIDEO_EXTENSIONS } from "../../lib/mime.ts";
 import {
@@ -2444,6 +2445,12 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
    */
   { queue: QUEUES.reapStuckUploads, cron: "*/5 * * * *" },
   /**
+   * EVERY MINUTE: a sound clip just posted gets its own wave about as soon as
+   * anybody plays it. A run with nothing to measure is one indexed query
+   * (`uploads_wave_pending_idx`).
+   */
+  { queue: QUEUES.audioWave, cron: "* * * * *" },
+  /**
    * HOURLY, AT TWENTY PAST — nyhedsfeed.
    *
    * The cadence is a politeness budget, not a freshness target: one
@@ -2497,6 +2504,8 @@ export const HANDLERS: Record<
    * after that request's transaction commits — never cron'd.
    */
   [QUEUES.transcode]: (data) => runTranscodeJob(data),
+  /** Sound clips' waves: a subprocess (ffmpeg) per clip, a few clips a run. */
+  [QUEUES.audioWave]: () => runAudioWaveJob(),
   /** OSO-1450 stage 4. Worked only by its own worker (`DEDICATED_QUEUES`). */
   [QUEUES.bunnyMigration]: (data) => runBunnyMigrationJob(data),
   /**

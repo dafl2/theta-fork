@@ -332,7 +332,7 @@ describe("POST /api/v1/groups/{ref}/invites", () => {
   });
 
   it("lets any member of a PUBLIC group invite, and refuses a stranger to a secret group with 404", async () => {
-    // drizzle/0175: anybody may join a public group, so every member may invite.
+    // drizzle/0177: anybody may join a public group, so every member may invite.
     expect((await invite(group.slug, "moderator", `${uniq("a")}@example.test`)).status).toBe(
       201,
     );
@@ -385,7 +385,7 @@ describe("POST /api/v1/groups/{ref}/invites", () => {
  *     on one of them is a redaction in name only.
  */
 /**
- * WHO MAY INVITE TO A PRIVATE GROUP (drizzle/0175). The group chooses: admins
+ * WHO MAY INVITE TO A PRIVATE GROUP (drizzle/0177). The group chooses: admins
  * (the default), moderators and admins, or every member. The route and the
  * policies (`app_can_invite`) are walked together: a member's invitation of
  * somebody with an account writes the `invited` membership under RLS.
@@ -605,7 +605,7 @@ describe("POST /api/v1/groups/{ref}/invites — by person (OSO-441)", () => {
     // Already an active member, named by id rather than by address.
     expect((await inviteBy(group.slug, "owner", { userId: member.id })).statusCode).toBe(422);
     // A non-admin of a group that keeps inviting to its admins is 403,
-    // whichever field they use (drizzle/0175).
+    // whichever field they use (drizzle/0177).
     expect((await inviteBy(otherG.slug, "member", { userId: peer.id })).statusCode).toBe(403);
   });
 

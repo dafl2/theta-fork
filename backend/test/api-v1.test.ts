@@ -350,6 +350,7 @@ describe("GET /api/v1/openapi.json", () => {
       "/calls/{id}/join",
       "/calls/{id}/stats",
       "/conversations",
+      "/conversations/search",
       "/conversations/with",
       "/conversations/{id}",
       "/conversations/{id}/accept",

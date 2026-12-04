@@ -30,6 +30,8 @@ import {
 type Schemas = components["schemas"];
 
 export type Conversation = Schemas["Conversation"];
+/** A message that holds the searched words (OSO-815). */
+export type MessageSearchHit = Schemas["MessageSearchHit"];
 export type ConversationParticipant = Schemas["ConversationParticipant"];
 export type Participation = Schemas["Participation"];
 export type TenuredGroup = Schemas["TenuredGroup"];
@@ -116,6 +118,17 @@ export function getConversations(
       },
     })
     .then(pollablePageOf<Conversation>);
+}
+
+/**
+ * OSO-815: the viewer's messages that hold `q`, newest first. The server
+ * looks through a stretch of history per call; `cursor` goes on from there,
+ * so a page may be empty and still `hasMore`.
+ */
+export function searchMessages(q: string, cursor?: string | null): Promise<Page<MessageSearchHit>> {
+  return thetaApi.http
+    .GET("/conversations/search", { params: { query: { q, ...(cursor ? { cursor } : {}) } } })
+    .then(pageOf<MessageSearchHit>);
 }
 
 /**

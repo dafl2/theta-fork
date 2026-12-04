@@ -279,7 +279,7 @@ function SentInvitations({ slug, query }: { slug: string; query: ReturnType<type
 type InvitePolicy = Group["whoCanInvite"];
 
 /**
- * HVEM KAN INVITERE (drizzle/0175) — a private or hidden group only; in a
+ * HVEM KAN INVITERE (drizzle/0177) — a private or hidden group only; in a
  * public one every member may. Saved on choosing, like the settings
  * page's switches. "Alle medlemmer" is recommended; "Kun administratorer" is
  * where every group starts, so nobody gains the right without an admin

@@ -150,7 +150,6 @@ function InviteLinkContent() {
     <InvitationShell>
       <InvitationHero
         groupId={link.groupId}
-        groupSlug={groupSlug}
         groupName={groupName}
         coverUrl={link.groupCoverImageUrl}
         inviter={link.inviter}

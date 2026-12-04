@@ -478,7 +478,7 @@ describe("GET /api/v1/posts/{id} — ?ifChanged=", () => {
     // The token comes back even though it did not change: a client that keeps
     // only the last response still has what the next poll needs.
     expect(body.meta.state).toBe(initial);
-    expect(body.meta.pollAfterMs).toBe(1000);
+    expect(body.meta.pollAfterMs).toBe(5000);
   });
 
   it("misses on an unrecognised token instead of erroring (§1.10)", async () => {
@@ -560,7 +560,7 @@ describe("GET /api/v1/posts/{id}/comments — ?ifChanged=", () => {
     expect(body.data).toBeNull();
     expect(body.meta.unchanged).toBe(true);
     expect(body.meta.state).toBe(initial);
-    expect(body.meta.pollAfterMs).toBe(1000);
+    expect(body.meta.pollAfterMs).toBe(5000);
     expect(body.page).toBeUndefined();
   });
 

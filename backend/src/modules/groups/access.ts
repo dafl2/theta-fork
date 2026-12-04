@@ -85,7 +85,7 @@ export function canUploadDocument(access: GroupAccessRow): boolean {
 }
 
 /**
- * MAY THIS VIEWER INVITE TO THIS GROUP? — drizzle/0175.
+ * MAY THIS VIEWER INVITE TO THIS GROUP? — drizzle/0177.
  *
  * Send an invitation, or make or copy the group's open link. An admin always
  * (inherited too). In a PUBLIC group every member who may take part: anybody
@@ -318,7 +318,7 @@ export function groupCapabilities(
      * decision (D11).
      */
     uploadDocument: signedIn && canUploadDocument(access),
-    /** drizzle/0175: the Inviter button, by the rule the invite routes enforce. */
+    /** drizzle/0177: the Inviter button, by the rule the invite routes enforce. */
     invite: signedIn && canInvite(access),
     moderate: signedIn && canModerate(access),
     administer: signedIn && canAdminister(access),

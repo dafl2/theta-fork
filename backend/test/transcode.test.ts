@@ -612,7 +612,9 @@ describe("runTranscodeJob — the happy paths", () => {
    * memo in `FeedbackButton.tsx`; refusing it — which is what the design as
    * written does — deletes a working feature's bytes. The probe decides.
    */
-  it("promotes an audio-only webm unchanged instead of refusing it", async () => {
+  // …and files it as the sound it is (Thea, 2026-12-01: a browser recording
+  // showed as a black video): `.weba`, `audio/webm`, what `attachmentKindFor` calls audio.
+  it("promotes an audio-only webm unchanged instead of refusing it, as a .weba sound", async () => {
     const bytes = Buffer.from("en stemmebesked, ingen billeder");
     const staged = await seedStaged({
       bytes,
@@ -641,12 +643,12 @@ describe("runTranscodeJob — the happy paths", () => {
     const row = await rowOf(staged.id);
     expect(row.status).toBe("ready");
     expect(row.sha1).toBe(staged.sha1);
-    expect(row.extension).toBe("webm");
+    expect(row.extension).toBe("weba");
     expect(row.content_type).toBe("audio/webm");
     // Moved onto the canonical address, and out of a prefix that means
     // "a job is about to replace this".
-    expect(row.url).toBe(urlForKey(originalKey(staged.sha1, "webm")));
-    expect(await uploadStore().exists(originalKey(staged.sha1, "webm"))).toBe(true);
+    expect(row.url).toBe(urlForKey(originalKey(staged.sha1, "weba")));
+    expect(await uploadStore().exists(originalKey(staged.sha1, "weba"))).toBe(true);
     expect(await uploadStore().exists(staged.key)).toBe(false);
   });
 
@@ -670,7 +672,7 @@ describe("runTranscodeJob — the happy paths", () => {
       store.putStream = original;
     }
     // Not a store-side move, which would keep the quarantine's `no-store`.
-    expect(calls).toEqual([{ key: originalKey(staged.sha1, "webm"), immutable: true }]);
+    expect(calls).toEqual([{ key: originalKey(staged.sha1, "weba"), immutable: true }]);
   });
 
   it("seeks 1 s for the poster, and 0 s for a clip shorter than that", async () => {
@@ -1207,6 +1209,20 @@ describe("settleReferrers — ready", () => {
     await runTranscodeJob({ uploadId }, stubTools({ source: HEVC_MOV }));
     expect(await messagePublishedAtOf(messageId)).not.toBeNull();
   });
+
+  // Thea, 2026-12-01: a browser's voice recording, sent as `.webm`, showed as
+  // a black video in the chat. Filed as a video when sent; a sound once probed.
+  it("files a message's audio-only webm as a sound clip, and publishes it", async () => {
+    const { uploadId, messageId } = await dmWithStaged({ extension: "webm", contentType: "video/webm" });
+    await runTranscodeJob(
+      { uploadId },
+      stubTools({ source: { ...ALREADY_FINE, container: ["matroska", "webm"], videoCodec: null, audioCodec: "opus" } }),
+    );
+    const rows = await admin<{ kind: string }[]>`
+      SELECT kind FROM message_attachments WHERE message_id = ${messageId}`;
+    expect(rows.map((r) => r.kind)).toEqual(["audio"]);
+    expect(await messagePublishedAtOf(messageId)).not.toBeNull();
+  });
 });
 
 /**
@@ -1214,7 +1230,7 @@ describe("settleReferrers — ready", () => {
  * the first message the owner sends into it. The message is unpublished until
  * that upload is settled.
  */
-async function dmWithStaged(): Promise<{ uploadId: number; messageId: number }> {
+async function dmWithStaged(file: { extension?: string; contentType?: string } = {}): Promise<{ uploadId: number; messageId: number }> {
   const peer = await createUser({ name: "Modtager" });
   await createMembership(peer.id, group.id);
 
@@ -1228,6 +1244,7 @@ async function dmWithStaged(): Promise<{ uploadId: number; messageId: number }> 
   const conversationId = created.json().data.id as number;
 
   const staged = await seedStaged({
+    ...file,
     scope: { type: "conversation", id: conversationId },
   });
   const sent = await app.inject({

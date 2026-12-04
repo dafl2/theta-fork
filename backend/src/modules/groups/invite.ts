@@ -26,7 +26,7 @@ export async function inviteByEmail(
     existingUser: { id: number } | null;
     /**
      * May this inviter invite back somebody the group EXPELLED? Admins only
-     * (drizzle/0175): a member who may invite must not undo a moderator's
+     * (drizzle/0177): a member who may invite must not undo a moderator's
      * decision. Absent = yes, for callers that are admin-only already.
      */
     mayReinviteExpelled?: boolean;

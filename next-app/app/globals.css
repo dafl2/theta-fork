@@ -193,6 +193,9 @@
      only the peak of its one-time flash. */
   --highlight-muted: #e0f2fe;     /* sky-100 */
   --highlight: #abdaf9;           /* Thea's pick, 2026-11-05 */
+  /* A searched word in a message (OSO-815): the same light marker on every
+     bubble, own or not, always with dark ink (mark.search-mark below). */
+  --search-mark: #bae6fd;
   --warning-foreground: #ffffff;
   --warning-muted: #fffbeb;       /* amber-50  */
   --warning-muted-foreground: #b45309; /* amber-700 */
@@ -314,6 +317,7 @@
      Native's dark `highlight` (mobile/src/ui/theme.ts) is the same. */
   --highlight-muted: #0a2856;     /* a deep blue: links (4.9:1) and grey text pass on it; #193951 was 4:1 */
   --highlight: #235f8d;           /* Thea's pick, 2026-11-05 */
+  --search-mark: #bae6fd;
   --warning-foreground: #ffffff;
   --warning-muted: #451a03;       /* amber-950 */
   --warning-muted-foreground: #fbbf24; /* amber-400 */
@@ -366,6 +370,7 @@
   --warning-muted-foreground: #78350f; /* amber-900 */
   --highlight-muted: #bae6fd;     /* sky-200 */
   --highlight: #4584ad;           /* Thea's pick, 2026-11-05 */
+  --search-mark: #7dd3fc;
 }
 
 .dark.high-contrast {
@@ -390,6 +395,7 @@
   --warning-muted-foreground: #fef3c7; /* amber-100 */
   --highlight-muted: #0c4a6e;     /* sky-900 */
   --highlight: #3f87be;           /* Thea's pick, 2026-11-05 */
+  --search-mark: #bae6fd;
 }
 
 /* The body one step heavier (OSO-1300), as Ekstra tydelig tekst's below. */
@@ -444,6 +450,30 @@
    the state does not rest on a tint. A box that already has a border
    (`.border`, or `.hc-edge` where the ground is a raw palette colour)
    gets that border in its ink instead; an unread row a bar. */
+/* OSO-815: a searched word, in a result's excerpt and in the found message. Bold
+   in every theme; underlined under Høj kontrast, so it does not rest on colour;
+   the system's own highlight colours under forced colours. */
+mark.search-mark {
+  background-color: var(--search-mark);
+  color: #030712;
+  font-weight: 700;
+  border-radius: 0.25rem;
+  padding: 0 0.125rem;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.high-contrast mark.search-mark {
+  text-decoration: underline 2px;
+  text-underline-offset: 2px;
+}
+@media (forced-colors: active) {
+  mark.search-mark {
+    background-color: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
 .high-contrast :is(.bg-primary-muted, .bg-success-muted, .bg-warning-muted, .bg-destructive-muted, .bg-highlight-muted):not(.border) {
   box-shadow: inset 0 0 0 1px currentColor;
 }
@@ -843,24 +873,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-drawer-in,
   .animate-drawer-out {
-    animation: none;
-  }
-}
-
-/* A HOVER CARD EASES IN (an invitation's group card, the designer,
-   2026-12-02): it fades up a few pixels rather than snapping into place.
-   With reduced motion it is simply there. */
-@keyframes card-in {
-  from { opacity: 0; transform: translateY(4px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.animate-card-in {
-  animation: card-in 0.2s cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-card-in {
     animation: none;
   }
 }
@@ -1596,9 +1608,10 @@ a.mention.mention-gone:hover {
   color: rgb(96 165 250); /* blue-400 */
 }
 
-@keyframes audioWave {
-  from { transform: scaleY(0.4); }
-  to   { transform: scaleY(1.0); }
+/* A sound clip loading (AudioPlayer, OSO-1339): a wave runs through its bars. */
+@keyframes audioRun {
+  from { transform: scaleY(0.25); }
+  to   { transform: scaleY(1); }
 }
 
 /* A page that is only a dialog (/feedback), opened by the app as a

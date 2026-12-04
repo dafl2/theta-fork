@@ -155,6 +155,8 @@ declare module "fastify" {
      * no gate runs; the same test holds each such route to an explicit list.
      */
     thetaWriteGate?: "gated" | "open";
+    /** Set by `defineRoute` from `freshSession`. Read by `resolveSession`. */
+    thetaFreshSession?: true;
   }
 }
 
@@ -219,6 +221,13 @@ interface CommonDefinition<
    * it is the flag a reviewer greps for to check the list against the spec.
    */
   pollable?: true;
+  /**
+   * Resolve the caller's session from the database even on a GET, never from
+   * the session cache (src/auth/session-cache.ts). For the read a client
+   * trusts to say who it is right now: `GET /me`, which has to show a MitID
+   * verification the moment the flow ends, whichever pod handled it.
+   */
+  freshSession?: true;
   /**
    * §1.9's SECOND DECLARED CARVE-OUT, published into the OpenAPI document as
    * `x-theta-aggregate-scope`.
@@ -520,6 +529,7 @@ export function defineRoute<
       thetaTier: tier,
       ...(definition.unverified ? { thetaUnverified: definition.unverified } : {}),
       ...(isWrite ? { thetaWriteGate: gate ? ("gated" as const) : ("open" as const) } : {}),
+      ...(definition.freshSession ? { thetaFreshSession: true as const } : {}),
     },
     schema: {
       summary: definition.summary,
