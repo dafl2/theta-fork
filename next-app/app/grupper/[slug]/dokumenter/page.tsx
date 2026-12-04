@@ -759,16 +759,20 @@ function DocumentRow({
         >
           {doc.title}
         </Link>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-          <span>{formatFileSize(doc.filesize, locale)}</span>
+        {/* ONE PIECE AT A TIME ONTO A NEW LINE, never one word: as a row that
+            could not wrap, each piece shrank to its longest word when the
+            line ran short (heavier Høj kontrast text, larger text), and
+            "20. okt. 2026" stood one word under the other. */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground mt-0.5">
+          <span className="whitespace-nowrap">{formatFileSize(doc.filesize, locale)}</span>
           <span>&middot;</span>{/* i18n-ignore: a separator, not a word */}
-          <span>{formatDocumentDate(doc.createdAt, locale)}</span>
+          <span className="whitespace-nowrap">{formatDocumentDate(doc.createdAt, locale)}</span>
           <span>&middot;</span>{/* i18n-ignore: a separator, not a word */}
-          <span>{doc.uploadedBy?.name ?? t.unknown}</span>
+          <span className="min-w-0 break-words">{doc.uploadedBy?.name ?? t.unknown}</span>
           {showFolder && doc.folder && (
             <>
               <span>&middot;</span>{/* i18n-ignore: a separator, not a word */}
-              <span className="inline-flex items-center gap-1 truncate">
+              <span className="inline-flex max-w-full items-center gap-1 truncate">
                 <FolderIcon size={12} />
                 {doc.folder.name}
               </span>
@@ -1428,7 +1432,7 @@ export default function DocumentsPage({
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={createMutation.isPending || upload.isPending}
-                className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors whitespace-nowrap`}
+                className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors whitespace-nowrap`}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

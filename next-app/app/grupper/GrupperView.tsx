@@ -286,7 +286,7 @@ function GrupperHead({
               }}
               aria-disabled={!signedIn || undefined}
               tabIndex={signedIn ? undefined : -1}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg ${READY_TRANSITION_CLASS} ${signedIn ? "hover:bg-primary-solid-hover" : `pointer-events-none ${NOT_READY_CLASS}`}`}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg ${READY_TRANSITION_CLASS} ${signedIn ? "hover:bg-primary-solid-hover" : `pointer-events-none ${NOT_READY_CLASS}`}`}
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19" />

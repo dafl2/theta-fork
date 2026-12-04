@@ -890,12 +890,12 @@ describe("PostCard while a video is still encoding", () => {
       ...over,
     });
 
-  it("dims the card and says when it goes out", () => {
+  it("says when it goes out, at full strength (OSO-1698)", () => {
     const { container } = renderPostCard(encoding());
 
     expect(screen.getByText("Udgives, når videoen er klar")).toBeTruthy();
     expect(container.querySelector("[data-pending]")).not.toBeNull();
-    expect(container.firstElementChild!.className).toContain("opacity-60");
+    expect(container.firstElementChild!.className).not.toContain("opacity-60");
   });
 
   it("withholds the reaction and comment controls", () => {
@@ -1103,9 +1103,9 @@ describe("PostCard and the difference between waiting and failing", () => {
     ).toBeTruthy();
   });
 
-  it("dims the wait but not the failure", () => {
+  it("dims neither the wait nor the failure (OSO-1698)", () => {
     const waiting = renderPostCard(withVideo("processing"));
-    expect(waiting.container.firstElementChild!.className).toContain("opacity-60");
+    expect(waiting.container.firstElementChild!.className).not.toContain("opacity-60");
     expect(
       waiting.container.querySelector('[data-pending-reason="processing"]')
     ).not.toBeNull();

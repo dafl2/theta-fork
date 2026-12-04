@@ -160,7 +160,7 @@ export function CalendarView({
                 className={`inline-flex items-center justify-center w-6 h-6 text-xs font-medium rounded-full ${
                   isToday
                     ? // High contrast drops the fill: a ring in the text colour says today.
-                      "bg-primary-solid text-white forced-colors:bg-transparent forced-colors:border-2 forced-colors:border-current"
+                      "bg-primary text-primary-foreground forced-colors:bg-transparent forced-colors:border-2 forced-colors:border-current"
                     : "text-foreground"
                 }`}
               >

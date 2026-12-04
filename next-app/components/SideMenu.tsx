@@ -1533,7 +1533,7 @@ export function SideMenu({
                         ref={doneRef}
                         type="button"
                         onClick={() => setEditMode(false)}
-                        className="h-6 px-2.5 inline-flex items-center rounded-full border border-transparent bg-primary text-primary-foreground hover:bg-primary-hover text-xs font-semibold transition-colors"
+                        className="h-6 px-2.5 inline-flex items-center rounded-full border border-transparent bg-primary-solid text-primary-solid-foreground hover:bg-primary-solid-hover text-xs font-semibold transition-colors"
                       >
                         {t.reorderDone}
                       </button>

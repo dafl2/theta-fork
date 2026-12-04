@@ -66,6 +66,7 @@ import {
   type EndFields,
 } from "@/lib/eventDates";
 import { BUTTON_EDGE } from "@/components/ui/forcedColors";
+import { CoverButton } from "./CoverButton";
 
 /**
  * Create is a POST, edit is a PATCH (§1.7), not one function taking a full body
@@ -1707,7 +1708,7 @@ export function EventComposer({
           type="button"
           onClick={() => void save()}
           disabled={!canSave || saveMutation.isPending || upload.isPending || saveInvitees.isPending}
-          className={`px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
+          className={`px-4 py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
         >
           {upload.isPending
             ? t.uploading
@@ -1798,20 +1799,13 @@ export function EventComposer({
   if (section === "cover") {
     return (
       <>
-        <button
-          type="button"
+        <CoverButton
+          label={upload.isPending || saveMutation.isPending ? t.uploading : t.changeCover}
           onClick={() => setPickingCover(true)}
           disabled={upload.isPending || saveMutation.isPending}
-          className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 hover:bg-black/70 rounded-lg backdrop-blur-sm transition-colors disabled:opacity-70"
-        >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-            <circle cx="12" cy="13" r="4" />
-          </svg>
-          {upload.isPending || saveMutation.isPending ? t.uploading : t.changeCover}
-        </button>
+        />
         {error && (
-          <p role="alert" className="absolute bottom-14 right-3 left-3 sm:left-auto px-3 py-1.5 text-xs font-medium text-white bg-red-600 rounded-lg">
+          <p role="alert" className="absolute bottom-14 right-3 left-3 sm:left-auto px-3 py-1.5 text-xs font-medium text-destructive-foreground bg-destructive-solid rounded-lg">
             {error}
           </p>
         )}

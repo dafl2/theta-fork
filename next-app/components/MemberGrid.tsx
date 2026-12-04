@@ -30,7 +30,7 @@ const ROLE_LABELS: Record<string, "roleAdmin" | "roleModerator" | "roleMember"> 
 
 const ROLE_COLORS: Record<string, string> = {
   admin: "bg-primary-muted/50 text-primary-muted-foreground",
-  moderator: "bg-amber-100 text-amber-700 high-contrast:bg-warning-muted high-contrast:text-warning-muted-foreground high-contrast:shadow-[inset_0_0_0_1px_currentColor]",
+  moderator: "bg-warning-muted text-warning-muted-foreground high-contrast:shadow-[inset_0_0_0_1px_currentColor]",
   member: "bg-muted text-muted-foreground",
 };
 

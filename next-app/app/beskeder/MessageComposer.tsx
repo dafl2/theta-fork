@@ -282,7 +282,7 @@ export function MessageComposer({
             className={`w-7 h-7 rounded-full flex items-center justify-center transition-colors ${
               !canSubmit
                 ? "text-subtle-foreground cursor-not-allowed"
-                : "bg-primary-solid hover:bg-primary-solid-hover text-white"
+                : "bg-primary-solid hover:bg-primary-solid-hover text-primary-solid-foreground"
             }`}
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">

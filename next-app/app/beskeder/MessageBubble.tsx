@@ -194,7 +194,7 @@ function MessageEditor({
             type="button"
             onClick={onSave}
             disabled={pending}
-            className={`px-2.5 py-1 text-xs font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
+            className={`px-2.5 py-1 text-xs font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
           >
             {pending ? tc.saving : tc.save}
           </button>
@@ -247,10 +247,13 @@ export function MessageBubble({
   onOpenMedia,
   row = false,
   marked,
+  selfId,
 }: {
   /** The words a search found in this message (OSO-815): marked where they occur. */
   marked?: string;
   message: Message;
+  /** The viewer's user id: a reply's quote says "dig" when they wrote what it quotes. */
+  selfId?: number;
   /** Show avatar + name above the bubble (first message of a run, or a group). */
   showAuthor: boolean;
   /** Show the per-message timestamp (first message of a run, or a big enough
@@ -874,20 +877,23 @@ export function MessageBubble({
             no break opportunity. Nothing about that floor is capped by the
             column's `max-w-[80%]`, so a bubble whose content has one wide
             unbreakable chunk grows past the column and, being right-aligned,
-            hangs off the LEFT edge of the thread. Three ordinary messages do
-            it: a quoted reply (QuotedMessage's `truncate` paragraphs are
-            `white-space: nowrap`, so the FULL untruncated excerpt is one
-            chunk), a long URL, and text pasted with non-breaking spaces.
+            hangs off the LEFT edge of the thread. Ordinary messages did it: a
+            quoted reply (its quote was a `truncate`, `white-space: nowrap`
+            line inside the bubble then), a long URL, and text pasted with
+            non-breaking spaces.
 
             `min-w-0` used to stand here for the same reason and never worked:
             the automatic minimum size applies on a flex container's MAIN axis,
             and this is a flex-COLUMN item, so its `min-width` was already 0.
             That is how OSO-367 came back as OSO-487. Capping the width is what
-            holds — `break-words` below then breaks the long chunk, and the
-            quote ellipsizes as it was always meant to. */}
+            holds — `break-words` below then breaks the long chunk. */}
         {/* The bubble and the pills under it. The pills are not inside the
             joined shape: that one rounds every child it has. */}
         <div className={`flex max-w-full flex-col ${side ? "items-end" : "items-start"}`}>
+        {/* What a reply quotes, above the bubble and tucked under it. */}
+        {message.replyToMessageId != null && (
+          <QuotedMessage message={message} selfId={selfId} side={side} row={row} />
+        )}
         {/* The double-tap listens on the pictures and the joined shape under
             them alike (OSO-928 × OSO-936). */}
         {/* On the viewer's own (right-aligned) messages the actions sit to the
@@ -943,14 +949,10 @@ export function MessageBubble({
             row
               ? "text-foreground"
               : `rounded-2xl px-3.5 py-2 empty:hidden ${
-                  mine ? "theta-message-mine bg-primary-solid text-white" : "bg-muted text-foreground"
+                  mine ? "theta-message-mine bg-primary-strong text-primary-strong-foreground" : "bg-muted text-foreground"
                 }`
           }`}
         >
-          {message.replyToMessageId != null && (
-            <QuotedMessage replyTo={message.replyTo} mine={side} />
-          )}
-
           {editing ? (
             <MessageEditor
               inputRef={draftRef}
@@ -989,7 +991,7 @@ export function MessageBubble({
             // A long code line scrolls inside its block (OSO-858): the bubble is
             // capped at the column (`max-w-full` above), and the block with it.
             className={`text-sm break-words [&_pre]:overflow-x-auto [&_p]:my-0 [&_p+p]:mt-2 [&_:is(ul,ol)]:my-1 [&_:is(ul,ol)]:ps-5 [&_ul]:list-disc [&_ol]:list-decimal [&_a]:underline ${
-              side ? "[&_a]:text-white" : "[&_a]:text-primary"
+              side ? "[&_a]:text-primary-strong-foreground" : "[&_a]:text-primary"
             }`}
           />
           )}

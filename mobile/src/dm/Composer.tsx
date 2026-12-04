@@ -25,7 +25,7 @@ import compose from "../i18n/messages/compose";
 import common from "../i18n/messages/common";
 import { Ionicons } from "../ui/icons";
 import { LiveText } from "../ui/LiveText";
-import { attachmentLabel } from "../../../next-app/lib/attachmentMark";
+import { AttachmentKindText } from "./AttachmentKind";
 
 export type ComposerHandle = {
   focus: () => void;
@@ -73,7 +73,7 @@ type Props = {
   inputLabel?: string;
   sendLabel?: string;
   /** Replaces the reply/edit bar built from `replyTo`/`editing` (a DM message). */
-  bar?: { icon: "pencil" | "arrow-undo"; title: string; body: string } | null;
+  bar?: { icon?: "pencil" | "arrow-undo"; title: string; body: ReactNode } | null;
   /** Between the bar and the field: the mention list, a link preview. */
   above?: ReactNode;
   /** Right above the field, under the tray: the comment box's formatting row. */
@@ -344,8 +344,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
     show.value = withTiming(hasText ? 1 : 0, { duration: 150 });
   }, [hasText, show]);
   // Ready to send: your own bubble's blue, which carries the white arrow in dark mode too
-  // (the dark primary is a light fill, 3:1 under white).
-  const sendStyle = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(show.value, [0, 1], [t.subtle, t.mineBubble]) }));
+  // (the dark primary is a light fill, 3:1 under white). Not yet: a grey fill of its own
+  // (`sendIdle`), the white arrow 3:1 or more on it in every look.
+  const sendStyle = useAnimatedStyle(() => ({ backgroundColor: interpolateColor(show.value, [0, 1], [t.sendIdle, t.mineBubble]) }));
 
   // A tap into the field lights the pill for a moment, with a tick (Signal, OSO-988). Only
   // the finger going down on a field not yet in use: a reply's or an edit's focus is not a tap.
@@ -367,14 +368,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
     if (!props.holdOnSend) clear();
   };
 
-  const bar = props.bar !== undefined ? props.bar : editing ? { icon: "pencil" as const, title: tm.editMessage, body: messageText(editing) } : replyTo ? { icon: "arrow-undo" as const, title: tm.replyingTo(replyTo.isMine ? tm.yourself : authorLabel(replyTo, locale)), body: messageText(replyTo) || attachmentLabel(replyTo.attachments[0]?.kind, tm.attachmentKind) } : null;
+  // A message's reply bar is words alone, as the web's: "Svarer <name>" in bold, the text under it, a round ✕.
+  const bar: { icon?: "pencil" | "arrow-undo"; title: string; body: ReactNode } | null = props.bar !== undefined ? props.bar : editing ? { icon: "pencil" as const, title: tm.editMessage, body: messageText(editing) } : replyTo ? { title: tm.replyingTo(replyTo.isMine ? tm.yourself : authorLabel(replyTo, locale)), body: messageText(replyTo) || <AttachmentKindText kind={replyTo.attachments[0]?.kind} name={replyTo.attachments[0] ? tm.attachmentKind(replyTo.attachments[0].kind) : tm.quoteNoWords} /> } : null;
 
   return (
     <View style={[styles.wrap, { backgroundColor: t.bg, borderTopColor: t.border }]}>
       {bar && (
         <View style={styles.bar}>
-          {/* On the title's line, not centred on both (Thea, 2026-11-30). */}
-          <Ionicons name={bar.icon} size={16} color={t.primary} style={styles.barIcon} />
+          {bar.icon && <Ionicons name={bar.icon} size={16} color={t.primary} style={styles.barIcon} />}
           <View style={{ flex: 1 }}>
             <Text style={[styles.barTitle, { color: t.text }]}>{bar.title}</Text>
             <Text style={{ color: t.muted, fontSize: 13 }} numberOfLines={1}>
@@ -554,7 +555,7 @@ const styles = StyleSheet.create({
   barIcon: { marginTop: 1 },
   // The ⓧ stays centred on the bar, as before.
   barClose: { alignSelf: "center" },
-  barTitle: { fontSize: 13, fontWeight: "600" },
+  barTitle: { fontSize: 13, fontWeight: "700" },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   pill: { flex: 1, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, minHeight: 38, justifyContent: "center" },
   sparkle: { position: "absolute", top: -10, left: 10, fontSize: 18, lineHeight: 22, pointerEvents: "none" },

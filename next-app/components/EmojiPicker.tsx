@@ -323,7 +323,7 @@ function UploadForm({
           type="button"
           onClick={handleSubmit}
           disabled={!source || !name.trim() || submitting}
-          className={`flex-1 text-xs font-medium py-1.5 rounded-lg bg-primary-solid ${BUTTON_EDGE} text-white hover:bg-primary-solid-hover disabled:bg-muted disabled:text-subtle-foreground disabled:opacity-60 disabled:cursor-not-allowed transition-colors`}
+          className={`flex-1 text-xs font-medium py-1.5 rounded-lg bg-primary-solid ${BUTTON_EDGE} text-primary-solid-foreground hover:bg-primary-solid-hover disabled:bg-muted disabled:text-subtle-foreground disabled:opacity-60 disabled:cursor-not-allowed transition-colors`}
         >
           {submitting ? t.creatingDots : tc.add}
         </button>

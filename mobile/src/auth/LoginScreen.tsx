@@ -66,9 +66,9 @@ const LIGHT = {
   surface2: "#f9fafb",
   border: "#e5e7eb",
   text: "#111827",
-  subtle: "#4b5563",
-  link: "#6e31ff", // --primary
-  danger: "#b91c1c", // --destructive
+  subtle: "#444c5a",
+  link: "#5d17e0", // --primary
+  danger: "#991b1b", // --destructive
   dangerBg: "#fef2f2", // red-50
 };
 const DARK: typeof LIGHT = {
@@ -77,9 +77,9 @@ const DARK: typeof LIGHT = {
   surface2: "#1f2937",
   border: "#374151",
   text: "#f3f4f6",
-  subtle: "#9ca3af",
-  link: "#a783ff", // --primary
-  danger: "#f87171", // --destructive
+  subtle: "#b4bac5",
+  link: "#b4affe", // --primary
+  danger: "#fca5a5", // --destructive
   dangerBg: "#450a0a", // red-950
 };
 

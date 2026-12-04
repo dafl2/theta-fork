@@ -157,14 +157,14 @@ export function InstallPrompt() {
           <a
             href={store}
             onClick={handleDismiss}
-            className="mt-3 block w-full py-2 text-center text-sm font-medium text-white bg-primary-solid rounded-xl hover:brightness-90 transition"
+            className="mt-3 block w-full py-2 text-center text-sm font-medium text-primary-solid-foreground bg-primary-solid rounded-xl hover:bg-primary-solid-hover transition"
           >
             {store === APP_STORE_URL ? ti.appStore : ti.googlePlay}
           </a>
         ) : deferredPrompt && (
           <button
             onClick={handleInstall}
-            className="mt-3 w-full py-2 text-sm font-medium text-white bg-primary-solid rounded-xl hover:brightness-90 transition"
+            className="mt-3 w-full py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid rounded-xl hover:bg-primary-solid-hover transition"
           >
             {t.install}
           </button>

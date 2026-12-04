@@ -14,10 +14,10 @@ import { NEAREST_WHOLE, PATH_SEPARATOR, spokenPath } from "@/lib/groupAncestry";
 /** Exhaustive by TYPE: a fourth privacy level stops this file compiling. */
 const PRIVACY_LABELS: Record<Group["privacyLevel"], { className: string }> = {
   public_group: {
-    className: "bg-havgroen-50 text-havgroen-600 high-contrast:bg-success-muted high-contrast:text-success-muted-foreground high-contrast:shadow-[inset_0_0_0_1px_currentColor]",
+    className: "bg-success-muted text-success-muted-foreground high-contrast:shadow-[inset_0_0_0_1px_currentColor]",
   },
   private_group: {
-    className: "bg-amber-50 text-amber-700 high-contrast:bg-warning-muted high-contrast:text-warning-muted-foreground high-contrast:shadow-[inset_0_0_0_1px_currentColor]",
+    className: "bg-warning-muted text-warning-muted-foreground high-contrast:shadow-[inset_0_0_0_1px_currentColor]",
   },
   secret_group: {
     className: "bg-gray-100 text-muted-foreground dark:bg-gray-800 high-contrast:shadow-[inset_0_0_0_1px_currentColor]",

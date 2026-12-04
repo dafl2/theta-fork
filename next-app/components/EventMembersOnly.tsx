@@ -20,7 +20,7 @@ import { HeldJoinStatus } from "@/components/VerificationSheet";
 type HostGroup = { id: number; slug: string; name: string };
 
 const JOIN_BUTTON =
-  "inline-flex items-center justify-center min-h-11 px-4 rounded-lg text-sm font-semibold whitespace-nowrap bg-primary-solid text-white hover:bg-primary-solid-hover forced-colors:border forced-colors:border-[color:ButtonText]";
+  "inline-flex items-center justify-center min-h-11 px-4 rounded-lg text-sm font-semibold whitespace-nowrap bg-primary-solid text-primary-solid-foreground hover:bg-primary-solid-hover forced-colors:border forced-colors:border-[color:ButtonText]";
 
 /**
  * THE MODAL OVER A PRIVATE EVENT A READER MAY NOT SEE — drawn by the event

@@ -744,6 +744,7 @@ export function ConversationThread({
               onOpenMedia={openMedia}
               row={row}
               marked={message.id === findId ? find?.words : undefined}
+              selfId={selfId}
             />
           ))}
 

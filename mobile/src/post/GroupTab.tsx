@@ -27,7 +27,7 @@ import type { GroupSummary } from "./types";
  * A group you follow (OSO-1524) is in the home feed too: the bar says
  * "Følger" after the name.
  */
-export function GroupTab({ group, onPress, dimmed = false, style }: { group: GroupSummary; onPress: () => void; dimmed?: boolean; style?: StyleProp<ViewStyle> }) {
+export function GroupTab({ group, onPress, style }: { group: GroupSummary; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const tf = useT(followMessages);
   const followed = useFollowedGroup(group.id);
@@ -36,8 +36,8 @@ export function GroupTab({ group, onPress, dimmed = false, style }: { group: Gro
       onPress={onPress}
       accessibilityRole="link"
       accessibilityLabel={followed ? tf.followingGroup(group.name) : group.name}
-      // A muted card's bar is dimmed (`dimmed`); a press greys the whole bar.
-      style={({ pressed }) => [styles.tab, { backgroundColor: pressed ? t.fill : t.card, borderBottomColor: t.feedEdge, opacity: dimmed ? 0.6 : 1 }, style]}
+      // A press greys the whole bar.
+      style={({ pressed }) => [styles.tab, { backgroundColor: pressed ? t.fill : t.card, borderBottomColor: t.feedEdge }, style]}
     >
       <Text style={[styles.name, { color: t.text }]} maxFontSizeMultiplier={CHROME_SCALE}>
         {softHyphenate(group.name)}

@@ -119,7 +119,7 @@ export function MyGroupsView() {
               <p className="text-sm text-muted-foreground mb-3">{t.noGroupsYet}</p>
               <Link
                 href="/grupper"
-                className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover transition-colors`}
+                className={`inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover transition-colors`}
               >
                 {t.exploreGroups}
               </Link>

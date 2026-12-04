@@ -78,7 +78,7 @@ const ROLE_BADGES: Record<string, { label: "roleAdmin" | "roleModerator"; classN
   moderator: {
     label: "roleModerator",
     className:
-      "bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 high-contrast:text-warning-muted-foreground border-amber-200 dark:border-amber-800",
+      "bg-warning-muted text-warning-muted-foreground border-amber-200 dark:border-amber-800",
   },
 };
 

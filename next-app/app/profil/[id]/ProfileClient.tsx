@@ -43,6 +43,7 @@ import { GroupInitial } from "@/components/GroupInitial";
 import roleMessages from "@/lib/i18n/messages/cProfile";
 import { linkDrafts, linkProblem, linksBody, linksDiffer, type ProfileLinkDraft } from "@/lib/profileLinks";
 import { NOTICE_MS } from "@/lib/notice";
+import { CoverButton } from "@/components/CoverButton";
 
 /**
  * THE PROFILE PAGE, ON /api/v1 AND ADDRESSED BY ID
@@ -518,8 +519,8 @@ export default function ProfileClient({
         <div
           className={`px-4 py-3 rounded-xl text-sm font-medium ${
             toast.type === "success"
-              ? "bg-havgroen-50 dark:bg-havgroen-950 border border-havgroen-200 dark:border-havgroen-700 text-havgroen-700 dark:text-havgroen-200 high-contrast:text-success-muted-foreground"
-              : "bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-300 high-contrast:text-destructive-muted-foreground"
+              ? "bg-success-muted border border-havgroen-200 dark:border-havgroen-700 text-success-muted-foreground"
+              : "bg-destructive-muted border border-red-200 dark:border-red-800 text-destructive-muted-foreground"
           }`}
         >
           {toast.message}
@@ -537,7 +538,7 @@ export default function ProfileClient({
           </p>
           <button
             onClick={() => setEditing(true)}
-            className={`flex items-center whitespace-nowrap gap-1.5 px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors`}
+            className={`flex items-center whitespace-nowrap gap-1.5 px-4 py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors`}
           >
             {t.editProfile}
           </button>
@@ -557,27 +558,7 @@ export default function ProfileClient({
               `PATCH /me` needs nothing else: no session handle, no second
               condition, no silent no-op when the session has not landed. */}
           {isOwn && (
-            <button
-              type="button"
-              onClick={() => setPickingCover(true)}
-              className="absolute bottom-3 right-3 flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-black/55 hover:bg-black/70 rounded-lg backdrop-blur-sm transition-colors"
-            >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-                <circle cx="12" cy="13" r="4" />
-              </svg>
-              {t.changeCover}
-            </button>
+            <CoverButton label={t.changeCover} onClick={() => setPickingCover(true)} />
           )}
         </div>
 
@@ -710,7 +691,7 @@ export default function ProfileClient({
                     else saveProfile.mutate();
                   }}
                   disabled={saveProfile.isPending}
-                  className={`px-4 py-2 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors disabled:opacity-50`}
+                  className={`px-4 py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors disabled:opacity-50`}
                 >
                   {saveProfile.isPending ? t.saving : t.save}
                 </button>

@@ -186,7 +186,7 @@ export const ROOM = "shrink-[4] basis-10 min-h-3 max-h-10 w-full";
 const CONTROL =
   "w-full h-11 px-4 inline-flex items-center justify-center gap-2 rounded-control text-sm font-medium transition-colors disabled:opacity-50 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 /** The main action: primary, "Log ind". */
-export const buttonClass = `${CONTROL} bg-primary text-primary-foreground hover:bg-primary-hover ${BUTTON_EDGE}`;
+export const buttonClass = `${CONTROL} bg-primary-solid text-primary-solid-foreground hover:bg-primary-solid-hover ${BUTTON_EDGE}`;
 /** A choice beside it: outline, "Ny på Theta? Opret konto". */
 export const secondaryButtonClass = `${CONTROL} border border-border text-foreground hover:bg-muted`;
 /** The quietest: ghost, "Få tilsendt engangskode". */

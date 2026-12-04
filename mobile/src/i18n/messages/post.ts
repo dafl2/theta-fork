@@ -74,6 +74,9 @@ export default defineMessages({
     publishedWhenVideoReady: "Udgives, når videoen er klar",
     videoFailedOnly: "Videoen kunne ikke behandles, og der er ikke andet i opslaget end den.",
     videoFailedRemove: "Videoen kunne ikke behandles. Fjern den, så bliver opslaget slået op.",
+    /** A comment's own line while its video waits (the web's cComments): `publishedWhenVideoReady` while it is processed. */
+    commentVideoFailedOnly: "Videoen kunne ikke behandles, og kommentaren er kun den.",
+    commentVideoFailedRemove: "Videoen kunne ikke behandles. Fjern den, så bliver kommentaren slået op.",
     /** The comment view's "+" buttons (the web's cComments, OSO-646). */
     gapComments: (n: number) => `${n} ${n === 1 ? "kommentar" : "kommentarer"}`,
     gapReplies: (n: number) => `Vis svar (${n})`,
@@ -210,6 +213,8 @@ export default defineMessages({
     publishedWhenVideoReady: "Will be published when the video is ready",
     videoFailedOnly: "The video couldn't be processed, and there's nothing else in the post.",
     videoFailedRemove: "The video couldn't be processed. Remove it and the post will be published.",
+    commentVideoFailedOnly: "The video couldn't be processed, and it's all the comment contains.",
+    commentVideoFailedRemove: "The video couldn't be processed. Remove it and the comment will be posted.",
     gapComments: (n) => `${n} ${n === 1 ? "comment" : "comments"}`,
     gapReplies: (n) => `Show replies (${n})`,
     gapEarlier: (n) => `Show ${n} earlier ${n === 1 ? "comment" : "comments"}`,
@@ -343,6 +348,9 @@ export default defineMessages({
     publishedWhenVideoReady: "Video piareerpat saqqummiunneqassaaq",
     videoFailedOnly: "Video suliarineqarsinnaanngilaq, allagarsiussarlu taannaannarmik imaqarpoq.",
     videoFailedRemove: "Video suliarineqarsinnaanngilaq. Peeruk, taava allagarsiussaq saqqummiunneqassaaq.",
+    // Unreviewed Greenlandic, as the web's cComments.
+    commentVideoFailedOnly: "Video suliarineqarsinnaanngilaq, oqaaseqaallu taannaannarmik imaqarpoq.",
+    commentVideoFailedRemove: "Video suliarineqarsinnaanngilaq. Peeruk, taava oqaaseqaat saqqummiunneqassaaq.",
     gapComments: (n) => (n === 1 ? "oqaaseqaat 1" : `oqaaseqaatit ${n}`),
     gapReplies: (n) => `Akissutit takukkit (${n})`,
     // Unreviewed Greenlandic (OSO-1411), as the web's.
@@ -417,7 +425,7 @@ export default defineMessages({
   klPending: [
     "addMine", "addToDocumentsFailed", "addedToDocuments",
     "addingToDocuments", "alreadyInChat", "alreadyInDocuments", "audio", "cannotReport",
-    "commentActions", "gapEarlier", "menu", "morePills", "morePillsLabel", "moreVideos",
+    "commentActions", "commentVideoFailedOnly", "commentVideoFailedRemove", "gapEarlier", "menu", "morePills", "morePillsLabel", "moreVideos",
     "newComment", "newSince", "noFolder", "pickFileToFile", "pickFolderFor", "pillHint",
     "postActions", "postByTitled", "reactionPill", "removeMine", "shareInChatFailed",
     "sharedInChat", "youTubeRow",

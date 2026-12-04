@@ -264,7 +264,7 @@ export default function FeedClient({ recentDays }: { recentDays: DayCounts[] }) 
               <button
                 type="button"
                 onClick={reveal}
-                className={`mb-3 rounded-full bg-primary ${BUTTON_EDGE} text-primary-foreground hover:bg-primary-hover px-4 py-1.5 text-sm font-medium shadow-md transition-colors`}
+                className={`mb-3 rounded-full bg-primary-solid ${BUTTON_EDGE} text-primary-solid-foreground hover:bg-primary-solid-hover px-4 py-1.5 text-sm font-medium shadow-md transition-colors`}
               >
                 {t.newPosts(pendingCount)}
               </button>

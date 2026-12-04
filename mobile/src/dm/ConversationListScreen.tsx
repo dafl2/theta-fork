@@ -18,6 +18,7 @@ import { Button } from "../ui/Button";
 import { useOffline } from "../auth/AuthProvider";
 import { useConfirm } from "../ui/confirm";
 import { Ionicons, MessagesIcon } from "../ui/icons";
+import { ATTACHMENT_ICONS } from "./AttachmentKind";
 import { ContextMenu, measureTarget, type ContextAction, type ContextTarget } from "../ui/ContextMenu";
 import { useDebounced, useOnReturn } from "../group/ui";
 import { SearchField } from "../ui/SearchField";
@@ -327,7 +328,6 @@ function MessageHitRow({ hit, words, now }: { hit: MessageSearchHit; words: stri
   );
 }
 
-const ATTACHMENT_ICONS = { image: "image-outline", video: "videocam-outline", audio: "mic-outline", file: "attach-outline" } as const;
 
 const ConversationRow = memo(function ConversationRow({ conversation: c, now, onOpen }: { conversation: Conversation; now: number; onOpen: (id: number) => void }) {
   const onPress = useCallback(() => onOpen(c.id), [onOpen, c.id]);
@@ -591,9 +591,9 @@ type SwipeTone = "primary" | "danger" | "neutral";
 /** Each swipe's fill and the ink it carries, as Button's looks: dark mode's
  *  primary is a light fill that white text failed on (2–3:1). */
 const SWIPE_LOOK: Record<SwipeTone, (t: Theme) => { fill: string; ink: string }> = {
-  primary: (t) => ({ fill: t.primary, ink: t.primaryText }),
+  primary: (t) => ({ fill: t.primarySolid, ink: t.onPrimarySolid }),
   danger: (t) => ({ fill: t.dangerSolid, ink: t.onDanger }),
-  neutral: () => ({ fill: "#6b7280", ink: "#ffffff" }),
+  neutral: () => ({ fill: "#4b5563", ink: "#ffffff" }), // gray-600: white on it 7.6:1
 };
 
 export function SwipeAction({ t, progress, side, tone, icon, label, onPress, grow }: { t: Theme; progress: SharedValue<number>; side: "left" | "right"; tone: SwipeTone; icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; grow?: SharedValue<number> }) {

@@ -191,7 +191,7 @@ export function CreateSubGroupForm({
             )
           }
           disabled={!name.trim() || mutation.isPending}
-          className={`min-h-11 px-3 py-1.5 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
+          className={`min-h-11 px-3 py-1.5 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
         >
           {mutation.isPending ? t.creating : tc.create}
         </button>

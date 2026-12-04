@@ -350,7 +350,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   <p className="text-sm text-muted-foreground mt-1">{t.thanksBody}</p>
                   <button
                     onClick={handleClose}
-                    className={`mt-5 px-5 py-2.5 text-sm font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors`}
+                    className={`mt-5 px-5 py-2.5 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors`}
                   >
                     {tc.close}
                   </button>
@@ -507,7 +507,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
                   <button
                     onClick={handleSubmit}
                     disabled={!canSubmit}
-                    className="w-full py-3 text-sm font-medium text-white bg-primary-solid rounded-xl hover:brightness-90 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                    className="w-full py-3 text-sm font-medium text-primary-solid-foreground bg-primary-solid rounded-xl hover:bg-primary-solid-hover disabled:opacity-40 disabled:cursor-not-allowed transition"
                   >
                     {submitting ? t.sending : uploadingImages > 0 ? t.uploading : t.sendFeedback}
                   </button>

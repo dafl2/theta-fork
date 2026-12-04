@@ -128,9 +128,25 @@ export default defineMessages({
     loadNewer: "Hent nyere beskeder",
 
     // Replying.
-    replyingTo: (name: string) => `Svarer på ${name}`,
+    replyingTo: (name: string) => `Svarer ${name}`,
+    replyingToSelf: "Svarer dig selv",
     cancelReply: "Annullér svar",
-    quoteGone: "Beskeden er ikke længere tilgængelig",
+    quoteGone: "Beskeden er slettet",
+    // A quoted message with no words whose kind is not known (an upload still
+    // being processed): a neutral word, never an empty quote.
+    quoteNoWords: "Vedhæftning",
+    // The line over a reply's quote: who answered whom, by first name.
+    repliedYouTo: (to: string) => `Du svarede ${to}`,
+    repliedToYou: (from: string) => `${from} svarede dig`,
+    repliedTo: (from: string, to: string) => `${from} svarede ${to}`,
+    repliedYouSelf: "Du svarede dig selv",
+    repliedSelf: (from: string) => `${from} svarede sig selv`,
+    // …and over a quote whose message is gone.
+    repliedGoneYou: "Du svarede på en besked",
+    repliedGone: (from: string) => `${from} svarede på en besked`,
+    // The quote, for a screen reader.
+    quoteLabel: (to: string, text: string) => `Svar til ${to}: ${text}`,
+    quoteLabelYou: (text: string) => `Svar til dig: ${text}`,
 
     // The composer.
     composerPlaceholder: "Skriv en besked…",
@@ -236,8 +252,19 @@ export default defineMessages({
     loadNewer: "Load newer messages",
 
     replyingTo: (name) => `Replying to ${name}`,
+    replyingToSelf: "Replying to yourself",
     cancelReply: "Cancel reply",
-    quoteGone: "This message is no longer available",
+    quoteGone: "This message was deleted",
+    quoteNoWords: "Attachment",
+    repliedYouTo: (to) => `You replied to ${to}`,
+    repliedToYou: (from) => `${from} replied to you`,
+    repliedTo: (from, to) => `${from} replied to ${to}`,
+    repliedYouSelf: "You replied to yourself",
+    repliedSelf: (from) => `${from} replied to themselves`,
+    repliedGoneYou: "You replied to a message",
+    repliedGone: (from) => `${from} replied to a message`,
+    quoteLabel: (to, text) => `Reply to ${to}: ${text}`,
+    quoteLabelYou: (text) => `Reply to you: ${text}`,
 
     composerPlaceholder: "Write a message…",
     composerLabel: "Write a message",
@@ -353,8 +380,22 @@ export default defineMessages({
     loadNewer: "Hent nyere beskeder",
 
     replyingTo: (name) => `Akineqartoq: ${name}`,
+    // Unreviewed Greenlandic (OSO-1698).
+    replyingToSelf: "Akineqartoq: illit nammineq",
     cancelReply: "Akissut unitsiguk",
-    quoteGone: "Oqariartuut aaneqarsinnaajunnaarpoq.",
+    // Unreviewed Greenlandic (OSO-1698).
+    quoteGone: "Oqariartuut peerneqarpoq",
+    quoteNoWords: "Ilanngussaq",
+    // Unreviewed Greenlandic (OSO-1698).
+    repliedYouTo: (to) => `${to} akivat`,
+    repliedToYou: (from) => `${from}-p akivaatit`,
+    repliedTo: (from, to) => `${from}-p ${to} akivaa`,
+    repliedYouSelf: "Imminut akivutit",
+    repliedSelf: (from) => `${from} imminut akivoq`,
+    repliedGoneYou: "Oqariartuut akivat",
+    repliedGone: (from) => `${from}-p oqariartuut akivaa`,
+    quoteLabel: (to, text) => `Akissut, ${to}: ${text}`,
+    quoteLabelYou: (text) => `Akissut, illit: ${text}`,
 
     composerPlaceholder: "Oqariartuummik allagit",
     composerLabel: "Oqariartuummik allagit",
@@ -371,5 +412,9 @@ export default defineMessages({
     // OSO-815, drafted 2026-12-02.
     "messageGone", "messageHits", "loadNewer", "searchPeople", "searchFailed", "searchFurther",
     "searchingMessages", "searchMessages",
+    // OSO-1698: replies with the quote above them.
+    "replyingTo", "replyingToSelf", "quoteGone", "quoteNoWords",
+    "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
+    "repliedGoneYou", "repliedGone", "quoteLabel", "quoteLabelYou",
   ],
 });

@@ -116,7 +116,7 @@ export function CommentEditor({
           <button
             onClick={handleSave}
             disabled={!canSave}
-            className={`px-2.5 py-1 text-xs font-medium text-white bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
+            className={`px-2.5 py-1 text-xs font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
           >
             {saving ? t.savingDots : files.isUploading ? t.uploadingDots : tc.save}
           </button>

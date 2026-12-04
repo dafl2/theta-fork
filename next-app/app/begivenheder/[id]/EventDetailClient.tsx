@@ -369,7 +369,7 @@ export default function EventDetailClient({
                 say "Offentlig" directly above a share button that says the
                 opposite. */}
             {event.isPubliclyVisible && (
-              <span className="inline-flex items-center px-2 py-0.5 text-xs font-bold uppercase bg-havgroen-100 dark:bg-havgroen-950 text-havgroen-600 dark:text-havgroen-300 high-contrast:text-success-muted-foreground rounded-full forced-colors:border forced-colors:border-[CanvasText]">
+              <span className="inline-flex items-center px-2 py-0.5 text-xs font-bold uppercase bg-success-muted text-success-muted-foreground rounded-full forced-colors:border forced-colors:border-[CanvasText]">
                 {t.public}
               </span>
             )}
@@ -472,7 +472,7 @@ export default function EventDetailClient({
             {anonymousSignup && !full ? null : !isLoggedIn ? (
               <Link
                 href={loginHref(pathname)}
-                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-primary-solid ${BUTTON_EDGE} text-white hover:bg-primary-solid-hover transition-colors`}
+                className={`flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-primary-solid ${BUTTON_EDGE} text-primary-solid-foreground hover:bg-primary-solid-hover transition-colors`}
               >
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />

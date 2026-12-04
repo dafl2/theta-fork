@@ -145,6 +145,14 @@ const ratio = (a, b) => {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 };
+/** A see-through ground (`rgba(…)`) as it shows over what lies under it: a hex either way. */
+const over = (colour, under) => {
+  const m = colour.match(/^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/);
+  if (!m) return colour;
+  const a = Number(m[4]);
+  const hex = [1, 2, 3].map((i, k) => Math.round(Number(m[i]) * a + parseInt(under.slice(1 + 2 * k, 3 + 2 * k), 16) * (1 - a)));
+  return `#${hex.map((c) => c.toString(16).padStart(2, "0")).join("")}`;
+};
 for (const dark of [false, true]) {
   const name = dark ? "dark" : "light";
   const base = palette(dark, false);
@@ -154,11 +162,20 @@ for (const dark of [false, true]) {
   assert.notStrictEqual(base, hc);
   // All text one ink, no grey levels (OSO-1300): black on light, white on dark.
   for (const ink of ["text", "theirText", "muted", "subtle"]) eq(hc[ink], dark ? "#ffffff" : "#000000", `${name} HC: ${ink}`);
-  // A placeholder stays apart from typed text, at AA on every ground.
-  assert.notStrictEqual(hc.placeholder, hc.text);
-  for (const ground of ["bg", "ground", "card", "surface", "field"]) {
-    const r = ratio(hc.placeholder, hc[ground]);
-    assert.ok(r >= 4.5, `${name} HC: placeholder on ${ground} is ${r.toFixed(2)}:1`);
+  // A placeholder stays apart from typed text, at 7:1 on every ground and
+  // field, in every look (WCAG 1.4.6, OSO-1698).
+  for (const p of [base, hc]) {
+    assert.notStrictEqual(p.placeholder, p.text);
+    for (const ground of ["bg", "ground", "card", "surface", "field", "fill"]) {
+      const r = ratio(p.placeholder, p[ground]);
+      assert.ok(r >= 7, `${name}${p.contrast ? " HC" : ""}: placeholder on ${ground} is ${r.toFixed(2)}:1`);
+    }
+    // The idle send button (dm/Composer): its white arrow at 3:1 on it, and
+    // the button 3:1 on the field, or ringed by solidEdge.
+    const arrow = ratio("#ffffff", p.sendIdle);
+    assert.ok(arrow >= 3, `${name}${p.contrast ? " HC" : ""}: the arrow on sendIdle is ${arrow.toFixed(2)}:1`);
+    const onField = Math.min(...["card", "field"].map((g) => ratio(p.sendIdle, p[g])));
+    assert.ok(onField >= 3 || p.solidEdge, `${name}${p.contrast ? " HC" : ""}: sendIdle is ${onField.toFixed(2)}:1 on the field`);
   }
   // Grey text, links and the primary ink at 7:1 on every ground they land on.
   for (const ink of ["text", "muted", "subtle", "link", "primary"]) {
@@ -180,7 +197,7 @@ for (const dark of [false, true]) {
     }
   }
   // Your own bubble, the bot greeting on both bubbles, a red button and a solid violet one at 7:1.
-  for (const [ink, ground] of [["mineText", "mineBubble"], ["mineBotAddress", "mineBubble"], ["botAddress", "theirBubble"], ["botAddress", "field"], ["onDanger", "dangerSolid"], ["mineText", "primarySolid"]]) {
+  for (const [ink, ground] of [["mineText", "mineBubble"], ["mineBotAddress", "mineBubble"], ["botAddress", "theirBubble"], ["botAddress", "field"], ["onDanger", "dangerSolid"], ["onPrimarySolid", "primarySolid"]]) {
     const r = ratio(hc[ink], hc[ground]);
     assert.ok(r >= 7, `${name} HC: ${ink} on ${ground} is ${r.toFixed(2)}:1`);
   }
@@ -192,11 +209,43 @@ for (const dark of [false, true]) {
     assert.ok(hc.solidEdge, `${name} HC: ${fill} is ${onPage.toFixed(2)}:1 on the page and has no solidEdge`);
     for (const g of [fill, "bg", "card"]) assert.ok(ratio(hc.solidEdge, hc[g]) >= 3, `${name} HC: solidEdge on ${g} is ${ratio(hc.solidEdge, hc[g]).toFixed(2)}:1`);
   }
-  // A button's words on its fill (src/ui/Button.tsx): primary, and destructive's page-ground words on red.
+  // A document's file-type letters on their fill (documents/DocumentBadge): 7:1 in every look.
   for (const p of [base, hc]) {
-    for (const [ink, fill] of [["primaryText", "primary"], ["onDanger", "dangerSolid"]]) {
+    for (const kind of ["Pdf", "Text", "Sheet", "Slides"]) {
+      const r = ratio(p[`file${kind}Ink`], p[`file${kind}`]);
+      assert.ok(r >= 7, `${name}${p.contrast ? " HC" : ""}: file${kind}Ink on file${kind} is ${r.toFixed(2)}:1`);
+    }
+  }
+  // A button's words on its fill (src/ui/Button.tsx), a count's on the
+  // primary and your own bubble's: 7:1 in every look (WCAG 1.4.6, OSO-1698).
+  for (const p of [base, hc]) {
+    for (const [ink, fill] of [["primaryText", "primary"], ["onPrimarySolid", "primarySolid"], ["onDanger", "dangerSolid"], ["mineText", "mineBubble"]]) {
       const r = ratio(p[ink], p[fill]);
-      assert.ok(r >= 4.5, `${name}${p.contrast ? " HC" : ""}: ${ink} on ${fill} is ${r.toFixed(2)}:1`);
+      assert.ok(r >= 7, `${name}${p.contrast ? " HC" : ""}: ${ink} on ${fill} is ${r.toFixed(2)}:1`);
+    }
+  }
+  // Without Høj kontrast too, text reaches 7:1 on every ground (OSO-1698).
+  for (const ink of ["text", "muted", "subtle", "link", "primary", "danger", "accent"]) {
+    for (const ground of ["bg", "ground", "card", "surface", "field"]) {
+      const r = ratio(base[ink], base[ground]);
+      assert.ok(r >= 7, `${name}: ${ink} on ${ground} is ${r.toFixed(2)}:1`);
+    }
+  }
+  // A see-through ground (dark's greenBg, warnBg …) is measured as it shows on the card.
+  for (const [ink, ground] of [["green", "card"], ["green", "greenBg"], ["warn", "warnBg"], ["warn", "card"], ["anon", "anonBg"], ["danger", "dangerBg"], ["primary", "primaryMuted"]]) {
+    const r = ratio(base[ink], over(base[ground], base.card));
+    assert.ok(r >= 7, `${name}: ${ink} on ${ground} is ${r.toFixed(2)}:1`);
+  }
+  // A reply's quoted message: 7:1 in every look (WCAG 1.4.6, OSO-1698).
+  for (const p of [base, hc]) {
+    const r = ratio(p.quoteText, p.quote);
+    assert.ok(r >= 7, `${name}${p.contrast ? " HC" : ""}: quoteText on quote is ${r.toFixed(2)}:1`);
+  }
+  // A new comment's dot by its time: a mark you can see (3:1) on every ground under a comment.
+  for (const p of [base, hc]) {
+    for (const ground of ["bg", "ground", "card", "fill", "highlight"]) {
+      const r = ratio(p.newDot, p[ground]);
+      assert.ok(r >= 3, `${name}${p.contrast ? " HC" : ""}: newDot on ${ground} is ${r.toFixed(2)}:1`);
     }
   }
   // Red text on its own box: AA, and 7:1 under Høj kontrast (as the web's).

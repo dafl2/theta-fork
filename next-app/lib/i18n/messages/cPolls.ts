@@ -39,6 +39,8 @@ export default defineMessages({
     vote: "Stem",
     votes: (n: number) => `${n} ${n === 1 ? "stemme" : "stemmer"}`,
     chooseSeveral: "Vælg flere",
+    /** The ballot's label for a screen reader, a single-choice poll's; a multiple-choice one's is `chooseSeveral`. */
+    chooseOne: "Vælg én",
     votersVisible: "Alle kan se, hvem der har stemt",
     updating: "Opdaterer...",
     pollClosed: "Afstemningen er lukket",
@@ -81,6 +83,7 @@ export default defineMessages({
     vote: "Vote",
     votes: (n) => (n === 1 ? "1 vote" : `${n} votes`),
     chooseSeveral: "Choose several",
+    chooseOne: "Choose one",
     votersVisible: "Everyone can see who voted",
     updating: "Updating...",
     pollClosed: "The poll is closed",
@@ -122,6 +125,7 @@ export default defineMessages({
     vote: "Taasigit",
     votes: (n) => (n === 1 ? "taasineq 1" : `taasinerit ${n}`),
     chooseSeveral: "Arlallit toqqakkit",
+    chooseOne: "Ataaseq toqqaruk",
     votersVisible: "Kikkut taasimanersut tamarmik takusinnaavaat",
     updating: "Nutarterneqarpoq...",
     pollClosed: "Taasineq matoqqavoq",
@@ -134,5 +138,7 @@ export default defineMessages({
   klPending: [
     "closePoll",
     "yourVote",
+    // OSO-1698: the ballot's label.
+    "chooseOne",
   ],
 });
