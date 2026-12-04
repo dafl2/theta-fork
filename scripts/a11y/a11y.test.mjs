@@ -4,6 +4,14 @@ import assert from "node:assert/strict";
 import { contrast, parseColour, over, fmt } from "./colour.mjs";
 import { forcedColourHits, rawPaletteHits } from "./scan.mjs";
 import { resolveWeb } from "./tokens.mjs";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join, dirname } from "node:path";
+import { WCAG_MAP } from "./wcag-map.mjs";
+import { CHECKLIST, NOTHING_VISIBLE, judge, templateSection } from "./checklist.mjs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { AA_RULES } from "./aa-scan.mjs";
 
 test("contrast: black on white is 21:1", () => {
   assert.equal(contrast("#000", "#fff"), 21);
@@ -58,4 +66,96 @@ test("forced colours: an icon button drawn by its fill alone is found; an edged 
 test("forced colours: a chosen state shown by fill alone is found; CHOSEN_FILL is not", () => {
   assert.equal(forcedColourHits(`<button aria-pressed={on} onClick={() => set(!on)} className={on ? "bg-primary text-primary-foreground" : "text-foreground"}>A</button>`)[0]?.rule, "chosenByFillOnly");
   assert.deepEqual(forcedColourHits(`<button aria-pressed={on} className={on ? \`bg-primary \${CHOSEN_FILL}\` : ""}>A</button>`), []);
+});
+
+// --- The AA gate: the WCAG map, the PR checklist ------------------------------------------
+
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
+
+test("the map has every level A and AA criterion the accessibility page lists, once", () => {
+  const status = readFileSync(join(ROOT, "next-app/app/tilgaengelighed/wcagStatus.ts"), "utf8");
+  const section = (name) => status.slice(status.indexOf(`export const ${name}`)).split("];")[0];
+  const crits = (name) => [...section(name).matchAll(/crit: "([\d.]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(WCAG_MAP.filter((r) => r.level === "A").map((r) => r.crit), crits("LEVEL_A"));
+  assert.deepEqual(WCAG_MAP.filter((r) => r.level === "AA").map((r) => r.crit), crits("LEVEL_AA"));
+  for (const r of WCAG_MAP) assert.ok(r.na || r.guards?.length, `${r.crit} has no guard and no reason`);
+});
+
+test("each checklist line names exactly the criteria the map sends to it", () => {
+  for (const line of CHECKLIST) {
+    const fromMap = WCAG_MAP.filter((r) => r.guards?.some((g) => g.checklist === line.id)).map((r) => r.crit).sort();
+    assert.deepEqual([...line.crit].sort(), fromMap, line.id);
+  }
+});
+
+test("the PR template holds the checklist as checklist.mjs writes it", () => {
+  const template = readFileSync(join(ROOT, ".github/pull_request_template.md"), "utf8");
+  assert.ok(template.includes(templateSection()), "regenerate the section from templateSection()");
+});
+
+test("the checklist: all ticked, some unticked, nothing-visible, no template", () => {
+  const body = (tickedIds) => templateSection().replace(/- \[ \] (.*?<!-- a11y:([\w-]+) -->)/g, (all, rest, id) => (tickedIds.includes(id) ? `- [x] ${rest}` : all));
+  const all = judge(body(CHECKLIST.map((l) => l.id)));
+  assert.ok(all.found && Object.values(all.lines).every((v) => v === "ticked"));
+  const some = judge(body(["keyboard"]));
+  assert.equal(some.lines.keyboard, "ticked");
+  assert.equal(some.lines.forms, "unticked");
+  const none = judge(body([NOTHING_VISIBLE.id]));
+  assert.ok(Object.values(none.lines).every((v) => v === "covered"));
+  assert.equal(judge("Fixes the thing.").found, false);
+  assert.equal(judge(body(["keyboard"]).replace("[x]", "[X]")).lines.keyboard, "ticked");
+});
+
+// --- The AA scanners ------------------------------------------------------------------------
+
+
+/** A throwaway repo with the given files, for one scanner. */
+function fixture(files) {
+  const root = mkdtempSync(join(tmpdir(), "a11y-"));
+  for (const d of ["next-app/app", "next-app/components", "next-app/experiments", "mobile/src", "mobile/app"]) mkdirSync(join(root, d), { recursive: true });
+  for (const [rel, text] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, rel)), { recursive: true });
+    writeFileSync(join(root, rel), text);
+  }
+  return root;
+}
+const rule = (id) => AA_RULES.find((r) => r.id === id);
+
+test("2.4.7: an outline removed with no focus-visible replacement is found", () => {
+  const root = fixture({
+    "next-app/components/A.tsx": `<button className="outline-none bg-muted">A</button>\n<button className="outline-none focus-visible:ring-2">B</button>\n<main tabIndex={-1} className="outline-none" />`,
+  });
+  assert.deepEqual(rule("focusOutlineRemoved").scan(root).map((h) => h.line), [1]);
+});
+
+test("2.1.4: a one-letter key on the whole page is found; with a modifier it is not", () => {
+  const root = fixture({
+    "next-app/components/K.tsx": `window.addEventListener("keydown", (e) => {\n  if (e.key === "j") next();\n});`,
+    "next-app/components/M.tsx": `document.addEventListener("keydown", (e) => {\n  if (e.metaKey && e.key === "k") open();\n});`,
+  });
+  assert.deepEqual(rule("singleKeyShortcut").scan(root).map((h) => h.file), ["next-app/components/K.tsx"]);
+});
+
+test("2.5.2: an action on pointer-down is found; keeping focus is not", () => {
+  const root = fixture({
+    "next-app/components/P.tsx": `<button onPointerDown={(e) => e.preventDefault()} onClick={send}>A</button>\n<button onPointerDown={() => send()}>B</button>`,
+    "mobile/src/Q.tsx": `<Pressable onPressIn={go} />`,
+  });
+  assert.deepEqual(rule("actionOnPress").scan(root).map((h) => `${h.file}:${h.line}`), ["next-app/components/P.tsx:2", "mobile/src/Q.tsx:1"]);
+});
+
+test("4.1.2 (Native): a Pressable with no role is found", () => {
+  const root = fixture({ "mobile/src/R.tsx": `<Pressable onPress={a}>x</Pressable>\n<Pressable accessibilityRole="button" onPress={a}>y</Pressable>` });
+  assert.deepEqual(rule("nativePressableWithoutRole").scan(root).map((h) => h.line), [1]);
+});
+
+test("2.4.2: a page with no title of its own is found", () => {
+  const root = fixture({
+    "next-app/app/a/page.tsx": `export default function P() { return null; }`,
+    "next-app/app/b/page.tsx": `import V from "./View";\nexport default function P() { return <V />; }`,
+    "next-app/app/b/View.tsx": `export default function V() { useTitle("B"); return null; }`,
+    "next-app/app/c/page.tsx": `export const metadata = { title: "C" };`,
+  });
+  assert.deepEqual(rule("pageWithoutTitle").scan(root).map((h) => h.file), ["next-app/app/a/page.tsx"]);
 });

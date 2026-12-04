@@ -19,9 +19,9 @@ const escCell = (s) => String(s).replace(/\|/g, "\\|").replace(/\n/g, " ");
  * Print the findings and write the job summary. Returns the exit code: 1 when anything was found.
  * @param {string} title  The check's name, as the job shows it.
  * @param {Finding[]} findings
- * @param {{ passed: string[], notes?: string[], blocking: boolean }} info
+ * @param {{ passed: string[], notes?: string[], blocking: boolean, rerun?: string }} info
  */
-export function report(title, findings, { passed, notes = [], blocking }) {
+export function report(title, findings, { passed, notes = [], blocking, rerun }) {
   for (const f of findings) {
     const text = `${f.what} Why: ${f.why} Fix: ${f.fix}`;
     if (inActions) {
@@ -57,7 +57,7 @@ export function report(title, findings, { passed, notes = [], blocking }) {
   lines.push("");
   lines.push("</details>");
   lines.push("");
-  lines.push("Run it yourself: `node scripts/a11y/check.mjs " + (blocking ? "aa" : "house") + "` (see CONVENTIONS.md, “Accessibility rules CI enforces”).");
+  lines.push(`Run it yourself: \`${rerun ?? `node scripts/a11y/check.mjs ${blocking ? "aa" : "house"}`}\` (see CONVENTIONS.md, “Accessibility rules CI enforces”).`);
   lines.push("");
 
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join("\n") + "\n");

@@ -2,16 +2,21 @@
 // Theta's accessibility checks, run by .github/workflows/ci-a11y.yml. Plain
 // Node, no install. From the repo root:
 //
-//   node scripts/a11y/check.mjs aa       WCAG 2.2 AA: the colour tokens' contrast,
-//                                        web and Native. Blocks merging.
+//   node scripts/a11y/check.mjs aa       WCAG 2.1 A/AA read from the files: the
+//                                        colour tokens' contrast (web and Native)
+//                                        and the source scanners in aa-scan.mjs.
+//                                        Blocks merging, with jsx-a11y lint and the
+//                                        PR checklist (see wcag-map.mjs).
 //   node scripts/a11y/check.mjs house    Theta's stricter rules: 7:1 text, edges in
 //                                        Høj kontrast, colour tokens instead of raw
 //                                        colours, Windows high contrast. Red, but
 //                                        does not block.
-//   node scripts/a11y/check.mjs house --write-ratchets
-//                                        Rewrite scripts/a11y/ratchets.json to
-//                                        today's counts (to lower them after a
+//   node scripts/a11y/check.mjs aa|house --write-ratchets
+//                                        Rewrite aa-ratchets.json / ratchets.json
+//                                        to today's counts (to lower them after a
 //                                        clean-up, or to raise one on purpose).
+//   --results file.json                  (aa) also write each rule's pass/fail,
+//                                        for the WCAG table in the job summary.
 //   node --test scripts/a11y/*.test.mjs  The checks' own tests.
 import { readFileSync, writeFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -20,6 +25,7 @@ import { fmt } from "./colour.mjs";
 import { report } from "./report.mjs";
 import { BARS, measure } from "./tokens.mjs";
 import { RATCHET_FILE, countsOf, scanAll } from "./scan.mjs";
+import { AA_RATCHET_FILE, AA_RULES, scanAA } from "./aa-scan.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "../..");
 
@@ -94,56 +100,92 @@ const RULE_TEXT = {
   },
 };
 
-function ratchetFindings(write) {
-  const hits = scanAll(ROOT);
+/**
+ * Hits counted per file against a ratchet file: a file over its count is a finding.
+ * @param {Record<string, Record<string, {line: number, detail: string}[]>>} hits  rule → file → hits
+ * @param {(rule: string) => {rule: string, what: Function, why: string, fix: string, hard?: boolean}} textFor
+ */
+function ratchetFindings(hits, ratchetFile, textFor, write, mode) {
   const counts = countsOf(hits);
-  const path = join(ROOT, RATCHET_FILE);
+  const path = join(ROOT, ratchetFile);
   if (write) {
     const header = {
-      _about:
-        "Per-file counts that may only fall (scripts/a11y/check.mjs house). Lower them when you clean a file up; raise one only on purpose, saying why in the commit. Rewrite with: node scripts/a11y/check.mjs house --write-ratchets",
+      _about: `Per-file counts that may only fall (scripts/a11y/check.mjs ${mode}). Lower them when you clean a file up; raise one only on purpose, saying why in the commit. Rewrite with: node scripts/a11y/check.mjs ${mode} --write-ratchets`,
     };
-    writeFileSync(path, JSON.stringify({ ...header, ...counts }, null, 2) + "\n");
-    console.log(`Wrote ${RATCHET_FILE}: ${Object.entries(counts).map(([r, f]) => `${r} ${Object.values(f).reduce((a, b) => a + b, 0)} in ${Object.keys(f).length} files`).join(", ")}.`);
+    const kept = Object.fromEntries(Object.entries(counts).filter(([rule]) => !textFor(rule).hard));
+    writeFileSync(path, JSON.stringify({ ...header, ...kept }, null, 2) + "\n");
+    console.log(`Wrote ${ratchetFile}: ${Object.entries(kept).map(([r, f]) => `${r} ${Object.values(f).reduce((a, b) => a + b, 0)} in ${Object.keys(f).length} files`).join(", ")}.`);
   }
   const baseline = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
   const findings = [];
   const notes = [];
   const passed = [];
+  const results = {};
   for (const [rule, files] of Object.entries(hits)) {
-    const allowed = baseline[rule] ?? {};
-    const t = RULE_TEXT[rule];
+    const t = textFor(rule);
+    const allowed = t.hard ? {} : (baseline[rule] ?? {});
     let total = 0;
+    let broke = false;
     for (const [file, list] of Object.entries(files)) {
       total += list.length;
       const max = allowed[file] ?? 0;
-      if (list.length > max) {
+      if (list.length <= max) continue;
+      broke = true;
+      if (t.hard) {
+        for (const h of list) findings.push({ rule: t.rule, file, line: h.line, what: `${h.detail}.`, why: t.why, fix: t.fix });
+      } else {
         const lines = list.map((h) => h.line).join(", ");
         findings.push({ rule: t.rule, file, line: list[list.length - 1].line, what: t.what(list.length, max, lines, list[list.length - 1].detail), why: t.why, fix: t.fix });
       }
     }
+    results[rule] = broke ? "fail" : "pass";
     const lower = Object.entries(allowed).filter(([f, max]) => (files[f]?.length ?? 0) < max).map(([f]) => f);
-    if (lower.length) notes.push(`${rule}: ${lower.length} file(s) now have fewer than ${RATCHET_FILE} allows (${lower.slice(0, 5).join(", ")}${lower.length > 5 ? " …" : ""}). Lower them with --write-ratchets so they cannot creep back.`);
+    if (lower.length) notes.push(`${rule}: ${lower.length} file(s) now have fewer than ${ratchetFile} allows (${lower.slice(0, 5).join(", ")}${lower.length > 5 ? " …" : ""}). Lower them with \`node scripts/a11y/check.mjs ${mode} --write-ratchets\` so they cannot creep back.`);
     const allowedTotal = Object.values(allowed).reduce((a, b) => a + b, 0);
-    passed.push(`${t.rule}: ${total} found, ${allowedTotal} allowed by ${RATCHET_FILE}`);
+    passed.push(t.hard ? `${t.rule}: ${total ? "broken" : "holds"}` : `${t.rule}: ${total} found, ${allowedTotal} allowed by ${ratchetFile}`);
   }
-  return { findings, notes, passed };
+  return { findings, notes, passed, results };
 }
 
-const mode = process.argv[2];
+/** The AA scanners' wording: the rule's own title, why and fix. */
+const AA_TEXT = Object.fromEntries(
+  AA_RULES.map((r) => [
+    r.id,
+    {
+      rule: `${r.title} (WCAG ${r.crit})`,
+      hard: r.hard,
+      what: (n, max, lines, sample) => `${n} found (such as \`${sample}\`), ${max} allowed for this file; on lines ${lines}.`,
+      why: r.why,
+      fix: r.fix,
+    },
+  ]),
+);
+
+const args = process.argv.slice(2);
+const mode = args[0];
+const write = args.includes("--write-ratchets");
+const resultsPath = args.includes("--results") ? args[args.indexOf("--results") + 1] : null;
+
 if (mode === "aa") {
-  const { findings, measured } = tokenFindings("aa");
+  const tokens = tokenFindings("aa");
+  const scans = ratchetFindings(scanAA(ROOT), AA_RATCHET_FILE, (rule) => AA_TEXT[rule], write, "aa");
+  if (resultsPath) {
+    const contrast = (kind) => (tokens.findings.some((f) => f.rule === KIND[kind].aaRule || (kind === "text" && f.rule.startsWith("Colour token"))) ? "fail" : "pass");
+    writeFileSync(resultsPath, JSON.stringify({ contrastText: contrast("text"), contrastEdge: contrast("edge"), ...scans.results }, null, 2));
+  }
   process.exit(
-    report("Accessibility AA", findings, {
+    report("Accessibility AA", [...tokens.findings, ...scans.findings], {
       blocking: true,
+      notes: scans.notes,
       passed: [
-        `Contrast of the colour tokens in all four themes (Lys, Mørk, Høj kontrast lys and mørk), web (next-app/app/globals.css) and Native (mobile/src/ui/theme.ts): ${measured} ink-on-ground pairs, text at 4.5:1, edges and state marks at 3:1. The pairs are listed in scripts/a11y/tokens.mjs.`,
+        `Contrast of the colour tokens in all four themes (Lys, Mørk, Høj kontrast lys and mørk), web (next-app/app/globals.css) and Native (mobile/src/ui/theme.ts): ${tokens.measured} ink-on-ground pairs, text at 4.5:1, edges and state marks at 3:1. The pairs are listed in scripts/a11y/tokens.mjs.`,
+        ...scans.passed,
       ],
     }),
   );
 } else if (mode === "house") {
   const tokens = tokenFindings("house");
-  const ratchets = ratchetFindings(process.argv.includes("--write-ratchets"));
+  const ratchets = ratchetFindings(scanAll(ROOT), RATCHET_FILE, (rule) => RULE_TEXT[rule], write, "house");
   process.exit(
     report("Theta accessibility rules", [...tokens.findings, ...ratchets.findings], {
       blocking: false,
@@ -155,6 +197,6 @@ if (mode === "aa") {
     }),
   );
 } else {
-  console.error("Usage: node scripts/a11y/check.mjs aa | house [--write-ratchets]");
+  console.error("Usage: node scripts/a11y/check.mjs aa | house [--write-ratchets] [--results file.json]");
   process.exit(2);
 }

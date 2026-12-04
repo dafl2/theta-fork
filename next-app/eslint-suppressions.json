@@ -1,2 +1,17 @@
 {
+  "app/login/GroupNamesBackdrop.tsx": {
+    "jsx-a11y/no-aria-hidden-on-focusable": {
+      "count": 1
+    }
+  },
+  "components/ImageCropper.tsx": {
+    "jsx-a11y/no-aria-hidden-on-focusable": {
+      "count": 2
+    }
+  },
+  "lib/__tests__/doubleTap.test.tsx": {
+    "jsx-a11y/anchor-ambiguous-text": {
+      "count": 1
+    }
+  }
 }
