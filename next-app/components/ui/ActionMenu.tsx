@@ -20,6 +20,7 @@ import { VIEWPORT_MARGIN, visualViewportRect } from "@/lib/anchoredPosition";
 import { cn } from "./cn";
 import { DropdownHeader } from "./DropdownHeader";
 import { Drawer, useDrawerChoice } from "./Drawer";
+import { SELECTION_FILL } from "./forcedColors";
 
 /**
  * THE ⋮ OVERFLOW MENU — one component, because there were five (OSO-614).
@@ -973,6 +974,7 @@ export function ActionMenuItem({
        */
       tabIndex={-1}
       disabled={disabled}
+      data-menu-item
       onClick={() => {
         // `onSelect` first: it may open a dialog, and that dialog records
         // whatever holds focus when it mounts as the place to return to. The
@@ -981,7 +983,23 @@ export function ActionMenuItem({
         if (!keepOpen) dismiss();
       }}
       className={cn(
-        "w-full text-left text-sm transition-colors disabled:opacity-50",
+        // Keyboard focus is a 2px outline in every theme, drawn inside the row
+        // where the panel cannot cut it off.
+        "w-full text-left text-sm transition-colors disabled:opacity-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary",
+        // In Windows high contrast the hover tint is thrown away, so the row
+        // under the pointer, pressed or reached with the keys takes the
+        // selection colours. The focused one also keeps its outline, in the
+        // selection's text colour (`globals.css`), so the keys' row is told
+        // apart from the pointer's. Keeping the fill stops the mode
+        // repainting what is inside, so the inside follows the selection's
+        // colours as in `CHOSEN_FILL`, from the same list (`SELECTION_FILL`):
+        // no ground or shadow of its own, edges in its text colour (a tick
+        // box: the tick when on, an empty outline when off). A row that cannot be chosen stays grey, at full strength
+        // so the grey alone says so, and does not light up.
+        SELECTION_FILL.hover,
+        SELECTION_FILL.active,
+        SELECTION_FILL.focusVisible,
+        "forced-colors:disabled:opacity-100 forced-colors:disabled:text-[color:GrayText] forced-colors:disabled:**:text-[color:GrayText]",
         SIZES[size].item,
         destructive
           ? "text-destructive hover:bg-destructive-muted"

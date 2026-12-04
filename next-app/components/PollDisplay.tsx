@@ -105,6 +105,7 @@ function PollOptionBar({
   groupId?: number;
   onClick: () => void;
 }) {
+  const t = useT(m);
   const { html } = option;
   // `null` never reaches a drawn bar — `showResults` is false whenever the
   // server withheld the result (OSO-462) — but the arithmetic must not NaN.
@@ -157,6 +158,8 @@ function PollOptionBar({
             className={`flex-1 text-sm ${isSelected ? "font-medium text-foreground" : "text-foreground"}`}
             dangerouslySetInnerHTML={{ __html: html }}
           />
+          {/* The tint and the tick are for the eye; a screen reader hears it. */}
+          {isSelected && <span className="sr-only">, {t.yourVote}</span>}
           <span className="shrink-0 text-xs font-medium text-muted-foreground tabular-nums">
             {pct}%
           </span>

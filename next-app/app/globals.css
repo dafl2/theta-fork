@@ -1688,6 +1688,21 @@ html[data-native-shell]:has([data-see-through-page]) .animate-fade-in {
       outline: 2px solid Highlight !important;
       outline-offset: 2px;
     }
+    /* A ⋮-menu row reached with the keys is filled with Highlight
+       (`ActionMenuItem`), so its outline is drawn inside it in the
+       selection's text colour: the keys' row is not the pointer's. */
+    [data-menu-item]:focus-visible {
+      outline-color: HighlightText !important;
+      outline-offset: -2px;
+    }
+    /* Inside a chosen option filled with Highlight (`CHOSEN_FILL`), such as
+       a link in your poll vote's text, or lying over one (`chosen-focus`: the
+       side menu's chevron on the current row), the outline is the
+       selection's text colour too, or it would vanish on the fill. */
+    .chosen-fill :focus-visible,
+    .chosen-focus:focus-visible {
+      outline-color: HighlightText !important;
+    }
     /* LOADING PLACEHOLDERS keep their shape: their grey fill is dropped to the
        page's Canvas, so each block gets a GrayText edge instead — the pulsing
        ones by where they stand, a still one by `placeholder-edge`. */

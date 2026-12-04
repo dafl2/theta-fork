@@ -10,7 +10,7 @@ import m from "@/lib/i18n/messages/cCalendar";
 import { Loader } from "./ui/Loading";
 import { EventInviteOnlyBadge } from "./EventInviteOnlyBadge";
 import { Badge } from "./ui/Badge";
-import { DOT_FILL } from "./ui/forcedColors";
+import { CHOSEN_FILL, DOT_FILL } from "./ui/forcedColors";
 
 // The weekday column headers, Monday first — a grid label, not a date. The
 // long Sunday-first names `lib/dates.ts` exports are a different list for a
@@ -147,9 +147,10 @@ export function CalendarView({
             <button
               key={day}
               onClick={() => setSelectedDate(isSelected ? null : day)}
+              aria-pressed={isSelected}
               className={`bg-surface min-h-[56px] sm:min-h-[80px] md:min-h-[100px] p-0.5 sm:p-1 md:p-1.5 text-left transition-colors relative ${
                 isSelected
-                  ? "ring-2 ring-inset ring-violet-500"
+                  ? `ring-2 ring-inset ring-violet-500 ${CHOSEN_FILL}`
                   : dayEvents.length > 0
                     ? "hover:bg-violet-50 dark:hover:bg-violet-950/30"
                     : "hover:bg-surface-2/50"
@@ -171,7 +172,7 @@ export function CalendarView({
                   {dayEvents.slice(0, 4).map((event) => (
                     <span
                       key={event.id}
-                      className={`w-1.5 h-1.5 rounded-full bg-violet-500 ${DOT_FILL}`}
+                      className={`w-1.5 h-1.5 rounded-full bg-violet-500 ${isSelected ? "forced-colors:[&&]:!bg-[color:HighlightText]" : DOT_FILL}`}
                     />
                   ))}
                 </div>

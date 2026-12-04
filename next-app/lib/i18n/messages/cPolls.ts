@@ -45,6 +45,8 @@ export default defineMessages({
     closesOn: (date: string) => `Lukker ${date}`,
     changeAnswer: "Skift svar",
     removeVote: "Fjern stemme",
+    /** Read out after the option you voted for, in the results. */
+    yourVote: "din stemme",
   },
   en: {
     resultsAlways: "Everyone — straight away",
@@ -85,6 +87,7 @@ export default defineMessages({
     closesOn: (date) => `Closes ${date}`,
     changeAnswer: "Change answer",
     removeVote: "Remove vote",
+    yourVote: "your vote",
   },
   kl: {
     resultsAlways: "Tamaasa - massakkut",
@@ -125,9 +128,11 @@ export default defineMessages({
     closesOn: (date) => `${date} matussaaq`,
     changeAnswer: "Akissut allanngortiguk",
     removeVote: "Taasineq peeruk",
+    yourVote: "taasissutit",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "closePoll",
+    "yourVote",
   ],
 });

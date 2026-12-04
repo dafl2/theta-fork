@@ -72,11 +72,13 @@ const ROW_CLASS = "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5 pb
  * Being chosen shows at once: a change animates by the new look's transition,
  * so the chosen look has none for its colours (`chosenTransition`: what it
  * still animates), and only the card left fades back.
+ * Its focus ring is a shadow, which high contrast drops, and the radio inside
+ * is hidden: there the card takes the outline the focused radio cannot show.
  */
 export const choiceCard = (chosen: boolean, transition = "transition-colors", chosenTransition = "") =>
-  `cursor-pointer rounded-lg border ${chosen ? chosenTransition : transition} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+  `cursor-pointer rounded-lg border ${chosen ? chosenTransition : transition} has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring forced-colors:has-[:focus-visible]:outline-2 forced-colors:has-[:focus-visible]:outline-solid forced-colors:has-[:focus-visible]:outline-offset-2 forced-colors:has-[:focus-visible]:outline-[color:Highlight] ${
     chosen
-      ? `border-ring bg-primary-muted ${CHOSEN_FILL} forced-colors:border-[color:Highlight]`
+      ? `border-ring bg-primary-muted ${CHOSEN_FILL}`
       : `border-border hover:bg-surface-2 ${BUTTON_EDGE}`
   }`;
 

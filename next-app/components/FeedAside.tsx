@@ -12,6 +12,7 @@ import tipMessages from "@/lib/i18n/messages/tips";
 import { tipOfTheDay } from "@/lib/tips";
 import { ASIDE_COLUMN } from "@/components/pageColumns";
 import { cn } from "@/components/ui/cn";
+import { CHOSEN_FILL } from "@/components/ui/forcedColors";
 
 /**
  * THE FEED'S RIGHT-HAND COLUMN — OSO-621.
@@ -42,7 +43,7 @@ function CardChip({ chosen, onClick, children }: { chosen: boolean; onClick: () 
       className={cn(
         "rounded-full border px-3 py-1 text-xs transition-colors",
         chosen
-          ? "border-transparent bg-primary-muted font-semibold text-primary forced-colors:border-[Highlight]"
+          ? `border-transparent bg-primary-muted font-semibold text-primary ${CHOSEN_FILL}`
           : "border-border font-medium text-muted-foreground hover:text-foreground",
       )}
     >
