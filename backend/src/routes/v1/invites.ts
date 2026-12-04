@@ -42,6 +42,9 @@ import { canAdminister } from "../../modules/groups/access.ts";
 import { refuseReviewAccount } from "../../modules/users/review-account.ts";
 import { isHeldBack } from "../../modules/verification/policy.ts";
 import { loadRelationship } from "../../modules/users/serialize.ts";
+import { mediaUrlV1VariantOrNull } from "../../modules/media/sign-url.ts";
+import { publicTierSet } from "../../modules/media/tier.ts";
+import { SQUARE_VARIANT_2X } from "../../modules/media/variants.ts";
 import { groupMentions, groupSummary, renderDescription } from "../../modules/groups/serialize.ts";
 import { serializeInvite } from "../../modules/groups/serialize-invite.ts";
 import {
@@ -580,10 +583,25 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
       const invite = await request.data(async (ctx) => {
         const live = await authRepo.findPendingInviteByTokenHash(ctx, tokenHash);
         if (live) {
+          // The group's picture and who sent it, as the open link's page has them.
+          const preview = await authRepo.invitePreviewByTokenHash(ctx, tokenHash);
+          const coverId = preview?.coverImageId ?? null;
+          const [people, publicCovers] = await Promise.all([
+            usersRepo.userSummariesByIds(ctx, live.invitedById == null ? [] : [live.invitedById]),
+            // The cover's tier is the shell rule's (see `coverIsPublic` in groups.ts).
+            publicTierSet(ctx, [coverId]),
+          ]);
+          const sender = live.invitedById == null ? undefined : people.get(live.invitedById);
           return {
             groupName: live.groupName,
             groupSlug: live.groupSlug,
             groupDescriptionHtml: await descriptionHtmlOf(ctx, live.groupId),
+            groupCoverImageUrl: mediaUrlV1VariantOrNull(
+              coverId,
+              SQUARE_VARIANT_2X,
+              coverId != null && publicCovers.has(coverId),
+            ),
+            inviter: sender ? { name: sender.name ?? "", avatar: sender.avatar } : null,
             /**
              * `null` WHEN THE INVITATION NAMES AN ACCOUNT, the same rule
              * `Invite.email` carries — and this is the road that makes the
@@ -617,6 +635,8 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
             groupName: mine.groupName,
             groupSlug: String(mine.groupId),
             groupDescriptionHtml: await descriptionHtmlOf(ctx, mine.groupId),
+            groupCoverImageUrl: null,
+            inviter: null,
             email: null,
             isExistingUser: true,
             createdAt: mine.createdAt.toISOString(),
@@ -743,6 +763,9 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
           groupName: invite.groupName,
           groupSlug: invite.groupSlug,
           groupDescriptionHtml: await descriptionHtmlOf(ctx, invite.groupId),
+          // Spent now: the page that declined already has the picture and sender.
+          groupCoverImageUrl: null,
+          inviter: null,
           // Same rule as the read above: an invitation that names an account
           // does not disclose the address.
           email: invite.userId == null ? invite.email : null,

@@ -23,6 +23,7 @@ import { formatMonthYear } from "@/lib/dates";
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cProfile";
 import type { Locale } from "@/lib/i18n/core";
+import { fromTouch } from "@/lib/touchInput";
 
 /**
  * Where the card goes, and how tall it may be — the third field is not
@@ -565,6 +566,8 @@ export function HoverCard<P extends object>({
     // timer is orphaned rather than replaced.
     if (openTimer.current) clearTimeout(openTimer.current);
     if (open) return;
+    // A tap fires mouseenter and focus too; on touch the card stays shut (`touchInput`).
+    if (fromTouch()) return;
     openTimer.current = setTimeout(() => {
       position();
       setOpen(true);

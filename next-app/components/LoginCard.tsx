@@ -57,6 +57,7 @@ export function LoginCard({
   heading,
   headingClassName = "text-xl font-semibold text-foreground",
   newHereClassName,
+  newHereHref = "/login/opret-konto",
   onSignedIn,
   onStepChange,
   brand,
@@ -68,6 +69,8 @@ export function LoginCard({
   headingClassName?: string;
   /** Extra classes for "Ny på Theta? Opret konto" — /login leaves it out on a phone, whose pitch already offers it. */
   newHereClassName?: string;
+  /** Where "Ny på Theta? Opret konto" goes: an invitation's own sign-up, from `/login/log-ind` on one. */
+  newHereHref?: string;
   /**
    * After the session exists and `GET /me` has been told to read again.
    * `fullLoad`: the account speaks another language than this page, and its
@@ -442,7 +445,7 @@ export function LoginCard({
       {notice}
       {body}
       {step === "start" && (
-        <Link href="/login/opret-konto" className={cn(secondaryButtonClass, "mt-[62px]", newHereClassName)}>
+        <Link href={newHereHref} className={cn(secondaryButtonClass, "mt-[62px]", newHereClassName)}>
           {t.newHere}
         </Link>
       )}

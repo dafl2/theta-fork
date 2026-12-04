@@ -8,6 +8,9 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { isThetaError } from "@theta/api-client";
 import { fetchInvite, redeemSignupCode, register, requestSignup } from "@/lib/api/session";
 import { meKey } from "@/lib/hooks/useCurrentUser";
+import { loginHref } from "@/lib/loginHref";
+import { thetaApi, dataOf } from "@/lib/api/theta";
+import type { components } from "@theta/api-client";
 import { useMe } from "@/lib/hooks/useConversations";
 import { useLogout } from "@/lib/hooks/useLogout";
 import { Button } from "@/components/ui/Button";
@@ -51,12 +54,26 @@ function SignupForm() {
   const t = useT(m);
   const stepBack = useStepBack();
   /** The way back to the login, over every state of the page. */
-  const back = { href: "/login", onClick: stepBack };
   useTitle(t.signUpTitle);
   const router = useRouter();
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
   const inviteToken = searchParams.get("invite");
+  /**
+   * AN OPEN INVITATION LINK'S "NY PÅ THETA? OPRET KONTO" (2026-12-02): the
+   * ordinary open sign-up, and the group joined through the link the moment
+   * the account exists — kept until verified, like any join (OSO-1577).
+   */
+  const linkToken = inviteToken ? null : searchParams.get("link");
+  // Back to the invitation the sign-up came from, or to the login.
+  const back = {
+    href: inviteToken
+      ? `/invitationer/${encodeURIComponent(inviteToken)}`
+      : linkToken
+        ? `/invitationer/link/${encodeURIComponent(linkToken)}`
+        : "/login",
+    onClick: stepBack,
+  };
   // OSO-1504: a browser can still be signed in as somebody else (the launch
   // page's confirm signs its creator in, and they open the next mail). Only
   // the invited address may accept, so that session cannot take this
@@ -191,8 +208,9 @@ function SignupForm() {
     try {
       const me = await redeemSignupCode(email, code, requestKey);
       // To the feed, where a new account's welcome posts stand (`WelcomePosts`),
-      // an invitation's groups and all, as the app does.
-      const next = "/feed";
+      // an invitation's groups and all, as the app does — or, from an open
+      // link, into its group (or back to the link, which says the join is kept).
+      const next = linkToken ? await joinThroughLink(linkToken) : "/feed";
       // The account's language before `GET /me` hears it, as the login does (OSO-1166).
       if (adopt(me.locale)) {
         window.location.replace(next);
@@ -514,7 +532,8 @@ function SignupForm() {
           <p className="text-center text-sm text-subtle-foreground mt-4 sm:mt-6">
             {t.haveAccount}{" "}
             <Link
-              href="/login"
+              // From an invitation: its sign-in, and back to it (`loginHref`).
+              href={back.href === "/login" ? "/login" : loginHref(back.href)}
               className="text-primary hover:text-primary-hover font-medium transition-colors"
             >
               {t.signIn}
@@ -522,4 +541,22 @@ function SignupForm() {
           </p>
         </AuthCard>
   );
+}
+
+/**
+ * Join the group behind an open link as the account just made, and say where
+ * to go: into the group, or back to the link's page, which tells a kept join
+ * (OSO-1577) or a dead link apart by itself. Never throws: the account exists
+ * either way, and the link's page is the place to try again.
+ */
+async function joinThroughLink(token: string): Promise<string> {
+  const back = `/invitationer/link/${encodeURIComponent(token)}`;
+  try {
+    const result = dataOf<components["schemas"]["InviteAccepted"]>(
+      await thetaApi.http.POST("/invite-links/token/{token}/join", { params: { path: { token } } }),
+    );
+    return `/grupper/${result.group.slug}`;
+  } catch {
+    return back;
+  }
 }

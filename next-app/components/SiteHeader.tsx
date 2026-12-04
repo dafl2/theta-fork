@@ -42,6 +42,9 @@ import { isStandalonePage } from "@/lib/standalonePages";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cSiteHeader";
 import common from "@/lib/i18n/messages/common";
+import authMessages from "@/lib/i18n/messages/auth";
+import { loginHref, signUpHref } from "@/lib/loginHref";
+import { Button } from "@/components/ui/Button";
 import feedbackMessages from "@/lib/i18n/messages/cFeedback";
 import inviterMessages from "@/lib/i18n/messages/inviter";
 import { SideMenu } from "@/components/SideMenu";
@@ -59,8 +62,20 @@ import { isThetaError } from "@theta/api-client";
  * `CenteredCard` — so the bar's small mark above it was the same logo twice.
  * The bar's "Log ind" is no loss either: `InviteLinkClient` already handles
  * the signed-in and the has-an-account reader inside the card.
+ *
+ * EXCEPT A GROUP INVITATION (2026-12-02): with open sign-up, a personal group
+ * invitation and an open group link stand under the bar, which says who you
+ * are signed in as, or offers "Opret konto" and "Log ind" (`InvitationLanding`).
  */
 const HIDDEN_PATHS = ["/login", "/adgang", "/tilmelding", "/invitationer", "/u/activate-account", "/u/password-reset"];
+
+/** `/invitationer/{token}` and `/invitationer/link/{token}`: a group's invitation, with the bar. */
+const GROUP_INVITATION = /^\/invitationer\/(?:link\/)?(?!personlig\/|messenger\/|link\/?$)[^/]+\/?$/;
+
+/** A guest's "Opret konto" and "Log ind": back to this page, and an invitation's own sign-up on one (`lib/loginHref`). */
+function guestHrefs(pathname: string): { signIn: string; signUp: string } {
+  return { signIn: loginHref(pathname), signUp: signUpHref(pathname) };
+}
 
 /** A row of the avatar menu, and its 16px line icon. */
 const MENU_ROW = "flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-muted transition-colors";
@@ -86,7 +101,9 @@ export function SiteHeader() {
   const t = useT(m);
   const tu = useT(mu);
   const tc = useT(common);
+  const ta = useT(authMessages);
   const pathname = usePathname();
+  const guest = guestHrefs(pathname);
   const shownPathname = useShownPathname();
   const { data: user, isLoading } = useCurrentUser();
   const unreadCount = useUnreadNotificationCount();
@@ -360,7 +377,7 @@ export function SiteHeader() {
     clearHighlight();
   }
 
-  if (HIDDEN_PATHS.some((p) => pathname.startsWith(p)) || isComposerRoute(pathname) || isStandalonePage(pathname)) return null;
+  if ((HIDDEN_PATHS.some((p) => pathname.startsWith(p)) && !GROUP_INVITATION.test(pathname)) || isComposerRoute(pathname) || isStandalonePage(pathname)) return null;
 
   async function handleLogout() {
     setDropdownOpen(false);
@@ -427,9 +444,11 @@ export function SiteHeader() {
 
             It is the only Home link, on a phone and a desktop alike — there is
             no house button in the header and no Hjem row in the menu. On a
-            phone it is padded to the same 40px box as the icons beside it. */}
+            phone it is padded to the same 40px box as the icons beside it.
+            A guest (the open invitation pages show the bar signed out) goes
+            to the welcome screen, not into the feed (2026-12-03). */}
         <Link
-          href="/feed"
+          href={user || isLoading ? "/feed" : "/login"}
           className="shrink-0 group flex items-center gap-0 overflow-hidden p-1.5 lg:p-0 native:p-0"
         >
           <img
@@ -907,13 +926,16 @@ export function SiteHeader() {
             </div>
             </>
           ) : (
-            <Link
-              href="/login"
-              // Not while the page itself is a login form (a private event's link).
-              className="[body:has([data-login-form])_&]:hidden px-4 py-2 text-sm font-medium bg-violet-600 text-white rounded-lg hover:bg-violet-700 transition-colors"
-            >
-              {tc.signIn}
-            </Link>
+            // Not while the page itself is a login form (a private event's link).
+            <div className="[body:has([data-login-form])_&]:hidden flex items-center gap-1">
+              {/* Open sign-up (2026-12-02): a guest can make an account from the bar. */}
+              <Button asChild size="sm" variant="secondary" className="min-h-8 text-sm">
+                <Link href={guest.signUp}>{ta.createAccount}</Link>
+              </Button>
+              <Button asChild size="sm" className="min-h-8 text-sm">
+                <Link href={guest.signIn}>{tc.signIn}</Link>
+              </Button>
+            </div>
           )}
         </div>
       </div>

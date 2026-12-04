@@ -2013,6 +2013,23 @@ export async function groupInviteLinkPreviewByTokenHash(
   };
 }
 
+/**
+ * The cover behind a live personal invitation, for its page: the open link's
+ * `groupInviteLinkPreviewByTokenHash`, through a definer (drizzle/0176) for
+ * the same reason — the reader may be signed out, and the group Skjult.
+ */
+export async function invitePreviewByTokenHash(
+  ctx: DataContext,
+  tokenHash: string,
+): Promise<{ coverImageId: number | null } | null> {
+  const rows = (await ctx.tx.execute(sql`
+    SELECT cover_image_id FROM app_invite_preview_by_token_hash(${tokenHash})
+  `)) as unknown as Array<{ cover_image_id: string | number | null }>;
+  const row = rows[0];
+  if (!row) return null;
+  return { coverImageId: row.cover_image_id == null ? null : Number(row.cover_image_id) };
+}
+
 /** Record that this person came in through this link. Idempotent. */
 export async function recordGroupInviteLinkJoin(
   ctx: DataContext,

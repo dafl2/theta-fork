@@ -1002,6 +1002,75 @@ describe("SiteHeader in a page the app pushed", () => {
   });
 });
 
+/**
+ * A GROUP INVITATION STANDS UNDER THE BAR (2026-12-02). The `/invitationer`
+ * pages had no header, but with open sign-up a personal group invitation and
+ * an open group link do: the bar says who you are signed in as, or offers a
+ * guest "Opret konto" and "Log ind", which there carry the invitation along.
+ * The personal invite link and the Messenger one keep their own screens.
+ */
+describe("SiteHeader on an invitation", () => {
+  afterEach(() => {
+    pathname.value = "/";
+  });
+  const header = () => document.querySelector("header");
+  function asGuestOn(path: string) {
+    currentUser.value = null;
+    pathname.value = path;
+    render(<SiteHeader />);
+  }
+  const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+
+  it("is shown on a personal group invitation", () => {
+    asGuestOn("/invitationer/abc");
+    expect(header()).not.toBeNull();
+  });
+
+  it("is shown on an open group link", () => {
+    asGuestOn("/invitationer/link/abc");
+    expect(header()).not.toBeNull();
+  });
+
+  it("is still hidden on the personal invite link, the Messenger invitation and the login", () => {
+    for (const path of ["/invitationer/personlig/abc", "/invitationer/messenger/abc", "/invitationer/link", "/login"]) {
+      asGuestOn(path);
+      expect(header(), path).toBeNull();
+    }
+  });
+
+  it("sends a guest's Theta mark to the welcome screen, not into the feed", () => {
+    asGuestOn("/invitationer/link/abc");
+    expect(screen.getByAltText("Theta").closest("a")!.getAttribute("href")).toBe("/login");
+  });
+
+  it("offers a guest Opret konto, and a Log ind back to the page, away from an invitation", () => {
+    asGuestOn("/udforsk");
+    expect(href("Opret konto")).toBe("/login/opret-konto");
+    expect(href("Log ind")).toBe("/login/log-ind?redirect=%2Fudforsk");
+  });
+
+  it("on an open link, signs up through the link and signs in back to it", () => {
+    asGuestOn("/invitationer/link/abc");
+    expect(href("Opret konto")).toBe("/login/opret-konto?link=abc");
+    expect(href("Log ind")).toBe("/login/log-ind?redirect=%2Finvitationer%2Flink%2Fabc");
+  });
+
+  it("on a personal invitation, signs up with the invitation and signs in back to it", () => {
+    asGuestOn("/invitationer/abc");
+    expect(href("Opret konto")).toBe("/login/opret-konto?invite=abc");
+    expect(href("Log ind")).toBe("/login/log-ind?redirect=%2Finvitationer%2Fabc");
+  });
+
+  it("offers neither to somebody signed in", () => {
+    currentUser.value = { id: 1, name: "Ida", username: "ida", avatar_template: "/avatar/{size}.png" };
+    pathname.value = "/invitationer/abc";
+    render(<SiteHeader />);
+    expect(header()).not.toBeNull();
+    expect(screen.queryByRole("link", { name: "Opret konto" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Log ind" })).toBeNull();
+  });
+});
+
 describe("SiteHeader in English", () => {
   it("names the bar, the account menu and the drawer in English", async () => {
     const { LocaleProvider } = await import("@/lib/i18n/client");

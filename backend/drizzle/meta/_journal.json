@@ -1233,6 +1233,13 @@
       "when": 1796201698079,
       "tag": "0175_delete_group_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 176,
+      "version": "7",
+      "when": 1796289998146,
+      "tag": "0176_invite_preview",
+      "breakpoints": true
     }
   ]
 }

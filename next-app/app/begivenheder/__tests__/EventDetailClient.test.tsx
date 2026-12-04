@@ -605,7 +605,7 @@ describe("EventDetailClient — signing up without an account", () => {
     const form = screen.getByRole("region", { name: "Tilmeld dig" });
     expect(within(form).getByRole("checkbox", { name: "Bliv også medlem af Beta" })).toHaveProperty("checked", true);
     expect(within(form).getByRole("link", { name: "Log ind" }).getAttribute("href")).toBe(
-      `/login?redirect=${encodeURIComponent("/begivenheder/8")}`,
+      `/login/log-ind?redirect=${encodeURIComponent("/begivenheder/8")}`,
     );
   });
 
@@ -684,7 +684,7 @@ describe("EventDetailClient — signing up without an account", () => {
     expect(screen.queryByRole("heading", { name: "Tilmeld dig" })).toBeNull();
     // Somebody with an account may still hold a seat to change: log in.
     expect(screen.getByRole("link", { name: "Log ind for at tilmelde dig" }).getAttribute("href")).toBe(
-      `/login?redirect=${encodeURIComponent("/begivenheder/8")}`,
+      `/login/log-ind?redirect=${encodeURIComponent("/begivenheder/8")}`,
     );
   });
 

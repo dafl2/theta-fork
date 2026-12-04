@@ -48685,10 +48685,16 @@ export interface components {
             lastSentAt: string;
             alsoJoins: components["schemas"]["InviteChainGroup"][];
         };
+        Inviter: {
+            name: string;
+            avatar: components["schemas"]["Avatar"];
+        };
         PublicInvite: {
             groupName: string;
             groupSlug: string;
             groupDescriptionHtml: string | null;
+            groupCoverImageUrl: string | null;
+            inviter: components["schemas"]["Inviter"] | null;
             email: string | null;
             isExistingUser: boolean;
             /** Format: date-time */
@@ -48713,10 +48719,6 @@ export interface components {
             createdAt: string;
             joinCount: number;
             alsoJoins: components["schemas"]["InviteChainGroup"][];
-        };
-        Inviter: {
-            name: string;
-            avatar: components["schemas"]["Avatar"];
         };
         InviteParentRequired: {
             group: components["schemas"]["GroupSummary"];

@@ -279,7 +279,7 @@ describe("the feed's welcome card", () => {
     render(<FeedClient recentDays={[]} />);
 
     expect(screen.getByText("Log ind").closest("a")?.getAttribute("href")).toBe(
-      "/login?redirect=%2Ffeed",
+      "/login/log-ind?redirect=%2Ffeed",
     );
     expect(screen.queryByText("Dit feed kunne ikke hentes")).toBeNull();
   });
