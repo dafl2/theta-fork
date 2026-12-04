@@ -2015,7 +2015,7 @@ export async function groupInviteLinkPreviewByTokenHash(
 
 /**
  * The cover behind a live personal invitation, for its page: the open link's
- * `groupInviteLinkPreviewByTokenHash`, through a definer (drizzle/0174) for
+ * `groupInviteLinkPreviewByTokenHash`, through a definer (drizzle/0176) for
  * the same reason — the reader may be signed out, and the group Skjult.
  */
 export async function invitePreviewByTokenHash(
