@@ -119,6 +119,19 @@ export const AttachmentSchema = z
      */
     durationSeconds: z.number().int().nonnegative().nullable(),
     /**
+     * A sound clip's own wave (OSO-1339): its loudness in 60 even slices, each
+     * 10–95, a bar's height in percent, for the player to draw once it plays.
+     * `null` for anything not a sound clip, and until the server has measured
+     * it (within a minute of the upload).
+     */
+    waveform: z.array(z.number().int().min(0).max(100)).nullable(),
+    /**
+     * A sound clip the server could not read (Thea, 2026-12-01): drawn with a
+     * flat line and "Kan ikke afspilles", its buttons off. `false` for anything
+     * else, and for a clip not yet measured.
+     */
+    unplayable: z.boolean(),
+    /**
      * The uploader's description of a picture (OSO-1339), for its `alt` /
      * `accessibilityLabel`; `null` for none, and for anything not an image.
      */

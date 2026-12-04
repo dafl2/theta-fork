@@ -193,6 +193,8 @@ export function serializeAttachment(
     width: row.width,
     height: row.height,
     durationSeconds: row.durationSeconds,
+    waveform: row.waveform,
+    unplayable: row.kind === "audio" && row.unplayable,
     // Only ever written for an image (`resolveStructured`, `resolveAttachments`).
     altText: row.altText,
   };

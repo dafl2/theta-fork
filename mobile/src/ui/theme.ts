@@ -19,6 +19,9 @@ const light = {
   // A comment or reply new to the reader — the web's (globals.css
   // --highlight-muted): sky in both schemes, the tint alone.
   highlight: "#e0f2fe",
+  // A searched word in a message (OSO-815): one marker on every bubble, own or not, with its own dark ink.
+  searchMark: "#bae6fd",
+  searchMarkText: "#030712",
   // A switch that is off (the web's Switch): gray-300, so it reads as a control, not as disabled.
   // 3:1 or more on white and the grey fill: a switch you can see is off (gray-300 was 1.5:1).
   switchOff: "#858d9a",
@@ -125,6 +128,8 @@ const dark: typeof light = {
   // A new comment's tint: a deep blue, so links (#a783ff) and grey text on it
   // pass AA (4.9 / 4.7:1). The web's #193951 was 4:1 under them.
   highlight: "#0a2856",
+  searchMark: "#bae6fd",
+  searchMarkText: "#030712",
   // An off switch you can see: 3:1 or more on the card and the grey fill.
   switchOff: "#6b7280",
   switchOn: "#6e31ff",
@@ -214,6 +219,8 @@ const lightContrast: Theme = {
   primaryBorder: "#6e31ff",
   unreadRow: "#d1cffe",
   highlight: "#bae6fd",
+  searchMark: "#7dd3fc",
+  searchMarkText: "#030712",
   anon: "#111827",
   anonBg: "#e5e7eb",
   green: "#014e3d",
@@ -251,6 +258,8 @@ const darkContrast: Theme = {
   unreadRow: "#40189d",
   // The web's .dark.high-contrast --highlight-muted.
   highlight: "#0c4a6e",
+  searchMark: "#bae6fd",
+  searchMarkText: "#030712",
   anon: "#f3f4f6",
   anonBg: "#374151",
   green: "#d3f4e8",

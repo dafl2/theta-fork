@@ -48,7 +48,7 @@ export default defineMessages({
     emojisTabDescription: "Gruppens egne emojis, som medlemmerne kan bruge i opslag og kommentarer",
     tabsFootnote: "Skjulte faner vises ikke for nogen. Opslag kan ikke skjules.",
     groupChat: "Gruppechat",
-    groupChatHelp: "En chat for alle gruppens medlemmer, som en fane efter Opslag. Kan ikke slås fra igen.",
+    groupChatHelp: "En chat for alle gruppens medlemmer, som en fane efter Opslag. Den kan slettes igen.",
     /** Gruppechat's own screen (OSO-1634), the web's words (groupsAdmin). */
     groupChatMemberOnly: "Kun en administrator, der selv er medlem af gruppen, kan slå gruppechatten til.",
     shareHeading: "Opslag og begivenheder i gruppechatten",
@@ -60,7 +60,7 @@ export default defineMessages({
     shareByHandNote: "Uanset hvad du vælger her, kan alle i gruppechatten dele et enkelt opslag i den med \"Del i gruppechatten\" i opslagets menu (⋮).",
     groupChatTurnOn: "Slå gruppechat til",
     groupChatOnTitle: "Slå gruppechat til?",
-    groupChatOnBody: "Alle gruppens medlemmer kommer med i chatten, og nye medlemmer kommer med, når de bliver optaget. Gruppechatten kan ikke slås fra igen.",
+    groupChatOnBody: "Alle gruppens medlemmer kommer med i chatten, og nye medlemmer kommer med, når de bliver optaget.",
     groupChatOn: "Slå til",
 
     // GroupForms.tsx
@@ -173,7 +173,7 @@ export default defineMessages({
     emojisTabDescription: "The group's own emojis, for members to use in posts and comments",
     tabsFootnote: "Hidden tabs aren't shown to anyone. Posts can't be hidden.",
     groupChat: "Group chat",
-    groupChatHelp: "A chat for every member of the group, as a tab after Posts. Can't be turned off again.",
+    groupChatHelp: "A chat for every member of the group, as a tab after Posts. It can be deleted again.",
     groupChatMemberOnly: "Only an admin who is a member of the group can turn on the group chat.",
     shareHeading: "Posts and events in the group chat",
     shareIntro: "A post or event shared in the group chat shows up as a card in the chat, which people can open from there. It helps in a group where many people mostly use the chat, so they see what is new in the group too.",
@@ -184,7 +184,7 @@ export default defineMessages({
     shareByHandNote: "Whatever you choose here, anyone in the group chat can share a single post in it with \"Share in the group chat\" in the post's menu (⋮).",
     groupChatTurnOn: "Turn on the group chat",
     groupChatOnTitle: "Turn on the group chat?",
-    groupChatOnBody: "Every member of the group joins the chat, and new members join it when they are admitted. The group chat can't be turned off again.",
+    groupChatOnBody: "Every member of the group joins the chat, and new members join it when they are admitted.",
     groupChatOn: "Turn on",
 
     saveFailed: "Couldn't save the settings",
@@ -294,7 +294,7 @@ export default defineMessages({
     tabsFootnote: "Immikkoortut takuneqarsinnaanngitsut kimulluunniit takutinneqassanngillat. Ilanngussat takuneqarsinnaanngitsuusinnaanngillat.",
     // Not yet translated (group chat; review: OSO-1031) — English until it is.
     groupChat: "Eqimattami oqaloqatigiinneq",
-    groupChatHelp: "Eqimattami ilaasortat tamarmik oqaloqatigiinnerat Ilanngussap kingorna fanetut. Qaminneqaqqissinnaanngilaq.",
+    groupChatHelp: "Eqimattami ilaasortat tamarmik oqaloqatigiinnerat Ilanngussap kingorna fanetut. Peerneqaqqissinnaavoq.",
     // Unreviewed Greenlandic (2026-11-25, OSO-1613).
     groupChatMemberOnly: "Aqutsisoq eqimattami ilaasortaasoq kisimi eqimattami oqaloqatigiinnermik ikitsisinnaavoq.",
     shareHeading: "Allagarsiussat pisussallu eqimattami oqaloqatigiinnermi",
@@ -369,7 +369,7 @@ export default defineMessages({
   klPending: [
     "addCard", "allowPublicPosts", "allowPublicPostsHelp", "card", "cardBody", "cardGone", "cardN",
     "cardOnWeb", "cardTitle", "cards", "cardsHelp", "changeCover", "dangerZone",
-    "emojisTabDescription", "groupChatMemberOnly", "newCard", "rulesCount", "shareByHandNote",
+    "emojisTabDescription", "groupChatHelp", "groupChatMemberOnly", "groupChatOnBody", "newCard", "rulesCount", "shareByHandNote",
     "shareEventsInChat", "shareEventsInChatDescription", "shareHeading", "shareIntro",
     "sharePostsInChat", "sharePostsInChatDescription",
   ],

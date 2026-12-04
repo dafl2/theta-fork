@@ -35,6 +35,8 @@ export default defineMessages({
     reportIllegalOtherNeedsText: "Skriv kort, hvad der er ulovligt, når du vælger Andet ulovligt",
     reportNoEvidence: "Du kan kun anmelde nogen, der har skrevet i samtalen",
     oneCursor: "Brug kun én af ?cursor=, ?before= eller ?after=.",
+    /** OSO-815: the message search needs two characters. */
+    searchTooShort: "Skriv mindst to tegn for at søge.",
     attachmentNotHere:
       "Filen findes ikke, tilhører en anden bruger eller blev uploadet et andet sted.",
     noBody: "Skriv en besked",
@@ -86,6 +88,7 @@ export default defineMessages({
     reportIllegalOtherNeedsText: "Say briefly what is illegal when you choose Other illegal content",
     reportNoEvidence: "You can only report someone who has written in the conversation",
     oneCursor: "Use only one of ?cursor=, ?before= or ?after=.",
+    searchTooShort: "Type at least two characters to search.",
     attachmentNotHere:
       "The file doesn't exist, belongs to another user or was uploaded somewhere else.",
     noBody: "Write a message",
@@ -141,6 +144,7 @@ export default defineMessages({
     reportIllegalOtherNeedsText: "Inatsisinut unioqqutitsineq alla toqqarukku, suna inatsisinut unioqqutitsinersoq naatsumik allaguk",
     reportNoEvidence: "Oqaloqatigiinnermi allannikkut taamaallaat nalunaarutigisinnaavatit",
     oneCursor: "?cursor=, ?before= imaluunniit ?after= ataaseq kisiat atoruk.",
+    searchTooShort: "Ujaasinissamut naqinnerit minnerpaamik marluk allakkit.",
     attachmentNotHere:
       "Fili nassaassaanngilaq, atuisup allap pigaa imaluunniit allap uploadigaraa.",
     noBody: "Oqariartuummik allagit",
@@ -170,6 +174,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
+    "searchTooShort",
     "acceptBeforeAdding", "cannotMarkUnread", "eventCardFallback", "lastEvent", "lastPost",
     "lastPostBy", "lastPostSharedBy", "mutedUntilOutOfRange", "noSharedGroupWith",
     "postCardFallback", "postCardPushOnlyGroupChat", "postCardSharedFallback",

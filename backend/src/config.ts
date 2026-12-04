@@ -258,6 +258,12 @@ const schema = z.object({
   /** Lifetime of a `_t` session cookie. Discourse used a year; so do we. */
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(365),
   /**
+   * How long a GET or HEAD may reuse a session this pod resolved a moment ago
+   * (src/auth/session-cache.ts), in ms; 0 = off. It is also how long another
+   * pod can go on accepting a session revoked here, so keep it short.
+   */
+  THETA_SESSION_CACHE_TTL_MS: z.coerce.number().int().min(0).max(60_000).default(5000),
+  /**
    * `Secure` on the session cookie. Defaults to on in production.
    * Must be off for plain-HTTP local development or the browser drops them.
    */

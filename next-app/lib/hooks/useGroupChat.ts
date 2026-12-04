@@ -8,13 +8,14 @@ import type { components, Group } from "@theta/api-client";
 import { useChatDock } from "@/components/ChatDock";
 import { dataOf, thetaApi } from "@/lib/api/theta";
 import { useConversation } from "./useConversation";
+import { groupDocumentKey } from "./useGroupPage";
 import { conversationsKey } from "./useConversations";
 import { retryUnlessRefused } from "./queryRetry";
 
 /**
  * A GROUP'S OWN CHAT (OSO-1016): one conversation per group, every active
- * member seated. Any group's admin turns it on (Faner); it is not turned off
- * again. Seeding it from Messenger is an experiment (experiments/messenger-import).
+ * member seated. Any group's admin turns it on (Gruppechat), and may delete it
+ * again (OSO-1693). Seeding it from Messenger is an experiment (experiments/messenger-import).
  */
 export type GroupChat = components["schemas"]["GroupChat"];
 
@@ -32,7 +33,7 @@ export function useGroupChat(ref: string, enabled = true) {
   });
 }
 
-/** Turn the chat on — idempotent, and there is no off. */
+/** Turn the chat on. Idempotent. */
 export function useCreateGroupChat(ref: string) {
   const queryClient = useQueryClient();
   return useMutation({
@@ -42,6 +43,32 @@ export function useCreateGroupChat(ref: string) {
       queryClient.setQueryData(groupChatKey(ref), chat);
       // The inbox has a new conversation in it.
       void queryClient.invalidateQueries({ queryKey: conversationsKey });
+    },
+  });
+}
+
+/**
+ * The chat with its message count (`?count=true`), asked for when an admin
+ * presses delete (OSO-1693): what the warning rests on. Not cached: the Chat
+ * tab's read stays a lookup.
+ */
+export function fetchGroupChatCount(ref: string): Promise<GroupChat> {
+  return thetaApi.http
+    .GET("/groups/{ref}/chat", { params: { path: { ref }, query: { count: "true" } } })
+    .then(dataOf<GroupChat>);
+}
+
+/** Delete the chat and every message in it, for every member (OSO-1693). */
+export function useDeleteGroupChat(ref: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      thetaApi.http.DELETE("/groups/{ref}/chat", { params: { path: { ref } } }).then(dataOf<GroupChat>),
+    onSuccess: (chat) => {
+      queryClient.setQueryData(groupChatKey(ref), chat);
+      // The inbox has one conversation fewer, and the group's share switches went off.
+      void queryClient.invalidateQueries({ queryKey: conversationsKey });
+      void queryClient.invalidateQueries({ queryKey: groupDocumentKey(ref), exact: true });
     },
   });
 }

@@ -22,6 +22,7 @@ import {
   flagInGroupQueue,
   suspensionInForce,
   type ViewerId,
+  ownPostExcluded,
 } from "../db/visibility.ts";
 import {
   type CursorPosition,
@@ -43,7 +44,7 @@ import {
 } from "../modules/groups/location-facet-cache.ts";
 import { escapeLike } from "../modules/discovery/tsquery.ts";
 import type { GroupRef } from "../modules/groups/ref.ts";
-import type { DataContext } from "./context.ts";
+import { txSql, type DataContext } from "./context.ts";
 import { descendantIds, groupDepth } from "../db/tree.ts";
 import { rootPostIdSql } from "./thread.ts";
 import { liveFollowSql } from "../db/follow-rule.ts";
@@ -283,16 +284,6 @@ function viewerIsStaffExpr(viewerId: number | null): SQL<boolean> {
  */
 function memberCountExpr(groupIdColumn: PgColumn | SQL): SQL<number> {
   return sql<number>`app_group_member_count(${groupIdColumn})`;
-}
-
-/**
- * The `posts p` predicate that drops the viewer's own posts from the unread
- * count (OSO-429). Anonymous posts included: `author_id` is still the writer,
- * and the writer knows what they wrote.
- */
-function ownPostExcluded(viewerId: number | null): SQL<boolean> {
-  if (viewerId == null) return sql<boolean>`true`;
-  return sql<boolean>`(p.author_id IS NULL OR p.author_id <> ${viewerId})`;
 }
 
 /** Since when a follower's unread count runs (OSO-1524): their last visit, else the follow itself. NULL for no follow. */
@@ -605,7 +596,20 @@ export async function findGroupDescription(
 export async function groupActivityMarker(ctx: DataContext): Promise<string | null> {
   const viewerId = ctx.viewer.id;
   if (viewerId == null) return null;
-  const rows = (await ctx.tx.execute(sql`
+  // RAW postgres.js, NOT DRIZZLE: every `/me` poll runs this, and building it
+  // with Drizzle's `sql` cost more Node CPU than Postgres spent running it:
+  // 232 µs of Node CPU per call through Drizzle, 103 µs raw (perf review,
+  // 2026-12-03). Same transaction, viewer and RLS as every other read here:
+  // see `txSql`.
+  //
+  // THE PREDICATES ARE WRITTEN OUT, for a signed-in viewer: `ownPostExcluded`,
+  // `postContainerVisible` (with `eventListed`, `groupVisible`,
+  // `effectiveMembership`, `eventAttendee`, `eventInvited`) and `publishedSql`,
+  // as src/db/visibility.ts renders them today. test/hot-statements-raw.test.ts
+  // keeps the Drizzle version, built from those live helpers, and fails when
+  // this text and theirs part (it compares the two statements' SQL text, and
+  // their rows); a change to any of them is a change here too.
+  const rows = await txSql(ctx)<{ marker: string }[]>`
     SELECT left(md5(x.id::text || ':' || x.created_at::text), 16) AS marker
       FROM (
         SELECT m.group_id FROM memberships m WHERE m.user_id = ${viewerId} AND m.status = 'active'
@@ -619,15 +623,80 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
            AND p.deleted_at IS NULL
            AND p.parent_id IS NULL
            AND p.hidden_at IS NULL
-           AND ${ownPostExcluded(viewerId)}
-           AND ${postContainerVisible(sql`p.container_type`, sql`p.container_id`, viewerId)}
-           AND ${publishedSql("p", viewerId)}
+           AND (p.author_id IS NULL OR p.author_id <> ${viewerId})
+           AND (
+             p.container_type = 'group'
+             OR EXISTS (
+               SELECT 1 FROM events pcv
+                WHERE pcv.id = p.container_id
+                  AND pcv.deleted_at IS NULL
+                  AND (
+                    CASE WHEN pcv.is_private
+                      THEN EXISTS (
+                        SELECT 1 FROM event_groups eg
+                         WHERE eg.event_id = pcv.id
+                           AND EXISTS (
+                             SELECT 1 FROM effective_memberships em
+                              WHERE em.group_id = eg.group_id
+                                AND em.user_id = ${viewerId}
+                                AND em.is_content_visible
+                           )
+                      )
+                      ELSE (EXISTS (
+                        SELECT 1 FROM event_groups eg
+                         WHERE eg.event_id = pcv.id
+                           AND (EXISTS (
+                             SELECT 1 FROM groups g
+                              WHERE g.id = eg.group_id
+                                AND g.deleted_at IS NULL
+                                AND g.privacy_level = 'public_group'
+                                AND ((g.parent_id IS NULL OR g.audience = 'open') OR app_user_in_group(g.parent_id, ${viewerId}::bigint))
+                           ) OR EXISTS (
+                             SELECT 1 FROM effective_memberships em
+                              WHERE em.group_id = eg.group_id
+                                AND em.user_id = ${viewerId}
+                                AND em.is_content_visible
+                           ))
+                      ) OR EXISTS (
+                        SELECT 1 FROM event_rsvps ear
+                          JOIN events eae ON eae.id = ear.event_id
+                         WHERE ear.event_id = pcv.id
+                           AND ear.user_id = ${viewerId}
+                           AND ear.status IN ('going', 'interested')
+                           AND (
+                             eae.is_public
+                             AND NOT eae.is_private
+                             AND EXISTS (
+                               SELECT 1 FROM event_groups epg
+                                 JOIN groups epgg ON epgg.id = epg.group_id
+                                WHERE epg.event_id = eae.id
+                                  AND epgg.deleted_at IS NULL
+                                  AND epgg.allow_public_posts
+                                  AND (epgg.parent_id IS NULL OR epgg.audience = 'open')
+                             )
+                           )
+                      ))
+                    END
+                    OR EXISTS (
+                      SELECT 1 FROM event_invitees evi
+                        JOIN events evie ON evie.id = evi.event_id AND evie.invite_only
+                        JOIN users eviu ON eviu.id = ${viewerId}
+                       WHERE evi.event_id = pcv.id
+                         AND evi.email = lower(btrim(eviu.email))
+                         AND eviu.active
+                         AND NOT eviu.staged
+                         AND eviu.deleted_at IS NULL
+                    )
+                  )
+             )
+           )
+           AND (p.published_at IS NOT NULL OR p.author_id = ${viewerId})
          ORDER BY p.created_at DESC
          LIMIT 1
       ) x
      ORDER BY x.created_at DESC, x.id DESC
      LIMIT 1
-  `)) as unknown as Array<{ marker: string }>;
+  `;
   return rows[0]?.marker ?? null;
 }
 
@@ -2713,6 +2782,10 @@ export interface GroupAttachmentRow {
   height: number | null;
   /** See `AttachmentRow.durationSeconds` (OSO-1158). */
   durationSeconds: number | null;
+  /** A sound clip's measured wave, 60 bars of 10–95 (`modules/uploads/audioWave.ts`); else `null`. */
+  waveform: number[] | null;
+  /** Measured and found unreadable: a sound clip's `unplayable` (as `AttachmentRow.unplayable`). */
+  unplayable: boolean;
   /** See `AttachmentRow.altText` (OSO-1339). */
   altText: string | null;
   /**
@@ -2784,6 +2857,8 @@ export async function listGroupAttachmentsPage(
     width: number | null;
     height: number | null;
     duration_seconds: number | null;
+    waveform: number[] | null;
+    unplayable: boolean;
     alt_text: string | null;
     status: UploadStatus;
     host: UploadHost;
@@ -2800,7 +2875,8 @@ export async function listGroupAttachmentsPage(
            p.title AS post_title,
            a.upload_id, a.position, a.kind,
            u.url, u.original_filename, u.extension, u.content_type, u.filesize,
-           u.width, u.height, u.duration_seconds, a.alt_text, u.status, u.host,
+           u.width, u.height, u.duration_seconds, u.waveform,
+           (u.wave_measured_at IS NOT NULL AND u.waveform IS NULL) AS unplayable, a.alt_text, u.status, u.host,
            a.created_at, a.created_at::text AS sort_key,
            p.is_anonymous, p.author_id
       FROM post_attachments a
@@ -2840,6 +2916,8 @@ export async function listGroupAttachmentsPage(
     width: r.width,
     height: r.height,
     durationSeconds: r.duration_seconds,
+    waveform: r.waveform,
+    unplayable: r.unplayable,
     altText: r.alt_text,
     status: r.status,
     host: r.host,

@@ -8,8 +8,10 @@ import { sql, type SQL } from "drizzle-orm";
  * an app-store review account (`users.review_account`, drizzle/0112).
  * The session lookup, the `Me` document, the join holds and the announcement's
  * recipient list all read this expression (through
- * `src/data/identity-verification.ts` and `src/data/sessions.ts`), so they
- * cannot come to disagree about who the rule binds.
+ * `src/data/identity-verification.ts`), so they cannot come to disagree about
+ * who the rule binds. The one copy is the session lookup's
+ * (`findSessionUser` in src/data/sessions.ts, a raw statement), held to this
+ * one by `test/find-session-user.test.ts`.
  */
 
 export type VerificationMethod = "mitid" | "theta" | "bot";

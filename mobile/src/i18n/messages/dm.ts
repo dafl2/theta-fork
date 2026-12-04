@@ -37,8 +37,19 @@ export default defineMessages({
     /** You, as a note-to-self conversation and the picker's row for it (the web's `yourself`). */
     yourselfTitle: (name: string) => `${name} (dig)`,
     notesToSelf: "Her kan du skrive noter til dig selv. Kun du kan se dem.",
-    /** Names only (OSO-1280): message text is sealed at rest and never searched. */
-    searchHint: "Søg efter navn",
+    /** The inbox search: names, and the words in your messages (OSO-815). */
+    searchHint: "Søg i beskeder",
+    /** Anmodninger's field: requests are found by name only. */
+    searchNameHint: "Søg efter navn",
+    /** OSO-815: the search's two lists, under the field. */
+    searchPeople: "Personer",
+    searchMessages: "Beskeder",
+    searchFurther: "Søg længere tilbage",
+    searchingMessages: "Søger i beskederne…",
+    searchFailed: "Kunne ikke søge i beskederne",
+    searchOffline: "Søgning i beskeder kræver internet",
+    messageHits: (n: number, more: boolean) => (more ? `Over ${n} beskeder` : n === 1 ? "1 besked" : `${n} beskeder`),
+    messageGone: "Beskeden findes ikke længere",
     /** The switch under the search (OSO-1339), the web's: every conversation, or the unread ones. */
     showLabel: "Vis samtaler",
     signInToSee: "Log ind for at se dine beskeder",
@@ -259,7 +270,16 @@ export default defineMessages({
     deletedPerson: "Deleted user",
     yourselfTitle: (name) => `${name} (you)`,
     notesToSelf: "Notes to yourself. Only you can see them.",
-    searchHint: "Search by name",
+    searchHint: "Search messages",
+    searchNameHint: "Search by name",
+    searchPeople: "People",
+    searchMessages: "Messages",
+    searchFurther: "Search further back",
+    searchingMessages: "Searching the messages…",
+    searchFailed: "Couldn't search the messages",
+    searchOffline: "Searching messages needs internet",
+    messageHits: (n, more) => (more ? `More than ${n} messages` : n === 1 ? "1 message" : `${n} messages`),
+    messageGone: "The message is no longer there",
     showLabel: "Show conversations",
     signInToSee: "Sign in to see your messages",
     loadFailed: "Couldn't load messages",
@@ -461,7 +481,16 @@ export default defineMessages({
     // Unreviewed Greenlandic: the web's (lib/i18n/messages/dms.tsx, dmsCompose.ts).
     yourselfTitle: (name) => `${name} (illit)`,
     notesToSelf: "Maani illit nammineq atugassannik allattuisinnaavutit. Illit kisivit takusinnaavatit.",
-    searchHint: "Atimik ujarlerit",
+    searchHint: "Oqariartuutini ujarlerit",
+    searchNameHint: "Atimik ujarlerit",
+    searchPeople: "Inuit",
+    searchMessages: "Oqariartuutit",
+    searchFurther: "Siusinnerusuni ujarlerit",
+    searchingMessages: "Oqariartuutini ujaasisoqarpoq…",
+    searchFailed: "Oqariartuutini ujaasisoqarsinnaanngilaq",
+    searchOffline: "Oqariartuutini ujaasinissamut internet pisariaqarpoq",
+    messageHits: (n, more) => (more ? `Oqariartuutit ${n} sinnerlugit` : n === 1 ? "Oqariartuut 1" : `Oqariartuutit ${n}`),
+    messageGone: "Oqariartuut peereersimavoq",
     // Unreviewed Greenlandic (2026-11-27, OSO-1339): the web's dms.showLabel.
     showLabel: "Oqaloqatigiinnerit takutikkit",
     signInToSee: "Oqariartuutit takuniarlugit iserit",
@@ -656,6 +685,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
+    "searchNameHint",
     "addAnyway", "addAsRequest", "addSeesHistory", "alreadyReported", "attachEmojiOrFormat",
     "attachOrEmoji", "cancelEdit", "cannotReport", "cardNewEvent", "cardNewPost", "cardSharedBy",
     "cardUnreadComments", "conversationCount", "deletedPerson", "discardMessage", "emoji",
@@ -668,5 +698,8 @@ export default defineMessages({
     "requestNotice", "returnToConversation", "saveMedia", "searchEmoji", "searchHint",
     "sendGroupAsMessage", "sendPostAsMessage", "sentToMany", "sharedGroupsLine", "showLabel",
     "showMedia", "systemRejoined", "unmuteUntil", "whatHappenedPlaceholderStaff", "yourselfTitle",
+    // OSO-815, drafted 2026-12-02.
+    "messageGone", "messageHits", "searchPeople", "searchFailed", "searchFurther",
+    "searchingMessages", "searchMessages", "searchOffline",
   ],
 });
