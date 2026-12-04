@@ -746,11 +746,27 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
                     aria-label={t.fillName(f.key)}
                     title={t.fillName(f.key)}
                     onClick={() => setFill(f.hex)}
-                    className={`h-8 w-8 rounded-full border border-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
-                      f.hex === fill ? "ring-2 ring-foreground ring-offset-2 ring-offset-surface" : ""
+                    // High contrast would drop the swatch's colour, which is all
+                    // it shows: kept, with a button edge. The chosen one's ring
+                    // is a shadow, which the mode drops, and an outline would
+                    // look like the focus outline there: it gets a tick on a
+                    // backdrop of its own instead.
+                    className={`h-8 w-8 rounded-full border border-border flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:forced-color-adjust-none forced-colors:border-[color:ButtonText] ${
+                      f.hex === fill ? "ring-2 ring-foreground ring-offset-2 ring-offset-surface forced-colors:ring-0 forced-colors:ring-offset-0" : ""
                     }`}
                     style={{ backgroundColor: f.hex }}
-                  />
+                  >
+                    {f.hex === fill && (
+                      <span
+                        aria-hidden="true"
+                        className="hidden forced-colors:flex h-5 w-5 items-center justify-center rounded-full border border-[color:CanvasText] bg-[color:Canvas] text-[color:CanvasText]"
+                      >
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M20 6 9 17l-5-5" />
+                        </svg>
+                      </span>
+                    )}
+                  </button>
                 ))}
               </div>
             </div>

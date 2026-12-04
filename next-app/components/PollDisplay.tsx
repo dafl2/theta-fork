@@ -5,6 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { votePoll, removePollVote } from "@/lib/api/posts";
 import { Facepile } from "./Facepile";
 import { Button } from "./ui/Button";
+import { CHOSEN_FILL } from "./ui/forcedColors";
 import { formatShortDateTime, THETA_TIME_ZONE } from "@/lib/dates";
 import type { Poll } from "@theta/api-client";
 import { useLocale } from "@/lib/i18n/client";
@@ -109,6 +110,8 @@ function PollOptionBar({
   // server withheld the result (OSO-462) — but the arithmetic must not NaN.
   const votes = option.voteCount ?? 0;
   const pct = totalVoters > 0 ? Math.round((votes / totalVoters) * 100) : 0;
+  // Faces drawn under the row (`Facepile` draws none for an empty list).
+  const hasFaces = showVoters && (option.voters ?? []).length > 0;
 
   if (showResults) {
     return (
@@ -131,12 +134,25 @@ function PollOptionBar({
         <div
           className={`absolute inset-y-0 left-0 transition-all duration-500 rounded-lg ${
             isSelected
-              ? "bg-primary-muted/40"
+              ? "bg-primary-muted/40 forced-colors:hidden"
               : "bg-muted/50"
           }`}
           style={{ width: `${pct}%` }}
         />
-        <div className="relative flex items-center gap-3 px-3 py-2.5">
+        {/* Your own vote: in Windows high contrast the tinted edge is gone,
+            so the selection colour and a tick say which one it is. Only this
+            row is filled: the faces below are links, whose focus outline is
+            Highlight and would vanish on the fill. */}
+        <div
+          className={`relative flex items-center gap-3 px-3 py-2.5 ${
+            isSelected ? `${hasFaces ? "rounded-t-lg" : "rounded-lg"} ${CHOSEN_FILL}` : ""
+          }`}
+        >
+          {isSelected && (
+            <span aria-hidden="true" className="hidden forced-colors:inline text-sm font-semibold">
+              ✓{/* i18n-ignore: a mark */}
+            </span>
+          )}
           <span
             className={`flex-1 text-sm ${isSelected ? "font-medium text-foreground" : "text-foreground"}`}
             dangerouslySetInnerHTML={{ __html: html }}

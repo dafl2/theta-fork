@@ -3,6 +3,7 @@
 import { useT } from "@/lib/i18n/client";
 import gate from "@/lib/i18n/messages/verificationGate";
 import { cn } from "./ui/cn";
+import { ThetaMark } from "./ThetaMark";
 
 const BADGE =
   "inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-full bg-havgroen-50 dark:bg-havgroen-950 text-havgroen-600 dark:text-havgroen-200 text-xs font-medium border border-havgroen-200 dark:border-havgroen-700";
@@ -29,7 +30,7 @@ export function VerifiedBadge({
   return (
     <span className={cn(BADGE, className)}>
       {/* The words beside it say whose mark it is. */}
-      <img src="/favicon.png" alt="" width={12} height={12} className="h-3 w-3 dark:invert" />
+      <ThetaMark width={12} height={12} className="h-3 w-3" />
       {t.verifiedByTheta}
     </span>
   );

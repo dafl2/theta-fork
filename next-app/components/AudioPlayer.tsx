@@ -3,6 +3,7 @@
 import { useRef, useState, useEffect } from "react";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cAudio";
+import { BUTTON_EDGE } from "@/components/ui/forcedColors";
 import { fitWave, waveBars } from "@/lib/audioWave";
 
 const SPEEDS = [1, 1.5, 2, 0.5] as const;
@@ -127,7 +128,7 @@ export function AudioPlayer({
           <button
             type="button"
             disabled
-            className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center opacity-40 cursor-not-allowed ${look.button}`}
+            className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center opacity-40 cursor-not-allowed ${look.button} ${BUTTON_EDGE}`}
             aria-label={t.play}
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" className="ml-0.5">
@@ -141,7 +142,7 @@ export function AudioPlayer({
         </div>
         <div className="flex items-center justify-between mt-2">
           <span className={`${look.text} text-xs tabular-nums`}>0:00</span>
-          <button type="button" disabled aria-label={t.speed("1×")} className={`text-xs font-medium rounded px-1.5 py-0.5 opacity-40 cursor-not-allowed ${look.chip}`}>
+          <button type="button" disabled aria-label={t.speed("1×")} className={`text-xs font-medium rounded px-1.5 py-0.5 opacity-40 cursor-not-allowed ${look.chip} ${BUTTON_EDGE}`}>
             1×
           </button>
           <span className={`${look.text} text-xs tabular-nums`}>0:00</span>
@@ -221,7 +222,7 @@ export function AudioPlayer({
         <button
           type="button"
           onClick={togglePlay}
-          className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-colors ${look.button}`}
+          className={`shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-colors ${look.button} ${BUTTON_EDGE}`}
           aria-label={isPlaying ? t.pause : t.play}
         >
           {isPlaying ? (
@@ -250,10 +251,21 @@ export function AudioPlayer({
           className={`flex-1 min-w-[min(12rem,50vw)] flex items-center justify-between h-8 cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-offset-2 ${look.outline}`}
         >
           {/* Two copies of the bars: dim underneath, bright over them cut off where the
-              sound has got to, so a bar can be half played and the fill glides. */}
+              sound has got to, so a bar can be half played and the fill glides.
+              High contrast drops fills and the faded/solid difference: there the
+              played bars are in the text colour, the rest in the greyed-out colour,
+              with a line in the selection colour where it is. */}
           <div className="relative h-full flex-1">
-            <Bars heights={bars} running={loading} colour={look.bar} className="opacity-35" />
-            <Bars heights={bars} running={loading} colour={look.lit} className="absolute inset-0 opacity-95" style={{ clipPath: `inset(0 ${100 - progress * 100}% 0 0)` }} />
+            <Bars heights={bars} running={loading} colour={look.bar} forced="forced-colors:bg-[GrayText]" className="opacity-35 forced-colors:!opacity-100" />
+            <Bars heights={bars} running={loading} colour={look.lit} forced="forced-colors:bg-[CanvasText]" className="absolute inset-0 opacity-95 forced-colors:!opacity-100" style={{ clipPath: `inset(0 ${100 - progress * 100}% 0 0)` }} />
+            {!loading && duration > 0 && (
+              <span
+                aria-hidden="true"
+                className="hidden forced-colors:block forced-colors:forced-color-adjust-none absolute inset-y-0 w-0.5 -translate-x-1/2 bg-[Highlight]"
+                // Kept inside the slider at both ends: the line is 2px wide and centred.
+                style={{ left: `clamp(1px, ${Math.min(1, progress) * 100}%, calc(100% - 1px))` }}
+              />
+            )}
           </div>
         </div>
       </div>
@@ -264,7 +276,7 @@ export function AudioPlayer({
           type="button"
           onClick={cycleSpeed}
           aria-label={t.speed(`${SPEEDS[speedIdx]}×`)}
-          className={`text-xs font-medium transition-colors rounded px-1.5 py-0.5 ${look.chip}`}
+          className={`text-xs font-medium transition-colors rounded px-1.5 py-0.5 ${look.chip} ${BUTTON_EDGE}`}
         >
           {SPEEDS[speedIdx]}×
         </button>
@@ -309,13 +321,13 @@ const THEIRS = {
  * them, bar after bar, while the clip loads; still for someone who asked for
  * less motion. A change of `heights` (the clip's own wave arriving) glides.
  */
-function Bars({ heights, running, colour, className, style }: { heights: readonly number[]; running: boolean; colour: string; className: string; style?: React.CSSProperties }) {
+function Bars({ heights, running, colour, forced, className, style }: { heights: readonly number[]; running: boolean; colour: string; forced: string; className: string; style?: React.CSSProperties }) {
   return (
     <div aria-hidden="true" className={`flex h-full items-center justify-between gap-[2px] ${className}`} style={style}>
       {heights.map((h, i) => (
         <div
           key={i}
-          className={`flex-1 min-w-0 max-w-[3px] rounded-full ${colour} forced-colors:bg-[CanvasText] transition-[height] duration-500 ease-out motion-reduce:transition-none motion-reduce:!animate-none`}
+          className={`flex-1 min-w-0 max-w-[3px] rounded-full ${colour} forced-colors:forced-color-adjust-none ${forced} transition-[height] duration-500 ease-out motion-reduce:transition-none motion-reduce:!animate-none`}
           style={{ height: `${h}%`, animation: running ? `audioRun 0.7s ease-in-out ${(i * 0.035).toFixed(3)}s infinite alternate` : undefined }}
         />
       ))}

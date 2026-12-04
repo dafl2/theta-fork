@@ -32,3 +32,10 @@ export const CHOSEN_FILL =
  * own Canvas instead, so only the chosen tab keeps a bar.
  */
 export const UNCHOSEN_TAB = "forced-colors:border-b-[color:Canvas]";
+
+/**
+ * A dot drawn by its fill alone (an event on a day, a filter that is on, a
+ * status): the mode drops the fill and the dot is gone. Kept, in the text
+ * colour, by `forced-color-adjust-none`.
+ */
+export const DOT_FILL = "forced-colors:forced-color-adjust-none forced-colors:bg-[color:CanvasText]";
