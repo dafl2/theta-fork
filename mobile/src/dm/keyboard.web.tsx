@@ -31,6 +31,8 @@ export function showKeyboardFor(input: { focus(): void } | null) {
   input?.focus();
 }
 
+export const isKeyboardSliding = () => false;
+
 export function useKeyboardLift(): SharedValue<number> {
   return useSharedValue(0);
 }
