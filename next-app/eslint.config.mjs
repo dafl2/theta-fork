@@ -32,6 +32,11 @@ const eslintConfig = defineConfig([
       "jsx-a11y/anchor-ambiguous-text": "error",
     },
   },
+  // A test's fixture link is not a page's: "her" in a test of double taps reads to nobody.
+  {
+    files: ["**/__tests__/**/*.tsx", "**/*.test.tsx"],
+    rules: { "jsx-a11y/anchor-ambiguous-text": "off" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

@@ -159,3 +159,49 @@ test("2.4.2: a page with no title of its own is found", () => {
   });
   assert.deepEqual(rule("pageWithoutTitle").scan(root).map((h) => h.file), ["next-app/app/a/page.tsx"]);
 });
+
+test("2.5.2: what a down handler may do is not flagged (drag, note, feedback, pass on)", () => {
+  const root = fixture({
+    "next-app/components/D.tsx": [
+      `<div onPointerDown={start} onPointerMove={move} onPointerUp={end} />`,
+      `<button onPointerDown={() => { at.current = open; }} onClick={toggle}>A</button>`,
+      `<div onPointerDown={stop} />`,
+      `const stop = (e) => e.stopPropagation();`,
+      `<g onPointerDown={(e) => onTurn(e, piece)} />`,
+    ].join("\n"),
+    "mobile/src/E.tsx": [
+      `const tapIn = () => {\n  if (input.current?.isFocused()) return;\n  Haptics.selectionAsync().catch(() => {});\n};`,
+      `<TextInput onPressIn={tapIn} />`,
+      `<Pressable onPressIn={onPressIn} onPress={onPress} />`,
+      `<Pressable onPressIn={IOS ? () => choose(i) : undefined} />`,
+    ].join("\n"),
+  });
+  assert.deepEqual(rule("actionOnPress").scan(root).map((h) => `${h.file}:${h.line}`), ["mobile/src/E.tsx:7"]);
+});
+
+test("4.1.2 (Native): a backdrop hidden from screen readers needs no role", () => {
+  const root = fixture({ "mobile/src/H.tsx": `<Pressable onPress={close} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" />` });
+  assert.deepEqual(rule("nativePressableWithoutRole").scan(root), []);
+});
+
+test("1.4.4 (Native): a capped label hidden from screen readers is a picture, not text", () => {
+  const root = fixture({
+    "mobile/src/F.tsx": `<View accessibilityElementsHidden importantForAccessibility="no">\n  <Text maxFontSizeMultiplier={1}>AB</Text>\n</View>\n<Text maxFontSizeMultiplier={1.2}>+3</Text>`,
+  });
+  assert.deepEqual(rule("nativeFontScalingOff").scan(root).map((h) => h.line), [4]);
+});
+
+test("1.3.4: app.json's portrait is fine when the app unlocks at start", () => {
+  const app = { "mobile/app.json": `{ "expo": { "orientation": "portrait" } }` };
+  assert.equal(rule("orientationLocked").scan(fixture(app)).length, 1);
+  assert.equal(rule("orientationLocked").scan(fixture({ ...app, "mobile/src/o.ts": `so.unlockAsync().catch(() => {});` })).length, 0);
+});
+
+test("2.4.2: a page whose layout draws a titled client is titled", () => {
+  const root = fixture({
+    "next-app/app/feed/nyheder/page.tsx": `export default function P() { return null; }`,
+    "next-app/app/feed/layout.tsx": `import FeedClient from "./FeedClient";\nexport default function L({ children }) { return <FeedClient />; }`,
+    "next-app/app/feed/FeedClient.tsx": `export default function FeedClient() { useTitle("Feed"); return null; }`,
+  });
+  assert.deepEqual(rule("pageWithoutTitle").scan(root), []);
+});

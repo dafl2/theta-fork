@@ -6,7 +6,7 @@
 #                              guards each of the 50: a scan of the files
 #                              (contrast of the colour tokens, web and Native,
 #                              and the scanners in scripts/a11y/aa-scan.mjs),
-#                              jsx-a11y lint, two vitest files, or a line of the
+#                              jsx-a11y lint, vitest (axe on rendered parts), or a line of the
 #                              PR checklist the author ticks. The job summary
 #                              prints that table with each result.
 #   Theta accessibility rules  Theta's stricter rules: 7:1 text everywhere,
@@ -86,8 +86,10 @@ jobs:
             exit 1
           }
 
-      # contrastTokens (1.4.3) and focusRings (2.4.7): read the stylesheet and the
-      # source; no rendering.
+      # contrastTokens (1.4.3) and focusRings (2.4.7) read the stylesheet and
+      # the source; app/__tests__/axe/ renders Theta's main parts (a post with
+      # comments, a comment, a chat, the ⋮ menu, the side menu, a poll, login
+      # and sign-up, a switch) and runs axe-core's WCAG 2.0/2.1 A and AA rules.
       - name: Accessibility tests (vitest)
         id: tests
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}

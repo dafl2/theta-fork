@@ -45,6 +45,36 @@ function braced(text, i) {
   return null;
 }
 
+/** The source with its comments blanked (same length, so lines stay right): a rule reads code, not prose. */
+function code(text) {
+  const blank = (c) => c.replace(/[^\n]/g, " ");
+  return text.replace(/\/\*[\s\S]*?\*\//g, blank).replace(/(^|[\s;{}])\/\/[^\n]*/g, (c, lead) => lead + blank(c.slice(lead.length)));
+}
+
+/** The body of a function named `name` in `text` (`const name = (…) => …` or `function name(…) {…}`), or null. */
+function bodyOf(text, name) {
+  const m = new RegExp(`(?:const|let)\\s+${name}\\s*=\\s*(?:async\\s*)?\\([^)]*\\)\\s*(?::[^=]+)?=>\\s*|function\\s+${name}\\s*\\([^)]*\\)\\s*(?::[^{]+)?`).exec(text);
+  if (!m) return null;
+  const at = m.index + m[0].length;
+  if (text[at] === "{") return braced(text, at);
+  return text.slice(at, text.indexOf("\n", at));
+}
+
+/**
+ * HITS LOOKED AT AND FOUND NOT TO BREAK THE CRITERION, each with the reason.
+ * Kept here, not in a ratchet, so a count in aa-ratchets.json is always a real
+ * gap. Add one only after checking it, with the reason in the commit.
+ */
+const NOT_A_BREAK = [
+  {
+    rule: "nativeFontScalingOff",
+    file: "mobile/src/events/EventCard.tsx",
+    line: /styles\.leaf(?:Month|Day)/,
+    why: "the calendar leaf on the cover repeats the date the card writes out in words below it, in text that scales (1.4.4: no content is lost)",
+  },
+];
+const notABreak = (rule, file, lineText) => NOT_A_BREAK.some((n) => n.rule === rule && n.file === file && n.line.test(lineText));
+
 // ---------------------------------------------------------------------------
 // The rules. Each: { id, crit, title, why, fix, scan(root) -> [{file, line, detail}] }
 // ---------------------------------------------------------------------------
@@ -62,7 +92,7 @@ const focusVisible = {
   scan(root) {
     const out = [];
     for (const file of sourceFiles(root)) {
-      const text = readFileSync(join(root, file), "utf8");
+      const text = code(readFileSync(join(root, file), "utf8"));
       for (const tag of openingTags(text)) {
         const focusable = FOCUSABLE_TAG.test(tag.name) || /\stabIndex=\{?["']?0/.test(tag.text) || /\scontentEditable/.test(tag.text) || /\srole=["']?(?:button|link|tab|option|menuitem|checkbox|radio|switch|textbox|combobox)/.test(tag.text);
         if (!focusable || /\stabIndex=\{?\s*-1/.test(tag.text)) continue;
@@ -83,7 +113,7 @@ const singleKey = {
   scan(root) {
     const out = [];
     for (const file of sourceFiles(root)) {
-      const text = readFileSync(join(root, file), "utf8");
+      const text = code(readFileSync(join(root, file), "utf8"));
       if (!/(?:window|document)\.addEventListener\(\s*["']key(?:down|up|press)["']/.test(text)) continue;
       const lines = text.split("\n");
       const re = /\.key\s*===?\s*(["'])([^"'\\ ])\1|case\s+(["'])([^"'\\ ])\3\s*:/g;
@@ -99,26 +129,57 @@ const singleKey = {
   },
 };
 
-/** A down-event handler that only keeps focus or stops the event: not an action. */
-const HARMLESS_DOWN = /^\s*\(?\s*\w*\s*\)?\s*=>\s*\{?\s*(?:\w+\.(?:preventDefault|stopPropagation)\(\)\s*;?\s*)+\}?\s*$/;
+/**
+ * WHAT A DOWN HANDLER MAY DO WITHOUT BEING AN ACTION (WCAG 2.5.2's own
+ * exceptions): keep focus or stop the event; note something for the release
+ * to use (`ref.current = …`); give feedback (a haptic, an animation, a pressed
+ * look); pass the event on to a caller's handler of the same name; or start a
+ * drag or a hold that the move or the release completes.
+ */
+const FEEDBACK_CALL = /^(?:(?:\w+\.)?(?:preventDefault|stopPropagation|setPointerCapture|catch)|Haptics\.\w+|with(?:Timing|Sequence|Spring|Delay)|Date\.now|performance\.now|set\w*Press\w*|\w+(?:\.current)?\??\.isFocused|on(?:PressIn|PointerDown|MouseDown|TouchStart))$/;
+const GESTURE_NAME = /^(?:begin|start)|drag|turn|rotate|pan\b|grab|swipe|scrub|hold|longpress|doubletap/i;
+
+/** Is this handler (an expression, or the body of a named one) free of actions? */
+function harmless(expr, text, depth = 0) {
+  const e = expr.trim();
+  if (!e) return true;
+  // A named handler: read its definition in the file.
+  if (/^[\w.]+$/.test(e)) {
+    if (GESTURE_NAME.test(e.split(".").pop())) return true;
+    const body = bodyOf(text, e);
+    return body !== null && depth < 2 && harmless(body, text, depth + 1);
+  }
+  if (/\.bind\.on\w+\(|\bhold\.on\w+\(/.test(e)) return true; // a hold / double-tap recogniser starting
+  const calls = [...e.matchAll(/([\w.?]+)\s*\(/g)].map((m) => m[1].replace(/\?/g, "").replace(/^\.+|\.+$/g, "")).filter((c) => !/^(?:if|return|typeof)$/.test(c));
+  return calls.every((c) => FEEDBACK_CALL.test(c) || GESTURE_NAME.test(c.split(".").pop()) || (depth < 2 && /^\w+$/.test(c) && bodyOf(text, c) !== null && harmless(bodyOf(text, c), text, depth + 1)));
+}
 
 const downEvent = {
   id: "actionOnPress",
   crit: "2.5.2",
   title: "Action on press, not on release",
   why: "An action that fires as the finger or button goes down cannot be cancelled by sliding away; a slip does something.",
-  fix: "Use onClick on the web or onPress in Native (they fire on release). A down handler that only calls preventDefault/stopPropagation (to keep focus) is fine; dragging may start on down.",
+  fix: "Use onClick on the web or onPress in Native (they fire on release). A down handler may keep focus, note something for the release, give feedback, or start a drag or hold that the move or release completes.",
   scan(root) {
     const out = [];
     const files = [...sourceFiles(root), ...nativeFiles(root)];
     for (const file of files) {
-      const text = readFileSync(join(root, file), "utf8");
-      const re = /\son(MouseDown|PointerDown|TouchStart|PressIn)=\{/g;
-      let m;
-      while ((m = re.exec(text))) {
-        const expr = braced(text, m.index + m[0].length - 1) ?? "";
-        if (HARMLESS_DOWN.test(expr)) continue;
-        out.push({ file, line: lineOf(text, m.index), detail: `on${m[1]}` });
+      const text = code(readFileSync(join(root, file), "utf8"));
+      for (const tag of openingTags(text)) {
+        const re = /\son(MouseDown|PointerDown|TouchStart|PressIn)=\{/g;
+        let m;
+        while ((m = re.exec(tag.text))) {
+          const expr = braced(tag.text, m.index + m[0].length - 1) ?? "";
+          // A drag: the same element follows the move.
+          if (/\son(?:PointerMove|MouseMove|TouchMove)=/.test(tag.text)) continue;
+          // Passed on from a prop of the same name (the caller is checked where it sets it).
+          if (expr.trim() === `on${m[1]}`) continue;
+          // A conditional: judge each arm (`ON_TOUCH_DOWN ? () => choose(i) : undefined`).
+          const arms = expr.includes("?") && !expr.includes("=>") ? [expr] : expr.match(/^[^?]*\?\s*([\s\S]*?)\s*:\s*([\s\S]*)$/) && !/^\s*\(?[\w\s,:]*\)?\s*=>/.test(expr) ? expr.match(/^[^?]*\?\s*([\s\S]*?)\s*:\s*([\s\S]*)$/).slice(1) : [expr];
+          const fn = (a) => a.trim().replace(/^\(?[\w\s,:<>]*\)?\s*(?::\s*\w+)?\s*=>\s*/, "").replace(/^\{([\s\S]*)\}$/, "$1");
+          if (arms.every((a) => a.trim() === "undefined" || a.trim() === "null" || harmless(fn(a), text))) continue;
+          out.push({ file, line: lineOf(text, tag.index + m.index), detail: `on${m[1]}` });
+        }
       }
     }
     return out;
@@ -136,7 +197,15 @@ const pageTitle = {
   scan(root) {
     const out = [];
     const pages = sourceFiles(root).filter((f) => f.startsWith("next-app/app/") && f.endsWith("/page.tsx"));
-    const titled = (rel) => existsSync(join(root, rel)) && TITLE_RE.test(readFileSync(join(root, rel), "utf8"));
+    const titledSelf = (rel) => existsSync(join(root, rel)) && TITLE_RE.test(readFileSync(join(root, rel), "utf8"));
+    /** A file that sets the title, or a component it imports directly does (a layout drawing the page's client). */
+    const titled = (rel) =>
+      titledSelf(rel) ||
+      (existsSync(join(root, rel)) &&
+        [...readFileSync(join(root, rel), "utf8").matchAll(/from\s+["']((?:\.{1,2}\/|@\/)[^"']+)["']/g)].some(([, spec]) => {
+          const base = spec.startsWith("@/") ? posix.join("next-app", spec.slice(2)) : posix.join(posix.dirname(rel), spec);
+          return [".tsx", ".ts", "/index.tsx"].some((ext) => titledSelf(base + ext));
+        }));
     for (const page of pages) {
       const text = readFileSync(join(root, page), "utf8");
       if (TITLE_RE.test(text) || /\b(?:redirect|permanentRedirect|notFound)\(/.test(text)) continue;
@@ -167,7 +236,7 @@ const autoplay = {
   scan(root) {
     const out = [];
     for (const file of sourceFiles(root)) {
-      const text = readFileSync(join(root, file), "utf8");
+      const text = code(readFileSync(join(root, file), "utf8"));
       for (const tag of openingTags(text)) {
         if (/^(?:video|audio)$/.test(tag.name) && /\sautoPlay\b/.test(tag.text) && !/\smuted\b/.test(tag.text)) out.push({ file, line: lineOf(text, tag.index), detail: `<${tag.name} autoPlay>` });
       }
@@ -175,6 +244,18 @@ const autoplay = {
     return out;
   },
 };
+
+/** Is the View that holds line `line` (1-based) hidden from screen readers? Looks up to 10 lines up. */
+function hiddenParent(lines, line) {
+  let depth = 0;
+  for (let i = line - 2; i >= Math.max(0, line - 11); i--) {
+    depth += (lines[i].match(/<\/View>/g) ?? []).length;
+    const opens = (lines[i].match(/<View\b[^>]*?(?<!\/)>|<View\b(?![^>]*>)/g) ?? []).length;
+    depth -= opens;
+    if (depth < 0) return /accessibilityElementsHidden|importantForAccessibility="no/.test(lines.slice(i, i + 4).join("\n").split(/(?<!=)>/)[0]);
+  }
+  return false;
+}
 
 const fontScaling = {
   id: "nativeFontScalingOff",
@@ -185,9 +266,17 @@ const fontScaling = {
   scan(root) {
     const out = [];
     for (const file of nativeFiles(root)) {
-      const text = readFileSync(join(root, file), "utf8");
-      for (const m of text.matchAll(/allowFontScaling(?:=\{|:\s*)false|maxFontSizeMultiplier(?:=\{|:\s*)(1(?:\.\d+)?|0?\.\d+)\b/g)) {
-        out.push({ file, line: lineOf(text, m.index), detail: m[0] });
+      const text = code(readFileSync(join(root, file), "utf8"));
+      const lines = text.split("\n");
+      for (const m of text.matchAll(/allowFontScaling(?:=\{|:\s*)false\}?|maxFontSizeMultiplier(?:=\{|:\s*)(1(?:\.\d+)?|0?\.\d+)\b\}?/g)) {
+        const line = lineOf(text, m.index);
+        // Hidden from screen readers by the view around it (a file-type mark, a group's
+        // initials standing in for its picture): a picture, not text to read.
+        if (hiddenParent(lines, line)) continue;
+        // An emoji drawn at its picture's size (post/Emoji's fallback for the picture).
+        if (/EMOJI_FACE/.test(lines[line - 1])) continue;
+        if (notABreak("nativeFontScalingOff", file, lines[line - 1])) continue;
+        out.push({ file, line, detail: m[0] });
       }
     }
     return out;
@@ -205,10 +294,12 @@ const pressableRole = {
   scan(root) {
     const out = [];
     for (const file of nativeFiles(root)) {
-      const text = readFileSync(join(root, file), "utf8");
+      const text = code(readFileSync(join(root, file), "utf8"));
       for (const tag of openingTags(text)) {
         if (!PRESSABLE.test(tag.name)) continue;
         if (/\s(?:accessibilityRole|role)=|\{\.\.\.\w/.test(tag.text) || /\saccessible=\{false\}/.test(tag.text)) continue;
+        // Hidden from screen readers (a backdrop whose ✕ is the way out): no role to announce.
+        if (/\saccessibilityElementsHidden\b|\simportantForAccessibility="no/.test(tag.text)) continue;
         out.push({ file, line: lineOf(text, tag.index), detail: `<${tag.name}>` });
       }
     }
@@ -224,13 +315,17 @@ const orientation = {
   fix: "Remove the lock (app.json `orientation: \"default\"`, no ScreenOrientation.lockAsync, no manifest `orientation`) and make the layout work both ways.",
   scan(root) {
     const out = [];
+    // app.json's lock is what a build installs with; an app that lifts it at start
+    // (expo-screen-orientation's unlockAsync, mobile/src/shell/orientation.ts) turns.
+    const unlocked = nativeFiles(root).some((f) => /\bunlockAsync\(/.test(code(readFileSync(join(root, f), "utf8"))));
     for (const rel of ["mobile/app.json", "next-app/public/manifest.json", "next-app/public/manifest.webmanifest", "next-app/app/manifest.ts"]) {
       if (!existsSync(join(root, rel))) continue;
       const text = readFileSync(join(root, rel), "utf8");
+      if (rel === "mobile/app.json" && unlocked) continue;
       for (const m of text.matchAll(/["']?orientation["']?\s*:\s*["'](portrait|landscape)[\w-]*["']/g)) out.push({ file: rel, line: lineOf(text, m.index), detail: m[0] });
     }
     for (const file of [...sourceFiles(root), ...nativeFiles(root)]) {
-      const text = readFileSync(join(root, file), "utf8");
+      const text = code(readFileSync(join(root, file), "utf8"));
       for (const m of text.matchAll(/\block(?:Async|PlatformAsync)\(\s*ScreenOrientation\.OrientationLock\.(?!DEFAULT|ALL)\w+|screen\.orientation\.lock\(/g)) out.push({ file, line: lineOf(text, m.index), detail: m[0] });
     }
     return out;
@@ -246,7 +341,7 @@ const motion = {
   scan(root) {
     const out = [];
     for (const file of [...sourceFiles(root), ...nativeFiles(root)]) {
-      const text = readFileSync(join(root, file), "utf8");
+      const text = code(readFileSync(join(root, file), "utf8"));
       for (const m of text.matchAll(/from\s+["']expo-sensors["']|["']device(?:motion|orientation)["']|DeviceMotionEvent|DeviceOrientationEvent/g)) out.push({ file, line: lineOf(text, m.index), detail: m[0] });
     }
     return out;

@@ -3,52 +3,26 @@
   "focusOutlineRemoved": {},
   "singleKeyShortcut": {},
   "actionOnPress": {
-    "mobile/src/dm/Composer.tsx": 1,
-    "mobile/src/dm/MessageBubble.tsx": 2,
     "mobile/src/Dock.tsx": 1,
-    "mobile/src/ui/Floating.tsx": 1,
-    "mobile/src/ui/MoreButton.tsx": 1,
-    "mobile/src/ui/PasswordInput.tsx": 2,
-    "mobile/src/ui/SheetRow.tsx": 1,
-    "next-app/components/ChatPostCard.tsx": 1,
-    "next-app/components/HiddenChip.tsx": 1,
-    "next-app/components/ImageCropper.tsx": 2,
-    "next-app/components/krea/KreaDialog.tsx": 3,
-    "next-app/components/perler/PerlerDialog.tsx": 1,
-    "next-app/components/ReactionChips.tsx": 1,
-    "next-app/components/ui/Drawer.tsx": 4,
-    "next-app/components/ui/OverlayScrollArea.tsx": 1
+    "mobile/src/ui/Floating.tsx": 1
   },
-  "pageWithoutTitle": {
-    "next-app/app/feed/nyheder/page.tsx": 1
-  },
+  "pageWithoutTitle": {},
   "autoplayWithSound": {},
   "nativeFontScalingOff": {
     "mobile/src/dm/MediaStack.tsx": 1,
-    "mobile/src/dm/VideoAttachment.tsx": 1,
-    "mobile/src/documents/DocumentBadge.tsx": 1,
-    "mobile/src/events/EventCard.tsx": 2,
-    "mobile/src/groups/GroupTile.tsx": 2,
-    "mobile/src/post/Emoji.tsx": 1,
-    "mobile/src/post/ViaAppChip.tsx": 1,
-    "mobile/src/search/SearchScreen.tsx": 2,
-    "mobile/src/ui/Text.tsx": 1
+    "mobile/src/dm/VideoAttachment.tsx": 1
   },
   "nativePressableWithoutRole": {
-    "mobile/app/feedback.tsx": 1,
-    "mobile/src/dm/ConversationListScreen.tsx": 1,
+    "mobile/src/dm/ConversationListScreen.tsx": 2,
     "mobile/src/dm/NewConversationScreen.tsx": 1,
     "mobile/src/dm/ReactionSheet.tsx": 1,
     "mobile/src/dm/ThreadScreen.tsx": 3,
-    "mobile/src/events/EventMembersOnly.tsx": 1,
     "mobile/src/post/CommentRow.tsx": 1,
     "mobile/src/post/PostCard.tsx": 1,
     "mobile/src/ui/ContextMenu.tsx": 2,
     "mobile/src/ui/PageHeader.tsx": 2,
     "mobile/src/ui/Sheet.tsx": 1
   },
-  "orientationLocked": {
-    "mobile/app.json": 1
-  },
+  "orientationLocked": {},
   "motionActuation": {}
 }

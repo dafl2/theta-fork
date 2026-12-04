@@ -593,6 +593,7 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
       >
         {/* The same canvas in both steps; in the square's it is only the picture. */}
         {squareStep ? (
+          // eslint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- a <canvas> without tabIndex is not focusable; jsx-a11y counts every canvas as interactive
           <canvas ref={canvasRef} style={{ width: viewportSize.w, height: viewportSize.h }} aria-hidden />
         ) : (
           <canvas
@@ -684,6 +685,7 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
           <p className="text-xs text-subtle-foreground text-center mt-2">{t.squareHint}</p>
           <p className="text-xs font-medium text-muted-foreground mt-4 mb-1.5">{t.squarePreview}</p>
           <div className="flex items-center gap-3 rounded-card border border-border px-3 py-2.5">
+            {/* eslint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- a <canvas> without tabIndex is not focusable; jsx-a11y counts every canvas as interactive */}
             <canvas
               ref={previewRef}
               aria-hidden

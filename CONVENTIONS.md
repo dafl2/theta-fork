@@ -302,7 +302,13 @@ again when the PR's description is edited. Two checks:
     Native text that does not scale (1.4.4), a Native pressable without a role
     (4.1.2), a locked orientation (1.3.4), motion sensors (2.5.4), and the skip
     link and the page's `lang` going missing (2.4.1, 3.1.1);
-  - `contrastTokens.test.ts` and `focusRings.test.ts`.
+  - `contrastTokens.test.ts` and `focusRings.test.ts`;
+  - axe-core on Theta's main parts, rendered as their own tests render them
+    (`next-app/app/__tests__/axe/`: a post with comments and reactions, a
+    comment, a chat with a reply and the composer, the ⋮ menu open, the side
+    menu, a poll, login and sign-up, a switch), with the WCAG 2.0/2.1 A and AA
+    rules. jsdom draws nothing, so contrast, target size and landmarks are
+    left to the other checks. A new main part gets a file there too.
 
   What no machine can check is the **checklist** in the PR description
   (`.github/pull_request_template.md`): one line each for keyboard, screen
@@ -350,8 +356,10 @@ node --test scripts/a11y/*.test.mjs   # the checks' own tests
 file, so that code passes and new code does not: the AA scanners in
 `scripts/a11y/aa-ratchets.json`, jsx-a11y in `next-app/eslint-suppressions.json`,
 and the house rules (raw colours, the two Windows high contrast patterns) in
-`scripts/a11y/ratchets.json`. Known gaps (the app held upright, actions on
-press) are among those counts, not new breaks. A count may only fall: after
+`scripts/a11y/ratchets.json`. Every AA count is a gap someone checked by
+hand and found real; a hit checked and found NOT to break the criterion is
+taught to the scanner instead, or listed with its reason in `NOT_A_BREAK`
+(`scripts/a11y/aa-scan.mjs`). A count may only fall: after
 cleaning a file up, run `node scripts/a11y/check.mjs aa --write-ratchets` (or
 `house`, or `pnpm exec eslint --prune-suppressions` in next-app) and commit the
 lower numbers. Raise one only on purpose, with the reason in the commit
@@ -582,7 +590,7 @@ bill and removes no coverage.
 | **CI Frontend** | `next-app/**`, `packages/api-client/**`, the root lockfile and `pnpm-workspace.yaml` | typecheck, lint, `test:coverage` (coverage-gated, not a bare `test`), ratchets, build — ~5 billed min |
 | **CI Backend** | `backend/**` | typecheck + the full vitest suite against real Postgres — ~6 billed min |
 | **CI Contract** | `backend/**`, `packages/api-client/**`, `scripts/ci/**` | the four contract gates, then `scripts/ci/semgrep-raw-sql.sh` (no built text in `sql.raw()`, `.execute()` or `.unsafe()`; rules in `backend/semgrep/raw-sql.yaml`) — ~1 billed min |
-| **CI Accessibility** | every PR, no path filter | `Accessibility AA` (blocking: every WCAG 2.1 A/AA criterion, by scans, jsx-a11y lint, two tests and the PR checklist) and `Theta accessibility rules` (red, not blocking) — see [Accessibility rules CI enforces](#accessibility-rules-ci-enforces); ~3 billed min |
+| **CI Accessibility** | every PR, no path filter | `Accessibility AA` (blocking: every WCAG 2.1 A/AA criterion, by scans, jsx-a11y lint, axe on rendered parts, two source tests and the PR checklist) and `Theta accessibility rules` (red, not blocking) — see [Accessibility rules CI enforces](#accessibility-rules-ci-enforces); ~3 billed min |
 
 Lint gates on **errors only**; warnings print but do not fail.
 

@@ -229,6 +229,7 @@ export function GroupNamesBackdrop({ className }: { className?: string }) {
     };
   }, []);
 
+  // eslint-disable-next-line jsx-a11y/no-aria-hidden-on-focusable -- a <canvas> without tabIndex is not focusable; jsx-a11y counts every canvas as interactive
   return <canvas ref={ref} aria-hidden className={`pointer-events-none absolute inset-0 -z-10 h-full w-full${className ? ` ${className}` : ""}`} />;
 }
 
