@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { FEEDBACK_GLYPH, GROUP_GLYPH } from "@/components/HeaderIcons";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/auth";
+import { ThetaMark } from "@/components/ThetaMark";
 
 /**
  * WHAT THETA IS, BESIDE THE LOGIN (Figma "Theta — Opslagskort", Login,
@@ -26,7 +27,7 @@ export function Pitch({ compact = false }: { compact?: boolean }) {
       <div data-backdrop-quiet className={compact ? "flex w-full flex-col items-center gap-[clamp(10.5px,calc(10.5px_+_(100svh_-_700px)_*_0.0458),16px)] text-center" : "flex flex-col gap-3"}>
         {/* The wordmark, not the page's h1: that is the form's "Log ind på Theta" (WCAG 1.3.1). */}
         <p className="flex items-center gap-1">
-          <img src="/favicon.png" alt="" width={24} height={24} className={`${compact ? "size-[clamp(21px,calc(21px_+_(100svh_-_700px)_*_0.025),24px)]" : "size-6"} dark:invert`} />
+          <ThetaMark width={24} height={24} className={compact ? "size-[clamp(21px,calc(21px_+_(100svh_-_700px)_*_0.025),24px)]" : "size-6"} />
           <span className="font-display text-base leading-[22px] tracking-[-0.02em] text-foreground">
             Theta{/* i18n-ignore: the product name */}
           </span>

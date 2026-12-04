@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useT } from "@/lib/i18n/client";
 import { CloseButton } from "./ui/CloseButton";
+import { ThetaMark } from "./ThetaMark";
 import m from "@/lib/i18n/messages/cInstall";
 import invitations from "@/lib/i18n/messages/invitations";
 import { APP_STORE_URL, PLAY_STORE_URL } from "@/components/GetTheApp";
@@ -141,11 +142,7 @@ export function InstallPrompt() {
     <div className="native:hidden fixed top-[calc(100dvh-1rem)] -translate-y-full left-4 right-4 z-[45] lg:left-auto lg:right-4 lg:max-w-sm animate-fade-in">
       <div className="bg-surface rounded-2xl border border-border shadow-lg p-4 lg:px-5">
         <div className="flex items-start gap-3">
-          <img
-            src="/favicon.png"
-            alt=""
-            className="w-10 h-10 rounded-xl shrink-0 dark:invert"
-          />
+          <ThetaMark className="w-10 h-10 rounded-xl shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-foreground">
               {store ? ti.getTheApp : t.title}

@@ -31,6 +31,7 @@ import { VerificationGate } from "./VerificationSheet";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cComposer";
 import { useVerificationGate } from "@/lib/hooks/useVerification";
+import { CHOSEN_FILL } from "@/components/ui/forcedColors";
 
 /* PostComposer */
 
@@ -657,7 +658,7 @@ export function PostComposer({
             title={t.formatting}
             className={`w-9 h-9 rounded-full flex items-center justify-center text-sm font-semibold transition-colors ${
               showFormatting
-                ? "bg-primary-muted text-primary-muted-foreground"
+                ? `bg-primary-muted text-primary-muted-foreground ${CHOSEN_FILL}`
                 : "hover:bg-muted text-muted-foreground"
             }`}
           >
@@ -666,10 +667,12 @@ export function PostComposer({
 
           {!event && (
             <button
+              type="button"
               onClick={() => setShowTitle(!showTitle)}
+              aria-pressed={showTitle}
               className={`h-9 px-3 rounded-full text-sm font-medium transition-colors ${
                 showTitle
-                  ? "bg-primary-muted/50 text-primary-muted-foreground"
+                  ? `bg-primary-muted/50 text-primary-muted-foreground ${CHOSEN_FILL}`
                   : "hover:bg-muted text-muted-foreground"
               }`}
               title={t.addTitle}
@@ -680,13 +683,16 @@ export function PostComposer({
 
           {!pollConfig && !event && (
             <button
+              type="button"
               onClick={() => setShowPollBuilder(!showPollBuilder)}
+              aria-pressed={showPollBuilder}
               className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors ${
                 showPollBuilder
-                  ? "bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300"
+                  ? `bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 ${CHOSEN_FILL}`
                   : "hover:bg-purple-50 dark:hover:bg-muted text-purple-500 dark:text-subtle-foreground"
               }`}
               title={t.poll}
+              aria-label={t.poll}
             >
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                 <rect x="3" y="3" width="4" height="18" rx="1" />
@@ -698,10 +704,12 @@ export function PostComposer({
 
           {allowAnonymous && (
             <button
+              type="button"
               onClick={() => setAnonymous(!anonymous)}
+              aria-pressed={anonymous}
               className={`h-9 px-3 rounded-full text-sm font-medium transition-colors ${
                 anonymous
-                  ? "bg-foreground text-background"
+                  ? `bg-foreground text-background ${CHOSEN_FILL}`
                   : "hover:bg-muted text-muted-foreground"
               }`}
               title={t.postAnonymously}

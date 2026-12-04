@@ -22,6 +22,7 @@ import cGroup from "@/lib/i18n/messages/cGroup";
 import profileMessages from "@/lib/i18n/messages/profile";
 import gate from "@/lib/i18n/messages/verificationGate";
 import welcomeScreen from "@/lib/i18n/messages/welcome";
+import { ThetaMark } from "./ThetaMark";
 
 /**
  * A NEW MEMBER'S TWO WELCOME POSTS (Figma "Post card" 235:7870 and
@@ -55,7 +56,7 @@ export function WelcomePosts({ profile, at }: { profile: UserProfile; at: string
 function TeamAvatar() {
   return (
     <span aria-hidden="true" className="shrink-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center forced-colors:border forced-colors:border-[color:CanvasText]">
-      <img src="/favicon.png" alt="" width={20} height={20} className="w-5 h-5 invert forced-colors:invert-0" />
+      <ThetaMark tone="white" width={20} height={20} className="w-5 h-5" />
     </span>
   );
 }

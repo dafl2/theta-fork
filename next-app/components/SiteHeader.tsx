@@ -52,6 +52,7 @@ import { Loader } from "@/components/ui/Loading";
 import searchMessages from "@/lib/i18n/messages/search";
 import { errorText } from "@/lib/errors";
 import { isThetaError } from "@theta/api-client";
+import { ThetaMark } from "./ThetaMark";
 
 /**
  * Routes that carry their OWN Theta mark and must not get the bar's as well.
@@ -451,10 +452,9 @@ export function SiteHeader() {
           href={user || isLoading ? "/feed" : "/login"}
           className="shrink-0 group flex items-center gap-0 overflow-hidden p-1.5 lg:p-0 native:p-0"
         >
-          <img
-            src="/favicon.png"
+          <ThetaMark
             alt="Theta" // i18n-ignore: product name
-            className="w-7 h-7 shrink-0 dark:invert"
+            className="w-7 h-7 shrink-0"
           />
           <span
             className="text-2xl tracking-tight text-foreground max-w-0 lg:group-hover:max-w-[120px] overflow-hidden whitespace-nowrap transition-all duration-300 ease-in-out opacity-0 lg:group-hover:opacity-100 ml-0 lg:group-hover:ml-1.5 native:max-w-[120px] native:opacity-100 native:ml-1.5 native:text-primary"
@@ -974,7 +974,7 @@ export function SiteHeader() {
           tabIndex={-1}
           inert={drawer.closing}
           aria-hidden={drawer.closing || undefined}
-          className={`lg:hidden fixed top-0 h-[calc(100lvh+1px)] left-0 w-76 max-w-[85vw] bg-ground z-[60] shadow-xl flex flex-col pb-[calc(100lvh-100dvh)] transition-[padding] duration-300 ease-out motion-reduce:transition-none outline-none ${drawer.closing ? "animate-slide-out-left" : "animate-slide-in-left"}`}
+          className={`lg:hidden fixed top-0 h-[calc(100lvh+1px)] left-0 w-76 max-w-[85vw] bg-ground z-[60] shadow-xl forced-colors:border-r forced-colors:border-[color:CanvasText] flex flex-col pb-[calc(100lvh-100dvh)] transition-[padding] duration-300 ease-out motion-reduce:transition-none outline-none ${drawer.closing ? "animate-slide-out-left" : "animate-slide-in-left"}`}
         >
           {/* ABOVE the page's own floating things (`z-[60]`, they are `z-50`):
               the "Installer Theta" banner covered Feedback and Om Theta at

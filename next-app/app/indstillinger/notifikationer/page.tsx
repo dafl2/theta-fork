@@ -31,7 +31,7 @@ import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/settingsNotifications";
 import mc from "@/lib/i18n/messages/common";
 import { SettingsPage } from "@/components/SettingsSidebar";
-import { BUTTON_EDGE } from "@/components/ui/forcedColors";
+import { BUTTON_EDGE, DOT_FILL } from "@/components/ui/forcedColors";
 
 type T = (typeof m)["da"];
 
@@ -358,7 +358,7 @@ export default function NotifikationerPage() {
         {!inApp && supported && permission === "granted" && subscribed && (
           <div className="mb-4 flex items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-havgroen-400 shrink-0" />
+              <span className={`w-2 h-2 rounded-full bg-havgroen-400 shrink-0 ${DOT_FILL}`} />
               <p className="text-sm text-foreground">{t.pushOn}</p>
             </div>
             <button
@@ -376,7 +376,7 @@ export default function NotifikationerPage() {
             id="push-inactive-note"
             className="mb-4 flex items-start gap-2 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-4 py-3"
           >
-            <span className="w-2 h-2 mt-1.5 rounded-full bg-amber-500 shrink-0" />
+            <span className={`w-2 h-2 mt-1.5 rounded-full bg-amber-500 shrink-0 ${DOT_FILL}`} />
             <p className="text-sm text-amber-900 dark:text-amber-200">
               {t.pushInactiveNote}{" "}
               {inApp

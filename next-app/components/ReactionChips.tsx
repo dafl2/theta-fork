@@ -3,6 +3,7 @@
 import { endPillTip } from "@/lib/pillTip";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Emoji } from "@/components/ui/Emoji";
+import { CHOSEN_FILL } from "@/components/ui/forcedColors";
 import { EmojiReactionPicker } from "@/components/EmojiReactionPicker";
 import { WhoReactedCard, WhoReactedDrawer, type ReactionCount, type YourReactions } from "@/components/WhoReacted";
 import { useDrawerChoice } from "@/components/ui/Drawer";
@@ -26,7 +27,9 @@ const CHIP =
 // Mine: a soft outline (Niels, OSO-1242: the full primary read as heavy); the
 // tinted fill and the primary count carry the "yours" as much as the edge.
 const chipColours = (mine: boolean) =>
-  mine ? "border-primary/35 bg-primary-muted text-primary" : "border-transparent bg-foreground/[0.08] text-foreground";
+  mine
+    ? `border-primary/35 bg-primary-muted text-primary ${CHOSEN_FILL}`
+    : "border-transparent bg-foreground/[0.08] text-foreground forced-colors:border-[color:ButtonText]";
 
 /** `.animate-pill-out`'s length in globals.css: how long a pill that went is still drawn. */
 const PILL_LEAVE_MS = 140;
@@ -188,8 +191,9 @@ function ReactionChip({
       // panel is bg-muted, and there a bg-muted chip had no pill at all.
       className={`${CHIP} ${chipColours(chip.mine)} select-none touch-manipulation [-webkit-touch-callout:none] ${
         // A pointer over a pill darkens it and turns the hand: it can be clicked.
-        // Nothing happens on the hover itself (Thea, 2026-11-23).
-        inert ? "cursor-default!" : chip.mine ? "cursor-pointer hover:border-primary/60 hover:bg-primary/15" : "cursor-pointer hover:border-border hover:bg-foreground/[0.14]"
+        // Nothing happens on the hover itself (Thea, 2026-11-23). Your own
+        // keeps its selection fill under the pointer in high contrast.
+        inert ? "cursor-default!" : chip.mine ? "cursor-pointer hover:border-primary/60 hover:bg-primary/15 forced-colors:hover:border-[color:Highlight] forced-colors:hover:bg-[color:Highlight]" : "cursor-pointer hover:border-border hover:bg-foreground/[0.14]"
       }${entering ? " animate-pill-in" : ""}`}
       onAnimationEnd={() => setEntering(false)}
     >
