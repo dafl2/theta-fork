@@ -57,3 +57,10 @@ export function tallySentence(counts: CategoryCounts): string {
   );
   return joinList(parts, "og");
 }
+
+/**
+ * THE CHANGELOG'S PAGE (OSO-1684). It was the middle of `/om` until /om became
+ * the page about Theta; the feed's card links each of its days here
+ * (`/om/nyheder#{date}`), and a client may hold the path, so it lives here.
+ */
+export const CHANGELOG_PATH = "/om/nyheder";

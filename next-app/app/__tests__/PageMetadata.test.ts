@@ -60,6 +60,7 @@ describe("the root layout does not pin the card's title", () => {
 describe("every page-level openGraph carries the parts it replaces", () => {
   const pages: [string, () => Promise<{ metadata: import("next").Metadata }>][] = [
     ["/om", () => import("../om/page")],
+    ["/om/nyheder", () => import("../om/nyheder/page")],
     ["/indstillinger/verificering", () => import("../indstillinger/verificering/layout")],
   ];
 

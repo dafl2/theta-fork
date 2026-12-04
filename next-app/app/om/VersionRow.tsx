@@ -4,8 +4,9 @@ import m from "@/lib/i18n/messages/about";
 type T = (typeof m)["da"];
 
 /**
- * One line of /om's version card, drawn by the page (Frontend, Backend) and by
- * `AppVersionRow` in the browser (App). No hooks, so both can use it.
+ * One line of /om's version box, a `<dt>` and its `<dd>`: drawn by the page
+ * (Web, iPhone, Android) and by `AppVersionRow` in the browser (Din app). No
+ * hooks, so both can use it.
  */
 
 // Display version as major.minor.commit, e.g. "0.8.f42115f".
@@ -21,7 +22,10 @@ export function formatVersion(
   return `${major}.${minor}.${commit}`;
 }
 
-function formatBuildDate(value: string | null | undefined, locale: Locale): string {
+export function formatBuildDate(
+  value: string | null | undefined,
+  locale: Locale,
+): string {
   const t = m[locale];
   if (!value) return t.unknown;
   const date = new Date(value);
@@ -29,32 +33,43 @@ function formatBuildDate(value: string | null | undefined, locale: Locale): stri
   return date.toLocaleString(INTL_TAG[locale], {
     dateStyle: "long",
     timeStyle: "short",
+    timeZone: "Europe/Copenhagen",
   });
 }
 
 export function VersionRow({
   label,
   value,
+  note,
   builtAt,
   locale,
-  className = "",
 }: {
   label: string;
   value: string;
-  builtAt: string | null;
+  /** After the number, in the label's grey: "· opdateret 4. december 2026". */
+  note?: string;
+  /** Said on hover over the number; left out where there is no build time to say. */
+  builtAt?: string | null;
   locale: Locale;
-  className?: string;
 }) {
   const t = m[locale];
   return (
-    <div className={`flex items-center justify-between gap-2 text-xs ${className}`}>
-      <span className="text-muted-foreground">{label}</span>
-      <span
-        className="font-mono text-foreground truncate"
-        title={t.builtAt(formatBuildDate(builtAt, locale))}
-      >
-        {value}
-      </span>
-    </div>
+    <>
+      <dt className="text-muted-foreground">{label}</dt>
+      {/* Right-aligned, so the numbers line up at the box's edge (Thea, 2026-12-04). */}
+      <dd className="min-w-0 text-right">
+        <span
+          className="font-mono text-foreground"
+          title={
+            builtAt === undefined
+              ? undefined
+              : t.builtAt(formatBuildDate(builtAt, locale))
+          }
+        >
+          {value}
+        </span>
+        {note && <span className="text-subtle-foreground"> {note}</span>}
+      </dd>
+    </>
   );
 }

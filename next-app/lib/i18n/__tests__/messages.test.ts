@@ -34,6 +34,8 @@ const DANISH_IN_TRANSLATION_OK = new Set<string>([
   "getTheApp.webAppIphoneSteps",
   "getTheApp.webAppAndroidSteps",
   "getTheApp.webAppComputerSteps",
+  // The press contact's name, Tine Maria Borresø, in the FAQ's last answer (OSO-1684).
+  "aboutFaq.t7q2a",
 ]);
 
 describe("messages modules", () => {

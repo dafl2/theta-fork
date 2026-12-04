@@ -71,6 +71,8 @@ export const WEB_PAIRS = [
     kind: "text",
     why: `a ${s} chip or notice's text on its pale ground`,
   })),
+  // Om Theta's blue chip: only an icon on it, never text.
+  { fg: "info-muted-foreground", bg: "info-muted", kind: "edge", why: "the FAQ book on its blue chip (/om)" },
   // A document's file-type letters on their square (components/DocumentBadge.tsx).
   ...["pdf", "text", "sheet", "slides"].map((k) => ({
     fg: `file-${k}-foreground`,

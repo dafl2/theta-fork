@@ -137,6 +137,7 @@ function useNamedPageTitle(path: string): string | null {
   if (/^\/grupper\/opret\/?$/.test(pathname)) return new URLSearchParams(query).has("parent_group_id") ? ta.createSubGroup : tg.createNewGroup;
   if (/^\/begivenheder\/opret\/?$/.test(pathname)) return te.createEvent;
   if (/^\/om\/?$/.test(pathname)) return tp.aboutTheta;
+  if (/^\/om\/nyheder\/?$/.test(pathname)) return tp.news;
   if (/^\/tilgaengelighed\/?$/.test(pathname)) return tp.accessibility;
   return null;
 }
