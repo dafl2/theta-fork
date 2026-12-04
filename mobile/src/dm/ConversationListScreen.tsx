@@ -170,7 +170,7 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
             {!requestsOnly && !signedOut && <UnreadSwitch unreadOnly={unreadOnly} onChange={setUnreadOnly} label={tm.showLabel} />}
             {search.on && gate.show && rows.length > 0 && <SectionLabel text={tm.searchPeople} />}
             {gate.show && !requestsOnly && requests.length > 0 && (
-              <Pressable onPress={() => router.push("/beskeder/anmodninger")} style={({ pressed }) => [styles.requestsRow, styles.box, { borderColor: t.cardBorder, backgroundColor: pressed ? t.surface : t.card }]}>
+              <Pressable onPress={() => router.push("/beskeder/anmodninger")} accessibilityRole="link" style={({ pressed }) => [styles.requestsRow, styles.box, { borderColor: t.cardBorder, backgroundColor: pressed ? t.surface : t.card }]}>
                 <View style={[styles.requestsIcon, { backgroundColor: t.primaryMuted }]}>
                   <Ionicons name="mail-unread-outline" size={20} color={t.primary} />
                 </View>
@@ -437,6 +437,8 @@ const ConversationRow = memo(function ConversationRow({ conversation: c, now, on
             ref={row}
             onLayout={full.onLayout}
             onPress={onPress}
+            // A row opens its conversation, as Notifikationer's rows open theirs.
+            accessibilityRole="link"
             onLongPress={actions.length ? () => measureTarget(row.current, setMenu, styles.box.borderRadius) : undefined}
             // Read ↔ unread in one step, as Notifikationer's rows; the rest through the menu.
             accessibilityActions={[...actions.filter((a) => a.key === "read").map((a) => ({ name: "toggle", label: a.label })), ...(actions.length ? [{ name: "longpress", label: tc.moreActions }] : [])]}

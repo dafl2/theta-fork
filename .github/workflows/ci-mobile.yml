@@ -12,7 +12,7 @@
 #
 # Typecheck, the one back arrow (CONVENTIONS.md "One back arrow"), and haptics
 # only through the Vibrationer switch. Of the app's
-# `scripts/check-*.cjs` only check-appearance, check-routes, check-event-form, check-rich-markdown, check-primitives, check-subgroups, check-admin, check-cache, check-group-tree, check-tus, check-video-phases, check-scroll-taps, check-notifications, check-comment-view, check-youtube-rows, check-verification, check-calls, check-update-moment, check-app-update and check-smart-invert run here: three of the others
+# `scripts/check-*.cjs` only check-appearance, check-routes, check-event-form, check-rich-markdown, check-primitives, check-subgroups, check-admin, check-cache, check-group-tree, check-tus, check-video-phases, check-scroll-taps, check-notifications, check-comment-view, check-youtube-rows, check-verification, check-calls, check-update-moment and check-app-update run here (check-smart-invert runs in ci-a11y.yml): three of the others
 # currently fail on Node 22's type stripping inside node_modules, on main too.
 
 name: CI Mobile
@@ -184,11 +184,6 @@ jobs:
       - name: Update card
         working-directory: mobile
         run: node scripts/check-app-update.cjs
-
-      # Pictures, videos and maps keep their colours under iPhone's Smart Invert (OSO-1672).
-      - name: Pictures under Smart Invert
-        working-directory: mobile
-        run: node scripts/check-smart-invert.cjs
 
       # Every way back is the "‹" chevron, on the web and in the app. No
       # install needed; it reads files.

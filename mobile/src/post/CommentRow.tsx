@@ -134,6 +134,8 @@ export function CommentRow({ comment: c, group, selfId, t, unread, isNew = unrea
             // One element in the feed preview (it opens the post); on the post
             // screen VoiceOver walks into the body, so its links are reachable.
             accessible={!!onPress}
+            accessibilityRole={onPress ? "button" : undefined}
+            accessibilityHint={onPress ? tm.opensPost : undefined}
             // New to the reader: the web's highlight, the tint alone; with no
             // colour or more contrast it gets an edge in the text's colour.
             style={[styles.bubble, { backgroundColor: unread ? t.highlight : t.fill }, unread && edge && [styles.edge, { borderColor: t.text }]]}

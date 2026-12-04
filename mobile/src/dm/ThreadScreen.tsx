@@ -185,7 +185,7 @@ export function ThreadScreen({
       ),
       headerRight: () => {
         const about = (
-          <Pressable onPress={() => router.push(`/beskeder/om/${id}`)} hitSlop={10} accessibilityLabel={tm.aboutConversation} style={HEADER_END_ICON}>
+          <Pressable onPress={() => router.push(`/beskeder/om/${id}`)} hitSlop={10} accessibilityRole="button" accessibilityLabel={tm.aboutConversation} style={HEADER_END_ICON}>
             <Ionicons name="ellipsis-horizontal-circle" size={26} color={t.primary} />
           </Pressable>
         );
@@ -707,7 +707,7 @@ export function ThreadScreen({
       <Animated.View style={[styles.fabWrap, { bottom: (composerVisible ? 64 : 16) + insets.bottom }, rideKeyboard]}>
         {(scrolledUp || (!covered && thread.hasNewer)) && (
           <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)}>
-            <Pressable onPress={scrollToBottom} style={[styles.fab, { backgroundColor: t.menu }]} accessibilityLabel={tm.toNewest}>
+            <Pressable onPress={scrollToBottom} style={[styles.fab, { backgroundColor: t.menu }]} accessibilityRole="button" accessibilityLabel={tm.toNewest}>
               <Ionicons name="arrow-down" size={20} color={t.text} />
               {newBelow > 0 && (
                 <View style={[styles.fabBadge, { backgroundColor: t.primary }]}>
@@ -950,7 +950,15 @@ function PendingBubble({ p, t, onRetry, onDiscard }: { p: PendingMessage; t: The
     <View style={styles.pendingWrap}>
       <View style={styles.pendingLine}>
         <View style={MORE_SLOT}>{openMenu && <MoreButton label={tm.messageActions} onPress={openMenu} style={MORE_BUTTON} />}</View>
-        <Pressable onPress={p.failed ? onRetry : undefined} onLongPress={openMenu} style={[styles.pendingColumn, { opacity: p.failed ? 1 : 0.6 }]}>
+        <Pressable
+          onPress={p.failed ? onRetry : undefined}
+          onLongPress={openMenu}
+          style={[styles.pendingColumn, { opacity: p.failed ? 1 : 0.6 }]}
+          // A failed message is a button that sends it again; one still sending is only its words.
+          accessibilityRole={p.failed ? "button" : "text"}
+          accessibilityLabel={p.failed ? [tm.notSent, p.body].filter(Boolean).join(". ") : undefined}
+          accessibilityHint={p.failed ? tc.tryAgain : undefined}
+        >
           {p.previews.length > 0 && (
             // Not a button while it sends: a tap on a failed one retries, as on its words.
             <View pointerEvents="none">

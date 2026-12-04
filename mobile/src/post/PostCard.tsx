@@ -656,7 +656,7 @@ function PostCardBody(props: PostCardProps) {
         {hasBody && !onlyTheLink && (
           <Fold long={foldable} lines={FOLD_LINES} expanded={expanded} onToggle={() => setExpanded(!expanded)} fadeTo={variant === "detail" ? t.bg : t.card} t={t}>
             {feed ? (
-              <Pressable onPress={tap(() => onOpenPost(post))} onLongPress={copyBody} delayLongPress={400}>
+              <Pressable onPress={tap(() => onOpenPost(post))} onLongPress={copyBody} delayLongPress={400} accessibilityRole="button" accessibilityHint={tm.opensPost}>
                 {body}
               </Pressable>
             ) : (

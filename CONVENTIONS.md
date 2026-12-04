@@ -275,6 +275,97 @@ Opdater status for tabellerne på tilgængelighed-side.". What the PR
 makes complete is `done` there, as the page ships with it (Thea,
 2026-11-27); a criterion with work still open stays `part`.
 
+### Accessibility rules CI enforces
+
+`.github/workflows/ci-a11y.yml` runs on every PR, with no path filter, and
+again when the PR's description is edited. Two checks:
+
+- **`Accessibility AA` blocks merging, for everyone.** Theta promises WCAG 2.1
+  level A and AA, so this job guards all 50 of those criteria.
+  `scripts/a11y/wcag-map.mjs` says how each one is guarded, and the job's
+  summary prints that table with a result per row. The machines check:
+  - the contrast of the colour tokens in all four themes (Lys, Mørk, Høj
+    kontrast light and dark), web (`next-app/app/globals.css`) and Native
+    (`mobile/src/ui/theme.ts`). Text needs 4.5:1 on every ground it can land
+    on; a control's only edge, a state mark and the focus ring need 3:1
+    (1.4.3, 1.4.11);
+  - jsx-a11y lint, as errors (`next-app/eslint.a11y.config.mjs`: the app's own
+    config with every other rule off). It catches a picture without `alt`, a
+    click with no keyboard, a field without a label, a made-up aria attribute,
+    a link that only says "her" … (1.1.1, 1.3.1, 1.3.5, 2.1.1, 2.4.3, 2.4.4,
+    3.1.1, 3.1.2, 3.3.2, 4.1.2);
+  - the scanners in `scripts/a11y/aa-scan.mjs`. They find a focus outline
+    removed with no `focus-visible:` in its place (2.4.7), a one-letter
+    shortcut on the whole page (2.1.4), an action on press instead of release
+    (`onPointerDown`, `onPressIn`: 2.5.2), a page without its own title (2.4.2),
+    a video or sound that starts with sound (1.4.2), blocked pinch-zoom or
+    Native text that does not scale (1.4.4), a Native pressable without a role
+    (4.1.2), a locked orientation (1.3.4), motion sensors (2.5.4), and the skip
+    link and the page's `lang` going missing (2.4.1, 3.1.1);
+  - `contrastTokens.test.ts` and `focusRings.test.ts`;
+  - axe-core on Theta's main parts, rendered as their own tests render them
+    (`next-app/app/__tests__/axe/`: a post with comments and reactions, a
+    comment, a chat with a reply and the composer, the ⋮ menu open, the side
+    menu, a poll, login and sign-up, a switch), with the WCAG 2.0/2.1 A and AA
+    rules. jsdom draws nothing, so contrast, target size and landmarks are
+    left to the other checks. A new main part gets a file there too.
+
+  What no machine can check is the **checklist** in the PR description
+  (`.github/pull_request_template.md`): one line each for keyboard, screen
+  reader, colour, zoom, hover pop-ups, predictability, forms, time and motion,
+  and text. The author tests their change and ticks every line, or ticks only
+  "This PR changes nothing anyone sees or hears". (A bot's PR, such as a
+  dependency update, skips the checklist; every automatic check still
+  blocks it.) A PR opened without the
+  template fails, and the log prints the section to paste in. Editing the
+  description re-runs the check.
+
+  **To fix a failure**, read the message: it names the rule, the WCAG
+  criterion, the file and line, why it matters and the fix. For a lint error,
+  the rule's name is in the message; its page in the eslint-plugin-jsx-a11y docs
+  explains it.
+- **`Theta accessibility rules` goes red but does not block.** Theta promises
+  more than AA:
+  - text at 7:1 in every theme, Lys and Mørk included;
+  - every tappable thing outlined in Høj kontrast (edges at 3:1) and in
+    Windows high contrast: an icon-only button drawn by a fill alone needs
+    `BUTTON_EDGE` (`next-app/components/ui/forcedColors.ts`) or a `border`;
+  - a chosen state not shown by fill alone: `CHOSEN_FILL` (`UNCHOSEN_TAB` on
+    a tab row), or a border, underline or tick as well;
+  - photos marked for iPhone's Smart Invert (`mobile/scripts/check-smart-invert.cjs`);
+  - colour tokens (`bg-primary`, `text-muted-foreground` …), not raw palette
+    colours (`bg-violet-600`, `text-red-500`).
+
+  Red means: fix it, or say in the PR why not. Each message names the rule,
+  the file and line, why it matters and the fix — in the log, as an
+  annotation on the line, and in the job's summary.
+
+The pairs measured are listed, each with its reason, in
+`scripts/a11y/tokens.mjs`; a new token that carries text goes in that list.
+
+**Run them before you push**, from the repo root:
+
+```sh
+node scripts/a11y/check.mjs aa
+node scripts/a11y/check.mjs house
+node --test scripts/a11y/*.test.mjs   # the checks' own tests
+(cd next-app && pnpm exec eslint --config eslint.a11y.config.mjs .)
+```
+
+**The ratchets.** What was already there when a rule came is counted per
+file, so that code passes and new code does not: the AA scanners in
+`scripts/a11y/aa-ratchets.json`, jsx-a11y in `next-app/eslint-suppressions.json`,
+and the house rules (raw colours, the two Windows high contrast patterns) in
+`scripts/a11y/ratchets.json`. Every AA count is a gap someone checked by
+hand and found real; a hit checked and found NOT to break the criterion is
+taught to the scanner instead, or listed with its reason in `NOT_A_BREAK`
+(`scripts/a11y/aa-scan.mjs`). A count may only fall: after
+cleaning a file up, run `node scripts/a11y/check.mjs aa --write-ratchets` (or
+`house`, or `pnpm exec eslint --prune-suppressions` in next-app) and commit the
+lower numbers. Raise one only on purpose, with the reason in the commit
+message. Contrast is never ratcheted: a token under the bar is fixed in the
+token.
+
 ## Frontend (`next-app/`)
 
 - **Package manager is `pnpm`.** The deploy builds with `pnpm install --frozen-lockfile`.
@@ -499,6 +590,7 @@ bill and removes no coverage.
 | **CI Frontend** | `next-app/**`, `packages/api-client/**`, the root lockfile and `pnpm-workspace.yaml` | typecheck, lint, `test:coverage` (coverage-gated, not a bare `test`), ratchets, build — ~5 billed min |
 | **CI Backend** | `backend/**` | typecheck + the full vitest suite against real Postgres — ~6 billed min |
 | **CI Contract** | `backend/**`, `packages/api-client/**`, `scripts/ci/**` | the four contract gates, then `scripts/ci/semgrep-raw-sql.sh` (no built text in `sql.raw()`, `.execute()` or `.unsafe()`; rules in `backend/semgrep/raw-sql.yaml`) — ~1 billed min |
+| **CI Accessibility** | every PR, no path filter | `Accessibility AA` (blocking: every WCAG 2.1 A/AA criterion, by scans, jsx-a11y lint, axe on rendered parts, two source tests and the PR checklist) and `Theta accessibility rules` (red, not blocking) — see [Accessibility rules CI enforces](#accessibility-rules-ci-enforces); ~3 billed min |
 
 Lint gates on **errors only**; warnings print but do not fail.
 

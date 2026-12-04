@@ -33,7 +33,16 @@ export function PageHeader({ title, back = false, children }: { title?: string; 
   // A group's, an event's or a profile's bar pops in with the card's name: the card's is the heading, read once.
   const popIn = usePopIn();
   const heading = title ? (
-    <Text accessibilityRole={popIn ? undefined : "header"} numberOfLines={1} style={[styles.title, { color: t.text }]}>
+    // The double tap's action on the heading itself: TalkBack does not pass it on to the
+    // Pressable around it on every version (VoiceOver taps its centre, which does).
+    <Text
+      accessibilityRole={popIn ? undefined : "header"}
+      accessibilityHint={toTop ? tc.scrollsToTop : undefined}
+      accessibilityActions={toTop ? [{ name: "activate" }] : undefined}
+      onAccessibilityAction={toTop ? (e) => e.nativeEvent.actionName === "activate" && toTop() : undefined}
+      numberOfLines={1}
+      style={[styles.title, { color: t.text }]}
+    >
       {title}
     </Text>
   ) : null;
@@ -49,7 +58,10 @@ export function PageHeader({ title, back = false, children }: { title?: string; 
         </View>
       )}
       {heading && toTop ? (
-        <Pressable onPress={toTop} accessibilityHint={tc.scrollsToTop} style={styles.titleButton}>
+        // Not an element of its own to a screen reader: the title inside stays the
+        // page's heading (WCAG 1.3.1, 2.4.6), with the hint; a double tap on it
+        // lands here and takes the page to its top.
+        <Pressable onPress={toTop} accessible={false} style={styles.titleButton}>
           {heading}
         </Pressable>
       ) : (
@@ -79,8 +91,16 @@ export function BarHeader({ title }: { title: string }) {
   return (
     <View style={[styles.bar, { backgroundColor: t.ground }]}>
       <HeaderBack />
-      <Pressable onPress={toTop ?? undefined} disabled={!toTop} accessibilityHint={toTop ? tc.scrollsToTop : undefined} style={styles.barTitle}>
-        <Text accessibilityRole="header" numberOfLines={1} style={[HEADER_TITLE, { color: t.text }]}>
+      {/* As PageHeader's title: the heading inside is what a screen reader reads. */}
+      <Pressable onPress={toTop ?? undefined} disabled={!toTop} accessible={false} style={styles.barTitle}>
+        <Text
+          accessibilityRole="header"
+          accessibilityHint={toTop ? tc.scrollsToTop : undefined}
+          accessibilityActions={toTop ? [{ name: "activate" }] : undefined}
+          onAccessibilityAction={toTop ? (e) => e.nativeEvent.actionName === "activate" && toTop() : undefined}
+          numberOfLines={1}
+          style={[HEADER_TITLE, { color: t.text }]}
+        >
           {title}
         </Text>
       </Pressable>

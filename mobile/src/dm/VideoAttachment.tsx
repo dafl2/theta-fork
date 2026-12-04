@@ -95,15 +95,17 @@ export function VideoAttachment({ a, style, tap, onOpen, onStart }: { a: Attachm
  * the photo picker's tiles already use. Nothing while the server doesn't know
  * it (a video from before the length was stored, until the backfill).
  * `raised` (a DM bubble): clear of the reaction pill that hangs over the
- * bubble's bottom edge. Its text grows little with Dynamic Type, so it keeps
- * off the play badge in a small grid cell.
+ * bubble's bottom edge. Its text grows with the phone's text size, all the way
+ * (WCAG 1.4.4): the box is padding round it, never a set height, so it grows
+ * with it, and at most four fifths of the tile wide, so it wraps inside the picture
+ * rather than running off it.
  */
 export function DurationBadge({ seconds, raised = false }: { seconds: number | null; raised?: boolean }) {
   if (!seconds) return null;
   return (
     <View style={[styles.duration, raised && { bottom: 14 }]} pointerEvents="none">
       <Ionicons name="videocam" size={12} color="#fff" />
-      <Text style={styles.durationText} maxFontSizeMultiplier={1.2}>
+      <Text style={styles.durationText}>
         {formatDuration(seconds)}
       </Text>
     </View>
@@ -263,8 +265,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  duration: { position: "absolute", left: 8, bottom: 8, flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.55)" },
-  durationText: { color: "#fff", fontSize: 12, fontWeight: "600" },
+  duration: { position: "absolute", left: 8, bottom: 8, maxWidth: "80%", flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8, backgroundColor: "rgba(0,0,0,0.55)" },
+  durationText: { color: "#fff", fontSize: 12, fontWeight: "600", flexShrink: 1 },
   retry: { minHeight: 44, paddingHorizontal: 16, justifyContent: "center" },
   underline: { textDecorationLine: "underline" },
 });
