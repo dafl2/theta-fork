@@ -180,7 +180,7 @@ export const GroupCapabilitiesSchema = z
      */
     uploadDocument: z.boolean(),
     /**
-     * INVITE SOMEBODY, OR MAKE OR COPY THE OPEN LINK (drizzle/0175). Every
+     * INVITE SOMEBODY, OR MAKE OR COPY THE OPEN LINK (drizzle/0177). Every
      * member of a public group; in a private or hidden one, whoever
      * `whoCanInvite` names. The group page's Inviter button follows this.
      */
@@ -428,7 +428,7 @@ export const GroupSchema = z
      */
     documentsWhoCanUpload: z.enum(["members", "moderators_only"]),
     /**
-     * WHO MAY INVITE to a private or hidden group (drizzle/0175); a public
+     * WHO MAY INVITE to a private or hidden group (drizzle/0177); a public
      * group lets every member, whatever this says. For the settings screen:
      * whether to draw the Inviter button is `can.invite`.
      */
@@ -880,7 +880,7 @@ export const UpdateGroupBodySchema = z
     customEmojisEnabled: z.boolean().optional(),
     customEmojisWhoCanAdd: z.enum(EMOJI_POLICIES).optional(),
     documentsWhoCanUpload: z.enum(DOCUMENT_UPLOAD_POLICIES).optional(),
-    /** Who may invite (drizzle/0175). Stored for a public group too; read only once it is private or hidden. */
+    /** Who may invite (drizzle/0177). Stored for a public group too; read only once it is private or hidden. */
     whoCanInvite: z.enum(INVITE_POLICIES).optional(),
     hiddenTabs: z.array(z.enum(HIDEABLE_TABS)).optional(),
     baseLocation: baseLocationField.nullable().optional(),

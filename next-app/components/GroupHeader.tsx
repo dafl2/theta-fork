@@ -608,7 +608,7 @@ export function GroupHeader({ group }: { group: Group }) {
 
 /**
  * INVITER (2026-12-03): for everybody the group lets invite (`can.invite`,
- * drizzle/0175) — every member of a public group; in a private or hidden one,
+ * drizzle/0177) — every member of a public group; in a private or hidden one,
  * whoever its "Hvem kan invitere" names. Opens "Inviter til gruppen": the open
  * link and inviting a person. It replaced the share menu's "Åbent
  * invitationslink" and "Inviter til Theta med denne gruppe".

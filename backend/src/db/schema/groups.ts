@@ -132,7 +132,7 @@ export const groups = pgTable(
     documentsWhoCanUpload: documentUploadPolicy().notNull().default("moderators_only"),
 
     /**
-     * WHO MAY INVITE — drizzle/0175. Read only for a private or hidden group;
+     * WHO MAY INVITE — drizzle/0177. Read only for a private or hidden group;
      * in a public one every member may. `admins` is today's rule and the
      * default, so nobody gains the right without an admin choosing it.
      */

@@ -194,7 +194,7 @@ describe("the admin side", () => {
 });
 
 /**
- * drizzle/0175: whoever the group lets invite may make the open link and copy
+ * drizzle/0177: whoever the group lets invite may make the open link and copy
  * it. Deleting it stays with the admins.
  */
 describe("an inviter who is not an admin", () => {

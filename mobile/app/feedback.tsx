@@ -237,7 +237,7 @@ export default function Feedback() {
               {memo ? (
                 <>
                   <View style={{ alignSelf: "stretch" }}>
-                    <AudioChip a={{ url: memo, filename: tm.voiceMemo }} active t={t} />
+                    <AudioChip a={{ url: memo, filename: tm.voiceMemo, durationSeconds: null, waveform: null }} active t={t} />
                   </View>
                   <Pressable onPress={() => setMemo(null)} disabled={submitting} hitSlop={8} accessibilityRole="button" accessibilityState={{ disabled: submitting }}>
                     <Text style={{ color: t.primary, fontSize: 14 }}>{tm.recordAgain}</Text>

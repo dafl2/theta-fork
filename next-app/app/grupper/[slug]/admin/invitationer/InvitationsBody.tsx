@@ -10,6 +10,7 @@ import { useTitle } from "@/lib/hooks/useTitle";
 import { useInviteLink, useResendInvite, useRevokeInvite, useV1Invites } from "@/lib/hooks/useInvites";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 import { personNameIn } from "@/app/beskeder/participants";
+import { choiceCard } from "@/app/grupper/opret/parts";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -278,7 +279,7 @@ function SentInvitations({ slug, query }: { slug: string; query: ReturnType<type
 type InvitePolicy = Group["whoCanInvite"];
 
 /**
- * HVEM KAN INVITERE (drizzle/0175) — a private or hidden group only; in a
+ * HVEM KAN INVITERE (drizzle/0177) — a private or hidden group only; in a
  * public one every member may. Saved on choosing, like the settings
  * page's switches. "Alle medlemmer" is recommended; "Kun administratorer" is
  * where every group starts, so nobody gains the right without an admin
@@ -335,23 +336,26 @@ function WhoCanInvite({ group }: { group: Group }) {
         <p className="text-base font-semibold text-foreground">{t.whoCanInvite}</p>
         <p className="text-sm font-light text-subtle-foreground">{t.whoCanInviteHelp}</p>
       </div>
-      <div className="flex flex-col gap-4">
+      {/* The cards Synlighed is chosen on (Opret gruppe), so a group's choices look alike. */}
+      <div className="space-y-2">
         {options.map((option) => (
-          <label key={option.value} className="flex cursor-pointer items-start gap-2">
+          <label key={option.value} className={`flex items-start gap-3 p-3 ${choiceCard(value === option.value)}`}>
             <input
               type="radio"
               name={name}
               value={option.value}
               checked={value === option.value}
               onChange={() => choose(option.value)}
-              className="mt-0.5 size-5 shrink-0 accent-primary forced-colors:forced-color-adjust-auto"
+              // The system draws the radio in high contrast, its own
+              // circle clear on the chosen card's Highlight.
+              className="mt-0.5 accent-violet-600 forced-colors:forced-color-adjust-auto"
             />
-            <span className="flex flex-col gap-1">
-              <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-muted-foreground">
+            <span className="flex flex-col">
+              <span className="flex flex-wrap items-center gap-2 text-sm font-medium text-foreground">
                 {option.label}
                 {option.recommended && <Badge tone="success">{t.recommended}</Badge>}
               </span>
-              <span className="text-xs font-light text-subtle-foreground">{option.help}</span>
+              <span className="text-xs text-muted-foreground">{option.help}</span>
             </span>
           </label>
         ))}

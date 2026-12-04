@@ -1,6 +1,6 @@
 {
-  "id": "64865974-bec9-4666-90a4-a91b3a48e57d",
-  "prevId": "64865974-bec9-4666-90a4-a91b3a48e57d",
+  "id": "e08ec3c2-c59f-4bc0-abc9-30d66d34cde1",
+  "prevId": "b640be81-78be-4715-917f-fbbeca3faa3e",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6718,14 +6718,6 @@
           "notNull": true,
           "default": "'moderators_only'"
         },
-        "who_can_invite": {
-          "name": "who_can_invite",
-          "type": "group_invite_policy",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'admins'"
-        },
         "activity_pub_enabled": {
           "name": "activity_pub_enabled",
           "type": "boolean",
@@ -13057,6 +13049,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "waveform": {
+          "name": "waveform",
+          "type": "smallint[]",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wave_measured_at": {
+          "name": "wave_measured_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "reap_after": {
           "name": "reap_after",
           "type": "timestamp with time zone",
@@ -13157,6 +13161,22 @@
           ],
           "isUnique": false,
           "where": "\"uploads\".\"status\" = 'processing'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "uploads_wave_pending_idx": {
+          "name": "uploads_wave_pending_idx",
+          "columns": [
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"uploads\".\"wave_measured_at\" IS NULL AND \"uploads\".\"content_type\" LIKE 'audio/%'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -14578,15 +14598,6 @@
         "open",
         "solved",
         "ignored"
-      ]
-    },
-    "public.group_invite_policy": {
-      "name": "group_invite_policy",
-      "schema": "public",
-      "values": [
-        "members",
-        "moderators",
-        "admins"
       ]
     },
     "public.membership_role": {

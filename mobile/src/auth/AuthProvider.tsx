@@ -350,6 +350,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     freshCounts(me);
     meMisses.current = 0;
     setOffline(false);
+    // The same answer keeps the same state: a new object every poll (15 s)
+    // changed this context for everything under it, and every row and message
+    // on screen was drawn again for nothing (Thea, 2026-12-03).
+    if (JSON.stringify(now.me) === JSON.stringify(me)) return;
     setState({ status: "signedIn", token, me });
   }, [signOutLocally]);
 

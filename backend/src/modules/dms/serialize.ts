@@ -68,7 +68,7 @@ import {
  *
  * `<img>` goes first so an image-only message summarises as `""` rather than
  * as its alt text. The clients draw that case themselves: the REPLY PREVIEW a
- * chip (`MessageQuote.tsx`, `"📷 Billede"`), the INBOX ROW an icon and the
+ * kind (`MessageQuote.tsx`, `"🎵 Lyd"` from `replyTo.attachmentKind`), the INBOX ROW an icon and the
  * kind's name from `lastMessage.attachmentKind` (OSO-708).
  *
  * THREE CALLERS, and they are not equally forgiving:
@@ -597,6 +597,7 @@ export function serializeMessage(
           // The quoted bubble's own fallback: a Messenger name nobody has claimed.
           importedAuthorName: row.replyPreview.userId == null ? row.replyPreview.importedAuthorName : null,
           excerpt: htmlExcerpt(row.replyPreview.bodyHtml, EXCERPT_LENGTH),
+          attachmentKind: row.replyPreview.attachmentKind,
         }
       : null,
     reactions: serializeMessageReactions(row.reactions, publicUploads),

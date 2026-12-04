@@ -51,6 +51,7 @@ import {
   notifyParticipantsAdded,
 } from "../../modules/notifications/producers.ts";
 import { publishMessage } from "../../modules/dms/publish.ts";
+import { SEARCH_HITS, oneSearchAtATime, searchMessages } from "../../modules/dms/search.ts";
 import { syncBadge } from "../../modules/notifications/badge-sync.ts";
 import { notifyStaffDmReport } from "../../modules/dms/staff-report.ts";
 import { notifyIllegalContentReported } from "../../modules/moderation/illegal-report-alert.ts";
@@ -68,6 +69,7 @@ import {
   MarkReadBodySchema,
   MarkUnreadBodySchema,
   MessageSchema,
+  MessageSearchHitSchema,
   ParticipationSchema,
   ReadStateSchema,
   ReportResultSchema,
@@ -176,6 +178,12 @@ const MessagesQuery = z.strictObject({
   after: z.coerce.number().int().positive().optional(),
   ...paginationFields,
   ifChanged: z.string().optional(),
+});
+
+/** OSO-815. At least two characters once trimmed: checked in the handler, so it is one sentence. */
+const MessageSearchQuery = z.strictObject({
+  q: z.string().max(100),
+  cursor: z.string().optional(),
 });
 
 const ReportTargetsQuery = z.strictObject({
@@ -293,6 +301,76 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
           last: result.page.last,
         }),
         { state: result.token, pollAfterMs: INBOX_POLL_AFTER_MS },
+      );
+    },
+  });
+
+  /* search in message text */
+
+  defineRoute(app, {
+    method: "GET",
+    url: "/conversations/search",
+    visibility: AUTHENTICATED,
+    summary: "Søg i teksten i dine beskeder.",
+    description:
+      "The viewer's messages whose text contains `q`, newest first (OSO-815). " +
+      "Only conversations the viewer has accepted; never a request's text, " +
+      "never a conversation they left or declined, never a deleted message. " +
+      "Message text is sealed at rest, so the server opens it in memory and " +
+      "compares there: a search looks through a bounded number of messages, " +
+      "and `nextCursor` goes on from the oldest one it looked at — a page can " +
+      "therefore be EMPTY and still have `hasMore`. Case-insensitive by Danish " +
+      "rules; æ, ø and å are not folded.",
+    schema: { querystring: MessageSearchQuery },
+    response: { collection: MessageSearchHitSchema },
+    handler: async (request) => {
+      const user = requireUser(request);
+      const q = request.query.q.trim().replace(/\s+/g, " ");
+      if (q.length < 2) {
+        throw new Problem("validationFailed", { message: t(conversationMessages).searchTooShort });
+      }
+      const fingerprint = cursorFingerprint("conversationSearch", user.id, q.toLocaleLowerCase("da"));
+      const before = request.query.cursor ? decodeCursor(request.query.cursor, fingerprint).id : null;
+
+      const { run, conversations } = await oneSearchAtATime(user.id, () =>
+        request.data(async (ctx) => {
+          const run = await searchMessages(ctx, q, before);
+          const ids = [...new Set(run.hits.map((h) => h.message.conversationId))];
+          const conversations = new Map((await assembleConversations(ctx, ids, user.id)).map((c) => [c.id, c]));
+          return { run, conversations };
+        }),
+      );
+
+      const items = run.hits.flatMap((hit) => {
+        const conversation = conversations.get(hit.message.conversationId);
+        if (!conversation) return [];
+        const author = hit.message.author;
+        return [
+          {
+            messageId: hit.message.id,
+            conversation,
+            createdAt: hit.message.createdAt.toISOString(),
+            author: author ? userSummary(author) : null,
+            importedAuthorName: author ? null : hit.message.importedAuthorName,
+            isMine: author?.id === user.id,
+            excerpt: hit.excerpt,
+            matchStart: hit.matchStart,
+            matchLength: hit.matchLength,
+          },
+        ];
+      });
+
+      return okPage(
+        items,
+        pageInfo({
+          limit: SEARCH_HITS,
+          hasMore: run.continueBefore != null,
+          fingerprint,
+          last:
+            run.continueBefore == null
+              ? null
+              : { unpinned: false, key: String(run.continueBefore), id: run.continueBefore },
+        }),
       );
     },
   });

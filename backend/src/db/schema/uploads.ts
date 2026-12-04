@@ -150,6 +150,22 @@ export const uploads = pgTable(
      */
     squareAt: smallint(),
     /**
+     * A SOUND CLIP'S SHAPE — drizzle/0174 (OSO-1339, Thea 2026-11-30). Its
+     * loudness in 60 even slices, each 10–95 (a bar's height in percent), so
+     * the web and the app draw the clip's own wave once it plays instead of a
+     * made-up one, without either downloading the clip to measure it. Set by
+     * the `theta.audio-wave` sweep (`modules/uploads/audioWave.ts`), with
+     * `duration_seconds`; `null` for anything not a sound clip, and until it
+     * has been measured.
+     */
+    waveform: smallint().array(),
+    /**
+     * When the sweep measured this clip — or tried to and could not (a file
+     * ffmpeg cannot read): set either way, so a clip is tried once, not every
+     * minute. `null` = not yet.
+     */
+    waveMeasuredAt: ts(),
+    /**
      * When the nightly reaper may delete this upload if nothing references it
      * — drizzle/0060, OSO-701. Stamped 30 days out the first night it is found
      * unreferenced, `now()` by an account deletion (OSO-692), cleared when
@@ -184,6 +200,11 @@ export const uploads = pgTable(
     ),
     // The webhook's guid -> row lookup (drizzle/0049). Partial: `externalId`
     // is NULL on every local row, so the index holds only Bunny videos.
+    // The audio-wave sweep (`modules/uploads/audioWave.ts`) every minute: the
+    // sound clips not yet measured. Partial, so it holds only those few.
+    index("uploads_wave_pending_idx")
+      .on(t.id)
+      .where(sql`${t.waveMeasuredAt} IS NULL AND ${t.contentType} LIKE 'audio/%'`),
     index("uploads_external_id_idx")
       .on(t.externalId)
       .where(sql`${t.externalId} IS NOT NULL`),

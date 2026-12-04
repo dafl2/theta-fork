@@ -25,6 +25,7 @@ import compose from "../i18n/messages/compose";
 import common from "../i18n/messages/common";
 import { Ionicons } from "../ui/icons";
 import { LiveText } from "../ui/LiveText";
+import { attachmentLabel } from "../../../next-app/lib/attachmentMark";
 
 export type ComposerHandle = {
   focus: () => void;
@@ -366,13 +367,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
     if (!props.holdOnSend) clear();
   };
 
-  const bar = props.bar !== undefined ? props.bar : editing ? { icon: "pencil" as const, title: tm.editMessage, body: messageText(editing) } : replyTo ? { icon: "arrow-undo" as const, title: tm.replyingTo(replyTo.isMine ? tm.yourself : authorLabel(replyTo, locale)), body: messageText(replyTo) } : null;
+  const bar = props.bar !== undefined ? props.bar : editing ? { icon: "pencil" as const, title: tm.editMessage, body: messageText(editing) } : replyTo ? { icon: "arrow-undo" as const, title: tm.replyingTo(replyTo.isMine ? tm.yourself : authorLabel(replyTo, locale)), body: messageText(replyTo) || attachmentLabel(replyTo.attachments[0]?.kind, tm.attachmentKind) } : null;
 
   return (
     <View style={[styles.wrap, { backgroundColor: t.bg, borderTopColor: t.border }]}>
       {bar && (
         <View style={styles.bar}>
-          <Ionicons name={bar.icon} size={16} color={t.primary} />
+          {/* On the title's line, not centred on both (Thea, 2026-11-30). */}
+          <Ionicons name={bar.icon} size={16} color={t.primary} style={styles.barIcon} />
           <View style={{ flex: 1 }}>
             <Text style={[styles.barTitle, { color: t.text }]}>{bar.title}</Text>
             <Text style={{ color: t.muted, fontSize: 13 }} numberOfLines={1}>
@@ -387,6 +389,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
             }}
             accessibilityRole="button"
             accessibilityLabel={bar.icon === "pencil" ? tm.cancelEdit : tm.cancelReply}
+            style={styles.barClose}
           >
             <Ionicons name="close-circle" size={22} color={t.subtle} />
           </Pressable>
@@ -546,7 +549,11 @@ const styles = StyleSheet.create({
   videoBadge: { position: "absolute", left: 4, bottom: 4, flexDirection: "row", alignItems: "center", gap: 3, paddingHorizontal: 4, paddingVertical: 1, borderRadius: 6, backgroundColor: "rgba(0,0,0,0.55)" },
   videoBadgeText: { color: "#fff", fontSize: 10, fontWeight: "600" },
   wrap: { paddingHorizontal: 10, paddingTop: 6, borderTopWidth: StyleSheet.hairlineWidth },
-  bar: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 6, paddingBottom: 8 },
+  bar: { flexDirection: "row", alignItems: "flex-start", gap: 10, paddingHorizontal: 6, paddingBottom: 8 },
+  // The title is 13pt on an ~18pt line: a 16pt icon one point down sits on it.
+  barIcon: { marginTop: 1 },
+  // The ⓧ stays centred on the bar, as before.
+  barClose: { alignSelf: "center" },
   barTitle: { fontSize: 13, fontWeight: "600" },
   row: { flexDirection: "row", alignItems: "flex-end", gap: 8 },
   pill: { flex: 1, borderRadius: 20, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, minHeight: 38, justifyContent: "center" },

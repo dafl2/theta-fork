@@ -130,7 +130,7 @@ export async function inviteLinkRoutes(app: FastifyInstance): Promise<void> {
     response: { data: GroupInviteLinkSchema.nullable() },
     handler: async (request) => {
       const { access } = requireGroupScope(request);
-      // Whoever may invite sees the live link (drizzle/0175), to copy it.
+      // Whoever may invite sees the live link (drizzle/0177), to copy it.
       if (!canInvite(access)) throw new Problem("notFound");
 
       const link = await request.data(async (ctx) => {
@@ -688,7 +688,7 @@ async function serialize(
 
 /**
  * The link, if `may` admits the viewer in ITS group — otherwise the `404` that
- * a link they may not touch deserves. Copying asks `canInvite` (drizzle/0175),
+ * a link they may not touch deserves. Copying asks `canInvite` (drizzle/0177),
  * deleting `canAdminister`. A REVOKED link is `404` too: there is nothing left
  * to do to it, and its id is as walkable as a live one's.
  */

@@ -116,7 +116,7 @@ function LoginForm() {
           // (behind the headline), fading to white at the bottom and the top
           // (the designer's pick, 2026-11-27): no hard edge under Safari's
           // address bar, whose area below the page is white.
-          "min-h-dvh items-center justify-center bg-gradient-to-b from-background from-0% via-muted via-20% to-background to-100% px-8 py-12",
+          "min-h-dvh items-center justify-center bg-gradient-to-b from-background from-0% via-muted via-20% to-background to-100% px-8 py-[clamp(28px,calc(28px_+_(100svh_-_700px)_*_0.1667),48px)]",
           // Desktop: the left half, grey all over, the pitch in its middle.
           "lg:flex-1 lg:justify-center lg:bg-none lg:bg-muted lg:p-12",
         )}
@@ -126,18 +126,24 @@ function LoginForm() {
         {/* A phone's blocks spread over the screen's height, but no further than
             800px: on a tall screen they stay together, centred (the designer,
             2026-11-27). Desktop has no such box (`lg:contents`). */}
-        <div className="flex max-h-[800px] w-full flex-1 flex-col items-center justify-between gap-10 lg:contents">
+        {/* On a short phone the spacing and the mark shrink so the welcome
+            fits the screen without scrolling: Figma's sizes from 820px of
+            height up, tightening evenly to the smallest at 700px (also in
+            Pitch). The TEXT keeps its size, so zooming still enlarges it fully
+            (WCAG 1.4.4); `svh`, not `dvh`, keeps the sizes still while the
+            browser's bars slide. */}
+        <div className="flex max-h-[800px] w-full flex-1 flex-col items-center justify-between gap-[clamp(17.5px,calc(17.5px_+_(100svh_-_700px)_*_0.1875),40px)] lg:contents">
           <div className="contents lg:hidden">
             <Pitch compact />
           </div>
           <div className="hidden w-full justify-center lg:flex">
             <Pitch />
           </div>
-          <div className={cn("flex w-full max-w-[322px] flex-col gap-4 lg:hidden", !welcome && "hidden")}>
-            <button type="button" onClick={openForm} className={cn(buttonClass, "h-12 text-base")}>
+          <div className={cn("flex w-full max-w-[322px] flex-col gap-[clamp(10.5px,calc(10.5px_+_(100svh_-_700px)_*_0.0458),16px)] lg:hidden", !welcome && "hidden")}>
+            <button type="button" onClick={openForm} className={cn(buttonClass, "h-[clamp(44px,calc(44px_+_(100svh_-_700px)_*_0.0333),48px)] text-base")}>
               {t.signIn}
             </button>
-            <Link href="/login/opret-konto" onClick={slideIntoNextStep} className={cn(secondaryButtonClass, "h-12 bg-surface-2 text-base")}>
+            <Link href="/login/opret-konto" onClick={slideIntoNextStep} className={cn(secondaryButtonClass, "h-[clamp(44px,calc(44px_+_(100svh_-_700px)_*_0.0333),48px)] bg-surface-2 text-base")}>
               {t.newHere}
             </Link>
           </div>

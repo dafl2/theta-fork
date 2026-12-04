@@ -238,7 +238,6 @@ function InvitationContent() {
     <InvitationShell>
       <InvitationHero
         groupId={Number(invite?.groupSlug)}
-        groupSlug={invite?.groupSlug}
         groupName={groupName}
         coverUrl={invite?.groupCoverImageUrl}
         inviter={invite?.inviter}

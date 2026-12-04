@@ -9,6 +9,13 @@ import { sessionsRepo, usersRepo } from "../data/index.ts";
 import type { VerificationMethod } from "../data/identity-verification.ts";
 import type { UserRecord } from "../data/users.ts";
 import { hashToken, mintToken } from "./tokens.ts";
+import {
+  cachedSession,
+  rememberSession,
+  sessionCacheEpoch,
+  sessionCacheTtlMs,
+} from "./session-cache.ts";
+import { sessionCacheLookups } from "../lib/metrics.ts";
 import { t, type Locale } from "../lib/i18n.ts";
 import type { Appearance } from "../lib/theme.ts";
 import authMessages from "../messages/auth.ts";
@@ -325,6 +332,11 @@ const USER_TOUCH_INTERVAL_MS = 60 * 1000;
  * Resolve the request's carrier to a user, or null. Runs once per request, in
  * its own short transaction as the ANONYMOUS viewer — it must not run as the
  * user it is in the middle of identifying.
+ *
+ * A GET or HEAD may be answered from the session cache instead
+ * (src/auth/session-cache.ts, where the rules are), unless its route declares
+ * `freshSession` (`GET /me`). A hit still stamps a last-seen that is due: it
+ * goes to the database like a miss, so the throttles below hold either way.
  */
 export async function resolveSession(
   request: FastifyRequest,
@@ -333,41 +345,84 @@ export async function resolveSession(
   if (!token) return null;
   const carrier: SessionCarrier =
     bearerToken(request) === null ? "cookie" : "bearer";
+  const tokenHash = hashToken(token);
+  const serviceWorker = isServiceWorker(request);
 
-  return withData(ANONYMOUS, async (ctx) => {
-    const found = await sessionsRepo.findSessionUser(ctx, hashToken(token));
+  const cacheable =
+    (request.method === "GET" || request.method === "HEAD") && sessionCacheTtlMs() > 0;
+  if (cacheable && request.routeOptions.config?.thetaFreshSession !== true) {
+    const now = Date.now();
+    const hit = cachedSession(tokenHash, now);
+    if (hit) {
+      const due = touchDue(hit.sessionSeenAt, hit.userSeenAt, now, serviceWorker);
+      if (!due.session && !due.user) {
+        sessionCacheLookups.inc({ outcome: "hit" });
+        return { user: hit.user, sessionId: hit.sessionId, carrier, verification: hit.verification };
+      }
+    }
+    sessionCacheLookups.inc({ outcome: "miss" });
+  }
+
+  const since = sessionCacheEpoch();
+  const resolved = await withData(ANONYMOUS, async (ctx) => {
+    const found = await sessionsRepo.findSessionUser(ctx, tokenHash);
     if (!found) return null;
 
     const now = Date.now();
-
-    const sessionSeen = found.sessionLastSeenAt?.getTime() ?? 0;
-    if (now - sessionSeen >= SESSION_TOUCH_INTERVAL_MS) {
-      await sessionsRepo.touchSession(ctx, found.sessionId);
-    }
-
-    // Separate throttle, separate column, separate consumers — see
-    // `USER_TOUCH_INTERVAL_MS`. A null here is an account that has not been
-    // seen since the cutover, so it stamps on the next request.
-    //
-    // NOT FOR THE SERVICE WORKER. It reads `/me` to draw the app badge every
-    // time a push ARRIVES (next-app/public/sw.js#updateBadge), with nobody at
-    // the screen — and the email job drops whatever the member has been seen
-    // since, so counting that read would cancel the email for every push.
-    const userSeen = found.userLastSeenAt?.getTime() ?? 0;
-    if (
-      now - userSeen >= USER_TOUCH_INTERVAL_MS &&
-      !isServiceWorker(request)
-    ) {
-      await usersRepo.touchLastSeen(ctx, found.user.id);
-    }
-
-    return {
-      user: toAuthUser(found.user),
-      sessionId: found.sessionId,
-      carrier,
-      verification: found.verification,
-    };
+    const due = touchDue(
+      found.sessionLastSeenAt?.getTime() ?? 0,
+      found.userLastSeenAt?.getTime() ?? 0,
+      now,
+      serviceWorker,
+    );
+    if (due.session) await sessionsRepo.touchSession(ctx, found.sessionId);
+    if (due.user) await usersRepo.touchLastSeen(ctx, found.user.id);
+    return { found, due, now };
   });
+  if (!resolved) return null;
+
+  const { found, due, now } = resolved;
+  const user = toAuthUser(found.user);
+  if (cacheable) {
+    rememberSession(
+      tokenHash,
+      {
+        user,
+        sessionId: found.sessionId,
+        verification: found.verification,
+        sessionSeenAt: due.session ? now : (found.sessionLastSeenAt?.getTime() ?? 0),
+        userSeenAt: due.user ? now : (found.userLastSeenAt?.getTime() ?? 0),
+      },
+      found.sessionExpiresAt,
+      since,
+      Date.now(),
+    );
+  }
+  return { user, sessionId: found.sessionId, carrier, verification: found.verification };
+}
+
+/**
+ * Which last-seen stamps this request owes, from the stored times (ms, 0 =
+ * never, which stamps on the next request).
+ *
+ * Two throttles on two columns for two consumers: see
+ * `SESSION_TOUCH_INTERVAL_MS` and `USER_TOUCH_INTERVAL_MS`.
+ *
+ * NOT FOR THE SERVICE WORKER, the account's stamp. It reads `/me` to draw the
+ * app badge every time a push ARRIVES (next-app/public/sw.js#updateBadge),
+ * with nobody at the screen, and the email job drops whatever the member has
+ * been seen since, so counting that read would cancel the email for every push.
+ */
+function touchDue(
+  sessionSeen: number,
+  userSeen: number,
+  now: number,
+  serviceWorker: boolean,
+): { session: boolean; user: boolean } {
+  return {
+    session: now - sessionSeen >= SESSION_TOUCH_INTERVAL_MS,
+    user: now - userSeen >= USER_TOUCH_INTERVAL_MS && !serviceWorker,
+  };
 }
 
 /** `X-Theta-Client: theta-web-sw/…` — see the stamp in `resolveSession`. */

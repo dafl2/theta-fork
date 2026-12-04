@@ -2758,6 +2758,12 @@ export interface ReplyPreviewV1Row {
   bodyHtml: string | null;
   /** A Messenger name with no account behind it yet (OSO-1016). */
   importedAuthorName: string | null;
+  /**
+   * What the quoted message carries first, for a quote with no words: the
+   * preview names it ("🎵 Lyd", not "📷 Billede" for every file). The inbox
+   * row's rule (`attachmentKind` there): the first the reader would be shown.
+   */
+  attachmentKind: MessageAttachmentRow["kind"] | null;
 }
 
 /** The bounds a caller may name on a stable message range. */
@@ -3086,6 +3092,13 @@ async function replyPreviewsV1(
       avatarUploadId: users.avatarUploadId,
       isBot: users.isBot,
       importedAuthorName: messages.importedAuthorName,
+      attachmentKind: sql<MessageAttachmentRow["kind"] | null>`(
+        SELECT ma.kind FROM message_attachments ma
+        JOIN uploads u ON u.id = ma.upload_id
+        WHERE ma.message_id = ${messages.id}
+          AND (u.status = 'ready' OR ${messages.authorId} = ${viewer})
+        ORDER BY ma.position LIMIT 1
+      )`,
     })
     .from(messages)
     .leftJoin(users, eq(users.id, messages.authorId))
@@ -3378,7 +3391,15 @@ export async function inboxPage(
              WHERE p.conversation_id = c.id
                AND p.user_id <> ${viewer}
                AND p.state <> 'left'
-               AND u.name ILIKE ${pattern}))`;
+               AND u.name ILIKE ${pattern})
+          -- Notes to yourself (OSO-815): the only person in it is you, so your
+          -- own name finds it, as its title "<name> (dig)" says. Not a group's
+          -- chat you are alone in: its title is the group's name. A deleted
+          -- account's seat stays with no person (user_id NULL): still someone.
+          OR (c.group_id IS NULL AND NOT EXISTS (
+                SELECT 1 FROM conversation_participants p
+                 WHERE p.conversation_id = c.id AND p.user_id IS DISTINCT FROM ${viewer})
+              AND EXISTS (SELECT 1 FROM users u WHERE u.id = ${viewer} AND u.name ILIKE ${pattern})))`;
 
   const rows = await ctx.tx.execute<{ id: number | string; sort_key: string }>(sql`
     SELECT c.id, c.last_message_at::text AS sort_key
@@ -3407,6 +3428,83 @@ export async function inboxPage(
         ? null
         : { unpinned: false, key: timestampKey(tail.sort_key), id: Number(tail.id) },
   };
+}
+
+/** One message a search may match, its text already opened (OSO-815). */
+export interface SearchableMessage {
+  id: number;
+  conversationId: number;
+  /** The opened `body_html`; "" when it would not open, so a placeholder never matches. */
+  bodyHtml: string;
+  createdAt: Date;
+  author: { id: number; name: string | null; avatarUploadId: number | null; isBot: boolean } | null;
+  importedAuthorName: string | null;
+}
+
+/**
+ * A BATCH OF THE VIEWER'S MESSAGES FOR SEARCH, newest first, strictly older
+ * than `beforeId` (OSO-815).
+ *
+ * Message text is sealed at rest (OSO-935), so SQL can only choose the rows;
+ * the caller matches the opened text in memory and drops it. The rows are the
+ * ones the viewer's thread shows them, narrowed:
+ *
+ *   - ACCEPTED seats only. `conversationReadable` admits `pending` too, but a
+ *     request's text stays hidden until it is accepted, and a search must not
+ *     be the way round that. `left` and `declined` are out as everywhere.
+ *   - A person's regular message: no system lines, no post cards.
+ *   - Not deleted, and published (`publishedRow`, as the thread).
+ */
+export async function searchableMessages(
+  ctx: DataContext,
+  opts: { beforeId: number | null; limit: number },
+): Promise<SearchableMessage[]> {
+  const viewer = ctx.viewer.id;
+  if (viewer == null) return [];
+
+  const rows = await ctx.tx
+    .select({
+      id: messages.id,
+      conversationId: messages.conversationId,
+      bodyHtml: messages.bodyHtml,
+      createdAt: messages.createdAt,
+      authorId: messages.authorId,
+      name: users.name,
+      avatarUploadId: users.avatarUploadId,
+      isBot: users.isBot,
+      importedAuthorName: messages.importedAuthorName,
+    })
+    .from(messages)
+    .leftJoin(users, eq(users.id, messages.authorId))
+    .where(
+      and(
+        sql`${messages.conversationId} IN (
+          SELECT cp.conversation_id FROM conversation_participants cp
+           WHERE cp.user_id = ${viewer} AND cp.state = 'accepted')`,
+        isNull(messages.deletedAt),
+        eq(messages.kind, "regular"),
+        isNull(messages.postId),
+        sql`${messages.bodyHtml} IS NOT NULL AND ${messages.bodyHtml} <> ''`,
+        publishedRow(messages.publishedAt, messages.authorId, ctx.viewer),
+        opts.beforeId == null ? undefined : lt(messages.id, opts.beforeId),
+      ),
+    )
+    .orderBy(desc(messages.id))
+    .limit(opts.limit);
+
+  if (rows.length === 0) return [];
+  const keys = await conversationKeys(ctx, [...new Set(rows.map((r) => r.conversationId))]);
+  return rows.map((r) => ({
+    id: r.id,
+    conversationId: r.conversationId,
+    bodyHtml: openText(keys.get(r.conversationId), messageRef(r.id, r.conversationId, "body_html"), r.bodyHtml ?? "", ""),
+    createdAt: r.createdAt,
+    author:
+      r.authorId == null
+        ? null
+        : { id: r.authorId, name: r.name, avatarUploadId: r.avatarUploadId, isBot: r.isBot ?? false },
+    importedAuthorName: r.importedAuthorName,
+  }));
 }
 
 /**
@@ -4688,6 +4786,9 @@ export interface MessageAttachmentRow {
   height: number | null;
   /** See `AttachmentRow.durationSeconds` (OSO-1158). */
   durationSeconds: number | null;
+  /** A sound clip's measured wave, 60 bars of 10–95 (`modules/uploads/audioWave.ts`); else `null`. */
+  waveform: number[] | null;
+  unplayable: boolean;
   /**
    * The picture's description (OSO-1339), OPENED: stored sealed on
    * `message_attachments.alt_text` (see `insertMessageAttachments`).
@@ -4726,6 +4827,8 @@ export async function messageAttachmentsFor(
       width: uploads.width,
       height: uploads.height,
       durationSeconds: uploads.durationSeconds,
+      waveform: uploads.waveform,
+      unplayable: sql<boolean>`(${uploads.waveMeasuredAt} IS NOT NULL AND ${uploads.waveform} IS NULL)`,
       sealedAltText: messageAttachments.altText,
       conversationId: messages.conversationId,
     })

@@ -70,7 +70,7 @@ export const documentUploadPolicy = pgEnum("document_upload_policy", [
   "moderators_only",
 ]);
 
-/** Who may invite to a private or hidden group (drizzle/0175). A public group lets every member. */
+/** Who may invite to a private or hidden group (drizzle/0177). A public group lets every member. */
 export const groupInvitePolicy = pgEnum("group_invite_policy", [
   "members",
   "moderators",

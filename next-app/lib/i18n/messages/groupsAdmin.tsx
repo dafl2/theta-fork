@@ -1,4 +1,4 @@
-import { defineMessages, klCase } from "../core";
+import { defineMessages, INTL_TAG, klCase } from "../core";
 
 /**
  * `/grupper/{slug}/admin/*`: settings, tabs, moderation, statistics and the
@@ -42,11 +42,20 @@ export default defineMessages({
     shareEventsInChatDescription: "Hver ny begivenhed i gruppen kommer også i chatten, med en notifikation til de medlemmer, der ikke allerede får besked om nye begivenheder i gruppen.",
     shareByHandNote: "Uanset hvad du vælger her, kan alle i gruppechatten dele et enkelt opslag i den med \"Del i gruppechatten\" i opslagets menu (⋮).",
     groupChat: "Gruppechat",
-    groupChatDescription: "En chat for alle gruppens medlemmer, som en fane efter Opslag. Kan ikke slås fra igen.",
+    groupChatDescription: "En chat for alle gruppens medlemmer, som en fane efter Opslag. Slår du den fra, bliver den slettet.",
     groupChatOnTitle: "Slå gruppechat til?",
-    groupChatOnBody: "Alle gruppens medlemmer kommer med i chatten, og nye medlemmer kommer med, når de bliver optaget. Gruppechatten kan ikke slås fra igen.",
+    groupChatOnBody: "Alle gruppens medlemmer kommer med i chatten, og nye medlemmer kommer med, når de bliver optaget.",
     groupChatOn: "Slå til",
     groupChatFailed: "Gruppechatten kunne ikke slås til. Prøv igen.",
+    // Deleting it (OSO-1693): a plain confirm when it is empty, a loud one when it is not.
+    groupChatDeleteTitle: "Slet gruppechatten?",
+    groupChatDeleteEmpty: "Gruppechatten forsvinder for alle gruppens medlemmer. Du kan slå en ny til senere.",
+    groupChatDeleteFull: (messages: number) =>
+      `Gruppechatten har ${messages.toLocaleString(INTL_TAG.da)} ${messages === 1 ? "besked" : "beskeder"}. ` +
+      `${messages === 1 ? "Den bliver" : "De bliver alle"} slettet for alle gruppens medlemmer og kan ikke hentes tilbage.`,
+    groupChatDeleteTypeName: (group: string) => `Skriv gruppens navn, ${group}, for at slette`,
+    groupChatDelete: "Slet gruppechat",
+    groupChatDeleteFailed: "Gruppechatten kunne ikke slettes. Prøv igen.",
     tabsFootnote: "Skjulte faner vises ikke for nogen. Opslag kan ikke skjules.",
 
     // moderering
@@ -169,11 +178,19 @@ export default defineMessages({
     shareEventsInChatDescription: "Every new event in the group also goes in the chat, with a notification to the members who aren't already told about new events in the group.",
     shareByHandNote: "Whatever you choose here, anyone in the group chat can share a single post in it with \"Share in the group chat\" in the post's menu (⋮).",
     groupChat: "Group chat",
-    groupChatDescription: "A chat for every member of the group, as a tab after Posts. Can't be turned off again.",
+    groupChatDescription: "A chat for every member of the group, as a tab after Posts. Turning it off deletes it.",
     groupChatOnTitle: "Turn on the group chat?",
-    groupChatOnBody: "Every member of the group joins the chat, and new members join it when they are admitted. The group chat can't be turned off again.",
+    groupChatOnBody: "Every member of the group joins the chat, and new members join it when they are admitted.",
     groupChatOn: "Turn on",
     groupChatFailed: "The group chat couldn't be turned on. Try again.",
+    groupChatDeleteTitle: "Delete the group chat?",
+    groupChatDeleteEmpty: "The group chat disappears for every member of the group. You can turn on a new one later.",
+    groupChatDeleteFull: (messages) =>
+      `The group chat has ${messages.toLocaleString(INTL_TAG.en)} ${messages === 1 ? "message" : "messages"}. ` +
+      `${messages === 1 ? "It is" : "They are all"} deleted for every member of the group and can't be brought back.`,
+    groupChatDeleteTypeName: (group) => `Type the group's name, ${group}, to delete`,
+    groupChatDelete: "Delete group chat",
+    groupChatDeleteFailed: "The group chat couldn't be deleted. Try again.",
     tabsFootnote: "Hidden tabs aren't shown to anyone. Posts can't be hidden.",
 
     moderationTitle: (group) => `Moderation · Administration · ${group}`,
@@ -295,11 +312,20 @@ export default defineMessages({
     shareByHandNote: "Sunik toqqaagaluaraluarputit, eqimattami oqaloqatigiinnermi peqataasut tamarmik allagarsiussamik ataatsimik tassani avitsisinnaapput allagarsiussap menuani (⋮): \"Eqimattami oqaloqatigiinnermi avitsiguk\".",
     // Not yet translated (group chat; review: OSO-1031) — English until it is.
     groupChat: "Eqimattami oqaloqatigiinneq",
-    groupChatDescription: "Eqimattami ilaasortat tamarmik oqaloqatigiinnerat, fane nalunaarutip kingorna. Matuneqaqqissinnaanngilaq.",
+    groupChatDescription: "Eqimattami ilaasortat tamarmik oqaloqatigiinnerat, fane nalunaarutip kingorna. Matukkukku peerneqassaaq.",
     groupChatOnTitle: "Eqimattami oqallinnermut nuussaviuk?",
     groupChatOnBody: "Eqimattami ilaasortat tamarmik oqalliseqataasinnaapput ilaasortallu nutaat ilanngussinnaapput ilaasortanngorunik.",
     groupChatOn: "Ikiguk",
     groupChatFailed: "Eqimattani oqaloqatigiinneq matuneqarsinnaanngilaq. Misileeqqigit",
+    // Drafts for the translator (OSO-1693); klPending, so readers get the Danish.
+    groupChatDeleteTitle: "Eqimattami oqaloqatigiinneq peerniarpiuk?",
+    groupChatDeleteEmpty: "Eqimattami oqaloqatigiinneq eqimattami ilaasortanit tamanit takuneqarsinnaajunnaassaaq. Kingusinnerusukkut nutaamik ikitsisinnaavutit.",
+    groupChatDeleteFull: (messages) =>
+      `Eqimattami oqaloqatigiinnermi allakkat ${messages.toLocaleString(INTL_TAG.kl)} peqarput. ` +
+      `Eqimattami ilaasortanit tamanit peerneqassapput, utertinneqarsinnaanngillallu.`,
+    groupChatDeleteTypeName: (group) => `Peerniarlugu eqimattap aqqa, ${group}, allassavat`,
+    groupChatDelete: "Eqimattami oqaloqatigiinneq peeruk",
+    groupChatDeleteFailed: "Eqimattami oqaloqatigiinneq peerneqarsinnaanngilaq. Misileeqqigit.",
     tabsFootnote: "Fanet isertukkat kimulluunniit takutinneqanngillat. Allagarsiussat isertorneqarsinnaanngillat.",
 
     // moderering
@@ -391,7 +417,9 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "allowPublicPosts", "allowPublicPostsHelp", "approvalModeHelp", "dangerZone", "flagModeHelp",
-    "groupChatMemberOnly", "groupChatTitle", "moderationTitle", "pendingRequests",
+    "groupChatDelete", "groupChatDeleteEmpty", "groupChatDeleteFailed", "groupChatDeleteFull",
+    "groupChatDeleteTitle", "groupChatDeleteTypeName", "groupChatDescription", "groupChatMemberOnly",
+    "groupChatOnBody", "groupChatTitle", "moderationTitle", "pendingRequests",
     "privacyWarningSecret", "requestsTitle", "sectionGroupInfo", "sectionPostsAndFiles",
     "sectionVisibility", "settingsTitle", "shareByHandNote", "shareEventsInChat",
     "shareEventsInChatDescription", "shareHeading", "shareIntro", "sharePostsInChat",

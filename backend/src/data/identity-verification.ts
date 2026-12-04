@@ -9,6 +9,7 @@ import {
   verificationRequests,
 } from "../db/schema/index.ts";
 import { USERS_ID, verificationMethodOf, type VerificationMethod } from "../db/verified.ts";
+import { forgetSessionsOf } from "../auth/session-cache.ts";
 import { findGroupInviteLinkByTokenHash, findPendingInviteByTokenHash } from "./auth.ts";
 
 export type { VerificationMethod };
@@ -119,6 +120,7 @@ export async function insertGrant(
     .values(input)
     .onConflictDoNothing()
     .returning({ id: thetaVerifications.id });
+  forgetSessionsOf(ctx.tx, input.userId);
   return rows.length > 0;
 }
 
@@ -134,6 +136,7 @@ export async function revokeGrant(ctx: DataContext, userId: number, revokedById:
     .set({ revokedAt: new Date(), revokedById, cprHash: null })
     .where(and(eq(thetaVerifications.userId, userId), isNull(thetaVerifications.revokedAt)))
     .returning({ id: thetaVerifications.id });
+  forgetSessionsOf(ctx.tx, userId);
   return rows.length > 0;
 }
 

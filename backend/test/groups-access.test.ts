@@ -320,7 +320,7 @@ describe("a suspension (OSO-1105)", () => {
   });
 });
 
-describe("canInvite (drizzle/0175)", () => {
+describe("canInvite (drizzle/0177)", () => {
   const member = { status: "active" as const, role: "member" as const };
   const moderator = { status: "active" as const, role: "moderator" as const };
   const admin = { status: "active" as const, role: "admin" as const };

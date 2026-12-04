@@ -123,7 +123,7 @@ const TokenParams = z.object({
 
 /** One resend per invitation per minute — see the route. */
 const RESEND_COOLDOWN_MS = 60_000;
-/** Invitations an inviter who is not an admin may send an hour (drizzle/0175). */
+/** Invitations an inviter who is not an admin may send an hour (drizzle/0177). */
 const INVITE_LIMIT = 20;
 const INVITE_LIMIT_WINDOW_MS = 60 * 60_000;
 
@@ -219,7 +219,7 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
       const user = request.optionalUser();
       if (!user) throw new Problem("unauthenticated");
       const { access } = requireGroupScope(request);
-      // drizzle/0175: whoever the group lets invite, not only its admins.
+      // drizzle/0177: whoever the group lets invite, not only its admins.
       if (!canInvite(access)) {
         throw new Problem("forbidden", {
           message: t(groupMessages).noRightToInvite,
@@ -261,7 +261,7 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
           async () => {
             await refuseReviewAccount(ctx, user.id);
             /**
-             * A LIMIT FOR INVITERS WHO ARE NOT ADMINS (drizzle/0175): every
+             * A LIMIT FOR INVITERS WHO ARE NOT ADMINS (drizzle/0177): every
              * member of a public group may now send invitation mail, so an
              * account sends at most INVITE_LIMIT an hour across its groups.
              * Admins keep today's rule. Counted from the rows, as the resend
@@ -271,7 +271,7 @@ export async function inviteRoutes(app: FastifyInstance): Promise<void> {
               const since = new Date(Date.now() - INVITE_LIMIT_WINDOW_MS);
               if ((await authRepo.countInvitesSentSince(ctx, user.id, since)) >= INVITE_LIMIT) {
                 throw new Problem("rateLimited", {
-                  message: t(groupMessages).tooManyInvitations,
+                  message: t(groupMessages).tooManyInvitations(INVITE_LIMIT),
                   retryAfter: INVITE_LIMIT_WINDOW_MS / 1000,
                 });
               }

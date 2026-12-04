@@ -93,6 +93,20 @@ export const replicaTransactions = new Counter({
   registers: [registry],
 });
 
+/**
+ * GET/HEAD session lookups the in-process cache answered (`hit`) or sent to
+ * the database (`miss`: not cached, expired, or a last-seen stamp was due).
+ * Requests that never consult it (writes, `GET /me`, cache off) are not
+ * counted. See src/auth/session-cache.ts.
+ */
+export const sessionCacheLookups = new Counter({
+  name: "theta_session_cache_lookups_total",
+  help: "GET/HEAD session lookups answered by the in-process session cache (hit) or by the database (miss).",
+  labelNames: ["outcome"] as const,
+  registers: [registry],
+});
+for (const outcome of ["hit", "miss"]) sessionCacheLookups.inc({ outcome }, 0);
+
 export const slowRequests = new Counter({
   name: "theta_http_slow_requests_total",
   help: "Requests slower than SLOW_REQUEST_MS, each also logged at warn with its route.",

@@ -94,7 +94,7 @@ let liveId: number;
 describe("the group's chat", () => {
   it("is off until an admin turns it on — any group, no experiment", async () => {
     const res = await call("owner", "GET", `/groups/${group.id}/chat`);
-    expect(res.json().data).toEqual({ conversationId: null, can: { create: true } });
+    expect(res.json().data).toEqual({ conversationId: null, messageCount: null, can: { create: true } });
   });
 
   it("is created by an admin, not a member, and seats every active member", async () => {

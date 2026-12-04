@@ -1,6 +1,6 @@
 import * as Haptics from "../ui/haptics";
 import { useIsFocused, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AccessibilityInfo, FlatList, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Gesture, GestureDetector, Pressable as GesturePressable } from "react-native-gesture-handler";
 import ReanimatedSwipeable, { type SwipeableMethods } from "react-native-gesture-handler/ReanimatedSwipeable";
@@ -9,9 +9,13 @@ import Animated, { ReduceMotion, interpolate, makeMutable, runOnJS, useAnimatedR
 import { ConversationAvatar } from "../ui/Avatar";
 import { conversationTitle, firstName, isMuted, systemLine, timeAgo, unmuteLabel } from "./format";
 import { useMuteConversation } from "./mute";
-import { isSignedOut, useApi, useConversations, usePatchConversation } from "./hooks";
+import { isSignedOut, useApi, useConversations, useMessageSearch, usePatchConversation } from "./hooks";
 import { useTheme, type Theme } from "../ui/theme";
-import type { Conversation } from "./types";
+import type { Conversation, MessageSearchHit } from "./types";
+import { markExcerpt, rememberFoundWords, searchWords } from "../../../next-app/lib/messageSearch";
+import { searchMarkStyle } from "./searchMark";
+import { Button } from "../ui/Button";
+import { useOffline } from "../auth/AuthProvider";
 import { useConfirm } from "../ui/confirm";
 import { Ionicons, MessagesIcon } from "../ui/icons";
 import { ContextMenu, measureTarget, type ContextAction, type ContextTarget } from "../ui/ContextMenu";
@@ -46,6 +50,10 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
   // The rows' "5m", "2t": moved on each minute, as Notifikationer's.
   const now = useMinute(focused);
   const router = useRouter();
+  // Stable, so a row is drawn again only when its own conversation changes:
+  // the list re-renders on every poll and every flip of the hiding header,
+  // and drawing all its rows each time stalled the app ~150 ms (Thea, 2026-12-03).
+  const openConversation = useCallback((id: number) => router.push(`/beskeder/${id}`), [router]);
   const { dockSpace } = useShell();
   const [query, setQuery] = useState("");
   // OSO-1280: the search (names only: message text is sealed at rest, OSO-935)
@@ -60,25 +68,18 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
   // Signed out, the search and Alle / Ulæste can find nothing: not drawn. A
   // network or server failure keeps them, for when the list comes back.
   const signedOut = isSignedOut(error);
+  // OSO-815: the words in the messages themselves, beside the names above; the inbox's only (a request's text is hidden).
+  // Not under "Ulæste": the server searches read and unread alike.
+  const search = useMessageSearch(q, !requestsOnly && !signedOut && !unreadOnly);
+  // The message search speaks for the empty list while it is looking, or found something.
+  const messagesSpeak = search.on && (search.loading || search.hits.length > 0 || search.hasMore || !!search.error);
   // Back on the list, it reads at once instead of at the poll's next turn (OSO-986).
   useOnReturn(() => void refetch());
   // The spinner is the person's pull, not every background read.
   const [pulling, setPulling] = useState(false);
-  // The search waits above the list until you pull it down, as Signal's and
-  // Mail's (Niels, 2026-10-09): the list opens scrolled past it, once — never
-  // later, so a search you typed stays put. The content is at least the
-  // list's height plus the field's, so a short list hides it too. A first
-  // pull shows it, a second refreshes.
+  // The search stands at the top of the list, in view when Beskeder opens
+  // (Thea, 2026-12-03: it now finds words in messages too, OSO-815).
   const list = useRef<FlatList<Conversation>>(null);
-  const [listH, setListH] = useState(0);
-  const [searchH, setSearchH] = useState(0);
-  const searchRoom = signedOut ? 0 : searchH;
-  const tucked = useRef(false);
-  useEffect(() => {
-    if (tucked.current || !listH || !searchH) return;
-    tucked.current = true;
-    requestAnimationFrame(() => list.current?.scrollToOffset({ offset: searchH, animated: false }));
-  }, [listH, searchH]);
 
   // Beskeder's page title, the web's (PageHeader), as every tab's — with
   // "Ny besked" beside it: Messenger's compose, its "Til:" field (OSO-1563).
@@ -102,7 +103,7 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
     requestsOnly ? (
       <View style={{ flex: 1, backgroundColor: t.ground }}>{body()}</View>
     ) : (
-      <HidingHeader height={PAGE_HEADER_H} header={pageHeader} scrollRef={list} tuck={searchRoom}>
+      <HidingHeader height={PAGE_HEADER_H} header={pageHeader} scrollRef={list}>
         {(scroll) => body(scroll)}
       </HidingHeader>
     );
@@ -113,8 +114,9 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
   // What a search or the filter found, read out once as it settles: not again
   // for every further page or changed poll, nor after a failed read recovers,
   // so the effect watches the search and filter, not the text.
-  const settled = filtered && gate.show && !isPlaceholderData && !error ? `${unreadOnly}:${q}` : null;
-  const found = rows.length ? tm.conversationCount(rows.length, hasMore) : q ? tm.noMatches : tm.noUnread;
+  const settled = filtered && gate.show && !isPlaceholderData && !error && !search.loading ? `${unreadOnly}:${q}` : null;
+  const conversationsFound = rows.length ? tm.conversationCount(rows.length, hasMore) : q ? tm.noMatches : tm.noUnread;
+  const found = search.on && search.hits.length ? `${rows.length ? `${conversationsFound}, ` : ""}${tm.messageHits(search.hits.length, search.hasMore)}` : conversationsFound;
   const announced = useRef<string | null>(null);
   useEffect(() => {
     if (!filtered) announced.current = null;
@@ -123,12 +125,19 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
       AccessibilityInfo.announceForAccessibility(found);
     }
   }, [filtered, settled]);
+  const renderRow = useCallback(
+    ({ item }: { item: Conversation }) => (
+      <Arrive fade={gate.fade}>
+        <ConversationRow conversation={item} now={now} onOpen={openConversation} />
+      </Arrive>
+    ),
+    [gate.fade, now, openConversation],
+  );
   return frame((scroll) => (
       <FlatList
         ref={list}
         onScroll={scroll?.onScroll}
         scrollEventThrottle={scroll?.scrollEventThrottle}
-        onLayout={(e) => setListH(e.nativeEvent.layout.height)}
         // A tap on the field's ✕ or a result does its job, not only closes the keyboard.
         keyboardShouldPersistTaps="handled"
         style={{ backgroundColor: t.ground }}
@@ -146,20 +155,19 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
           />
         }
         // The dock lies over the bottom of the list.
-        contentContainerStyle={{ paddingBottom: dockSpace + 8, minHeight: listH + searchRoom }}
+        contentContainerStyle={{ paddingBottom: dockSpace + 8 }}
         ListHeaderComponent={
           <>
             <HeaderSpace />
             {/* Udforsk grupper's field (SearchField). */}
             {!signedOut && (
-              <View onLayout={(e) => setSearchH(e.nativeEvent.layout.height)}>
-                <SearchField value={query} onChangeText={setQuery} placeholder={tm.searchHint} maxLength={100} style={{ marginHorizontal: CARD_INSET }} />
-              </View>
+              <SearchField value={query} onChangeText={setQuery} placeholder={requestsOnly ? tm.searchNameHint : tm.searchHint} maxLength={100} style={{ marginHorizontal: CARD_INSET }} />
             )}
             {/* F13: why a call would not ring (Android, calls on), on the inbox only; nothing otherwise. */}
             {!requestsOnly && !signedOut && <CallHealthCard />}
             {/* Alle / Ulæste, on its own line under the search (`ui/UnreadSwitch`). */}
             {!requestsOnly && !signedOut && <UnreadSwitch unreadOnly={unreadOnly} onChange={setUnreadOnly} label={tm.showLabel} />}
+            {search.on && gate.show && rows.length > 0 && <SectionLabel text={tm.searchPeople} />}
             {gate.show && !requestsOnly && requests.length > 0 && (
               <Pressable onPress={() => router.push("/beskeder/anmodninger")} style={({ pressed }) => [styles.requestsRow, styles.box, { borderColor: t.cardBorder, backgroundColor: pressed ? t.surface : t.card }]}>
                 <View style={[styles.requestsIcon, { backgroundColor: t.primaryMuted }]}>
@@ -186,7 +194,7 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
               failed={isSignedOut(error) ? { title: tm.signInToSee, icon: "lock-closed-outline" } : { title: tm.loadFailed }}
               style={styles.empty}
             />
-          ) : !gate.show ? <Loader /> : (
+          ) : !gate.show ? <Loader /> : messagesSpeak ? null : (
             <View style={styles.empty}>
               {requestsOnly ? (
                 <Ionicons name="mail-open-outline" size={44} color={t.subtle} />
@@ -201,19 +209,128 @@ export function ConversationListScreen({ requestsOnly = false }: { requestsOnly?
         // The next page, as the list nears its end (OSO-1280).
         onEndReached={() => void loadMore()}
         onEndReachedThreshold={0.5}
-        ListFooterComponent={loadingMore ? <Loader fill={false} /> : null}
-        renderItem={({ item }) => (
-          <Arrive fade={gate.fade}>
-            <ConversationRow conversation={item} now={now} onPress={() => router.push(`/beskeder/${item.id}`)} />
-          </Arrive>
-        )}
+        ListFooterComponent={
+          <>
+            {loadingMore && <Loader fill={false} />}
+            {search.on && gate.show && <MessageResults search={search} words={searchWords(q)} now={now} />}
+          </>
+        }
+        renderItem={renderRow}
       />
   ));
 }
 
+/** A heading over one of the search's two lists. */
+function SectionLabel({ text }: { text: string }) {
+  const t = useTheme();
+  return (
+    <Text accessibilityRole="header" style={[styles.sectionLabel, { color: t.muted }]}>
+      {text}
+    </Text>
+  );
+}
+
+/**
+ * THE MESSAGES THAT HOLD THE SEARCHED WORDS (OSO-815), under the conversations
+ * found by name: each its conversation, who wrote it, when, and the words
+ * marked in a cut of its text. A tap opens the conversation at the message.
+ * The server looks through a stretch of history per ask; "Søg længere
+ * tilbage" asks for the next.
+ */
+function MessageResults({ search, words, now }: { search: ReturnType<typeof useMessageSearch>; words: string; now: number }) {
+  const t = useTheme();
+  const tm = useT(m);
+  const tc = useT(common);
+  const offline = useOffline();
+  if (search.loading) {
+    return (
+      // The loader alone, as every wait in the app: its words are for screen readers.
+      <View style={styles.searchNote}>
+        <Loader fill={false} label={tm.searchingMessages} />
+      </View>
+    );
+  }
+  if (search.error && !search.hits.length) {
+    return (
+      <View style={styles.searchNote}>
+        <Text style={{ color: t.muted, textAlign: "center" }}>{offline ? tm.searchOffline : tm.searchFailed}</Text>
+        <Button label={tc.tryAgain} variant="outline" size="small" onPress={search.retry} />
+      </View>
+    );
+  }
+  if (!search.hits.length && !search.hasMore) return null;
+  return (
+    <View>
+      <SectionLabel text={tm.searchMessages} />
+      {search.hits.map((hit) => (
+        <MessageHitRow key={hit.messageId} hit={hit} words={words} now={now} />
+      ))}
+      {search.furtherFailed && !search.searchingFurther && (
+        <Text accessibilityLiveRegion="polite" style={{ color: t.muted, textAlign: "center", marginTop: 8, marginHorizontal: CARD_INSET }}>
+          {offline ? tm.searchOffline : tm.searchFailed}
+        </Text>
+      )}
+      {search.hasMore && (
+        <Button
+          label={tm.searchFurther}
+          variant="outline"
+          busy={search.searchingFurther}
+          onPress={search.searchFurther}
+          style={{ marginHorizontal: CARD_INSET, marginTop: 4 }}
+        />
+      )}
+    </View>
+  );
+}
+
+function MessageHitRow({ hit, words, now }: { hit: MessageSearchHit; words: string; now: number }) {
+  const t = useTheme();
+  const tm = useT(m);
+  const locale = useLocale();
+  const router = useRouter();
+  const c = hit.conversation;
+  const who = hit.isMine ? tm.previewMine : c.isGroup && hit.author ? `${firstName(hit.author, locale)}: ` : c.isGroup && hit.importedAuthorName ? `${hit.importedAuthorName}: ` : "";
+  return (
+    <Pressable
+      onPress={() => {
+        // The words go in memory, not the route (`rememberFoundWords`).
+        rememberFoundWords(hit.messageId, words);
+        router.push(`/beskeder/${c.id}?besked=${hit.messageId}`);
+      }}
+      accessibilityRole="button"
+      accessibilityLabel={`${conversationTitle(c, locale)}, ${timeAgo(hit.createdAt, locale, now)}: ${who}${hit.excerpt}`}
+      android_ripple={{ color: t.surface2 }}
+      style={({ pressed }) => [styles.box, styles.row, { borderColor: t.cardBorder, backgroundColor: pressed ? t.surface : t.card }]}
+    >
+      <ConversationAvatar c={c} size={44} />
+      <View style={styles.rowText}>
+        <View style={styles.rowLine}>
+          <Text numberOfLines={1} style={[styles.name, { color: t.text, flex: 1 }]}>
+            {conversationTitle(c, locale)}
+          </Text>
+          <Text style={[styles.time, { color: t.muted }]}>{timeAgo(hit.createdAt, locale, now)}</Text>
+        </View>
+        <Text numberOfLines={2} style={[styles.preview, { color: t.muted }]}>
+          {who ? <Text style={{ color: t.text, fontWeight: "700" }}>{who}</Text> : null}
+          {markExcerpt(hit).map((p, i) =>
+            p.marked ? (
+              <Text key={i} style={searchMarkStyle(t)}>
+                {p.text}
+              </Text>
+            ) : (
+              p.text
+            ),
+          )}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const ATTACHMENT_ICONS = { image: "image-outline", video: "videocam-outline", audio: "mic-outline", file: "attach-outline" } as const;
 
-function ConversationRow({ conversation: c, now, onPress }: { conversation: Conversation; now: number; onPress: () => void }) {
+const ConversationRow = memo(function ConversationRow({ conversation: c, now, onOpen }: { conversation: Conversation; now: number; onOpen: (id: number) => void }) {
+  const onPress = useCallback(() => onOpen(c.id), [onOpen, c.id]);
   const t = useTheme();
   const { confirm, sayFailed } = useConfirm();
   const locale = useLocale();
@@ -377,7 +494,7 @@ function ConversationRow({ conversation: c, now, onPress }: { conversation: Conv
       </View>
     </GestureDetector>
   );
-}
+});
 
 /** How far a full swipe reaches, as a share of the row's width (Niels, 2026-10-26: "omkring 50-60 %"). */
 const FULL_SWIPE = 0.55;
@@ -514,6 +631,8 @@ const styles = StyleSheet.create({
   preview: { fontSize: 14.5, lineHeight: 19 },
   empty: { alignItems: "center", gap: 10, paddingHorizontal: 40, paddingTop: 80 },
   emptyTitle: { fontSize: 17, fontWeight: "600", textAlign: "center" },
+  sectionLabel: { fontSize: 13, fontWeight: "700", letterSpacing: 0.4, textTransform: "uppercase", marginHorizontal: CARD_INSET + 4, marginTop: 12, marginBottom: 6 },
+  searchNote: { alignItems: "center", gap: 10, paddingHorizontal: 40, paddingVertical: 24 },
   action: { justifyContent: "center", width: ACTION_W },
   actionInner: { alignItems: "center", width: ACTION_W, gap: 3 },
   open: { position: "absolute", top: 0, bottom: 0, justifyContent: "center", overflow: "hidden" },

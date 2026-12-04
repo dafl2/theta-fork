@@ -70,6 +70,8 @@ function attachment(kind: Attachment["kind"], extra: Partial<Attachment>): Attac
     posterUrl: null,
     hlsUrl: null,
     durationSeconds: null,
+    waveform: null,
+    unplayable: false,
     filename: "fil",
     contentType: null,
     filesize: 0,

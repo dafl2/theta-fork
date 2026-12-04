@@ -1664,6 +1664,8 @@ export async function groupCatalogueRoutes(app: FastifyInstance): Promise<void> 
               width: row.width,
               height: row.height,
               durationSeconds: row.durationSeconds,
+              waveform: row.waveform,
+              unplayable: row.unplayable,
               altText: row.altText,
             }, publicUploads.has(row.uploadId)),
             // The PERMALINK target, which is the thread's root (quirk G6).
