@@ -72,7 +72,7 @@ export function MessagesDropdown({ unreadMessages, label }: { unreadMessages: nu
 }
 
 const HEADER_ICON_CLASS =
-  "p-1.5 text-subtle-foreground hover:text-violet-600 dark:hover:text-violet-400 hover:bg-muted rounded-lg transition-colors";
+  "p-1.5 text-subtle-foreground hover:text-primary hover:bg-muted rounded-lg transition-colors";
 
 /**
  * THE OPEN PANEL, mounted only while open: the list is asked for the first

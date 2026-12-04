@@ -6,7 +6,7 @@ import { cn } from "./ui/cn";
 import { ThetaMark } from "./ThetaMark";
 
 const BADGE =
-  "inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-full bg-havgroen-50 dark:bg-havgroen-950 text-havgroen-600 dark:text-havgroen-200 text-xs font-medium border border-havgroen-200 dark:border-havgroen-700";
+  "inline-flex items-center gap-1.5 whitespace-nowrap px-2.5 py-1 rounded-full bg-havgroen-50 dark:bg-havgroen-950 text-havgroen-600 dark:text-havgroen-200 high-contrast:text-success-muted-foreground text-xs font-medium border border-havgroen-200 dark:border-havgroen-700";
 
 /**
  * THE BADGE A VERIFIED PERSON WEARS (OSO-1577): "Verificeret med MitID" when

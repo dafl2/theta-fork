@@ -705,7 +705,7 @@ export function CommentItem({
                   onImageClick={setLightboxIndex}
                   categoryId={groupId}
                   className={cn(
-                    "prose text-content text-foreground mt-0.5 wrap-anywhere [&_a:not(.mention)]:text-violet-600 dark:[&_a:not(.mention)]:text-violet-400 [&_a:not(.mention)]:underline hover:[&_a:not(.mention)]:text-violet-700 dark:hover:[&_a:not(.mention)]:text-violet-300 [&_.youtube-embed]:w-[min(100%,360px)]",
+                    "prose text-content text-foreground mt-0.5 wrap-anywhere [&_a:not(.mention)]:text-primary [&_a:not(.mention)]:underline [&_a:not(.mention):hover]:text-primary-muted-foreground [&_a:not(.mention):hover]:decoration-2 [&_.youtube-embed]:w-[min(100%,360px)]",
                     MENTION_PILL,
                   )}
                 />

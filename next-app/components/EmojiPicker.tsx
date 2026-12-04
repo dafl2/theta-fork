@@ -121,7 +121,7 @@ export function EmojiPicker({ groupId, onSelect, canAdd }: EmojiPickerProps) {
               <button
                 type="button"
                 onClick={() => setAdding(true)}
-                className="w-full flex items-center justify-center gap-1.5 text-xs text-primary hover:text-violet-700 dark:hover:text-violet-300 font-medium py-0.5"
+                className="w-full flex items-center justify-center gap-1.5 text-xs text-primary hover:text-primary-muted-foreground hover:underline font-medium py-0.5"
               >
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -323,7 +323,7 @@ function UploadForm({
           type="button"
           onClick={handleSubmit}
           disabled={!source || !name.trim() || submitting}
-          className={`flex-1 text-xs font-medium py-1.5 rounded-lg bg-violet-600 ${BUTTON_EDGE} text-white hover:bg-violet-700 disabled:bg-muted disabled:text-subtle-foreground disabled:opacity-60 disabled:cursor-not-allowed transition-colors`}
+          className={`flex-1 text-xs font-medium py-1.5 rounded-lg bg-primary-solid ${BUTTON_EDGE} text-white hover:bg-primary-solid-hover disabled:bg-muted disabled:text-subtle-foreground disabled:opacity-60 disabled:cursor-not-allowed transition-colors`}
         >
           {submitting ? t.creatingDots : tc.add}
         </button>

@@ -486,7 +486,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(prop
         {extra}
         <View style={styles.sendSlot}>
           <Pressable onPress={send} disabled={!hasText || uploading || props.sending} accessibilityRole="button" accessibilityState={{ disabled: !hasText || uploading || !!props.sending }} accessibilityLabel={editing ? tc.save : (props.sendLabel ?? tc.send)}>
-            <Animated.View style={[styles.send, sendStyle, { opacity: uploading || props.sending ? 0.5 : 1 }]}>
+            <Animated.View style={[styles.send, sendStyle, t.solidEdge ? { borderWidth: 1, borderColor: t.solidEdge } : null, { opacity: uploading || props.sending ? 0.5 : 1 }]}>
               <Ionicons name={editing ? "checkmark" : "arrow-up"} size={20} color="#fff" />
             </Animated.View>
           </Pressable>

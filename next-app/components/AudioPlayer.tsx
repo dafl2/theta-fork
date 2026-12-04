@@ -122,7 +122,7 @@ export function AudioPlayer({
    */
   if (unplayable || failed) {
     return (
-      <div className={`${onBubble ? "" : "bg-violet-600 rounded-xl p-3"} w-full select-none`}>
+      <div className={`${onBubble ? "" : "bg-primary-solid rounded-xl p-3"} w-full select-none`}>
         <p className={`${look.text} text-xs font-medium truncate mb-2`}>{filename}</p>
         <div className="flex items-center gap-3">
           <button
@@ -215,7 +215,7 @@ export function AudioPlayer({
   const bars = heard && waveform?.length ? fitWave(waveform, BAR_COUNT) : BARS;
 
   return (
-    <div className={`${onBubble ? "" : "bg-violet-600 rounded-xl p-3"} w-full select-none`}>
+    <div className={`${onBubble ? "" : "bg-primary-solid rounded-xl p-3"} w-full select-none`}>
       <p className={`${look.text} text-xs font-medium truncate mb-2`}>{filename}</p>
 
       <div className="flex items-center gap-3">
@@ -289,13 +289,13 @@ export function AudioPlayer({
 /** On the purple box, or on "mine"'s purple bubble. `bar`: the wave not yet heard, dimmed; `lit`: heard. */
 const ON_PURPLE = {
   text: "text-white",
-  button: "bg-white text-violet-600 enabled:hover:bg-violet-50",
+  button: "bg-white text-primary-solid enabled:hover:bg-violet-50",
   outline: "focus-visible:outline-white",
   bar: "bg-white",
   lit: "bg-white",
-  chip: "text-white bg-violet-500 enabled:hover:bg-violet-400",
+  chip: "text-white bg-violet-500 enabled:hover:bg-violet-400 high-contrast:bg-primary-solid high-contrast:enabled:hover:bg-primary-solid-hover high-contrast:border high-contrast:border-current",
   // What the words on a broken clip's line stand on: the box's or the bubble's own colour.
-  ground: "bg-violet-600",
+  ground: "bg-primary-solid",
 };
 
 /**

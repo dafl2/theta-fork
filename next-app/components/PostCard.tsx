@@ -1127,7 +1127,7 @@ function PostCardBody({
         {post.broadcast?.parent && (
           <Link
             href={`/grupper/${post.broadcast.parent.slug}`}
-            className="inline-flex items-center gap-1.5 self-start rounded-full bg-havgroen-50 dark:bg-havgroen-950/60 px-2 py-0.5 text-xs font-medium text-havgroen-600 dark:text-havgroen-200 border border-havgroen-200 dark:border-havgroen-700 hover:bg-havgroen-100 dark:hover:bg-havgroen-800 transition-colors mb-1"
+            className="inline-flex items-center gap-1.5 self-start rounded-full bg-havgroen-50 dark:bg-havgroen-950/60 px-2 py-0.5 text-xs font-medium text-havgroen-600 dark:text-havgroen-200 high-contrast:text-success-muted-foreground border border-havgroen-200 dark:border-havgroen-700 hover:bg-havgroen-100 dark:hover:bg-havgroen-800 transition-colors mb-1"
             title={t.broadcastFrom(post.broadcast.parent.name)}
           >
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1375,7 +1375,7 @@ function PostCardBody({
           ) : (
             <Link href={postUrl}>
               <h3
-                className={`${POST_TITLE_CLASS} hover:text-violet-600 dark:hover:text-violet-400 transition-colors`}
+                className={`${POST_TITLE_CLASS} hover:text-primary transition-colors`}
               >
                 {post.title}
               </h3>
@@ -1442,9 +1442,7 @@ function PostCardBody({
           className={cn(
             "text-gray-600 dark:text-gray-300 text-content mt-2 leading-relaxed prose max-w-none wrap-anywhere",
             MENTION_PILL,
-            "[&_a]:text-violet-600 dark:[&_a]:text-violet-400",
-            // Høj kontrast (OSO-1245): the links' ink at 7:1 on the card.
-            "[.high-contrast:not(.dark)_&_a]:text-violet-800 [.dark.high-contrast_&_a]:text-violet-300",
+            "[&_a]:text-primary",
           )}
         />
         {/* Audio and files come off `attachments`, not out of the body: the

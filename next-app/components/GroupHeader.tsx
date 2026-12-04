@@ -475,7 +475,7 @@ export function GroupHeader({ group }: { group: Group }) {
                 <button
                   onClick={handleJoinClick}
                   disabled={joinMutation.isPending}
-                  className={`px-4 py-2 text-sm font-medium bg-violet-600 ${BUTTON_EDGE} text-white rounded-lg hover:bg-violet-700 disabled:opacity-50 transition-colors`}
+                  className={`px-4 py-2 text-sm font-medium bg-primary-solid ${BUTTON_EDGE} text-white rounded-lg hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
                 >
                   {joinMutation.isPending
                     ? isPrivate && !joinsDirectly ? t.sendingRequest : t.joining
@@ -494,7 +494,7 @@ export function GroupHeader({ group }: { group: Group }) {
               <div className="flex flex-col items-end gap-1">
                 <Link
                   href={loginHref(basePath)}
-                  className={`px-4 py-2 text-sm font-medium bg-violet-600 ${BUTTON_EDGE} text-white rounded-lg hover:bg-violet-700 transition-colors`}
+                  className={`px-4 py-2 text-sm font-medium bg-primary-solid ${BUTTON_EDGE} text-white rounded-lg hover:bg-primary-solid-hover transition-colors`}
                 >
                   {t.signInToJoin}
                 </Link>

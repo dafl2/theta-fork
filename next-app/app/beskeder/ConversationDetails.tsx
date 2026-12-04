@@ -62,7 +62,7 @@ function PersonRow({
         {href ? (
           <Link
             href={href}
-            className={`${nameClass} hover:text-violet-600 dark:hover:text-violet-400 transition-colors`}
+            className={`${nameClass} hover:text-primary transition-colors`}
           >
             {name}
           </Link>
@@ -153,7 +153,7 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
           {t.groupChatFor(
             <Link
               href={`/grupper/${conversation.group.slug}`}
-              className="font-medium text-foreground hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
+              className="font-medium text-foreground hover:text-primary transition-colors"
             >
               {conversation.group.name}
             </Link>,
@@ -168,7 +168,7 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
               {t.listSeparator(i, commonGroups.length)}
               <Link
                 href={`/grupper/${group.slug}`}
-                className="font-medium text-foreground hover:text-violet-600 dark:hover:text-violet-400 transition-colors"
+                className="font-medium text-foreground hover:text-primary transition-colors"
               >
                 {group.name}
               </Link>

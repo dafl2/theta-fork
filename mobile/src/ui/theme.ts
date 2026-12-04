@@ -64,6 +64,13 @@ const light = {
   primary: "#6e31ff",
   primaryText: "#ffffff",
   primaryMuted: "#f1f1fe",
+  // A solid violet fill under white words (GradientButton), the web's
+  // --primary-solid: Deep Violet, 5.9:1; Høj kontrast's violet-800 10.3:1.
+  primarySolid: "#6e31ff",
+  /** An edge round a solid fill that alone does not stand off the page
+   *  (primarySolid, mineBubble, dangerSolid): only dark Høj kontrast's, where
+   *  deep violet is 1.7:1 on the dark card. None elsewhere. */
+  solidEdge: null as string | null,
   /** The login pitch's headline pink (the web's --accent, 2026-11-27). */
   accent: "#067059",
   mineBubble: "#6e31ff",
@@ -154,6 +161,8 @@ const dark: typeof light = {
   // Solid: an 18% tint over the grey bubble put the @name's violet at 3.7:1;
   // on this it is 5.6:1 on any ground. Høj kontrast's #27046a is a step stronger.
   primaryMuted: "#1a1944",
+  primarySolid: "#6e31ff",
+  solidEdge: null,
   accent: "#4ab194", // havgroen-400, as the web's dark --accent
   // White on violet-500 was 4.5:1; this keeps the hue at 5.3:1.
   mineBubble: "#5558e8",
@@ -215,6 +224,7 @@ const lightContrast: Theme = {
   link: "#3c04c8",
   primary: "#3c04c8",
   primaryMuted: "#e6e5ff",
+  primarySolid: "#3c04c8",
   accent: "#014e3d", // havgroen-900: 7.7:1, as the web's high-contrast --accent
   primaryBorder: "#6e31ff",
   unreadRow: "#d1cffe",
@@ -233,6 +243,12 @@ const lightContrast: Theme = {
   danger: "#7f1d1d",
   dangerBg: "#fee2e2",
   dangerBorder: "#dc2626",
+  // White on red-800 at 8.3:1; red-600 was 4.8:1.
+  dangerSolid: "#991b1b",
+  // Your own bubble at violet-800 (white 10.3:1, as the web's), and the bot
+  // greeting at 7:1 or more on both bubbles.
+  mineBubble: "#3c04c8",
+  botAddress: "#3c04c8",
   contrast: true,
 };
 
@@ -253,6 +269,7 @@ const darkContrast: Theme = {
   link: "#b4affe",
   primary: "#b4affe",
   primaryMuted: "#27046a",
+  primarySolid: "#3c04c8",
   accent: "#66cbad", // havgroen-300: 8:1, as the web's
   primaryBorder: "#a783ff",
   unreadRow: "#40189d",
@@ -272,6 +289,15 @@ const darkContrast: Theme = {
   danger: "#fee2e2",
   dangerBg: "#7f1d1d",
   dangerBorder: "#f87171",
+  // White on red-800 at 8.3:1; red-700 was 6.5:1.
+  dangerSolid: "#991b1b",
+  // White on violet-800 at 10.3:1 (the light bubble was 5.3:1); the greeting
+  // 7.3:1 on their bubble, amber-100 9.2:1 on mine.
+  mineBubble: "#3c04c8",
+  botAddress: "#b4affe",
+  // Deep violet and dark red are under 3:1 on the dark grounds, so a button,
+  // your own bubble and the send button get an edge in the text colour.
+  solidEdge: "#ffffff",
   contrast: true,
 };
 

@@ -208,7 +208,7 @@ export function PostEditor({
         <button
           onClick={handleSave}
           disabled={!canSave}
-          className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-violet-600 text-white hover:bg-violet-700 disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full py-2.5 rounded-lg text-sm font-semibold transition-colors bg-primary-solid text-white hover:bg-primary-solid-hover disabled:bg-gray-200 dark:disabled:bg-gray-700 disabled:text-subtle-foreground disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {saving ? t.savingDots : files.isUploading ? t.uploadingDots : tc.save}
         </button>

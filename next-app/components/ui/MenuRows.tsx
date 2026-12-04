@@ -118,7 +118,7 @@ export function MenuRow({
       <span data-side-label className="truncate">{label}</span>
       {!!badge?.count && (
         <>
-          <span aria-hidden="true" className={cn("ml-auto shrink-0 min-w-[1.25rem] h-5 px-1.5 flex items-center justify-center rounded-full bg-violet-600 text-white text-xs font-medium", current && CHOSEN_INVERSE)}>
+          <span aria-hidden="true" className={cn("ml-auto shrink-0 min-w-[1.25rem] h-5 px-1.5 flex items-center justify-center rounded-full bg-primary-solid text-white text-xs font-medium", current && CHOSEN_INVERSE)}>
             {badge.count}
           </span>
           <span className="sr-only">, {badge.label}</span>

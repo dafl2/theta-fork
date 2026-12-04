@@ -139,7 +139,7 @@ function MentionAllRow({
       {/* Same footprint as an avatar, so the column of names lines up. */}
       <span
         aria-hidden="true"
-        className="w-8 h-8 shrink-0 rounded-full bg-primary-muted text-primary flex items-center justify-center text-sm font-semibold"
+        className="w-8 h-8 shrink-0 rounded-full bg-primary-muted text-primary [.dark.high-contrast_&]:text-primary-muted-foreground flex items-center justify-center text-sm font-semibold"
       >
         @
       </span>

@@ -567,7 +567,7 @@ describe("MessageBubble", () => {
       );
 
       const card = screen.getByText("Titel for https://example.com/artikel");
-      const bubble = screen.getByText("Se her").closest(".bg-violet-600")!;
+      const bubble = screen.getByText("Se her").closest(".bg-primary-solid")!;
       expect(bubble.contains(card)).toBe(false);
 
       const shape = bubble.parentElement!;
