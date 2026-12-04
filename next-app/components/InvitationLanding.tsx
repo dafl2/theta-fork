@@ -4,10 +4,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { GroupDescription } from "@/components/GroupDescription";
-import { GroupHoverCard } from "@/components/GroupHoverCard";
 import { GroupInitial } from "@/components/GroupInitial";
 import { Button } from "@/components/ui/Button";
-import { cn } from "@/components/ui/cn";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/invitations";
 
@@ -47,13 +45,6 @@ export function InvitationMessage({ heading, children }: { heading: ReactNode; c
 }
 
 /**
- * The group's name in the heading: Theta's purple where a mouse can hover it
- * for the group's card, plain text on a touch screen, where a tap opens no card
- * (`touchInput`) and purple would only promise a link that is not there.
- */
-const GROUP_NAME = "text-primary [@media(hover:none)]:text-foreground";
-
-/**
  * The group, as the invitation shows it: its square picture, "Du er blevet
  * inviteret til {gruppe}", who invited you, and what the group says about
  * itself (OSO-1233). `groupId` is the slug's number (OSO-883), for the tile a
@@ -61,7 +52,6 @@ const GROUP_NAME = "text-primary [@media(hover:none)]:text-foreground";
  */
 export function InvitationHero({
   groupId,
-  groupSlug,
   groupName,
   coverUrl,
   inviter,
@@ -69,8 +59,6 @@ export function InvitationHero({
   children,
 }: {
   groupId: number;
-  /** For the group's hover card. */
-  groupSlug?: string;
   groupName: string;
   coverUrl: string | null | undefined;
   inviter: { name: string; avatar: { small: string } } | null | undefined;
@@ -90,15 +78,7 @@ export function InvitationHero({
         <h1 className="text-2xl font-bold text-foreground text-center">
           {t.youAreInvitedTo}{" "}
           <br />
-          {/* The group's card on hover (OSO-1477's), when the reader may read
-              the group; nothing opens for a members-only one they are outside. */}
-          {groupSlug ? (
-            <GroupHoverCard slug={groupSlug} className="inline" at="cursor">
-              <span className={cn(GROUP_NAME, "cursor-default")}>{groupName}</span>
-            </GroupHoverCard>
-          ) : (
-            <span className={GROUP_NAME}>{groupName}</span>
-          )}
+          {groupName}
         </h1>
         {inviter && (
           <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
