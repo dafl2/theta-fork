@@ -1,4 +1,5 @@
 import { INTL_TAG, type Locale } from "@/lib/i18n/core";
+import { DotJoin } from "./DotJoin";
 import m from "@/lib/i18n/messages/about";
 
 type T = (typeof m)["da"];
@@ -43,10 +44,13 @@ export function VersionRow({
   note,
   builtAt,
   locale,
+  update,
 }: {
   label: string;
   value: string;
-  /** After the number, in the label's grey: "· opdateret 4. december 2026". */
+  /** A second number after a dot, as the app's update: "1.0.14 (1) · 01a24252". */
+  update?: string | null;
+  /** After a dot, in the label's grey: "opdateret 4. december 2026". */
   note?: string;
   /** Said on hover over the number; left out where there is no build time to say. */
   builtAt?: string | null;
@@ -58,17 +62,47 @@ export function VersionRow({
       <dt className="text-muted-foreground">{label}</dt>
       {/* Right-aligned, so the numbers line up at the box's edge (Thea, 2026-12-04). */}
       <dd className="min-w-0 text-right">
-        <span
-          className="font-mono text-foreground"
-          title={
-            builtAt === undefined
-              ? undefined
-              : t.builtAt(formatBuildDate(builtAt, locale))
-          }
-        >
-          {value}
-        </span>
-        {note && <span className="text-subtle-foreground"> {note}</span>}
+        <DotJoin
+          parts={[
+            {
+              key: "value",
+              node: (
+                <span
+                  className="font-mono text-foreground"
+                  title={
+                    builtAt === undefined
+                      ? undefined
+                      : t.builtAt(formatBuildDate(builtAt, locale))
+                  }
+                >
+                  {value}
+                </span>
+              ),
+            },
+            ...(update
+              ? [
+                  {
+                    key: "update",
+                    node: (
+                      <span className="font-mono text-foreground">
+                        {update}
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
+            ...(note
+              ? [
+                  {
+                    key: "note",
+                    node: (
+                      <span className="text-subtle-foreground">{note}</span>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
       </dd>
     </>
   );

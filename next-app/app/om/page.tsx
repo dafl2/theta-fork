@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { LoadGate } from "@/components/ui/Loading";
 import { Button } from "@/components/ui/Button";
 import { AppVersionRow } from "./AppVersionRow";
+import { HelpList } from "./HelpList";
 import { formatVersion, VersionRow } from "./VersionRow";
 import { AboutTitle } from "./AboutTitle";
 import { ABOUT_COLUMN_CLASS } from "./aboutColumn";
@@ -50,9 +51,13 @@ const PRESS_EMAIL = "tine@osogdata.dk";
 
 const LINK = "font-semibold text-primary hover:underline";
 const BODY = "text-[15px] leading-relaxed text-foreground";
-/** The boxes' headings in Theta's display face, Neureal, as the login page's. */
+/**
+ * The boxes' headings in Theta's display face, Neureal, as the login page's.
+ * Beside its mark: `pt-1` centres one line on the 40px square, and a wrapped
+ * heading keeps its first line there (the row is top-aligned).
+ */
 const H2 =
-  "font-display text-[26px] leading-tight tracking-[-0.02em] text-foreground";
+  "pt-1 font-display text-[26px] leading-tight tracking-[-0.02em] text-foreground";
 const SIDE_H2 =
   "font-display text-[21px] leading-tight tracking-[-0.02em] text-foreground";
 
@@ -114,10 +119,9 @@ async function loadMeta(): Promise<Pick<
  * of the page has its own, `/om/nyheder`, linked from the version box.
  *
  * A computer has the platform, the project and the questions in the main
- * column and the side boxes beside them. A phone has one column: the app box
- * after the platform, the version and help boxes last, after the questions.
- * Those two boxes are therefore drawn twice, one copy per layout, each hidden
- * in the other; change both.
+ * column and the side boxes beside them. A phone has one column, with the
+ * side boxes (app, versions, help) last, after the questions. They are
+ * therefore drawn twice, one copy per layout, each hidden in the other.
  */
 export default async function OmPage() {
   const meta = await loadMeta();
@@ -138,24 +142,23 @@ export default async function OmPage() {
       <LoadGate ready className={ABOUT_COLUMN_CLASS}>
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
           <Platform t={t} />
-          <div className="space-y-4 lg:sticky lg:top-[4.5625rem] lg:col-start-2 lg:row-span-3 lg:row-start-1">
+          <div className="hidden space-y-4 lg:sticky lg:top-[4.5625rem] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:block">
             <GetTheApp t={t} locale={locale} />
-            <div className="hidden space-y-4 lg:block">
-              <Versions t={t} locale={locale} frontend={frontend} meta={meta} />
-              <Help t={t} />
-            </div>
+            <Versions t={t} locale={locale} frontend={frontend} meta={meta} />
+            <Help t={t} />
           </div>
           <Project t={t} />
           <Questions t={t} locale={locale} />
-          {/* On a phone the version and help boxes come last, after the questions (Thea, 2026-12-04);
-              beside the page on a computer, in the aside above. */}
+          {/* On a phone the side boxes come last, after the questions (Thea, 2026-12-04/05);
+              beside the page on a computer, in the column above. */}
           <div className="space-y-4 lg:hidden">
+            <GetTheApp t={t} locale={locale} />
             <Versions t={t} locale={locale} frontend={frontend} meta={meta} />
             <Help t={t} />
           </div>
         </div>
         {/* Below the boxes, on the page's ground (Thea, 2026-12-04). */}
-        <p className="mt-6 text-sm text-muted-foreground">
+        <p className="mt-6 text-center text-sm text-muted-foreground">
           {t.lastUpdated(formatDay(UPDATED, locale))}
         </p>
       </LoadGate>
@@ -179,8 +182,8 @@ function Platform({ t }: { t: T }) {
       {/* The page's name, for a screen reader: the boxes' own headings are what a reader sees.
           In the app the native header says it. */}
       <h1 className="sr-only">{t.heading}</h1>
-      <div className="flex items-center gap-3">
-        <SectionIcon mark="theta" tone="green" />
+      <div className="flex items-start gap-3">
+        <SectionIcon mark="theta" />
         <h2 className={H2}>{t.platformHeading}</h2>
       </div>
       <p className={`mt-3 ${BODY}`}>{t.platformMission}</p>
@@ -200,8 +203,8 @@ function Platform({ t }: { t: T }) {
 function Project({ t }: { t: T }) {
   return (
     <Box className="lg:col-start-1">
-      <div className="flex items-center gap-3">
-        <SectionIcon mark="osogdata" tone="violet" />
+      <div className="flex items-start gap-3">
+        <SectionIcon mark="osogdata" />
         <h2 className={H2}>{t.projectHeading}</h2>
       </div>
       <p className={`mt-2 ${BODY}`}>{t.projectOwners}</p>
@@ -225,7 +228,9 @@ function LinkList({ links }: { links: [string, string][] }) {
         <li key={href}>
           {href.startsWith("/") ? (
             <Link href={href} className={`inline-block py-1 ${LINK}`}>
-              {label} ›
+              {label}
+              {/* A no-break space: the › never stands alone on a line. */}
+              {"\u00a0›"}
             </Link>
           ) : (
             <a
@@ -233,7 +238,9 @@ function LinkList({ links }: { links: [string, string][] }) {
               rel="noopener noreferrer"
               className={`inline-block py-1 ${LINK}`}
             >
-              {label} ›
+              {label}
+              {/* A no-break space: the › never stands alone on a line. */}
+              {"\u00a0›"}
             </a>
           )}
         </li>
@@ -254,8 +261,8 @@ function Questions({ t, locale }: { t: T; locale: Locale }) {
   }));
   return (
     <Box className="lg:col-start-1">
-      <div className="flex items-center gap-3">
-        <SectionIcon mark="book" tone="blue" />
+      <div className="flex items-start gap-3">
+        <SectionIcon mark="book" />
         <h2 className={H2}>{t.faqHeading}</h2>
       </div>
       {t.faqIntro && <p className={`mt-3 ${BODY}`}>{t.faqIntro}</p>}
@@ -299,12 +306,12 @@ function Versions({
   const updated = (builtAt: string | null | undefined) => {
     const built = builtAt ? new Date(builtAt) : null;
     return built && !Number.isNaN(built.getTime())
-      ? `· ${t.updated(
+      ? t.updated(
           built.toLocaleDateString(INTL_TAG[locale], {
             dateStyle: "long",
             timeZone: "Europe/Copenhagen",
           }),
-        )}`
+        )
       : undefined;
   };
   const server = meta?.release ?? null;
@@ -347,7 +354,8 @@ function Versions({
         href={CHANGELOG_PATH}
         className={`mt-2.5 inline-block py-1 text-[15px] ${LINK}`}
       >
-        {t.whatsNew} ›
+        {t.whatsNew}
+        {"\u00a0›"}
       </Link>
     </Box>
   );
@@ -363,26 +371,35 @@ function Help({ t }: { t: T }) {
     <Box>
       <h2 className={SIDE_H2}>{t.helpHeading}</h2>
       <p className={`mt-2 ${BODY}`}>{t.helpBulb(bulb)}</p>
-      <ul className={`mt-3 space-y-3 ${BODY}`}>
+      <HelpList className={`mt-3 space-y-3 ${BODY}`}>
         <li>
-          <strong className="block font-semibold">{t.mailUs}</strong>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className={LINK}>
+          <strong className="font-semibold">{t.mailUs}</strong>{" "}
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className={`whitespace-nowrap ${LINK}`}
+          >
             {SUPPORT_EMAIL}
           </a>
         </li>
         <li>
-          <strong className="block font-semibold">{t.askUsers}</strong>
-          <Link href={WELCOME_GROUP_PATH} className={LINK}>
+          <strong className="font-semibold">{t.askUsers}</strong>{" "}
+          <Link
+            href={WELCOME_GROUP_PATH}
+            className={`whitespace-nowrap ${LINK}`}
+          >
             {WELCOME_GROUP_NAME}
           </Link>
         </li>
         <li>
-          <strong className="block font-semibold">{t.press}</strong>
-          <a href={`mailto:${PRESS_EMAIL}`} className={LINK}>
+          <strong className="font-semibold">{t.press}</strong>{" "}
+          <a
+            href={`mailto:${PRESS_EMAIL}`}
+            className={`whitespace-nowrap ${LINK}`}
+          >
             {PRESS_EMAIL}
           </a>
         </li>
-      </ul>
+      </HelpList>
     </Box>
   );
 }
