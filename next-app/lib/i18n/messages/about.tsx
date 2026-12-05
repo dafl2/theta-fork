@@ -84,7 +84,7 @@ export default defineMessages({
     ),
     /** The help box's three ways in, each a bold label before its address. */
     mailUs: "Send os en mail:",
-    askUsers: "Spørg andre brugere:",
+    askUsers: "Spørg brugerne:",
     press: "Presse:",
 
     news: "Nyheder",
@@ -159,7 +159,7 @@ export default defineMessages({
       </>
     ),
     mailUs: "Send us an email:",
-    askUsers: "Ask other users:",
+    askUsers: "Ask the users:",
     press: "Press:",
 
     news: "News",
@@ -239,7 +239,7 @@ export default defineMessages({
       </>
     ),
     mailUs: "E-mailikkut allaffigisigut:",
-    askUsers: "Atuisut allat apersorikkit:",
+    askUsers: "Atuisut apersorikkit:",
     press: "Tusagassiuutit:",
 
     news: "Nutaarsiassat",

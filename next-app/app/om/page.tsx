@@ -20,6 +20,7 @@ import { Card } from "@/components/ui/Card";
 import { LoadGate } from "@/components/ui/Loading";
 import { Button } from "@/components/ui/Button";
 import { AppVersionRow } from "./AppVersionRow";
+import { HelpList } from "./HelpList";
 import { formatVersion, VersionRow } from "./VersionRow";
 import { AboutTitle } from "./AboutTitle";
 import { ABOUT_COLUMN_CLASS } from "./aboutColumn";
@@ -370,26 +371,35 @@ function Help({ t }: { t: T }) {
     <Box>
       <h2 className={SIDE_H2}>{t.helpHeading}</h2>
       <p className={`mt-2 ${BODY}`}>{t.helpBulb(bulb)}</p>
-      <ul className={`mt-3 space-y-3 ${BODY}`}>
+      <HelpList className={`mt-3 space-y-3 ${BODY}`}>
         <li>
-          <strong className="block font-semibold">{t.mailUs}</strong>
-          <a href={`mailto:${SUPPORT_EMAIL}`} className={LINK}>
+          <strong className="font-semibold">{t.mailUs}</strong>{" "}
+          <a
+            href={`mailto:${SUPPORT_EMAIL}`}
+            className={`whitespace-nowrap ${LINK}`}
+          >
             {SUPPORT_EMAIL}
           </a>
         </li>
         <li>
-          <strong className="block font-semibold">{t.askUsers}</strong>
-          <Link href={WELCOME_GROUP_PATH} className={LINK}>
+          <strong className="font-semibold">{t.askUsers}</strong>{" "}
+          <Link
+            href={WELCOME_GROUP_PATH}
+            className={`whitespace-nowrap ${LINK}`}
+          >
             {WELCOME_GROUP_NAME}
           </Link>
         </li>
         <li>
-          <strong className="block font-semibold">{t.press}</strong>
-          <a href={`mailto:${PRESS_EMAIL}`} className={LINK}>
+          <strong className="font-semibold">{t.press}</strong>{" "}
+          <a
+            href={`mailto:${PRESS_EMAIL}`}
+            className={`whitespace-nowrap ${LINK}`}
+          >
             {PRESS_EMAIL}
           </a>
         </li>
-      </ul>
+      </HelpList>
     </Box>
   );
 }
