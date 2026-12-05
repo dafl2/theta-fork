@@ -234,6 +234,9 @@
   --file-sheet-foreground: #014e3d; /* havgroen-900 */
   --file-slides: #ffedd5;         /* orange-100 */
   --file-slides-foreground: #7c2d12; /* orange-900 */
+  /* A third tint beside green and violet: the FAQ mark on /om (blue-50 / blue-700: 6.2:1). */
+  --info-muted: #eff6ff;
+  --info-muted-foreground: #1d4ed8;
 
   /* Warning (amber) */
   --warning: #d97706;             /* amber-600 */
@@ -374,6 +377,9 @@
   --file-sheet-foreground: #afe7d3; /* havgroen-200 */
   --file-slides: #431407;         /* orange-950 */
   --file-slides-foreground: #fed7aa; /* orange-200 */
+  /* A third tint beside green and violet: the FAQ mark on /om (blue-950 / blue-300: 8.2:1). */
+  --info-muted: #172554;
+  --info-muted-foreground: #93c5fd;
 
   /* Warning */
   --warning: #f59e0b;             /* amber-500 */
@@ -450,6 +456,9 @@
   --file-text-foreground: #172554; /* blue-950 */
   --file-sheet-foreground: #002d22; /* havgroen-950 */
   --file-slides-foreground: #431407; /* orange-950 */
+  /* A third tint beside green and violet: the FAQ mark on /om (blue-100 / blue-900: 8.5:1). */
+  --info-muted: #dbeafe;
+  --info-muted-foreground: #1e3a8a;
   --warning-muted: #fef3c7;       /* amber-100 */
   --warning-muted-foreground: #78350f; /* amber-900 */
   --highlight-muted: #bae6fd;     /* sky-200 */
@@ -489,6 +498,9 @@
   --file-text-foreground: #dbeafe; /* blue-100 */
   --file-sheet-foreground: #d3f4e8; /* havgroen-100 */
   --file-slides-foreground: #ffedd5; /* orange-100 */
+  /* A third tint beside green and violet: the FAQ mark on /om (blue-900 / blue-100). */
+  --info-muted: #1e3a8a;
+  --info-muted-foreground: #dbeafe;
   --warning-muted: #78350f;       /* amber-900 */
   --warning-muted-foreground: #fef3c7; /* amber-100 */
   --highlight-muted: #062638;     /* below sky-950: --primary on it 7.8:1 */
@@ -574,10 +586,10 @@ mark.search-mark {
   }
 }
 
-.high-contrast :is(.bg-primary-muted, .bg-success-muted, .bg-warning-muted, .bg-destructive-muted, .bg-highlight-muted):not(.border) {
+.high-contrast :is(.bg-primary-muted, .bg-success-muted, .bg-warning-muted, .bg-destructive-muted, .bg-highlight-muted, .bg-info-muted):not(.border) {
   box-shadow: inset 0 0 0 1px currentColor;
 }
-.high-contrast :is(.bg-primary-muted, .bg-success-muted, .bg-warning-muted, .bg-destructive-muted, .bg-highlight-muted).border,
+.high-contrast :is(.bg-primary-muted, .bg-success-muted, .bg-warning-muted, .bg-destructive-muted, .bg-highlight-muted, .bg-info-muted).border,
 .high-contrast .hc-edge {
   border-color: currentColor;
 }
@@ -729,6 +741,8 @@ mark.search-mark {
   --color-file-sheet-foreground: var(--file-sheet-foreground);
   --color-file-slides: var(--file-slides);
   --color-file-slides-foreground: var(--file-slides-foreground);
+  --color-info-muted: var(--info-muted);
+  --color-info-muted-foreground: var(--info-muted-foreground);
 
   /* Warning */
   --color-warning: var(--warning);

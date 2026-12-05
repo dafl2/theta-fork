@@ -27,10 +27,12 @@
     "app/login/backdropGroups.ts",
     "lib/changelogCategories.ts",
     "app/privatlivspolitik/page.tsx",
+    "app/privatlivspolitik/PolicyEn.tsx",
     "app/boernesikkerhed/page.tsx",
     "app/tilgaengelighed/page.tsx",
     "app/tilgaengelighed/FeedbackDoor.tsx",
     "app/tilgaengelighed/wcagStatus.ts",
+    "app/tilgaengelighed/wcagStatusEn.ts",
     "experiments/messenger-import/lib/facebook.ts"
   ],
   "i18nLiteralMax": 0

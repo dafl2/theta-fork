@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useLocale } from "@/lib/i18n/client";
+import m from "@/lib/i18n/messages/about";
 import { VersionRow } from "./VersionRow";
 
 /**
@@ -42,11 +43,10 @@ export function AppVersionRow() {
   if (!app) return null;
   return (
     <VersionRow
-      label="App" // i18n-ignore: the same word in every language
+      label={m[locale].yourApp}
       value={app.update ? `${app.version} · ${app.update}` : app.version}
       builtAt={app.builtAt}
       locale={locale}
-      className="mt-1.5"
     />
   );
 }

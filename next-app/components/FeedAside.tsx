@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { useFeedback } from "@/components/FeedbackButton";
-import { tallySentence } from "@/lib/changelogCategories";
+import { CHANGELOG_PATH, tallySentence } from "@/lib/changelogCategories";
 import type { DayCounts } from "@/lib/changelog";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { INTL_TAG, type Locale } from "@/lib/i18n/core";
@@ -103,12 +103,12 @@ function TipsAndChangesCard({ days }: { days: DayCounts[] }) {
             {days.map((d) => (
               <li key={d.date}>
                 {/*
-                  STRAIGHT AT THE DAY, not at the top of /om: the card names a date,
+                  STRAIGHT AT THE DAY, not at the top of the changelog: the card names a date,
                   so the link has to land on that date's heading — `ChangelogDay`
                   carries `id={date}` for exactly this.
                 */}
                 <Link
-                  href={`/om#${d.date}`}
+                  href={`${CHANGELOG_PATH}#${d.date}`}
                   className="group block text-xs leading-relaxed text-muted-foreground hover:text-foreground"
                 >
                   <span className="font-medium text-foreground group-hover:underline">
@@ -121,7 +121,7 @@ function TipsAndChangesCard({ days }: { days: DayCounts[] }) {
           </ul>
 
           <Link
-            href="/om"
+            href={CHANGELOG_PATH}
             className="mt-3 inline-block text-xs font-medium text-primary hover:underline"
           >
             {t.seeAllChanges}
