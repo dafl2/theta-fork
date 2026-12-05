@@ -183,7 +183,7 @@ function Platform({ t }: { t: T }) {
           In the app the native header says it. */}
       <h1 className="sr-only">{t.heading}</h1>
       <div className="flex items-start gap-3">
-        <SectionIcon mark="theta" tone="green" />
+        <SectionIcon mark="theta" />
         <h2 className={H2}>{t.platformHeading}</h2>
       </div>
       <p className={`mt-3 ${BODY}`}>{t.platformMission}</p>
@@ -204,7 +204,7 @@ function Project({ t }: { t: T }) {
   return (
     <Box className="lg:col-start-1">
       <div className="flex items-start gap-3">
-        <SectionIcon mark="osogdata" tone="violet" />
+        <SectionIcon mark="osogdata" />
         <h2 className={H2}>{t.projectHeading}</h2>
       </div>
       <p className={`mt-2 ${BODY}`}>{t.projectOwners}</p>
@@ -262,7 +262,7 @@ function Questions({ t, locale }: { t: T; locale: Locale }) {
   return (
     <Box className="lg:col-start-1">
       <div className="flex items-start gap-3">
-        <SectionIcon mark="book" tone="blue" />
+        <SectionIcon mark="book" />
         <h2 className={H2}>{t.faqHeading}</h2>
       </div>
       {t.faqIntro && <p className={`mt-3 ${BODY}`}>{t.faqIntro}</p>}

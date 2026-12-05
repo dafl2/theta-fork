@@ -1,7 +1,7 @@
 /**
- * THE MARK BEFORE A BOX'S HEADING on /om (OSO-1684), each in a tinted square
- * of its own colour: Theta's mark for the platform (green), Os & Data's
- * dandelion for the project (violet), an open book for the questions (blue).
+ * THE MARK BEFORE A BOX'S HEADING on /om (OSO-1684), each in the same green
+ * square: Theta's mark for the platform, Os & Data's dandelion for the
+ * project, an open book for the questions.
  * In Windows high contrast the square is an outline and the mark the text
  * colour.
  *
@@ -9,23 +9,11 @@
  * two are lines in `currentColor`. So all three take the square's colour in
  * every theme. Decoration: the heading beside it says what the box is.
  */
-const TONE = {
-  green: "bg-success-muted text-accent",
-  violet: "bg-primary-muted text-primary-muted-foreground",
-  blue: "bg-info-muted text-info-muted-foreground",
-};
-
-export function SectionIcon({
-  mark,
-  tone,
-}: {
-  mark: "theta" | "osogdata" | "book";
-  tone: keyof typeof TONE;
-}) {
+export function SectionIcon({ mark }: { mark: "theta" | "osogdata" | "book" }) {
   return (
     <span
       aria-hidden
-      className={`flex size-10 shrink-0 items-center justify-center rounded-[10px] high-contrast:border high-contrast:border-foreground forced-colors:border forced-colors:border-[color:CanvasText] ${TONE[tone]}`}
+      className={`flex size-10 shrink-0 items-center justify-center rounded-[10px] high-contrast:border high-contrast:border-foreground forced-colors:border forced-colors:border-[color:CanvasText] bg-success-muted text-accent`}
     >
       {mark === "book" ? (
         <svg
