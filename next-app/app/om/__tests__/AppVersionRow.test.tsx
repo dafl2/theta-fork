@@ -24,8 +24,10 @@ describe("AppVersionRow", () => {
     });
     render(<AppVersionRow />);
     expect(screen.getByText("Din app")).toBeInTheDocument();
-    const value = screen.getByText("1.0.3 (23) · 2aeb12cd");
+    const value = screen.getByText("1.0.3 (23)");
     expect(value.getAttribute("title")).toMatch(/^Bygget .*2026/);
+    expect(screen.getByText("2aeb12cd")).toBeInTheDocument();
+    expect(value.closest("dd")).toHaveTextContent("1.0.3 (23) · 2aeb12cd");
   });
 
   it("shows the build alone when it runs the bundle it shipped with", () => {

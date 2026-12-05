@@ -305,12 +305,12 @@ function Versions({
   const updated = (builtAt: string | null | undefined) => {
     const built = builtAt ? new Date(builtAt) : null;
     return built && !Number.isNaN(built.getTime())
-      ? `· ${t.updated(
+      ? t.updated(
           built.toLocaleDateString(INTL_TAG[locale], {
             dateStyle: "long",
             timeZone: "Europe/Copenhagen",
           }),
-        )}`
+        )
       : undefined;
   };
   const server = meta?.release ?? null;
