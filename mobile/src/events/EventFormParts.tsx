@@ -359,7 +359,7 @@ export function EditorsSection({ event, myGroups }: { event: EventDoc; myGroups:
       <Section>
         <View style={styles.row}>
           <Ionicons name="search" size={18} color={t.muted} />
-          <TextInput value={term} onChangeText={setTerm} placeholder={searchLabel} accessibilityLabel={searchLabel}autoCorrect={false} style={[styles.search, { color: t.text }]} />
+          <TextInput value={term} onChangeText={setTerm} placeholder={searchLabel} accessibilityLabel={searchLabel} autoCorrect={false} style={[styles.search, { color: t.text }]} />
           {busy && <ActivityIndicator color={t.primary} />}
         </View>
         {found.map((u) => (

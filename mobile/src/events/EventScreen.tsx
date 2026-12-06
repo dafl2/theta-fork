@@ -148,7 +148,8 @@ export function EventScreen({ id }: { id: number }) {
   const removeAttendee = useOpenRemoveAttendee(id);
   // "Fjern fra begivenheden" on a groupless event (OSO-1643): asked, then done.
   const removeFromEvent = useRemoveFromEvent(id);
-  const refreshControl = useRefresh(query.refetch, attendees.refetch);
+  // The removed list too (OSO-1643): another organiser may have removed someone.
+  const refreshControl = useRefresh(query.refetch, attendees.refetch, () => qc.invalidateQueries({ queryKey: ["event", id, "removals"] }));
 
   const e = query.data;
   // Nothing for a second, then the loader; the event fades in (`ui/Loading`).
@@ -477,7 +478,6 @@ export function EventScreen({ id }: { id: number }) {
                 : e.can.manageAttendance === true && r.user.id !== me?.id && <RemoveAttendeeButton user={r.user} onPress={() => removeAttendee(r.user)} />}
             </View>
           ))}
-          {e.can.removeAttendees === true && <RemovedPeople eventId={id} onOpenProfile={(userId) => openPath(`/profil/${userId}`)} />}
           {!peopleHidden && !attendees.isLoading && !attendees.isError && rows.length === 0 && (
             <Text style={[styles.muted, { color: t.subtle, paddingVertical: 12 }]}>{who === "going" ? tm.noSignUpsYet : tm.noInterested}</Text>
           )}
@@ -488,6 +488,8 @@ export function EventScreen({ id }: { id: number }) {
               </Pressable>
             ) : null}
           </PageFooter>}
+          {/* After the list and its "no one yet", so each reads as its own (OSO-1643). */}
+          {e.can.removeAttendees === true && <RemovedPeople eventId={id} onOpenProfile={(userId) => openPath(`/profil/${userId}`)} />}
         </Block>}
 
         <Pressable

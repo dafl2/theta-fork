@@ -65,7 +65,9 @@ export function EventDiscussionScreen({ id }: { id: number }) {
     // servers send no `readDiscussion`, which is every reader's.
     enabled: !!event.data && event.data.can.readDiscussion !== false,
   });
-  const rows = posts.data?.pages.flatMap((p) => p.rows) ?? [];
+  // Disabled once the reader may not read (removed, OSO-1643), a query keeps
+  // what it had: nothing of it is shown then.
+  const rows = event.data?.can.readDiscussion === false ? [] : (posts.data?.pages.flatMap((p) => p.rows) ?? []);
 
   useLayoutEffect(() => {
     navigation.setOptions({ title: tm.discussion, headerStyle: { backgroundColor: t.bg } });

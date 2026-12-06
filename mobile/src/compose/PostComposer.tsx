@@ -79,19 +79,22 @@ export function PostComposer({ slug, postId, share }: { slug: string; postId?: n
     retry: (n, e) => !isGone(e) && n < 2,
   });
 
+  // A groupless event's post (OSO-1643) is left for its event, never the host group.
+  const discussionOf = post.data ? grouplessEventOf(post.data) : null;
+  const eventPath = discussionOf !== null ? `/begivenheder/${discussionOf}` : null;
   useLayoutEffect(() => {
     navigation.setOptions({
       title: edit ? tm.editPost : tm.createPost,
       headerLeft: () => (
         <HeaderStart>
-          <Pressable onPress={() => (navigation.canGoBack() ? navigation.goBack() : leaveComposer(slug))} hitSlop={12} accessibilityRole="button" accessibilityLabel={tc.close}>
+          <Pressable onPress={() => (navigation.canGoBack() ? navigation.goBack() : leaveComposer(eventPath ?? slug))} hitSlop={12} accessibilityRole="button" accessibilityLabel={tc.close}>
             {/* The ✕'s stroke starts 128 of 512 into its 26pt box: that room is pulled out of sight. */}
             <Ionicons name="close" size={26} color={t.text} style={pullBearing(6)} />
           </Pressable>
         </HeaderStart>
       ),
     });
-  }, [navigation, edit, t, slug, tm, tc]);
+  }, [navigation, edit, t, slug, tm, tc, eventPath]);
 
   const q = edit ? post : group;
   if (q.isPending) return <LoadingScreen background={t.bg} />;
@@ -168,7 +171,7 @@ function ComposerForm({ slug, group, post, share }: { slug: string; group: Group
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const [closing, setClosing] = useState(false);
-  const uploads = useUploads((d, onProgress, signal) => (eventId !== null ? api.uploadToEvent(eventId, d, onProgress, signal) : api.uploadToGroup(group.id, d, onProgress, signal)),() => (post?.attachments ?? []).map(attachmentDraft));
+  const uploads = useUploads((d, onProgress, signal) => (eventId !== null ? api.uploadToEvent(eventId, d, onProgress, signal) : api.uploadToGroup(group.id, d, onProgress, signal)), () => (post?.attachments ?? []).map(attachmentDraft));
   const [startAttachments] = useState(() => uploads.drafts.map((d) => d.key).join());
   // Shared from another app to this group (OSO-1585): attached, uploading, as a pick.
   // Only the composer that share opened: another for the same group may be up underneath.
