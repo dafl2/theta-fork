@@ -686,7 +686,12 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       "(`isGroup`), and then, and only then, `recipientUserIds` may be empty " +
       "and `bodyMarkdown` left out: a chat with nobody in it yet and nothing " +
       "said, made for its invite link to fill. It is never a note to " +
-      "yourself. " +
+      "yourself. WITH `startAsGroup` it is a group conversation whatever " +
+      "else is sent: no name needed, any number of recipients from none, " +
+      "and no first message needed (then nothing is written and nobody is " +
+      "pushed; a recipient without prior contact still gets a request). " +
+      "With one recipient it is a NEW group beside the pair's 1:1, which is " +
+      "how a link is shared from a 1:1 without opening its history. " +
       "RATE LIMITED at 30 a day (quirk D6) — the cap the old system " +
       "had and this backend replaced with nothing. NO SHARED GROUP is " +
       "needed — for a 1:1 since OSO-1341, for two or more recipients since " +
@@ -711,6 +716,8 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       const raw = (body.bodyMarkdown ?? "").trim();
       // A name makes it a group from the start (OSO-1713); blank is no name.
       const name = body.name?.trim() || null;
+      // Asked for as a group outright: no name, nobody and nothing said are all fine.
+      const asGroup = body.startAsGroup === true;
 
       /**
        * ONLY YOURSELF is a note-to-self conversation: one seat, no
@@ -719,15 +726,18 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
        * you are seated in every conversation you start anyway.
        */
       const toSelf = recipientIds.length === 0 && asked.includes(user.id);
-      if (recipientIds.length === 0 && !toSelf && name === null) {
+      if (recipientIds.length === 0 && !toSelf && name === null && !asGroup) {
         throw new Problem("validationFailed", { message: t(conversationMessages).noRecipient });
       }
       /**
        * NOTHING SAID YET is for the one shape that has nobody to say it to: a
        * named group with no recipients, which goes straight to its invite
-       * link. With recipients a first message is still what they are sent.
+       * link. With recipients a first message is still what they are sent,
+       * unless the chat was asked for as a group (`startAsGroup`): that one
+       * may start silent with people in it.
        */
-      const emptyGroup = name !== null && recipientIds.length === 0 && raw === "";
+      const emptyGroup =
+        raw === "" && (asGroup || (name !== null && recipientIds.length === 0));
       if (raw === "" && !emptyGroup) {
         throw new Problem("bodyEmpty", { message: t(conversationMessages).noBody });
       }
@@ -782,6 +792,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
                 // the notification says nothing either.
                 blockedByIds: blocked,
                 name,
+                isGroup: asGroup,
               },
             );
 

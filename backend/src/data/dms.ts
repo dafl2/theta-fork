@@ -534,6 +534,8 @@ export async function createConversation(
     blockedByIds: number[];
     /** Set: a GROUP conversation from the start, called this (`is_group`, OSO-1713). */
     name?: string | null;
+    /** A group from the start whatever its seats and name (`startAsGroup`, OSO-1713). */
+    isGroup?: boolean;
   },
 ): Promise<{ conversationId: number; messageId: number | null }> {
   const conversationId = await reserveConversationId(ctx);
@@ -550,6 +552,7 @@ export async function createConversation(
     dekWrapped: key.wrapped,
     // Named at the start is a group at the start; otherwise the seat trigger
     // (drizzle/0179) decides, once the seats below are in.
+    ...(input.isGroup ? { isGroup: true } : {}),
     ...(input.name != null
       ? { isGroup: true, name: sealName(key.key, conversationId, input.name) }
       : {}),

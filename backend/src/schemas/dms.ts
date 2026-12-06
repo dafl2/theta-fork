@@ -650,7 +650,11 @@ export const CreateConversationBodySchema = z
      * unrelated same-named account (OSO-357).
      */
     recipientUserIds: z.array(entityId("user")),
-    /** The first message. May be left out only with `name` and nobody else (below). */
+    /**
+     * The first message. May be left out with `startAsGroup`, and with `name`
+     * and nobody else (both below); then nothing is written and nobody is
+     * pushed.
+     */
     bodyMarkdown: z.string().optional(),
     /**
      * OSO-1713: START A GROUP CONVERSATION, called this. It is a group from
@@ -659,6 +663,17 @@ export const CreateConversationBodySchema = z
      * link to fill. Trimmed; blank is as if it were left out.
      */
     name: z.string().max(MAX_CONVERSATION_NAME_LENGTH).optional(),
+    /**
+     * OSO-1713: START A GROUP CONVERSATION, whoever is in it and whether or
+     * not it has a name. `isGroup` from the start, so its invite link works
+     * right away; `recipientUserIds` may be empty (a chat made for its link
+     * to fill), `name` and `bodyMarkdown` are both optional. Recipients are
+     * seated by the usual rule (accepted with prior contact, else a request).
+     * With ONE recipient it is a new group next to the pair's 1:1, never that
+     * 1:1: "Del et link" from a 1:1 starts one, and the 1:1's history stays
+     * the pair's. Absent or false: the rules above, unchanged.
+     */
+    startAsGroup: z.boolean().optional(),
   })
   .meta({ id: "CreateConversation" });
 

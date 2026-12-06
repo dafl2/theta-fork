@@ -183,6 +183,75 @@ describe("a group conversation is a stored fact", () => {
     expect(data<{ conversationId: number | null }>(self).conversationId).toBeNull();
   });
 
+  it("starts one outright (startAsGroup): no name, nobody, nothing said, and never a note to yourself", async () => {
+    const anna = await person("Anna Andersen");
+    const created = await req("POST", "/conversations", anna, { recipientUserIds: [], startAsGroup: true });
+    expect(created.statusCode, created.body).toBe(201);
+    const conv = data<Conv>(created);
+    expect(conv).toMatchObject({
+      name: null,
+      isGroup: true,
+      isSelfConversation: false,
+      participantCount: 1,
+      lastMessage: null,
+    });
+    expect(conv.can).toMatchObject({ inviteLink: true, addParticipants: true, rename: true });
+    expect(await thread(conv.id, anna)).toEqual([]);
+    // Its link works right away.
+    expect((await tokenRead(await linkToken(conv.id, anna), null)).statusCode).toBe(200);
+
+    // "Ny besked" to yourself is not it: there is none yet, and the one made is another.
+    const self = await req("GET", `/users/${anna.id}/messaging`, anna);
+    expect(data<{ conversationId: number | null }>(self).conversationId).toBeNull();
+    const note = data<Conv>(
+      await req("POST", "/conversations", anna, { recipientUserIds: [anna.id], bodyMarkdown: "Husk" }),
+    );
+    expect(note.id).not.toBe(conv.id);
+    expect(note).toMatchObject({ isSelfConversation: true, isGroup: false });
+    expect(
+      data<{ conversationId: number | null }>(await req("GET", `/users/${anna.id}/messaging`, anna)).conversationId,
+    ).toBe(note.id);
+  });
+
+  it("starts a group beside a 1:1 (startAsGroup with one recipient), silent, seated by prior contact", async () => {
+    const [anna, bo, eva] = await Promise.all([person("Anna A"), person("Bo B"), person("Eva E")]);
+    // Anna and Bo have a 1:1, and Bo has answered: prior contact.
+    const one = data<Conv>(
+      await req("POST", "/conversations", anna!, { recipientUserIds: [bo!.id], bodyMarkdown: "Hej Bo" }),
+    );
+    expect((await req("POST", `/conversations/${one.id}/accept`, bo!)).statusCode).toBe(200);
+    const before = await admin<{ n: number }[]>`SELECT count(*)::int AS n FROM notifications`;
+
+    const created = await req("POST", "/conversations", anna!, { recipientUserIds: [bo!.id], startAsGroup: true });
+    expect(created.statusCode, created.body).toBe(201);
+    const group = data<Conv>(created);
+    expect(group.id).not.toBe(one.id);
+    expect(group).toMatchObject({ isGroup: true, name: null, participantCount: 2, lastMessage: null });
+    expect(group.can.inviteLink).toBe(true);
+    expect((await seat(group.id, bo!.id))!.state).toBe("accepted");
+    // Nothing is written and nobody is told.
+    expect(await thread(group.id, anna!)).toEqual([]);
+    expect(await admin<{ n: number }[]>`SELECT count(*)::int AS n FROM notifications`).toEqual(before);
+
+    // The pair's 1:1 is still the pair's 1:1: found from the profile, history where it was.
+    for (const [me, other] of [[anna!, bo!], [bo!, anna!]] as const) {
+      const found = await req("GET", `/users/${other.id}/messaging`, me);
+      expect(data<{ conversationId: number | null }>(found).conversationId).toBe(one.id);
+    }
+    expect(data<Conv>(await req("GET", `/conversations/${one.id}`, anna!)).isGroup).toBe(false);
+    expect((await thread(one.id, bo!)).length).toBe(1);
+
+    // A stranger is seated as a request, as in any group conversation.
+    const withStranger = data<Conv>(
+      await req("POST", "/conversations", anna!, { recipientUserIds: [eva!.id], startAsGroup: true }),
+    );
+    expect((await seat(withStranger.id, eva!.id))!.state).toBe("pending");
+    // And with no 1:1 between them there is still none: the group is not one.
+    expect(
+      data<{ conversationId: number | null }>(await req("GET", `/users/${eva!.id}/messaging`, anna!)).conversationId,
+    ).toBeNull();
+  });
+
   it("still needs somebody or a name, and a first message for the people it names", async () => {
     const anna = await person("Anna Andersen");
     const bo = await person("Bo Berg");
@@ -190,6 +259,19 @@ describe("a group conversation is a stored fact", () => {
     expect((await req("POST", "/conversations", anna, { recipientUserIds: [], name: "   " })).statusCode).toBe(422);
     const noBody = await req("POST", "/conversations", anna, { recipientUserIds: [bo.id], name: "Vennerne" });
     expect(code(noBody)).toBe("bodyEmpty");
+    // `startAsGroup: false` is the same as leaving it out.
+    expect(
+      (await req("POST", "/conversations", anna, { recipientUserIds: [], startAsGroup: false })).statusCode,
+    ).toBe(422);
+    expect(
+      code(await req("POST", "/conversations", anna, { recipientUserIds: [bo.id], startAsGroup: false })),
+    ).toBe("bodyEmpty");
+    // And a plain message to one person is the 1:1 it always was.
+    const plain = data<Conv>(
+      await req("POST", "/conversations", anna, { recipientUserIds: [bo.id], bodyMarkdown: "Hej" }),
+    );
+    expect(plain).toMatchObject({ isGroup: false, participantCount: 2 });
+    expect(plain.can.inviteLink).toBe(false);
   });
 
   it("stays a group when it shrinks and when its name is cleared", async () => {
