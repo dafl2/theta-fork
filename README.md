@@ -150,8 +150,6 @@ The code is developed by a small team, and some of its context lives elsewhere:
 
 ## Licence
 
-Copyright (C) 2026 Os & Data FMBA.
-
 Theta is free software under the [GNU Affero General Public License](LICENSE),
 version 3 or any later version (`AGPL-3.0-or-later`). If you run a modified
 version as a network service, the AGPL requires you to offer its source to the
