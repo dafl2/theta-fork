@@ -76,8 +76,8 @@ const da = {
   eventTitle: "Sådan opretter du en begivenhed",
   eventIntro:
     "En begivenhed er noget, der sker på et bestemt tidspunkt: en arbejdsdag, et møde, en fest. Folk kan se den og svare, om de kommer.",
-  eventWeb1: "Klik på **Udforsk begivenheder** i menuen til venstre.",
-  eventWeb2: "Klik på **Opret begivenhed**.",
+  eventWeb1: "Klik på **+** ud for Begivenheder i menuen til venstre.",
+  eventWeb2: "Eller gå til **Udforsk begivenheder**, og klik på **Opret begivenhed**.",
   eventApp1: "Tryk på **Begivenheder** nederst, og tryk på **+** øverst.",
   eventWebGroup:
     "Eller start i gruppen: vælg fanen **Begivenheder**, og klik på **Opret**. Så er gruppen valgt på forhånd.",
@@ -198,8 +198,8 @@ const en: typeof da = {
   eventTitle: "How to create an event",
   eventIntro:
     "An event is something that happens at a set time: a work day, a meeting, a party. People can see it and say whether they are coming.",
-  eventWeb1: "Click **Explore events** in the menu on the left.",
-  eventWeb2: "Click **Create event**.",
+  eventWeb1: "Click the **+** next to Events in the menu on the left.",
+  eventWeb2: "Or go to **Explore events** and click **Create event**.",
   eventApp1: "Tap **Events** at the bottom, then tap **+** at the top.",
   eventWebGroup:
     "Or start in the group: choose the **Events** tab and click **Create**. The group is then already chosen.",
@@ -321,8 +321,8 @@ const kl: typeof da = {
   eventTitle: "Pisussamik qanoq pilersitsisinnaavit",
   eventIntro:
     "Pisussaq tassaavoq piffissami aalajangersimasumi pisussaq: suliffiusumik ulloq, ataatsimiinneq, nalliuttorsiorneq. Inuit takusinnaavaat peqataassanerlutillu akisinnaallutik.",
-  eventWeb1: "Saamerlermi menu-mi **Pisussat misissukkit** tooruk.",
-  eventWeb2: "**Pisussamik pilersitsigit** tooruk.",
+  eventWeb1: "Saamerliup tungaani menumi Pisussat saniani **+** tooruk.",
+  eventWeb2: "Imaluunniit **Pisussat misissukkit**-mut ikaarit, **Pisussamik pilersitsigit** tooruk.",
   eventApp1: "Ammut **Pisussat** tooruk, qulaanilu **+** tooruk.",
   eventWebGroup:
     "Imaluunniit eqimattami aallartigit: **Pisussat** toqqaruk, **Pilersiguk** tooruk. Taava eqimattaq toqqareerneqarpoq.",

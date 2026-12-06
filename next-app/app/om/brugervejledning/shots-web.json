@@ -180,19 +180,19 @@
       "Inviter en person"
     ]
   },
-  "begivenhed-1": {
+  "begivenhed-0": {
     "w": 640,
     "h": 880,
     "ring": [
-      34,
-      764,
-      572,
-      104
+      518,
+      584,
+      80,
+      80
     ],
-    "alt": "Menuen i venstre side med punktet Udforsk begivenheder under dine begivenheder.",
+    "alt": "Menuen i venstre side med plusset ud for Begivenheder.",
     "labels": [
       "Begivenheder",
-      "Udforsk begivenheder"
+      "+"
     ]
   },
   "begivenhed-2": {

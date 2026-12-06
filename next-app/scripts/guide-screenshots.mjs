@@ -504,15 +504,15 @@ const SHOTS = [
 
   /* 4. Opret en begivenhed */
   {
-    id: "begivenhed-1",
+    id: "begivenhed-0",
     run: async ({ page }) => {
       await go(page, "/feed");
       const nav = sidebar(page);
-      await capture(page, "begivenhed-1", {
+      await capture(page, "begivenhed-0", {
         clip: await around([page.locator("header").first(), link(nav, "Udforsk begivenheder")], [0, 0, 12, 0]).then((c) => ({ ...c, x: 0, width: 320 })),
-        ring: link(nav, "Udforsk begivenheder"),
-        alt: "Menuen i venstre side med punktet Udforsk begivenheder under dine begivenheder.",
-        labels: ["Begivenheder", "Udforsk begivenheder"],
+        ring: link(nav, "Opret begivenhed"), // the + beside Begivenheder
+        alt: "Menuen i venstre side med plusset ud for Begivenheder.",
+        labels: ["Begivenheder", "+"],
       });
     },
   },

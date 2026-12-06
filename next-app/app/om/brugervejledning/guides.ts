@@ -96,7 +96,7 @@ export const GUIDES: Guide[] = [
     intro: "eventIntro",
     steps: {
       web: [
-        { text: "eventWeb1", shot: "begivenhed-1" },
+        { text: "eventWeb1", shot: "begivenhed-0" },
         { text: "eventWeb2", shot: "begivenhed-2" },
         { text: "eventWebGroup", shot: "begivenhed-3" },
         { text: "eventStepType", shot: "begivenhed-4" },
