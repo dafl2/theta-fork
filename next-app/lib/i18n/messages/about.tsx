@@ -40,6 +40,7 @@ export default defineMessages({
     beta: "Theta er ikke færdig. Det, du ser her, er den første version. Vi kalder den Theta Beta. Nu skal vi udvikle den videre sammen med fonde, foreninger, digitale frivillige og alle jer, der bruger platformen.",
     guideLink: "Brugervejledning: Sådan kommer du i gang",
     privacyLink: "Læs om, hvordan vi håndterer dine data",
+    termsLink: "Læs brugerbetingelserne",
     accessibilityLink: "Følg vores arbejde med tilgængelighed",
 
     projectHeading: "Theta-projektet",
@@ -125,6 +126,7 @@ export default defineMessages({
     beta: "Theta isn’t finished. What you see here is the first version. We call it Theta Beta. Now we will continue the development along with foundations, associations, digital volunteers and all of you using the platform.",
     guideLink: "User guide: Getting started",
     privacyLink: "See how we handle your data",
+    termsLink: "Read the terms of use (Danish)",
     accessibilityLink: "Follow our work on accessibility",
 
     projectHeading: "The Theta project",
@@ -207,6 +209,7 @@ export default defineMessages({
     beta: "Theta suli naammassinngilaq. Atugarisat versioniuvoq siulleq, aqutsisunillu, peqatigiiffinnik tamanillu platformimik atuisunik suleqateqarluni ineriartortinneqarpoq.",
     guideLink: "Atuisunut ilitsersuut: Aallartinneq",
     privacyLink: "Namminermut paasissutissat pillugit politikki",
+    termsLink: "Læs brugerbetingelserne",
     accessibilityLink: "Atorneqarsinnaanermut nalunaarut",
 
     projectHeading: "Theta-suliniut",
@@ -295,6 +298,7 @@ export default defineMessages({
     "getStarted",
     "guideShort",
     "privacyLink",
+    "termsLink",
     "accessibilityLink",
     "projectHeading",
     "projectOwners",

@@ -235,6 +235,13 @@ describe("middleware: the signed email-settings link (OSO-924)", () => {
   });
 });
 
+describe("middleware: the terms of use", () => {
+  it("lets a signed-out browser read them, before signing up", async () => {
+    const res = await middleware(request("/brugerbetingelser", "GET", BROWSER));
+    expect(res.status).toBe(200);
+  });
+});
+
 describe("middleware: the child safety standards (OSO-891)", () => {
   it("lets a signed-out browser read them — Google Play requires a public page", async () => {
     const res = await middleware(request("/boernesikkerhed", "GET", BROWSER));
