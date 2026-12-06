@@ -1376,14 +1376,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
           // the others (`NEWS_SYSTEM_CODES`), floats the thread, and notifies
           // them — "Thea forlod jeres samtale".
           const lineId = await dmsRepo.appendSystemMessage(ctx, conversationId, user.id, "user_left");
-          // An invite link stops with its creator (OSO-1713). Stamped while
-          // the seat is live, for the reason the line is written first; the
-          // token lookup would refuse it from here on anyway.
-          await conversationInvitesRepo.revokeLinks(ctx, {
-            conversationId,
-            revokedById: user.id,
-            createdById: user.id,
-          });
+          // Their invite link stops here too (`setParticipantState`, OSO-1713).
           await dmsRepo.setParticipantState(ctx, conversationId, user.id, "left");
           // Not from a 1:1 request never answered: a push the moment it is
           // left would tell a stranger their message reached a real person.

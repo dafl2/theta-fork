@@ -1,5 +1,5 @@
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { conversationInviteLinks, heldConversationJoins } from "../db/schema/index.ts";
+import { and, eq, isNull, sql } from "drizzle-orm";
+import { conversationInviteLinks } from "../db/schema/index.ts";
 import { openSealedName } from "../modules/dms/sealed.ts";
 import type { DataContext } from "./context.ts";
 import { MAX_PARTICIPANTS } from "./dms.ts";
@@ -129,15 +129,22 @@ export async function revokeLinks(
     )
     .returning({ id: conversationInviteLinks.id, tokenHash: conversationInviteLinks.tokenHash });
   if (rows.length > 0) {
-    await ctx.tx.delete(heldConversationJoins).where(
-      and(
-        eq(heldConversationJoins.conversationId, input.conversationId),
-        inArray(
-          heldConversationJoins.tokenHash,
-          rows.map((r) => r.tokenHash),
-        ),
-      ),
-    );
+    /**
+     * ONLY ROWS NOBODY HOLDS (`SKIP LOCKED`). The callers hold the
+     * conversation's row lock; a kept join being run right now holds its
+     * held row (claimed by DELETE) and waits for that same conversation
+     * lock, so waiting for its row here is a deadlock (40P01). Skipping it
+     * loses nothing: that run re-reads the link under the conversation lock,
+     * finds it revoked, seats nobody, and its row is gone either way.
+     */
+    await ctx.tx.execute(sql`
+      DELETE FROM held_conversation_joins
+       WHERE id IN (
+         SELECT h.id FROM held_conversation_joins h
+          WHERE h.conversation_id = ${input.conversationId}
+            AND h.token_hash IN (${sql.join(rows.map((r) => sql`${r.tokenHash}`), sql`, `)})
+          FOR UPDATE SKIP LOCKED
+       )`);
   }
   return rows.length;
 }

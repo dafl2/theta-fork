@@ -1,4 +1,3 @@
-import { revokeLinks } from "./conversation-invites.ts";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { thetaVerifiedAtOf } from "../db/verified.ts";
 import { mutedNow, mutedUntilNow } from "../db/seat-mute.ts";
@@ -56,6 +55,7 @@ import { NOTIFICATION_TYPES } from "../modules/notifications/types.ts";
 import type { Block } from "../lib/body-blocks.ts";
 import type { DataContext } from "./context.ts";
 import type { IllegalContentCategory } from "./content-reports.ts";
+import { revokeLinks } from "./conversation-invites.ts";
 import { activeCallsFor, callableOthersFor, callsForMessages, type ActiveCallView, type CallRow } from "./calls.ts";
 import { reservePublicId } from "./public-ids.ts";
 import { customEmojiMap } from "./reactions.ts";
