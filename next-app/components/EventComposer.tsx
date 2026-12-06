@@ -196,6 +196,7 @@ export function EventComposer({
   open,
   onClose,
   defaultGroupId,
+  defaultGroupless = false,
   editEvent,
   draft,
   section,
@@ -203,6 +204,8 @@ export function EventComposer({
   open: boolean;
   onClose: () => void;
   defaultGroupId?: Group["id"];
+  /** A new event starts "Personlig" (OSO-1714): the page's choice, when not opened from a group. */
+  defaultGroupless?: boolean;
   editEvent?: ThetaEvent;
   draft?: EventDraft;
   /**
@@ -266,7 +269,7 @@ export function EventComposer({
     openSignup: editEvent?.openSignup ?? false,
     signupGroupId: editEvent?.signupGroup?.id ?? null,
     hostGroupId: editEvent?.hostGroup?.id ?? null,
-    groupless: editEvent?.groupless ?? false,
+    groupless: editEvent?.groupless ?? defaultGroupless,
     listed: editEvent?.listed ?? false,
     coverUrl: editEvent?.coverUrl ?? "",
     inviteOnly: editEvent?.inviteOnly ?? false,
@@ -1467,6 +1470,8 @@ export function EventComposer({
            false here (OSO-681). The discussion's comment composer
            (EventDiscussion) keeps it — those are real group posts. */
         hideMentionAll
+        // At least three lines, at any text size: 3lh + py-2 + the border.
+        minHeight="calc(3lh + 1rem + 2px)"
         onSubmit={() => {
           if (canSave && !saveMutation.isPending && !upload.isPending) void save();
         }}
