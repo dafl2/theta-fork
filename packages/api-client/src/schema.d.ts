@@ -7179,7 +7179,7 @@ export interface paths {
         put?: never;
         /**
          * Bed om et videomøde for at blive verificeret af Theta.
-         * @description OSO-1577: for somebody without MitID. `reason` says why; `consent` must be `true` (Theta sees the CPR number in the meeting and stores only a one-way code of it) and its time is recorded. The operator is mailed and arranges the meeting by e-mail. One open request per account: a second is `409 conflict`, as is asking when already verified.
+         * @description OSO-1577: for somebody without MitID. `reason` says why; `consent` must be `true` (Theta sees the CPR number in the meeting and stores only a one-way code of it) and its time is recorded. The operator is told in the weekday morning mail and arranges the meeting by e-mail. One open request per account: a second is `409 conflict`, as is asking when already verified.
          */
         post: {
             parameters: {

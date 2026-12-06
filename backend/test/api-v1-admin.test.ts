@@ -8,7 +8,8 @@ import {
 } from "../src/modules/feedback/audio.ts";
 import { readStoredFile } from "../src/modules/feedback/attachments.ts";
 import { settleDirectFilings } from "../src/modules/feedback/direct-to-linear.ts";
-import { runFeedbackLinearSyncJob } from "../src/modules/notifications/jobs.ts";
+import { HANDLERS, runFeedbackLinearSyncJob, SCHEDULES } from "../src/modules/notifications/jobs.ts";
+import { runOperatorDigestJob } from "../src/modules/operator-digest/job.ts";
 import {
   LinearError,
   setLinearClient,
@@ -20,7 +21,7 @@ import {
   TranscriptionError,
 } from "../src/modules/feedback/transcription.ts";
 import { runMailJob } from "../src/modules/mail/index.ts";
-import { setJobQueue } from "../src/modules/notifications/queue.ts";
+import { QUEUES, setJobQueue } from "../src/modules/notifications/queue.ts";
 import { startNotificationJobs, stopNotificationJobs } from "../src/modules/notifications/worker.ts";
 import {
   canonicalStorageUrl,
@@ -519,29 +520,25 @@ describe("POST /api/v1/feedback", () => {
   });
 });
 
-// POST /feedback — the operator alert
+// POST /feedback: the operator's morning mail
 
 /**
- * DS4 USED TO SAY "no email is sent" AND THIS IS THE OTHER HALF OF SETTLING IT.
+ * FEEDBACK IS TOLD ONCE A DAY, NOT ON ARRIVAL.
  *
- * The alert exists so nobody has to poll the triage queue, so the two things
- * that would make it useless are asserted first: that it is NOT sent for the
- * submissions the recipient makes themselves while testing the widget, and
- * that a retried request does not send a second one. An alert you learn to
- * ignore is worse than none.
+ * `POST /feedback` queues no mail; `theta.operator-digest` (weekdays 08:30)
+ * sends one mail with everything since its last run. What would make that
+ * mail useless is asserted first: staff testing the widget is left out, a
+ * retried request is not listed twice, nothing is listed twice across runs,
+ * and a run that cannot queue its mail loses nothing.
  *
- * The queue is the seam, exactly as it is for the reply mail below: routes do
- * not deliver, they compose and enqueue.
+ * The verification-request half is pinned in test/verification-required.test.ts.
  */
-describe("POST /api/v1/feedback — the operator alert", () => {
+describe("POST /api/v1/feedback: the operator's morning mail", () => {
   const OPERATOR = "drift@theta.test";
   let outbox: MailOutbox;
   /**
    * RESTORED, NOT DELETED. The harness sets this to "" for the whole suite
-   * (vitest.config.ts) precisely so no other file composes an alert it is not
-   * asking about; `delete` would hand those files the CONFIG DEFAULT instead,
-   * which is a real address, and the reply tests below would then see a mail
-   * they never sent.
+   * (vitest.config.ts); `delete` would hand later files the CONFIG DEFAULT.
    */
   const configured = process.env.THETA_FEEDBACK_NOTIFY_TO;
 
@@ -549,9 +546,12 @@ describe("POST /api/v1/feedback — the operator alert", () => {
     outbox = installMailOutbox();
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     process.env.THETA_FEEDBACK_NOTIFY_TO = OPERATOR;
     resetConfig();
+    // Every file shares one database: what other tests submitted is not ours.
+    await admin`UPDATE feedbacks SET operator_alerted_at = now() WHERE operator_alerted_at IS NULL`;
+    await admin`UPDATE verification_requests SET operator_alerted_at = now() WHERE operator_alerted_at IS NULL`;
     outbox.clear();
   });
 
@@ -562,86 +562,93 @@ describe("POST /api/v1/feedback — the operator alert", () => {
     resetConfig();
   });
 
-  it("queues one alert to the operator when a member submits", async () => {
+  it("sends nothing on submission, and one mail with everything in the morning", async () => {
     const voice = await seedUpload({ userId: reporter.id });
     const image = await seedUpload({ userId: reporter.id });
 
-    const res = await send("POST", "/api/v1/feedback", reporter, {
-      message: "Knappen virker ikke på min telefon",
-      voiceUploadId: voice,
-      imageUploadIds: [image],
-    });
-    expect(res.statusCode).toBe(201);
+    expect(
+      (await send("POST", "/api/v1/feedback", reporter, {
+        message: "Knappen virker ikke på min telefon",
+        voiceUploadId: voice,
+        imageUploadIds: [image],
+      })).statusCode,
+    ).toBe(201);
+    const silent = await seedUpload({ userId: reporter.id });
+    expect((await send("POST", "/api/v1/feedback", reporter, { voiceUploadId: silent })).statusCode).toBe(201);
+    expect(outbox.all).toHaveLength(0);
 
-    const queued = outbox.ofKind("feedback_received");
+    expect(await runOperatorDigestJob()).toEqual({ feedback: 2, verificationRequests: 0, sent: true });
+    const queued = outbox.ofKind("operator_digest");
     expect(queued).toHaveLength(1);
     expect(queued[0]!.to).toBe(OPERATOR);
+    expect(queued[0]!.subject).toBe("Theta: 2 feedback");
     // Named so the operator knows who to answer without opening anything.
-    expect(queued[0]!.subject).toContain(reporter.email);
+    expect(queued[0]!.text).toContain(reporter.email);
     expect(queued[0]!.text).toContain("Knappen virker ikke på min telefon");
     // Counted, not attached: the files sit behind internal-tier media URLs.
-    expect(queued[0]!.text).toContain("en stemmebesked");
-    expect(queued[0]!.text).toContain("1 skærmbillede");
-    // NOT a conversation opener — answering goes through the reply route, which
-    // records that it happened. See buildFeedbackReceivedEmail.
+    expect(queued[0]!.text).toContain("Vedhæftet: en stemmebesked og 1 skærmbillede.");
+    expect(queued[0]!.text).toContain("Ingen skrevet besked");
+    expect(queued[0]!.text).toContain("/admin/feedback");
+    // Answering goes through the reply route, which records that it happened.
     expect(queued[0]!.replyTo).toBeUndefined();
-  });
 
-  it("says so plainly when there is no written message", async () => {
-    const voice = await seedUpload({ userId: reporter.id });
-    const res = await send("POST", "/api/v1/feedback", reporter, {
-      voiceUploadId: voice,
-    });
-    expect(res.statusCode).toBe(201);
-    expect(outbox.ofKind("feedback_received")[0]!.text).toContain("Ingen skrevet besked");
-  });
-
-  it("sends nothing when the submitter is staff", async () => {
-    for (const staff of [siteAdmin, siteModerator]) {
-      const res = await send("POST", "/api/v1/feedback", staff, {
-        message: "Jeg prøver lige widgetten",
-      });
-      expect(res.statusCode).toBe(201);
-    }
-    expect(outbox.ofKind("feedback_received")).toHaveLength(0);
-  });
-
-  it("does not send a second alert on an idempotent replay", async () => {
-    const key = randomUUID();
-    const body = { message: "Sendt gennem en dårlig forbindelse" };
-
-    const first = await send("POST", "/api/v1/feedback", reporter, body, {
-      idempotencyKey: key,
-    });
-    const replay = await send("POST", "/api/v1/feedback", reporter, body, {
-      idempotencyKey: key,
-    });
-
-    expect(replay.json().data.id).toBe(first.json().data.id);
-    expect(replay.json().meta.idempotentReplay).toBe(true);
-    expect(outbox.ofKind("feedback_received")).toHaveLength(1);
-  });
-
-  /** Nowhere is a supported answer — a dev box has no operator to tell. */
-  it("sends nothing when no recipient is configured", async () => {
-    process.env.THETA_FEEDBACK_NOTIFY_TO = "";
-    resetConfig();
-
-    const res = await send("POST", "/api/v1/feedback", reporter, {
-      message: "Ingen modtager sat op",
-    });
-    expect(res.statusCode).toBe(201);
+    // The next morning has nothing new, and says nothing.
+    outbox.clear();
+    expect(await runOperatorDigestJob()).toEqual({ feedback: 0, verificationRequests: 0, sent: false });
     expect(outbox.all).toHaveLength(0);
   });
 
+  it("leaves out staff submissions and feedback already closed", async () => {
+    for (const staff of [siteAdmin, siteModerator]) {
+      const res = await send("POST", "/api/v1/feedback", staff, { message: "Jeg prøver lige widgetten" });
+      expect(res.statusCode).toBe(201);
+    }
+    const handled = await send("POST", "/api/v1/feedback", reporter, { message: "Allerede set" });
+    await admin`UPDATE feedbacks SET status = 'ignored', closed_at = now() WHERE id = ${handled.json().data.id}`;
+
+    expect(await runOperatorDigestJob()).toEqual({ feedback: 0, verificationRequests: 0, sent: false });
+    expect(outbox.all).toHaveLength(0);
+    // Stamped all the same, so they are not considered again.
+    const pending = await admin`SELECT 1 FROM feedbacks WHERE operator_alerted_at IS NULL`;
+    expect(pending).toHaveLength(0);
+  });
+
+  it("lists an idempotent replay once", async () => {
+    const key = randomUUID();
+    const body = { message: "Sendt gennem en dårlig forbindelse" };
+    const first = await send("POST", "/api/v1/feedback", reporter, body, { idempotencyKey: key });
+    const replay = await send("POST", "/api/v1/feedback", reporter, body, { idempotencyKey: key });
+    expect(replay.json().data.id).toBe(first.json().data.id);
+
+    expect((await runOperatorDigestJob()).feedback).toBe(1);
+  });
+
+  /** Nowhere is a supported answer, and configuring it later sends no backlog. */
+  it("sends nothing when no recipient is configured, and does not save it up", async () => {
+    process.env.THETA_FEEDBACK_NOTIFY_TO = "";
+    resetConfig();
+    await send("POST", "/api/v1/feedback", reporter, { message: "Ingen modtager sat op" });
+    expect((await runOperatorDigestJob()).sent).toBe(false);
+    expect(outbox.all).toHaveLength(0);
+
+    process.env.THETA_FEEDBACK_NOTIFY_TO = OPERATOR;
+    resetConfig();
+    expect((await runOperatorDigestJob()).feedback).toBe(0);
+  });
+
   /**
-   * THE SUBMITTER'S 201 DOES NOT DEPEND ON OUR INBOX. The row is committed
-   * before the alert is composed, so a queue that will not take the job must
-   * not turn a stored submission into "your feedback was lost".
+   * THE STAMP AND THE MAIL ARE ONE TRANSACTION. A run whose mail cannot be
+   * queued stamps nothing, so the retry (or the next morning) still has it.
    */
-  it("still answers 201 when the alert cannot be queued", async () => {
+  it("keeps everything for the next run when the mail cannot be queued", async () => {
+    await send("POST", "/api/v1/feedback", reporter, { message: "Køen er nede" });
+    // `sendInTx` is how the real queue takes a job: written by the job's own
+    // transaction, so its failure is the transaction's.
     const broken = {
       async send(): Promise<void> {
+        throw new Error("queue is down");
+      },
+      async sendInTx(): Promise<void> {
         throw new Error("queue is down");
       },
       async sendMany(): Promise<void> {
@@ -650,17 +657,17 @@ describe("POST /api/v1/feedback — the operator alert", () => {
     };
     setJobQueue(broken);
     try {
-      const res = await send("POST", "/api/v1/feedback", reporter, {
-        message: "Køen er nede",
-      });
-      expect(res.statusCode).toBe(201);
-
-      const rows = await admin<{ n: string }[]>`
-        SELECT count(*)::text AS n FROM feedbacks WHERE message = 'Køen er nede'`;
-      expect(Number(rows[0]!.n)).toBe(1);
+      await expect(runOperatorDigestJob()).rejects.toThrow("queue is down");
     } finally {
       setJobQueue(outbox.queue);
     }
+    expect(await runOperatorDigestJob()).toMatchObject({ feedback: 1, sent: true });
+    expect(outbox.ofKind("operator_digest")[0]!.text).toContain("Køen er nede");
+  });
+
+  it("is scheduled for weekday mornings at 08:30", () => {
+    expect(SCHEDULES).toContainEqual({ queue: QUEUES.operatorDigest, cron: "30 8 * * 1-5" });
+    expect(HANDLERS[QUEUES.operatorDigest]).toBeTypeOf("function");
   });
 });
 

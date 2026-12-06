@@ -95,6 +95,8 @@ export const verificationRequests = pgTable(
     closedAt: ts(),
     closedById: fk().references(() => users.id, { onDelete: "set null" }),
     closedReason: text(),
+    /** When the operator's morning mail covered it (drizzle/0181); NULL until then. */
+    operatorAlertedAt: ts(),
   },
   (t) => [
     uniqueIndex("verification_requests_open_user_key")

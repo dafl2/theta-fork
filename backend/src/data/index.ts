@@ -47,6 +47,7 @@ export * as producersRepo from "./producers.ts";
 export * as threadRepo from "./thread.ts";
 export * as discoveryRepo from "./discovery.ts";
 export * as dailyStatsRepo from "./daily-stats.ts";
+export * as operatorDigestRepo from "./operator-digest.ts";
 export * as idempotencyRepo from "./idempotency.ts";
 export * as uploadsRepo from "./uploads.ts";
 export * as mediaRepo from "./media.ts";

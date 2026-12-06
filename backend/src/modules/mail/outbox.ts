@@ -94,6 +94,7 @@ const MAIL_JOB_KINDS = [
   "verification_request",
   "verification_announcement",
   "theta_verified",
+  "operator_digest",
 ] as const satisfies readonly EmailKind[];
 
 type _EXHAUSTIVE =

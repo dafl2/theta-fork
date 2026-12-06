@@ -42,7 +42,6 @@ import { withLocale, t } from "../../lib/i18n.ts";
 import { displayName } from "../../modules/users/display-name.ts";
 import { avatarObject } from "../../http/serialize.ts";
 import { serializeAdminStats } from "../../modules/discovery/serialize.ts";
-import { notifyFeedbackReceived } from "../../modules/feedback/alert.ts";
 import {
   pushRepliesToLinear,
   syncLinearStates,
@@ -707,26 +706,10 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
        * operation §2.13 does not list.
        */
       /**
-       * THE OPERATOR ALERT — AFTER THE COMMIT, AND ONLY FOR A REAL SUBMISSION
-       * DS4's note above used to end "no email is sent"; it is sent now, and
-       * `modules/feedback/alert.ts` holds both halves of what DS4 said had to
-       * be decided first — who receives it, and that a staff submission does
-       * not trigger it.
-       *
-       * ENQUEUED AFTER `request.data()` COMMITS, which is `outbox.ts`'s rule
-       * and applies here in its ordinary direction: the mail is ABOUT the row,
-       * so a rollback after the enqueue would announce a submission that does
-       * not exist. (The admin REPLY route inverts this and says at length why;
-       * that inversion is about `repliedAt`, which has no counterpart here.)
-       *
-       * NOT ON A REPLAY. A retried request under the same `Idempotency-Key`
-       * returns the first request's receipt — there is no second submission,
-       * so there is nothing to announce, and a client retrying through a flaky
-       * connection must not mail the operator once per attempt.
-       *
-       * NOT AWAITED FOR ITS RESULT: `notifyFeedbackReceived` never throws and
-       * decides for itself whether there is anything to send. The submitter's
-       * 201 does not depend on it either way.
+       * NO MAIL HERE. The operator hears about a member's feedback in the
+       * weekday morning mail (`modules/operator-digest`), which finds the row
+       * by its empty `operator_alerted_at`; a replay writes no second row, so
+       * there is nothing to announce twice.
        */
       if (!created.replay && direct) {
         const { rowInput, source } = direct;
@@ -736,16 +719,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
             withData({ id: user.id, isStaff: user.admin || user.moderator }, (ctx) =>
               discoveryRepo.createFeedbackWithUploads(ctx, rowInput),
             ),
-          request.log,
-        );
-      } else if (!created.replay) {
-        await notifyFeedbackReceived(
-          {
-            submitter: user,
-            message,
-            hasVoice: voiceUploadId != null,
-            imageCount: imageUploadIds.length,
-          },
           request.log,
         );
       }

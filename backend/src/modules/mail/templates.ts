@@ -1330,39 +1330,6 @@ const ADMIN_VERIFICATION_PATH = "/admin/verificering";
 const VERIFICATION_SETTINGS_PATH = "/indstillinger/verificering";
 
 /**
- * "Nogen beder om et verificeringsmøde" — somebody without MitID asked for the
- * video meeting (OSO-1577). To the operator, who arranges the time by mail,
- * so the person's address is in the text; Reply-To stays ours, as on the
- * feedback alert, because the grant is recorded on the admin page.
- */
-// Operator mail, always rendered in Danish (see `notifyVerificationRequested`).
-export function buildVerificationRequestEmail(args: {
-  to: string;
-  requesterName: string;
-  requesterEmail: string;
-  reason: string;
-}): ComposedEmail {
-  const who = `${args.requesterName} (${args.requesterEmail})`;
-  const intro = `${who} har ikke MitID og beder om et videomøde for at blive verificeret af Theta.`;
-  const cut = excerpt(args.reason);
-  const url = appUrl(ADMIN_VERIFICATION_PATH);
-  return {
-    kind: "verification_request",
-    to: args.to,
-    subject: `Anmodning om verificering fra ${args.requesterName}`,
-    text: ["Anmodning om verificering", intro, "Begrundelse:", cut.text, `Åbn anmodningerne: ${url}`].join("\n\n"),
-    html: layout(
-      heading("Anmodning om verificering") +
-        paragraph(intro) +
-        paragraph("Begrundelse:") +
-        paragraphHtml(escapeHtml(cut.text).replace(/\n/g, "<br>")) +
-        cta(url, "Åbn anmodningerne", { last: true }),
-      { settingsFooter: false },
-    ),
-  };
-}
-
-/**
  * "Verificering bliver et krav" — the ONE announcement to everybody who is
  * not verified, sent by an admin's button (OSO-1577).
  *
@@ -1543,91 +1510,131 @@ function excerpt(message: string): { text: string; truncated: boolean } {
   return { text: `${message.slice(0, ALERT_EXCERPT_LIMIT).trimEnd()}…`, truncated: true };
 }
 
-/**
- * "Somebody sent feedback." AN OPERATOR ALERT, NOT MEMBER MAIL — the only
- * template in this file whose recipient is us.
- *
- * IT IS SENT FOR NON-STAFF SUBMISSIONS ONLY, which is decided at the call site
- * in `POST /feedback` and stated here because it explains the wording: this
- * mail never says "you sent feedback", so it can name the submitter plainly
- * and quote what they wrote.
- *
- * NO `replyTo` OVERRIDE, deliberately. Reply-To stays the shared inbox, so
- * hitting reply in a mail client answers US, not the member — answering the
- * member goes through `POST /admin/feedbacks/{id}/reply`, which records that it
- * happened and quotes the original back. A Reply-To of the submitter's address
- * would make the recorded path the harder of the two, and the answer would then
- * be invisible to the next admin who opens the queue.
- *
- * ATTACHMENTS ARE COUNTED, NOT ATTACHED. A voice memo and screenshots live
- * behind `internal`-tier media URLs that only a signed-in admin may fetch;
- * pasting them into an email would move member-submitted media into an inbox
- * that has no such gate.
- */
-// Operator mail, always rendered in Danish (see modules/feedback/alert.ts).
-export function buildFeedbackReceivedEmail(args: {
-  to: string;
-  /** The submitter, as the triage screen names them. */
+/** One feedback submission, as the morning mail lists it. */
+export interface OperatorDigestFeedback {
+  /** The submitter, as the triage screen names them; null for a deleted account. */
   submitterName: string | null;
-  submitterEmail: string;
+  submitterEmail: string | null;
   message: string | null;
   hasVoice: boolean;
   imageCount: number;
-}): ComposedEmail {
-  const name = args.submitterName?.trim();
-  const who = name ? `${name} (${args.submitterEmail})` : args.submitterEmail;
+}
 
-  const attachments = [
-    args.hasVoice ? "en stemmebesked" : "",
-    args.imageCount === 1
-      ? "1 skærmbillede"
-      : args.imageCount > 1
-        ? `${args.imageCount} skærmbilleder`
+/** One open request for the verification meeting (OSO-1577). */
+export interface OperatorDigestVerificationRequest {
+  requesterName: string;
+  requesterEmail: string;
+  reason: string;
+}
+
+function who(name: string | null, email: string | null): string {
+  const trimmed = name?.trim();
+  if (trimmed && email) return `${trimmed} (${email})`;
+  return trimmed || email || "En slettet konto";
+}
+
+function attachmentsLine(hasVoice: boolean, imageCount: number): string {
+  const parts = [
+    hasVoice ? "en stemmebesked" : "",
+    imageCount === 1 ? "1 skærmbillede" : imageCount > 1 ? `${imageCount} skærmbilleder` : "",
+  ].filter(Boolean);
+  return parts.length > 0 ? `Vedhæftet: ${parts.join(" og ")}.` : "";
+}
+
+/** What a member wrote, set off from our words. Line breaks survive. */
+function quoteHtml(text: string): string {
+  return (
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">` +
+    `<tr><td style="border-left:3px solid ${BRAND.border};padding:2px 0 2px 14px;">` +
+    `<p style="margin:0;font-size:14px;line-height:1.6;color:${BRAND.textSecondary};">${escapeHtml(text).replace(/\n/g, "<br>")}</p>` +
+    "</td></tr></table>"
+  );
+}
+
+function sectionHeading(text: string): string {
+  return `<h3 class="x-text" style="margin:24px 0 12px;font-size:17px;font-weight:600;line-height:1.3;color:${BRAND.text};">${escapeHtml(text)}</h3>`;
+}
+
+/**
+ * THE OPERATOR'S MORNING MAIL: every feedback submission and every request
+ * for the verification meeting since the last one, in one message, sent
+ * weekdays at 08:30 by `theta.operator-digest` (`modules/operator-digest`).
+ * It replaced one mail per submission, which interrupted whoever reads
+ * `THETA_FEEDBACK_NOTIFY_TO` all day for things that are triaged once a day.
+ *
+ * AN OPERATOR MAIL, NOT MEMBER MAIL: always Danish, no unsubscribe footer,
+ * and NO `replyTo` OVERRIDE. Reply-To stays the shared inbox, so answering a
+ * member goes through `POST /admin/feedbacks/{id}/reply`, which records that
+ * it happened; a Reply-To of the submitter would make the recorded path the
+ * harder one.
+ *
+ * ATTACHMENTS ARE COUNTED, NOT ATTACHED. A voice memo and screenshots live
+ * behind `internal`-tier media URLs that only a signed-in admin may fetch.
+ * Each message is cut at `ALERT_EXCERPT_LIMIT` and the cut is announced, so a
+ * pasted 40 kB rant is not a 40 kB mail and a cut is never mistaken for the
+ * whole.
+ */
+export function buildOperatorDigestEmail(args: {
+  to: string;
+  feedback: OperatorDigestFeedback[];
+  verificationRequests: OperatorDigestVerificationRequest[];
+}): ComposedEmail {
+  const counts = [
+    args.feedback.length > 0 ? `${args.feedback.length} feedback` : "",
+    args.verificationRequests.length === 1
+      ? "1 anmodning om verificering"
+      : args.verificationRequests.length > 1
+        ? `${args.verificationRequests.length} anmodninger om verificering`
         : "",
   ].filter(Boolean);
+  const summary = counts.join(" og ");
 
-  const intro = `${who} har sendt feedback til Theta.`;
-  const attachmentLine =
-    attachments.length > 0 ? `Vedhæftet: ${attachments.join(" og ")}.` : "";
-  const url = appUrl(ADMIN_FEEDBACK_PATH);
+  const text: string[] = ["Nyt siden sidst", `${summary[0]!.toUpperCase()}${summary.slice(1)}.`];
+  let html = heading("Nyt siden sidst") + paragraph(`${summary[0]!.toUpperCase()}${summary.slice(1)}.`);
 
-  const cut = args.message ? excerpt(args.message) : null;
-  const truncationNote = cut?.truncated
-    ? "Beskeden er forkortet her — hele teksten står i Theta."
-    : "";
+  if (args.feedback.length > 0) {
+    const url = appUrl(ADMIN_FEEDBACK_PATH);
+    text.push(`FEEDBACK (${args.feedback.length})`);
+    html += sectionHeading(`Feedback (${args.feedback.length})`);
+    for (const item of args.feedback) {
+      const intro = `${who(item.submitterName, item.submitterEmail)} skrev:`;
+      const cut = item.message ? excerpt(item.message) : null;
+      const attached = attachmentsLine(item.hasVoice, item.imageCount);
+      const truncated = cut?.truncated ? "Beskeden er forkortet her. Hele teksten står i Theta." : "";
+      // A submission with no text is a voice memo or a screenshot; an empty
+      // quote would read as a rendering bug.
+      const body = cut ? cut.text : "Ingen skrevet besked.";
+      text.push([intro, body, attached, truncated].filter(Boolean).join("\n"));
+      html +=
+        paragraph(intro) +
+        (cut ? quoteHtml(cut.text) : paragraph(body)) +
+        fineprint(attached) +
+        fineprint(truncated);
+    }
+    text.push(`Åbn feedback: ${url}`);
+    html += cta(url, "Åbn feedback", { last: args.verificationRequests.length === 0 });
+  }
 
-  /**
-   * A submission with no text is a voice memo or a screenshot, and saying so
-   * is the whole content of the alert for it — an empty quote block would read
-   * as a rendering bug.
-   */
-  const quotedText = cut ? ["Beskeden:", cut.text] : ["Ingen skrevet besked."];
-  const quotedHtml = cut
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">` +
-      `<tr><td style="border-left:3px solid ${BRAND.border};padding:2px 0 2px 14px;">` +
-      // Line breaks survive, the same way they do in the reply template: a
-      // multi-line report otherwise reads as one run-on block in the HTML while
-      // keeping its breaks in the text part.
-      `<p style="margin:0;font-size:14px;line-height:1.6;color:${BRAND.textSecondary};">${escapeHtml(cut.text).replace(/\n/g, "<br>")}</p>` +
-      "</td></tr></table>"
-    : paragraph("Ingen skrevet besked.");
+  if (args.verificationRequests.length > 0) {
+    const url = appUrl(ADMIN_VERIFICATION_PATH);
+    text.push(`ANMODNINGER OM VERIFICERING (${args.verificationRequests.length})`);
+    html += sectionHeading(`Anmodninger om verificering (${args.verificationRequests.length})`);
+    for (const item of args.verificationRequests) {
+      const intro = `${who(item.requesterName, item.requesterEmail)} har ikke MitID og beder om et videomøde. Begrundelse:`;
+      const cut = excerpt(item.reason);
+      text.push(`${intro}\n${cut.text}`);
+      html += paragraph(intro) + quoteHtml(cut.text);
+    }
+    text.push(`Åbn anmodningerne: ${url}`);
+    html += cta(url, "Åbn anmodningerne", { last: true });
+  }
 
   return {
-    kind: "feedback_received",
+    kind: "operator_digest",
     to: args.to,
-    subject: `Ny feedback fra ${who}`,
-    text: ["Ny feedback", intro, ...quotedText, attachmentLine, truncationNote, `Åbn feedback: ${url}`]
-      .filter(Boolean)
-      .join("\n\n"),
-    html: layout(
-      heading("Ny feedback") +
-        paragraph(intro) +
-        quotedHtml +
-        fineprint(attachmentLine) +
-        fineprint(truncationNote) +
-        cta(url, "Åbn feedback", { last: true }),
-      { settingsFooter: false },
-    ),
+    subject: `Theta: ${summary}`,
+    text: text.join("\n\n"),
+    html: layout(html, { settingsFooter: false }),
   };
 }
 

@@ -15,7 +15,7 @@ import { emailsEnabled } from "../../modules/mail/index.ts";
 import { groupSummary } from "../../modules/groups/serialize.ts";
 import { enqueue, QUEUES } from "../../modules/notifications/queue.ts";
 import { displayName } from "../../modules/users/display-name.ts";
-import { notifyThetaVerified, notifyVerificationRequested } from "../../modules/verification/alert.ts";
+import { notifyThetaVerified } from "../../modules/verification/alert.ts";
 import { verificationPolicy } from "../../modules/verification/policy.ts";
 import {
   AdminUserVerificationSchema,
@@ -37,8 +37,8 @@ import { completeHeld } from "./verification-completion.ts";
  *
  * THE FALLBACK FOR PEOPLE WITHOUT MITID is a video meeting with us. The person
  * asks here (`POST /me/verification-request`: a reason, and their consent to
- * the CPR handling), the operator is mailed and arranges a time, and in the
- * meeting the person holds a photo ID carrying the CPR number up to the
+ * the CPR handling), the operator is told in the weekday morning mail and
+ * arranges a time, and in the meeting the person holds a photo ID carrying the CPR number up to the
  * camera. The admin then types the number into `PUT /admin/users/{id}/
  * theta-verification`, which stores an HMAC of it and nothing else. The same
  * route, with a note and no number, verifies an account that has no CPR: a
@@ -193,7 +193,7 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
       "OSO-1577: for somebody without MitID. `reason` says why; `consent` " +
       "must be `true` (Theta sees the CPR number in the meeting and stores " +
       "only a one-way code of it) and its time is recorded. The operator is " +
-      "mailed and arranges the meeting by e-mail. One open request per " +
+      "told in the weekday morning mail and arranges the meeting by e-mail. One open request per " +
       "account: a second is `409 conflict`, as is asking when already verified.",
     schema: { body: CreateVerificationRequestBodySchema },
     response: { data: VerificationRequestSchema },
@@ -222,11 +222,7 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
         if (!row) throw new Problem("conflict", { message: t(authMessages).verificationRequestOpen });
         return row;
       });
-      // After the commit, and never the reason the request fails.
-      await notifyVerificationRequested(
-        { requesterName: displayName(viewer), requesterEmail: viewer.email, reason: created.reason },
-        request.log,
-      );
+      // The operator hears in the weekday morning mail (`modules/operator-digest`).
       return ok(wireRequest(created));
     },
   });

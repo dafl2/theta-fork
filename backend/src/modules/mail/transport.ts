@@ -50,6 +50,8 @@ export type EmailKind =
   | "notification"
   | "digest"
   | "feedback_reply"
+  // No longer composed (the morning `operator_digest` replaced them), kept so
+  // a job queued by the previous build during a rolling deploy still parses.
   | "feedback_received"
   | "staff_dm_report"
   | "illegal_content_report"
@@ -57,7 +59,8 @@ export type EmailKind =
   | "signup_code"
   | "verification_request"
   | "verification_announcement"
-  | "theta_verified";
+  | "theta_verified"
+  | "operator_digest";
 
 /** A fully composed message. Nothing downstream of this rewrites it. */
 export interface OutgoingEmail {
