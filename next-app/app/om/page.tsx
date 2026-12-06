@@ -322,18 +322,16 @@ function Versions({
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[15px]">
         <VersionRow
           label={t.versionWeb}
-          value={formatVersion(frontend.version, frontend.commit, t)}
+          value={formatVersion(frontend.version, t)}
+          update={frontend.commit}
           note={updated(frontend.builtAt)}
           builtAt={frontend.builtAt}
           locale={locale}
         />
         <VersionRow
           label={t.versionServer}
-          value={formatVersion(
-            server?.version ?? null,
-            server?.commit ?? null,
-            t,
-          )}
+          value={formatVersion(server?.version ?? null, t)}
+          update={server?.commit ?? null}
           note={updated(server?.builtAt)}
           builtAt={server?.builtAt ?? null}
           locale={locale}
