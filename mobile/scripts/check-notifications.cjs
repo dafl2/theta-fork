@@ -104,6 +104,28 @@ eq(marked.results.filter((r) => r.status === "marked").length, grouped.notificat
 eq(marked.results.at(-1).status, "not_found");
 assert(!fx.handleNotificationRequest({ method: "GET", path: "/notifications", query: { ifChanged: page1.meta.state } }).body.meta.unchanged, "a mark must change the state");
 
+// --- OSO-1717: the ifChanged token travels with the page it describes ---
+// A refetch that a mark cancels is rolled back by react-query: the cache keeps
+// the OLD page. Its token must go with it, or every poll after is "unchanged"
+// and the list never shows the rows that answer carried.
+const getList = (q = {}) => fx.handleNotificationRequest({ method: "GET", path: "/notifications", query: q }).body;
+const before = rows.pageOf(getList());
+const cache = { pages: [before], pageParams: [null] };
+eq(rows.stateOf(cache, null), before.state);
+fx.handleNotificationRequest({ method: "POST", path: "/notifications/read", body: { ids: [every.find((x) => !x.isRead).id] } });
+const discarded = rows.pageOf(getList({ ifChanged: rows.stateOf(cache, null) })); // the answer the cancel throws away
+assert(discarded.state && discarded.state !== before.state, "the server's document moved");
+// The poll asks with the cache's token, and is answered with the document, not "unchanged".
+const poll = getList({ ifChanged: rows.stateOf(cache, null) });
+assert(!poll.meta.unchanged, "a poll after a discarded refetch must fetch the document again");
+const merged = rows.mergeHead(cache, rows.pageOf(poll));
+eq(rows.stateOf(merged, null), poll.meta.state);
+eq(rows.stateOf(merged, "no-such-cursor"), undefined);
+// Optimistic writes keep the page's token.
+eq(rows.stateOf(rows.setUnreadCount(merged, merged.pages[0].items[0].id, 0), null), poll.meta.state);
+eq(rows.stateOf(rows.withoutRow(merged, merged.pages[0].items[0].id), null), poll.meta.state);
+eq(rows.stateOf(rows.allRead(merged), null), poll.meta.state);
+
 // --- "Vis mig mindre som dette" (OSO-1640): offered only with something to offer; Gem sends only what moved ---
 const mo = require(path.join(out, "notifications/muteOptions.js"));
 const none = { category: null, post: null, event: null, group: null };
