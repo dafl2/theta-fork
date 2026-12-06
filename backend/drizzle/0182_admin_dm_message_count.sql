@@ -15,10 +15,12 @@
 -- that one's row type breaks the statement the previous build has prepared
 -- ("cached plan must not change result type") while the deploy rolls.
 -- It reads counts only, never a body, so the sealed text (0092/0096) is
--- untouched.
+-- untouched. CREATE OR REPLACE so it can run again on a database a branch
+-- preview put it on first: drizzle then skips any migration older than this
+-- one, and the way back is to forget this row and let it run again later.
 -- ===========================================================================
 
-CREATE FUNCTION app_admin_stat_dm_message_count()
+CREATE OR REPLACE FUNCTION app_admin_stat_dm_message_count()
   RETURNS bigint
   LANGUAGE plpgsql STABLE SECURITY DEFINER
   SET search_path = public, pg_temp
