@@ -52,28 +52,35 @@ export function ConversationInviteScreen({ token }: { token: string }) {
   const [error, setError] = useState<string | null>(null);
   const [dead, setDead] = useState(false);
   const [held, setHeld] = useState(false);
+  // `joining` lands a render late: two taps in one frame would both ask.
+  const joiningNow = useRef(false);
 
   // Already in it (or in by now: verified, and the kept join ran): the thread, in this page's place.
   const inId = preview.data?.alreadyParticipant ? preview.data.conversationId : null;
   // Learnt while another screen was in front (verifying opens the thread itself, over this page):
   // back here there is nothing left to show, and the thread is not opened a second time.
   const passed = useRef(false);
+  // Once: this page leaves, whichever way, and nothing after it navigates again.
+  const left = useRef(false);
   useEffect(() => {
-    if (!inId) return;
-    if (!focused) passed.current = true;
-    else if (passed.current) router.dismissTo("/beskeder");
+    if (!inId || left.current) return;
+    if (!focused) return void (passed.current = true);
+    left.current = true;
+    if (passed.current) router.dismissTo("/beskeder");
     else router.replace(`/beskeder/${inId}`);
   }, [inId, focused, router]);
 
   const data = preview.data;
   const sayHeld = () => openVerificationSheet({ heldConversation: data?.conversationName ?? tm.aGroupConversation });
   const join = async () => {
-    if (joining) return;
+    if (joiningNow.current || left.current) return;
+    joiningNow.current = true;
     setJoining(true);
     setError(null);
     try {
       const { conversationId } = (await api.joinConversationByLink(token)).data;
       void qc.invalidateQueries({ queryKey: conversationsKey });
+      left.current = true;
       return router.replace(`/beskeder/${conversationId}`);
     } catch (e) {
       const refusal = refusalCode(e);
@@ -87,6 +94,7 @@ export function ConversationInviteScreen({ token }: { token: string }) {
       } else if (status === 404) setDead(true);
       else setError(status === 422 ? tm.inviteFull : tm.joinFailed);
     }
+    joiningNow.current = false;
     setJoining(false);
   };
 
@@ -111,7 +119,7 @@ export function ConversationInviteScreen({ token }: { token: string }) {
         <>
           {data.inviter ? <AvatarImage url={data.inviter.avatar?.medium} size={76} /> : null}
           <View style={styles.what}>
-            <Text style={[styles.line, { color: t.muted }]}>{data.inviter ? tm.invitedBy(data.inviter.name) : tm.youAreInvited}</Text>
+            <Text style={[styles.line, { color: t.muted }]}>{data.inviter?.name?.trim() ? tm.invitedBy(data.inviter.name.trim()) : tm.youAreInvited}</Text>
             <Text accessibilityRole="header" style={[styles.title, { color: t.text }]}>{data.conversationName ?? tm.unnamedGroupConversation}</Text>
             <Text style={[styles.line, { color: t.muted }]}>{tm.inviteParticipants(data.participantCount)}</Text>
           </View>

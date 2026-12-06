@@ -229,7 +229,12 @@ export function VerificationScreen() {
                 undoLabel={tv.undoConversationJoin(name)}
                 busy={undoing === `s${h.conversation.id}`}
                 disabled={undoing !== null}
-                onUndo={() => void undo(`s${h.conversation.id}`, () => api.dropHeldConversationJoin(h.conversation.id))}
+                onUndo={() => void undo(`s${h.conversation.id}`, () =>
+                  // Gone already (dropped on the web, or it just ran): that is undone.
+                  api.dropHeldConversationJoin(h.conversation.id).catch((e: unknown) => {
+                    if (!(e instanceof ApiError && e.status === 404)) throw e;
+                  }),
+                )}
               />
             );
           })}

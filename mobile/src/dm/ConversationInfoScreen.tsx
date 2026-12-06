@@ -155,7 +155,7 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
                 placeholder={tm.nameConversation}
                 returnKeyType="done"
                 onSubmitEditing={saveName}
-                maxLength={100}
+                maxLength={80}
                 selectTextOnFocus
                 style={styles.renameInput} invalid={!!renameError}
                 accessibilityLabel={tm.conversationName}

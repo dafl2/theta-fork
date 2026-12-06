@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { shareMessage } from "../../../next-app/lib/shareMessage";
 import * as Haptics from "../ui/haptics";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { usePreventRemove } from "expo-router/react-navigation";
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -392,13 +393,23 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
   };
 
   // "Ny gruppesamtale": only from the bare screen, where nothing else says what the conversation is for.
-  const offerGroupChat = !toUserId && !toUserIds && !group && !within && !postId && !link && picked.length === 0 && !query.trim();
+  const bare = !toUserId && !toUserIds && !group && !within && !postId && !link;
+  const offerGroupChat = bare && picked.length === 0 && !query.trim();
   const [naming, setNaming] = useState(false);
   const [groupName, setGroupName] = useState("");
   const [creating, setCreating] = useState(false);
+  // `creating` lands a render late: two taps in one frame would both create.
+  const creatingNow = useRef(false);
+  // The name step is a step of this page: the "‹", Android's back and the swipe go back to the
+  // people, not out of Ny besked. Not while creating: the thread then takes this page's place.
+  usePreventRemove(naming && !creating, () => {
+    setNaming(false);
+    setError(null);
+  });
   const createGroupChat = async () => {
     const name = groupName.trim();
-    if (!name || creating) return;
+    if (!name || creatingNow.current) return;
+    creatingNow.current = true;
     setCreating(true);
     setError(null);
     try {
@@ -407,6 +418,7 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
       goTo(id, "?inviter=1");
     } catch {
       setError(tm.createFailed);
+      creatingNow.current = false;
       setCreating(false);
     }
   };
@@ -480,7 +492,8 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
   if (naming) {
     return (
       <View style={[styles.root, styles.naming, { backgroundColor: t.bg }]}>
-        <Text accessibilityRole="header" style={[styles.namingTitle, { color: t.text }]}>{tm.newGroupChat}</Text>
+        {/* The step's name in the bar, which is the page's heading. */}
+        <Stack.Screen options={{ title: tm.newGroupChat }} />
         <Text style={{ color: t.muted, lineHeight: 20 }}>{tm.newGroupChatBody}</Text>
         <TextField
           value={groupName}
@@ -488,7 +501,7 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
           autoFocus
           placeholder={tm.nameConversation}
           accessibilityLabel={tm.conversationName}
-          maxLength={100}
+          maxLength={80}
           returnKeyType="done"
           onSubmitEditing={createGroupChat}
           editable={!creating}
@@ -510,6 +523,8 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
 
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]}>
+      {/* Back from the name step: the bar's own title again. */}
+      {bare && <Stack.Screen options={{ title: tm.newMessage }} />}
       <RecipientField picked={picked} onUnpick={unpick} query={query} onQuery={setQuery} inputRef={input} autoFocus={!toUserId && !toUserIds && !postId && !link} onAdd={adding || inGroup ? undefined : startAdding} selfId={self?.id} />
       {leftOut !== null && <Text style={[styles.note, { color: t.muted }]}>{tm.postParticipants(leftOut)}</Text>}
 
@@ -610,7 +625,6 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
 const styles = StyleSheet.create({
   root: { flex: 1 },
   naming: { padding: 16, gap: 12 },
-  namingTitle: { fontSize: 20, fontWeight: "700" },
   left: { gap: 8, margin: 12, padding: 14, borderRadius: 12 },
   leftButton: { alignSelf: "flex-start", marginTop: 4 },
   existing: { flexDirection: "row", alignItems: "center", gap: 10, margin: 12, padding: 12, borderRadius: 12 },

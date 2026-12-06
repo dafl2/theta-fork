@@ -83,7 +83,8 @@ export function ConversationInviteSheet({ id, name, open, onClose }: { id: numbe
             <Section footer={tm.inviteLinkFailed}>
               <ButtonRow label={tc.tryAgain} busy={link.isFetching || url.isFetching} onPress={() => void (link.isError ? link.refetch() : url.refetch())} />
             </Section>
-          ) : !url.data ? (
+          ) : !url.data || link.isFetching ? (
+            // Also while the link is read again on every opening: what was shown last may have been replaced since.
             <Loader />
           ) : (
             <>
