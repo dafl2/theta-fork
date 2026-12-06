@@ -21,8 +21,8 @@ const SHOTS: Record<Platform, Record<string, Shot>> = {
   app: shotsApp as Record<string, Shot>,
 };
 
-/** The contents list's anchor on a phone, where it is at the top and not beside the page. */
-const CONTENTS_ID = "indhold";
+/** The contents list's anchor on a phone, where it is at the top and not beside the page. Not `indhold`: that is the layout's <main>, the skip link's target. */
+const CONTENTS_ID = "indholdsfortegnelse";
 
 /** Inside the app the shell marks `<html data-native-shell>` before the page's scripts run (globals.css). */
 const inApp = () => !!document.documentElement.dataset.nativeShell;
@@ -235,7 +235,7 @@ function Screenshot({ platform, id }: { platform: Platform; id: string }) {
   const [x, y, w, h] = shot.ring ?? [0, 0, 0, 0];
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
-    // At half its pixels: both kinds are taken at about twice the screen's size, so this is life size.
+    // At half its pixels: sharp on a 2x screen. Wide web crops and the app's are drawn a little smaller than on the screen they came from.
     <div
       className="relative mt-3 overflow-hidden rounded-lg border border-border bg-surface"
       style={{ maxWidth: shot.w / 2 }}>

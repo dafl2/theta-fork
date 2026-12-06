@@ -23,7 +23,7 @@ const da = {
   platformWeb: "På computeren",
   platformApp: "I appen",
   contents: "Indhold",
-  ringHint: "Ringen på billederne viser, hvor du skal trykke.",
+  ringHint: "Ringen på billederne viser, hvor du skal klikke eller trykke.",
   beforeTitle: "Før du starter",
   beforeBody:
     "Alle kan finde grupper og læse med i de åbne. For at blive medlem, oprette noget, invitere og skrive skal du være verificeret, så vi ved, at du er et rigtigt menneske. [Sådan bliver du verificeret](#verificering)",
@@ -68,7 +68,7 @@ const da = {
   inviteApp3:
     "Tryk på **Del link** for at sende det med sms, mail eller en anden app. Står de ved siden af dig, så tryk på **QR-kode**, og lad dem scanne den.",
   inviteStep4:
-    "Er personen allerede på Theta, kan du også skrive navnet under **Inviter en person**.",
+    "Er personen allerede på Theta, kan du også skrive navnet under **Inviter en person**. Du kan også skrive e-mailadressen på en, der ikke er på Theta endnu.",
   inviteNote: "I private og skjulte grupper bestemmer administratorerne, hvem der må invitere. Fra start er det kun administratorerne. Det ændres under **Admin** › **Invitationer**.",
 
   // 4. Opret en begivenhed
@@ -84,8 +84,8 @@ const da = {
     "Eller start i gruppen: vælg fanen **Begivenheder**, og tryk på **Opret**. Så er gruppen valgt på forhånd.",
   eventStepType:
     "Vælg **Begivenhedstype**. En **Gruppebegivenhed** hører til en eller flere af dine grupper. En **Personlig** begivenhed hører ikke til nogen gruppe.",
-  eventWebLast: "Skriv titel, tidspunkt og sted, og klik på **Opret begivenhed**.",
-  eventAppLast: "Skriv titel, tidspunkt og sted, og tryk på **Opret** øverst.",
+  eventWebLast: "Skriv navn, tidspunkt og sted, og klik på **Opret begivenhed**.",
+  eventAppLast: "Skriv navn, tidspunkt og sted, og tryk på **Opret** øverst.",
   eventNote:
     "En personlig begivenhed deler du med et link. Under **Hvem kan finde den?** vælger du, om kun dem med linket kan se den, eller om den også vises på Theta.",
 
@@ -94,7 +94,7 @@ const da = {
   dmIntro:
     "En gruppebesked er en samtale under **Beskeder** med de personer, du selv vælger. Den hører ikke til en gruppe, så kun dem, der er med i samtalen, kan læse den.",
   dmWeb1: "Gå til **Beskeder**, og klik på **Ny besked**.",
-  dmApp1: "Gå til **Beskeder**, og tryk på **Ny besked** øverst.",
+  dmApp1: "Gå til **Beskeder**, og tryk på blyanten øverst til højre: **Ny besked**.",
   dmWeb2: "Skriv navnet på dem, du vil skrive med, i feltet **Til**. Du kan vælge flere.",
   dmApp2: "Vælg den første person, og tryk på **+** for at tilføje flere.",
   dmStep3: "Skriv din første besked, og send den. Så er samtalen startet.",
@@ -150,7 +150,7 @@ const en: typeof da = {
   platformWeb: "On a computer",
   platformApp: "In the app",
   contents: "Contents",
-  ringHint: "The ring in the pictures shows where to tap.",
+  ringHint: "The ring in the pictures shows where to click or tap.",
   beforeTitle: "Before you start",
   beforeBody:
     "Anyone can find groups and read the open ones. To join, create, invite and write you need to be verified, so we know you are a real person. [How to get verified](#verificering)",
@@ -164,7 +164,7 @@ const en: typeof da = {
   findApp1: "Tap **Groups** at the bottom, then tap the compass at the top: **Explore groups**.",
   findStep2:
     "Type a name, a place or a topic in the search box. Choose **Map** if you would rather see the groups near you.",
-  findWeb3: "Click a group to see it, and click **Join**. If the group is private, click **Request access**, and the group's admins answer your request.",
+  findWeb3: "Click a group to see it, and click **Join**. If the group is private, click **Request to join**, and the group's admins answer your request.",
   findApp3: "Tap a group to see it, and tap **Join**. If the group is private, tap **Request to join**, and the group's admins answer your request.",
   findNote: "Hidden groups can't be found. You can only get into them with an invitation.",
 
@@ -192,7 +192,7 @@ const en: typeof da = {
   inviteApp3:
     "Tap **Share link** to send it by text message, email or another app. If they are next to you, tap **QR code** and let them scan it.",
   inviteStep4:
-    "If the person is already on Theta, you can also type their name under **Invite a person**.",
+    "If the person is already on Theta, you can also type their name under **Invite someone**. You can also type the email address of someone who isn't on Theta yet.",
   inviteNote: "In private and hidden groups the admins decide who may invite. At first only the admins can. It can be changed under **Admin** › **Invitations**.",
 
   eventTitle: "How to create an event",
@@ -207,8 +207,8 @@ const en: typeof da = {
     "Or start in the group: choose the **Events** tab and tap **Create**. The group is then already chosen.",
   eventStepType:
     "Choose the **Event type**. A **Group event** belongs to one or more of your groups. A **Personal** event belongs to no group.",
-  eventWebLast: "Type the title, time and place, and click **Create event**.",
-  eventAppLast: "Type the title, time and place, and tap **Create** at the top.",
+  eventWebLast: "Type the name, time and place, and click **Create event**.",
+  eventAppLast: "Type the name, time and place, and tap **Create** at the top.",
   eventNote:
     "You share a personal event with a link. Under **Who can find it?** you choose whether only people with the link can see it, or whether it is also shown on Theta.",
 
@@ -216,14 +216,14 @@ const en: typeof da = {
   dmIntro:
     "A group message is a conversation under **Messages** with the people you choose. It doesn't belong to a group, so only the people in the conversation can read it.",
   dmWeb1: "Go to **Messages** and click **New message**.",
-  dmApp1: "Go to **Messages** and tap **New message** at the top.",
+  dmApp1: "Go to **Messages** and tap the pencil at the top right: **New message**.",
   dmWeb2: "Type the names of the people you want to write to in the **To** field. You can choose several.",
   dmApp2: "Choose the first person, then tap **+** to add more.",
   dmStep3: "Write your first message and send it. The conversation has started.",
   dmInviteHeading: "Invite someone who isn't on Theta",
   dmWebInvite1:
     "Leave the **To** field empty. Give the conversation a name and click **Create and invite**.",
-  dmAppInvite1: "Tap **New group conversation** before you choose anyone.",
+  dmAppInvite1: "Tap **New group chat** before you choose anyone.",
   dmAppInvite2: "Give the conversation a name and tap **Create conversation**.",
   dmWebInvite2:
     "Copy the link and send it, or let them scan the QR code. Once they have signed up to Theta, they join the conversation.",
@@ -237,7 +237,7 @@ const en: typeof da = {
   chatApp1: "Go to the group and tap **Admin** next to the group's name.",
   chatAppMenu: "Tap **Group chat**.",
   chatWeb2: "Choose **Group chat** in the menu and turn **Group chat** on.",
-  chatApp2: "Tap **Turn on group chat**.",
+  chatApp2: "Tap **Turn on the group chat**.",
   chatWeb3: "Click **Turn on**.",
   chatApp3: "Tap **Turn on**.",
   chatStep4:
@@ -332,8 +332,8 @@ const kl: typeof da = {
     "Imaluunniit eqimattami aallartigit: **Pisussat** toqqaruk, **Pilersiguk** tooruk. Taava eqimattaq toqqareerneqarpoq.",
   eventStepType:
     "**Pisussap suussusia** toqqaruk. **Eqimattap pisussaa** eqimattannut ataatsimut arlalinnulluunniit atavoq. **Nammineq** pisussaq eqimattamut atanngilaq.",
-  eventWebLast: "Qulequtaa, piffissaa sumiiffialu allakkit, **Pisussamik pilersitsigit** tooruk.",
-  eventAppLast: "Qulequtaa, piffissaa sumiiffialu allakkit, qulaani **Pilersiguk** tooruk.",
+  eventWebLast: "Aqqa, piffissaa sumiiffialu allakkit, **Pisussamik pilersitsigit** tooruk.",
+  eventAppLast: "Aqqa, piffissaa sumiiffialu allakkit, qulaani **Pilersiguk** tooruk.",
   eventNote:
     "Pisussaq nammineq linkikkut siammarterpat. **Kikkut nassaarsinnaavaat?** ataani toqqassavat linkeqartut kisimik takusinnaassanersut imaluunniit Theta-mi aamma takutinneqassanersoq.",
 

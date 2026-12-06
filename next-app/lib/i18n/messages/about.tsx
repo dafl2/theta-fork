@@ -83,7 +83,7 @@ export default defineMessages({
         bygger Theta.
       </>
     ),
-    /** The help box's three ways in, each a bold label before its address. */
+    /** The help box's four ways in, each a bold label before its address. */
     mailUs: "Send os en mail:",
     getStarted: "Kom i gang:",
     guideShort: "Brugervejledning",

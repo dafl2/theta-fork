@@ -11,7 +11,7 @@ test("a changed screen names the guides that show it", () => {
   const stale = staleGuides(["next-app/components/GroupHeader.tsx", "backend/src/index.ts"], SOURCES);
   assert.deepEqual(
     stale.map((g) => g.id),
-    ["find-grupper", "inviter"],
+    ["find-grupper", "inviter", "begivenhed", "gruppechat"],
   );
   assert.deepEqual(stale[0].files, ["next-app/components/GroupHeader.tsx"]);
 });
@@ -31,6 +31,11 @@ test("nothing the guide shows, or the guide changed too: no warning", () => {
     staleGuides(["mobile/src/group/invite.tsx", "next-app/public/brugervejledning/app/inviter-2.webp"], SOURCES),
     [],
   );
+});
+
+test("changing only the list of screens is not updating the guide", () => {
+  const stale = staleGuides(["next-app/components/GroupInvite.tsx", "next-app/app/om/brugervejledning/sources.json"], SOURCES);
+  assert.deepEqual(stale.map((g) => g.id), ["inviter"]);
 });
 
 test("the opt-out phrase is found in a PR description", () => {

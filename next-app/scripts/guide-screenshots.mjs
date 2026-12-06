@@ -9,7 +9,7 @@
  *
  * Run it from next-app/:
  *
- *   THETA_URL=https://dev-niels.theta.dk \
+ *   THETA_URL=https://<test-server> \
  *   THETA_EMAIL=… THETA_PASSWORD=… \
  *   THETA_EMAIL_2=… [THETA_PASSWORD_2=…] \
  *   node scripts/guide-screenshots.mjs [id …]
@@ -467,6 +467,9 @@ const SHOTS = [
       await go(page, `/grupper/${groups.a.slug}`);
       await button(page, "Inviter").click();
       const dialog = page.getByRole("dialog");
+      // A link that was there before the run is somebody's: leave it, and stop (the shot needs "Opret link").
+      const before = await api("GET", `/groups/${groups.a.slug}/invite-link`, { token: session.token });
+      if (before?.data) throw new Error(`"${groups.a.name}" already has an invitation link: delete it first, or retake inviter-3 later`);
       try {
         await button(dialog, "Opret link").click();
         const copy = button(dialog, "Kopiér");
@@ -648,7 +651,7 @@ const SHOTS = [
         await page.waitForTimeout(500);
         for (const id of made) {
           await api("DELETE", `/conversations/${id}/invite-link`, { token: session.token }).catch((e) => console.warn(`  ${e.message}`));
-          await api("POST", `/conversations/${id}/leave`, { token: session.token });
+          await api("POST", `/conversations/${id}/leave`, { token: session.token }).catch((e) => console.warn(`  ${e.message}`));
         }
         console.log(`  made and left conversation(s) ${made.join(", ") || "none"}`);
       }

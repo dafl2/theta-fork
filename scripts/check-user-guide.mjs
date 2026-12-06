@@ -41,7 +41,9 @@ const covers = (path, file) => (path.endsWith("/") ? file.startsWith(path) : fil
  * when nothing is touched or the PR changed the guide too.
  */
 export function staleGuides(changed, sources) {
-  if (changed.some((file) => GUIDE_FILES.some((path) => covers(path, file)))) return [];
+  // The list of screens is not the guide: adding a screen to it is no sign the guide was looked at.
+  const guide = (file) => file !== SOURCES && GUIDE_FILES.some((path) => covers(path, file));
+  if (changed.some(guide)) return [];
   return Object.entries(sources)
     .filter(([id]) => id !== "//")
     .map(([id, paths]) => ({ id, files: changed.filter((file) => paths.some((path) => covers(path, file))) }))

@@ -1,58 +1,98 @@
 {
-  "//": "The files whose screens the user guide (/om/brugervejledning) shows, per guide. A PR that changes one of them updates the guide or says why not (CONVENTIONS.md, 'The user guide'); scripts/check-user-guide.mjs warns. A path ending in / is a whole folder.",
+  "//": "The files whose screens and button names the user guide (/om/brugervejledning) shows, per guide: the screens, and the messages modules their labels come from. A PR that changes one of them updates the guide or says why not (CONVENTIONS.md, 'The user guide'); scripts/check-user-guide.mjs warns. A path ending in / is a whole folder.",
   "find-grupper": [
-    "next-app/components/SideMenu.tsx",
     "next-app/app/grupper/GrupperView.tsx",
+    "next-app/components/GroupDiscovery.tsx",
     "next-app/components/GroupHeader.tsx",
-    "mobile/src/groups/MyGroupsScreen.tsx",
+    "next-app/components/SideMenu.tsx",
+    "next-app/lib/i18n/messages/cGroupHeader.ts",
+    "next-app/lib/i18n/messages/cSideMenu.ts",
+    "next-app/lib/i18n/messages/groups.ts",
+    "mobile/src/group/GroupHeader.tsx",
     "mobile/src/groups/DirectoryScreen.tsx",
-    "mobile/src/group/GroupHeader.tsx"
+    "mobile/src/groups/MyGroupsScreen.tsx",
+    "mobile/src/i18n/messages/group.ts",
+    "mobile/src/i18n/messages/groups.ts"
   ],
   "opret-gruppe": [
     "next-app/app/grupper/GrupperView.tsx",
     "next-app/app/grupper/opret/",
+    "next-app/components/WhoChoice.tsx",
     "next-app/lib/groupKinds.ts",
     "next-app/lib/i18n/messages/groupCreate.ts",
-    "mobile/src/groups/MyGroupsScreen.tsx",
+    "next-app/lib/i18n/messages/groups.ts",
     "mobile/src/groups/CreateGroupScreen.tsx",
-    "mobile/src/groups/CreateGroupWizard.tsx"
+    "mobile/src/groups/CreateGroupWizard.tsx",
+    "mobile/src/groups/MyGroupsScreen.tsx",
+    "mobile/src/groups/createGroupParts.tsx",
+    "mobile/src/i18n/messages/groups.ts"
   ],
   "inviter": [
     "next-app/components/GroupHeader.tsx",
     "next-app/components/GroupInvite.tsx",
+    "next-app/lib/i18n/messages/cGroupHeader.ts",
+    "next-app/lib/i18n/messages/cQr.ts",
+    "next-app/lib/i18n/messages/groupsAdmin2.tsx",
     "mobile/src/group/GroupHeader.tsx",
-    "mobile/src/group/invite.tsx"
+    "mobile/src/group/invite.tsx",
+    "mobile/src/i18n/messages/admin.ts",
+    "mobile/src/i18n/messages/group.ts"
   ],
   "begivenhed": [
-    "next-app/components/SideMenu.tsx",
     "next-app/app/begivenheder/EventsView.tsx",
     "next-app/app/begivenheder/opret/",
     "next-app/app/grupper/[slug]/begivenheder/",
     "next-app/components/EventComposer.tsx",
+    "next-app/components/GroupHeader.tsx",
+    "next-app/components/SideMenu.tsx",
+    "next-app/lib/i18n/messages/cEvents.ts",
+    "next-app/lib/i18n/messages/cSideMenu.ts",
+    "next-app/lib/i18n/messages/events.ts",
     "next-app/lib/i18n/messages/grouplessEvents.ts",
-    "mobile/src/events/EventsScreen.tsx",
+    "mobile/src/events/EventForm.tsx",
     "mobile/src/events/EventList.tsx",
-    "mobile/src/events/EventForm.tsx"
+    "mobile/src/events/EventsScreen.tsx",
+    "mobile/src/group/GroupHeader.tsx",
+    "mobile/src/i18n/messages/events.ts"
   ],
   "gruppebesked": [
+    "next-app/app/beskeder/AddParticipantsDialog.tsx",
+    "next-app/app/beskeder/ConversationInviteLink.tsx",
     "next-app/app/beskeder/MessengerLayout.tsx",
     "next-app/app/beskeder/NewConversation.tsx",
     "next-app/app/beskeder/ParticipantPicker.tsx",
-    "next-app/app/beskeder/AddParticipantsDialog.tsx",
     "next-app/lib/i18n/messages/dmInvite.ts",
+    "next-app/lib/i18n/messages/dms.tsx",
+    "next-app/lib/i18n/messages/dmsCompose.ts",
+    "mobile/src/dm/ConversationInviteLink.tsx",
     "mobile/src/dm/ConversationListScreen.tsx",
     "mobile/src/dm/NewConversationScreen.tsx",
-    "mobile/src/dm/ConversationInviteLink.tsx"
+    "mobile/src/i18n/messages/dm.ts"
   ],
   "gruppechat": [
-    "next-app/components/GroupAdminSidebar.tsx",
     "next-app/app/grupper/[slug]/admin/gruppechat/",
+    "next-app/components/GroupAdminSidebar.tsx",
+    "next-app/components/GroupHeader.tsx",
+    "next-app/lib/i18n/messages/cGroupAdmin.ts",
+    "next-app/lib/i18n/messages/groupsAdmin.tsx",
     "mobile/src/admin/logic.ts",
-    "mobile/src/admin/settings/GroupSettingsScreen.tsx"
+    "mobile/src/admin/settings/GroupSettingsScreen.tsx",
+    "mobile/src/group/GroupHeader.tsx",
+    "mobile/src/i18n/messages/admin.ts",
+    "mobile/src/i18n/messages/adminSettings.ts"
   ],
   "verificering": [
     "next-app/app/indstillinger/verificering/",
+    "next-app/components/SettingsSidebar.tsx",
+    "next-app/components/SiteHeader.tsx",
+    "next-app/lib/i18n/messages/cSettingsSidebar.ts",
+    "next-app/lib/i18n/messages/cMitid.ts",
+    "next-app/lib/i18n/messages/settingsVerification.tsx",
     "next-app/lib/i18n/messages/verificationGate.ts",
-    "mobile/src/settings/VerificationScreen.tsx"
+    "mobile/src/profile/ProfileScreen.tsx",
+    "mobile/src/settings/SettingsTabs.tsx",
+    "mobile/src/settings/VerificationScreen.tsx",
+    "mobile/src/i18n/messages/settings.ts",
+    "mobile/src/i18n/messages/verification.ts"
   ]
 }
