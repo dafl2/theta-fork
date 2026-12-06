@@ -138,6 +138,24 @@ describe("a personal invitation link", () => {
     expect(screen.getByText("Strikkeholdet")).toBeTruthy();
   });
 
+  it("does not claim a mail was sent when the link died before the form was sent", async () => {
+    server.use(
+      linkRoute(),
+      meRoute(false),
+      http.post("/api/v1/personal-invite-links/token/:token/registrations", () =>
+        HttpResponse.json({ error: { code: "notFound", message: "Findes ikke.", fields: null, retryAfter: null }, meta }, { status: 404 }),
+      ),
+    );
+    renderPage();
+    fireEvent.change(await screen.findByLabelText("Fornavn(e)"), { target: { value: "Bo" } });
+    fireEvent.change(screen.getByLabelText("Efternavn(e)"), { target: { value: "Bendtsen" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "bo@example.org" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Linket virker ikke længere.");
+    expect(screen.queryByText("Tjek din mail")).toBeNull();
+  });
+
   it("says a dead link no longer works, naming nobody", async () => {
     server.use(linkRoute(404), meRoute(false));
     renderPage();
