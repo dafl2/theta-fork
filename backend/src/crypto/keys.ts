@@ -28,6 +28,7 @@ export type Purpose =
   | "invite-token"
   | "group-invite-link"
   | "personal-invite-link"
+  | "conversation-invite-link"
   | "messenger-claim"
   | "media-url"
   | "bunny-url"

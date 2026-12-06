@@ -90,6 +90,19 @@ export interface ConversationViewer {
    * nobody in it to report, or to leave behind.
    */
   isSelfConversation: boolean;
+  /**
+   * A GROUP CONVERSATION, the stored fact (`conversations.is_group`,
+   * OSO-1713): started as one, or it has held more than two seats. It stays
+   * one however few are left. False for a group's own chat, which
+   * `isGroupChat` says.
+   */
+  isGroup: boolean;
+  /**
+   * The viewer may not write to strangers (staff's "Må ikke skrive til
+   * fremmede", the review account). Read by `inviteLink` alone: a link is an
+   * open door to strangers, and it carries its creator's standing.
+   */
+  strangersRevoked: boolean;
   /** OSO-1655: the viewer has the `calls` experiment, granted AND opted in. */
   callsEnabledForViewer: boolean;
   /**
@@ -101,19 +114,15 @@ export interface ConversationViewer {
   callableOthers: number;
 }
 
-/**
- * A conversation is a GROUP once it holds more than two seats — the same rule
- * `Conversation.isGroup` serializes, exported here so `can.rename` and the
- * flag the client reads next to it cannot drift apart.
- */
-export function isGroupConversation(participantCount: number): boolean {
-  return participantCount > 2;
-}
-
 export function conversationCapabilities(
   viewer: ConversationViewer,
 ): ConversationCapabilities {
   const live = viewer.seatState !== "left";
+  const addParticipants =
+    viewer.seatState === "accepted" &&
+    !viewer.isGroupChat &&
+    !viewer.isSelfConversation &&
+    viewer.participantCount < MAX_PARTICIPANTS;
   return {
     /**
      * TRUE FOR A DECLINED SEAT. `acceptIfNotLeft` flips `pending` AND
@@ -153,11 +162,27 @@ export function conversationCapabilities(
      * No shared-group condition since OSO-1576: each newcomer is decided by
      * `POST /participants` as a recipient of the adder.
      */
-    addParticipants:
-      viewer.seatState === "accepted" &&
-      !viewer.isGroupChat &&
-      !viewer.isSelfConversation &&
-      viewer.participantCount < MAX_PARTICIPANTS,
+    addParticipants,
+    /**
+     * THE INVITE LINK AND ITS QR CODE (OSO-1713): whoever may add people may
+     * see, copy, share, make and revoke it, IN A GROUP CONVERSATION ONLY. A
+     * 1:1 has no link, ever: a forwarded link must never open two people's
+     * private history, and a 1:1 grows by adding somebody by hand first
+     * (which makes it a group). And not for somebody who may not write to
+     * strangers: joining runs as an add by the link's creator, so the link
+     * is theirs to make only while an add would be.
+     */
+    inviteLink: addParticipants && viewer.isGroup && !viewer.strangersRevoked,
+    /**
+     * "FJERN FRA SAMTALEN" (OSO-1713): ANY ACCEPTED SEAT of a group
+     * conversation removes anybody else in it. There is no admin role in a
+     * group DM, so this is a room-level act like adding, and it is never
+     * silent: the thread says who removed whom. Not a group's own chat, whose
+     * seats are its members. `DELETE /conversations/{id}/participants/{userId}`
+     * refuses on this predicate (and for yourself: that is `leave`).
+     */
+    removeParticipants:
+      viewer.seatState === "accepted" && viewer.isGroup && !viewer.isGroupChat,
     /**
      * A GROUP THREAD — OR ANY THREAD THAT ALREADY HAS A NAME — AND THEN ANY
      * LIVE SEAT, not the creator alone.
@@ -171,17 +196,11 @@ export function conversationCapabilities(
      * label is the one other person, and a name over it would hide who you are
      * talking to.
      *
-     * `|| viewer.name !== null` IS NOT BELT-AND-BRACES — it closes a trap.
-     * `participantCount` counts live seats only, so a named three-person
-     * thread becomes a two-seat thread the moment somebody leaves, and on the
-     * count alone the two who stayed would keep rendering the old name (the
-     * client's `conversationTitle` renders `name` unconditionally, and rightly
-     * — a name a human typed is not conditional on who is still in the room)
-     * while the menu item to change it vanished and the API refused to clear
-     * it. The rule is therefore: A CONVERSATION IS RENAMEABLE AS LONG AS IT
-     * HAS A NAME. A shrunk thread can be renamed or cleared — clearing falls
-     * back to the participant names — and a 1:1 that never had a name still
-     * cannot be given one.
+     * "GROUP" IS THE STORED FACT (`isGroup`, OSO-1713), so a group that
+     * shrinks to two seats, or whose name was cleared, can still be named:
+     * it never turns back into a 1:1. `|| viewer.name !== null` stays for a
+     * name on anything else: A CONVERSATION IS RENAMEABLE AS LONG AS IT HAS A
+     * NAME, and a 1:1 that never had one still cannot be given one.
      *
      * `PATCH /conversations/{id}` refuses on the same predicate, which is the
      * D11 correspondence — it is not a UI-only rule.
@@ -190,7 +209,7 @@ export function conversationCapabilities(
       live &&
       !viewer.isGroupChat &&
       !viewer.isSelfConversation &&
-      (isGroupConversation(viewer.participantCount) || viewer.name !== null),
+      (viewer.isGroup || viewer.name !== null),
     // Reporting yourself is the 422 `report-targets` already answers.
     report: live && !viewer.isSelfConversation,
     /**
@@ -217,6 +236,35 @@ export function conversationCapabilities(
  */
 export function canAddParticipants(viewer: ConversationViewer): boolean {
   return conversationCapabilities(viewer).addParticipants;
+}
+
+/**
+ * MAY THIS VIEWER SHOW AND MAKE THE INVITE LINK? The predicate the
+ * `invite-link` routes enforce (all but the revoke), published as
+ * `can.inviteLink`.
+ */
+export function canUseInviteLink(viewer: ConversationViewer): boolean {
+  return conversationCapabilities(viewer).inviteLink;
+}
+
+/**
+ * MAY THIS VIEWER REVOKE THE INVITE LINK? Closing a door is wider than
+ * opening one: ANY accepted seat of a group conversation, also when the
+ * conversation is full or they may not make links themselves, which is
+ * exactly who may remove somebody. One predicate with `can.removeParticipants`,
+ * so a client draws "Slå linket fra" where that flag is true.
+ */
+export function canRevokeInviteLink(viewer: ConversationViewer): boolean {
+  return conversationCapabilities(viewer).removeParticipants;
+}
+
+/**
+ * MAY THIS VIEWER REMOVE SOMEBODY? The predicate `DELETE
+ * /conversations/{id}/participants/{userId}` enforces, published as
+ * `can.removeParticipants`.
+ */
+export function canRemoveParticipants(viewer: ConversationViewer): boolean {
+  return conversationCapabilities(viewer).removeParticipants;
 }
 
 /**

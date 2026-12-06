@@ -26,6 +26,14 @@ export default defineMessages({
     onlyGroupsNamed: "Kun samtaler med flere deltagere kan få et navn",
     groupChatCannotBeLeft: "Gruppechatten følger medlemskabet. Du kan slå lyden fra i stedet.",
     selfCannotBeLeft: "Dine noter til dig selv kan ikke forlades.",
+    /** OSO-1713: the invite link and "Fjern fra samtalen". */
+    inviteLinkOnlyGroups: "Kun gruppesamtaler kan have et invitationslink",
+    inviteLinkNotAllowed: "Du kan ikke lave et invitationslink til denne samtale",
+    cannotRemoveHere: "Du kan ikke fjerne deltagere fra denne samtale",
+    cannotRemoveSelf: "Du kan ikke fjerne dig selv. Forlad samtalen i stedet.",
+    unnamedGroupConversation: "en gruppesamtale",
+    silentGroupNeedsMessage: (names: string) =>
+      `Du har ikke skrevet med ${names} før. Skriv en første besked for at starte samtalen.`,
     reportNoTarget: "Vælg hvem du vil anmelde",
     reportSelf: "Du kan ikke anmelde dig selv",
     reportDuplicate: "Du har allerede anmeldt denne person i denne samtale",
@@ -79,6 +87,13 @@ export default defineMessages({
     onlyGroupsNamed: "Only conversations with several participants can have a name",
     groupChatCannotBeLeft: "The group chat follows membership. You can mute it instead.",
     selfCannotBeLeft: "Your notes to yourself can't be left.",
+    inviteLinkOnlyGroups: "Only group conversations can have an invite link",
+    inviteLinkNotAllowed: "You can't make an invite link for this conversation",
+    cannotRemoveHere: "You can't remove participants from this conversation",
+    cannotRemoveSelf: "You can't remove yourself. Leave the conversation instead.",
+    unnamedGroupConversation: "a group conversation",
+    silentGroupNeedsMessage: (names) =>
+      `You haven't messaged with ${names} before. Write a first message to start the conversation.`,
     reportNoTarget: "Choose who you want to report",
     reportSelf: "You can't report yourself",
     reportDuplicate: "You've already reported this person in this conversation",
@@ -134,6 +149,14 @@ export default defineMessages({
     groupChatCannotBeLeft: "Eqimattami oqaloqatigiinnermi ilaasortaasussaavutit. Nipangersissinnaavat.",
     // Unreviewed Greenlandic (2026-10-21).
     selfCannotBeLeft: "Imminut allagatit qimanneqarsinnaanngillat.",
+    // Placeholders for the translator (OSO-1713): klPending, so readers get the Danish.
+    inviteLinkOnlyGroups: "Kun gruppesamtaler kan have et invitationslink",
+    inviteLinkNotAllowed: "Du kan ikke lave et invitationslink til denne samtale",
+    cannotRemoveHere: "Du kan ikke fjerne deltagere fra denne samtale",
+    cannotRemoveSelf: "Du kan ikke fjerne dig selv. Forlad samtalen i stedet.",
+    unnamedGroupConversation: "en gruppesamtale",
+    silentGroupNeedsMessage: (names) =>
+      `Du har ikke skrevet med ${names} før. Skriv en første besked for at starte samtalen.`,
     reportNoTarget: "Sorleq nalunaarutiginiarnerlugu toqqaruk",
     reportSelf: "Imminut nalunaarutigisinnaanngilatit",
     reportDuplicate: "Inuk una oqaloqatigiinnermi matumani nalunaarutigereerpat",
@@ -180,5 +203,7 @@ export default defineMessages({
     "postCardFallback", "postCardPushOnlyGroupChat", "postCardSharedFallback",
     "recipientSharedGroupsOnly", "recipientsSharedGroupsOnly", "reportChooseGroup",
     "reportIllegalNoGroup", "reportIllegalOtherNeedsText", "selfCannotBeLeft",
+    "cannotRemoveHere", "cannotRemoveSelf", "inviteLinkNotAllowed",
+    "inviteLinkOnlyGroups", "silentGroupNeedsMessage", "unnamedGroupConversation",
   ],
 });

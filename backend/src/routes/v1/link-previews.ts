@@ -4,6 +4,7 @@ import type { DataContext } from "../../data/context.ts";
 import {
   authRepo,
   contentRepo,
+  conversationInvitesRepo,
   documentsRepo,
   eventsRepo,
   groupsRepo,
@@ -15,6 +16,8 @@ import { expandInviteToken } from "../../modules/auth/tokens.ts";
 import { defineRoute, PUBLIC, SIGNED, VIEWER_SCOPED } from "../../http/define-route.ts";
 import { ok } from "../../http/envelope.ts";
 import { Problem } from "../../http/problems.ts";
+import { t } from "../../lib/i18n.ts";
+import conversationMessages from "../../messages/conversations.ts";
 import { mediaUrlV1, mediaUrlV1VariantOrNull } from "../../modules/media/sign-url.ts";
 import { COVER_VARIANT } from "../../modules/media/variants.ts";
 import { isPublicTier } from "../../modules/media/tier.ts";
@@ -174,6 +177,7 @@ type Target =
   | { kind: "post"; id: number }
   | { kind: "event"; id: number }
   | { kind: "invite"; token: string }
+  | { kind: "conversationInvite"; token: string }
   | { kind: "document"; id: number }
   | { kind: "profile"; id: number };
 
@@ -265,6 +269,11 @@ export function parseInternalTarget(raw: string): Target | null {
   if (seg[0] === "invitationer" && seg[1] === "link" && seg[2] && seg.length === 3) {
     const token = safeDecode(seg[2]);
     return token === null ? null : { kind: "invite", token };
+  }
+  // /invitationer/samtale/{token}: a group conversation's invite link (OSO-1713).
+  if (seg[0] === "invitationer" && seg[1] === "samtale" && seg[2] && seg.length === 3) {
+    const token = safeDecode(seg[2]);
+    return token === null ? null : { kind: "conversationInvite", token };
   }
   return null;
 }
@@ -404,6 +413,29 @@ export async function linkPreviewRoutes(app: FastifyInstance): Promise<void> {
              */
             path: `/invitationer/link/${encodeURIComponent(target.token)}`,
             groupName: link.groupName,
+          };
+        }
+
+        if (target.kind === "conversationInvite") {
+          /**
+           * A GROUP CONVERSATION'S INVITE LINK (OSO-1713), ON THE SAME CARD:
+           * `kind: "invite"`, so a client from before it draws "Du er
+           * inviteret til …" with the chat's name ("en gruppesamtale" when it
+           * has none) rather than meeting a kind it does not know. The same
+           * lookup as `GET /conversation-invite-links/token/{token}`, as the
+           * viewer: a link that is dead for them is a plain link. The path
+           * is built here, for the reason above.
+           */
+          const link = await conversationInvitesRepo.resolveByTokenHash(
+            ctx,
+            hashToken(expandInviteToken("conversation-invite-link", target.token)),
+          );
+          if (!link) return null;
+          return {
+            kind: "invite",
+            url: request.query.url,
+            path: `/invitationer/samtale/${encodeURIComponent(target.token)}`,
+            groupName: link.name ?? t(conversationMessages).unnamedGroupConversation,
           };
         }
 

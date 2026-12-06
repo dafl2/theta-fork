@@ -264,6 +264,8 @@ function makeConversation(overrides: Partial<Conversation> = {}): Conversation {
       markRead: true,
       markUnread: true,
       addParticipants: false,
+      inviteLink: false,
+      removeParticipants: false,
       call: false,
       rename: false,
       report: true,

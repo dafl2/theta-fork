@@ -35,6 +35,7 @@ import { postRoutes } from "./posts.ts";
 import { identityVerificationRoutes } from "./identity-verification.ts";
 import { registrationRoutes } from "./registrations.ts";
 import { personalInviteLinkRoutes } from "./personal-invite-links.ts";
+import { conversationInviteLinkRoutes } from "./conversation-invite-links.ts";
 import { welcomeRoutes } from "./welcome.ts";
 import { sessionRoutes } from "./session.ts";
 import { loginCodesRoutes } from "./login-codes.ts";
@@ -128,6 +129,7 @@ export async function apiV1Routes(app: FastifyInstance): Promise<void> {
   await app.register(registrationRoutes);
   await app.register(identityVerificationRoutes);
   await app.register(personalInviteLinkRoutes);
+  await app.register(conversationInviteLinkRoutes);
   await app.register(welcomeRoutes);
   // Step 2, §4.2 — the group-page slice.
   await app.register(groupRoutes);

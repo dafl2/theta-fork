@@ -2159,6 +2159,7 @@ export async function notifyDirectMessage(
     input.participantCount ??
     (await producersRepo.dmParticipantCount(ctx, input.conversationId));
 
+  const isGroup = await isGroupThread(ctx, input.conversationId, participantCount);
   const text = excerpt(input.bodyRaw, EXCERPT_LENGTH);
 
   // ONE KEY FOR THE WHOLE FAN-OUT: every recipient's excerpt seals under the
@@ -2191,7 +2192,7 @@ export async function notifyDirectMessage(
         // matched by what it quotes.
         message_id: input.messageId,
         participant_count: participantCount,
-        is_group: participantCount > 2,
+        is_group: isGroup,
         // NO EXCERPT WHILE THE GATE IS CLOSED. The push body would otherwise
         // hand over exactly the text the accept gate is withholding. A real
         // excerpt is DM text and is stored sealed (`insertNotification`).
@@ -2200,6 +2201,20 @@ export async function notifyDirectMessage(
       },
     })),
   );
+}
+
+/**
+ * A GROUP CONVERSATION, for a push's wording: more than two seated (a group's
+ * own chat is counted, as before), or a DM that is one by the stored fact
+ * (`conversations.is_group`, OSO-1713), which a seat count of two cannot
+ * tell from a 1:1. Read only then, so a group pays nothing for it.
+ */
+async function isGroupThread(
+  ctx: DataContext,
+  conversationId: number,
+  participantCount: number,
+): Promise<boolean> {
+  return participantCount > 2 || (await producersRepo.dmIsGroup(ctx, conversationId));
 }
 
 /**
@@ -2219,7 +2234,11 @@ export async function notifyConversationMembership(
   if (recipients.length === 0) return;
   const participantCount = await producersRepo.dmParticipantCount(ctx, input.conversationId);
   // Who it was a conversation between, counted with the one who left.
-  const isGroup = participantCount + (input.membership === "left" ? 1 : 0) > 2;
+  const isGroup = await isGroupThread(
+    ctx,
+    input.conversationId,
+    participantCount + (input.membership === "left" ? 1 : 0),
+  );
 
   // Somebody who has not accepted the conversation is not told who comes and
   // goes in it. One batch, as for a message (OSO-1035).
@@ -2261,6 +2280,7 @@ export async function notifyMissedCall(
   const recipients = await producersRepo.dmRecipients(ctx, input.conversationId, input.callerId);
   if (recipients.length === 0) return;
   const participantCount = await producersRepo.dmParticipantCount(ctx, input.conversationId);
+  const isGroup = await isGroupThread(ctx, input.conversationId, participantCount);
   await notifyBatch(
     ctx,
     recipients.filter((recipient) => !recipient.gated).map((recipient) => ({
@@ -2272,7 +2292,7 @@ export async function notifyMissedCall(
         conversation_id: input.conversationId,
         message_id: input.messageId,
         participant_count: participantCount,
-        is_group: participantCount > 2,
+        is_group: isGroup,
         missed_call: input.media,
         call_id: input.callId,
         excerpt: "",
@@ -2367,6 +2387,7 @@ export async function notifyParticipantsAdded(
     ctx,
     input.conversationId,
   );
+  const isGroup = await isGroupThread(ctx, input.conversationId, participantCount);
 
   // GATED SEPARATELY, as a message is: being added by somebody you have not
   // accepted is still a stranger's door, and the push must not carry their
@@ -2381,7 +2402,7 @@ export async function notifyParticipantsAdded(
         display_name: display(actor),
         conversation_id: input.conversationId,
         participant_count: participantCount,
-        is_group: participantCount > 2,
+        is_group: isGroup,
         excerpt: "",
         added: true,
         gated,

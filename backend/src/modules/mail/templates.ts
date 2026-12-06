@@ -860,6 +860,68 @@ export function buildGroupLinkExistingUserEmail(
 }
 
 /**
+ * THE SAME TWO MAILS FOR A GROUP CONVERSATION'S INVITE LINK (OSO-1713), naming
+ * the chat: "en gruppesamtale" when nobody has named it. The old kinds, for
+ * the reason `buildGroupLinkActivationEmail` gives. The activation mail does
+ * not say "så er du inde": the person lands in the chat once verified.
+ */
+export function buildConversationLinkActivationEmail(args: {
+  to: string;
+  url: string;
+  conversationName: string | null;
+}): ComposedEmail {
+  const m = t(mailMessages);
+  const name = args.conversationName;
+  return {
+    kind: "group_link_activation",
+    to: args.to,
+    subject: m.conversationLinkActivationSubject(name),
+    text: [
+      m.linkActivationHeading,
+      m.conversationLinkActivationBody(name),
+      args.url,
+      m.linkActivationFine(RESET_TTL_HOURS),
+    ].join("\n\n"),
+    html: layout(
+      heading(m.linkActivationHeading) +
+        paragraphHtml(m.conversationLinkActivationBody(name === null ? null : strong(name))) +
+        cta(args.url, m.linkActivationCta) +
+        fineprint(m.linkActivationFine(RESET_TTL_HOURS)) +
+        fallbackLink(args.url),
+      { settingsFooter: false },
+    ),
+  };
+}
+
+export function buildConversationLinkExistingUserEmail(args: {
+  to: string;
+  url: string;
+  conversationName: string | null;
+}): ComposedEmail {
+  const m = t(mailMessages);
+  const name = args.conversationName;
+  return {
+    kind: "group_link_existing_user",
+    to: args.to,
+    subject: m.conversationLinkExistingSubject(name),
+    text: [
+      m.linkExistingHeading,
+      m.conversationLinkExistingBody(name),
+      args.url,
+      m.conversationLinkExistingFine,
+    ].join("\n\n"),
+    html: layout(
+      heading(m.linkExistingHeading) +
+        paragraphHtml(m.conversationLinkExistingBody(name === null ? null : strong(name))) +
+        cta(args.url, m.conversationLinkExistingCta) +
+        fineprint(m.conversationLinkExistingFine) +
+        fallbackLink(args.url),
+      { settingsFooter: false },
+    ),
+  };
+}
+
+/**
  * Activation.
  *
  * NEW WORDING, and it has to be: the plugin never sent this mail. Discourse

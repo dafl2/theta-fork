@@ -1,5 +1,6 @@
 import { and, asc, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import {
+  heldConversationJoins,
   heldGroupCreations,
   heldJoins,
   thetaVerifications,
@@ -11,6 +12,7 @@ import {
 import { USERS_ID, verificationMethodOf, type VerificationMethod } from "../db/verified.ts";
 import { forgetSessionsOf } from "../auth/session-cache.ts";
 import { findGroupInviteLinkByTokenHash, findPendingInviteByTokenHash } from "./auth.ts";
+import { openSealedName } from "../modules/dms/sealed.ts";
 
 export type { VerificationMethod };
 import type { Locale } from "../lib/i18n.ts";
@@ -380,6 +382,112 @@ export async function listOwnHeldJoins(
   }));
 }
 
+// Held conversation joins (OSO-1713)
+
+export type HeldConversationJoin = typeof heldConversationJoins.$inferSelect;
+
+/**
+ * Keep a group conversation's invite link for somebody who cannot join yet:
+ * unverified, or an account the link's signup has just made. One per (person,
+ * conversation); following a newer link to the same conversation replaces it.
+ */
+export async function holdConversationJoin(
+  ctx: DataContext,
+  input: { userId: number; conversationId: number; tokenHash: string },
+): Promise<void> {
+  await ctx.tx
+    .insert(heldConversationJoins)
+    .values(input)
+    .onConflictDoUpdate({
+      target: [heldConversationJoins.userId, heldConversationJoins.conversationId],
+      set: { tokenHash: input.tokenHash, attempts: 0 },
+    });
+}
+
+/** As `listHeldJoins`. */
+export async function listHeldConversationJoins(
+  ctx: DataContext,
+  userId: number,
+  opts: { exhausted: boolean } = { exhausted: true },
+): Promise<HeldConversationJoin[]> {
+  return ctx.tx
+    .select()
+    .from(heldConversationJoins)
+    .where(
+      and(
+        eq(heldConversationJoins.userId, userId),
+        opts.exhausted ? undefined : lt(heldConversationJoins.attempts, HELD_MAX_ATTEMPTS),
+      ),
+    )
+    .orderBy(asc(heldConversationJoins.createdAt), asc(heldConversationJoins.id));
+}
+
+/** TAKE the row in order to run it, as `claimHeldJoin`. */
+export async function claimHeldConversationJoin(
+  ctx: DataContext,
+  id: number,
+): Promise<HeldConversationJoin | null> {
+  const rows = await ctx.tx.delete(heldConversationJoins).where(eq(heldConversationJoins.id, id)).returning();
+  return rows[0] ?? null;
+}
+
+export async function deleteHeldConversationJoin(ctx: DataContext, id: number): Promise<void> {
+  await ctx.tx.delete(heldConversationJoins).where(eq(heldConversationJoins.id, id));
+}
+
+/** The person changed their mind ("Fortryd"): nothing is kept for this conversation. True when a row went. */
+export async function deleteHeldConversationJoinFor(
+  ctx: DataContext,
+  userId: number,
+  conversationId: number,
+): Promise<boolean> {
+  const rows = await ctx.tx
+    .delete(heldConversationJoins)
+    .where(
+      and(
+        eq(heldConversationJoins.userId, userId),
+        eq(heldConversationJoins.conversationId, conversationId),
+      ),
+    )
+    .returning({ id: heldConversationJoins.id });
+  return rows.length > 0;
+}
+
+/** Count a failed run, as `countHeldJoinFailure`. */
+export async function countHeldConversationJoinFailure(ctx: DataContext, id: number): Promise<number | null> {
+  const rows = await ctx.tx
+    .update(heldConversationJoins)
+    .set({ attempts: sql`${heldConversationJoins.attempts} + 1` })
+    .where(eq(heldConversationJoins.id, id))
+    .returning({ attempts: heldConversationJoins.attempts });
+  return rows[0]?.attempts ?? null;
+}
+
+/**
+ * The VIEWER's kept conversation joins, each with the conversation's name
+ * (`app_held_conversation_joins`): not theirs to read by any other door until
+ * they are in it. `name` is `null` for a conversation nobody has named.
+ */
+export async function listOwnHeldConversationJoins(
+  ctx: DataContext,
+): Promise<{ conversationId: number; name: string | null; createdAt: Date }[]> {
+  const rows = (await ctx.tx.execute(
+    sql`SELECT conversation_id, name, dek_wrapped, created_at FROM app_held_conversation_joins()`,
+  )) as unknown as {
+    conversation_id: string | number;
+    name: string | null;
+    dek_wrapped: string | null;
+    created_at: string | Date;
+  }[];
+  return Promise.all(
+    [...rows].map(async (r) => ({
+      conversationId: Number(r.conversation_id),
+      name: await openSealedName(Number(r.conversation_id), r.name, r.dek_wrapped),
+      createdAt: new Date(r.created_at),
+    })),
+  );
+}
+
 // Held group creations
 
 export type HeldGroupCreation = typeof heldGroupCreations.$inferSelect;
@@ -541,11 +649,18 @@ export async function listReleasedWithHeldRowsForJob(ctx: DataContext): Promise<
   const released = verificationPolicy().enforced
     ? sql`${verificationMethodOf(sql`h.user_id`)} IS NOT NULL`
     : sql`true`;
+  // A kept conversation join counts for an ACTIVE account only: a link's
+  // signup keeps its row from the moment the form is sent, before the address
+  // is proven, and with the rule off that account would otherwise be run here.
   const rows = (await ctx.tx.execute(sql`
     SELECT h.user_id
       FROM (SELECT user_id FROM held_joins WHERE attempts < ${HELD_MAX_ATTEMPTS}
             UNION
-            SELECT user_id FROM held_group_creations WHERE attempts < ${HELD_MAX_ATTEMPTS}) h
+            SELECT user_id FROM held_group_creations WHERE attempts < ${HELD_MAX_ATTEMPTS}
+            UNION
+            SELECT hc.user_id FROM held_conversation_joins hc
+              JOIN users hu ON hu.id = hc.user_id AND hu.active
+             WHERE hc.attempts < ${HELD_MAX_ATTEMPTS}) h
      WHERE ${released}
      ORDER BY h.user_id`)) as unknown as { user_id: string | number }[];
   return [...rows].map((r) => Number(r.user_id));

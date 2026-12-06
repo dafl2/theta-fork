@@ -89,6 +89,14 @@ export function personalInviteLinkTokenFor(linkId: number, kid: string = activeK
 }
 
 /**
+ * The token for a group conversation's invite link (OSO-1713). Its own
+ * purpose key, as above: link 42 of any kind must never share a token.
+ */
+export function conversationInviteLinkTokenFor(linkId: number, kid: string = activeKeyId()): string {
+  return `${kid}.${mac("conversation-invite-link", kid, String(linkId)).toString("hex")}`;
+}
+
+/**
  * A Messenger import's claim link for one name (OSO-1021) — derived like the
  * links above so the admin page can show it again, with a purpose key of its
  * own.
@@ -124,7 +132,11 @@ export function messengerClaimTokenFor(
  * For email invites, groups' open links and personal links. A Messenger
  * claim link stays long.
  */
-type InvitePurpose = "invite-token" | "group-invite-link" | "personal-invite-link";
+type InvitePurpose =
+  | "invite-token"
+  | "group-invite-link"
+  | "personal-invite-link"
+  | "conversation-invite-link";
 
 /** The short form of the long invite token for row `id`. */
 export function shortInviteToken(id: number, longToken: string): string {

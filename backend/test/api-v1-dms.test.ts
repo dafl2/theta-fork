@@ -4048,8 +4048,13 @@ describe("PATCH /conversations/{id} — naming a group conversation", () => {
    * answered 422 to a clear — a name nobody could change and nobody could
    * remove, reachable through the ordinary leave flow with no exit. The rule
    * is therefore: A CONVERSATION IS RENAMEABLE AS LONG AS IT HAS A NAME.
+   *
+   * OSO-1713 (D15) closed the trap at its root: "group" is a STORED fact, set
+   * the moment a conversation first holds more than two seats and never
+   * unset, so a group that shrinks stays a group, named or not, and stays
+   * renameable after its name is cleared.
    */
-  it("keeps a SHRUNK named thread renameable — and clearing it is the way out", async () => {
+  it("keeps a SHRUNK named thread a renameable group, before and after its name is cleared", async () => {
     const conversation = await group();
     expect(
       (await send("PATCH", `/api/v1/conversations/${conversation.id}`, me, {
@@ -4057,8 +4062,7 @@ describe("PATCH /conversations/{id} — naming a group conversation", () => {
       })).statusCode,
     ).toBe(200);
 
-    // One of the three leaves. Two live seats remain, so it is no longer a
-    // group — but it still holds the name both of them are looking at.
+    // One of the three leaves. Two live seats remain, and it is a group still.
     expect(
       (await send("POST", `/api/v1/conversations/${conversation.id}/leave`, third))
         .statusCode,
@@ -4069,7 +4073,7 @@ describe("PATCH /conversations/{id} — naming a group conversation", () => {
         (r) => r.json<Envelope<Conv>>().data,
       );
       expect(seen.participantCount).toBe(2);
-      expect(seen.isGroup).toBe(false);
+      expect(seen.isGroup).toBe(true);
       expect(seen.name).toBe("Fredagsholdet");
       // D11: the header shows a name, so the menu item that changes it is drawn.
       expect(seen.can.rename).toBe(true);
@@ -4089,44 +4093,46 @@ describe("PATCH /conversations/{id} — naming a group conversation", () => {
     expect(cleared.statusCode).toBe(200);
     expect(cleared.json<Envelope<Conv>>().data.name).toBeNull();
 
-    // And once it holds no name, a two-seat thread is an ordinary 1:1 again:
-    // the capability closes and the route refuses in the same words.
+    // It holds no name and two seats, and it is a group all the same (D15):
+    // it never turns into a 1:1, so it can be named again.
     const after = await get(`/api/v1/conversations/${conversation.id}`, me);
-    expect(after.json<Envelope<Conv>>().data.can.rename).toBe(false);
+    expect(after.json<Envelope<Conv>>().data).toMatchObject({ isGroup: true, can: { rename: true } });
 
-    const refused = await send("PATCH", `/api/v1/conversations/${conversation.id}`, me, {
+    const again = await send("PATCH", `/api/v1/conversations/${conversation.id}`, me, {
       name: "Igen",
+    });
+    expect(again.statusCode).toBe(200);
+  });
+
+  it("refuses a thread born with two seats, and not a group that shrank to two", async () => {
+    // Born that way: a 1:1, where the label IS the other person.
+    const pair = await startConversation(me, [peer], "Kun os to");
+    const seen = await get(`/api/v1/conversations/${pair.id}`, me).then(
+      (r) => r.json<Envelope<Conv>>().data,
+    );
+    expect(seen.name).toBeNull();
+    expect(seen.can.rename).toBe(false);
+    const refused = await send("PATCH", `/api/v1/conversations/${pair.id}`, me, {
+      name: "Ikke tilladt",
     });
     expect(refused.statusCode).toBe(422);
     expect(refused.json<{ error: { message: string } }>().error.message).toBe(
       "Kun samtaler med flere deltagere kan få et navn",
     );
-  });
 
-  it("refuses a two-seat thread that never HAD a name — shrunk or born that way", async () => {
-    // Born that way.
-    const pair = await startConversation(me, [peer], "Kun os to");
-    // Shrunk to two without ever being named.
+    // Shrunk to two without ever being named: a group still (OSO-1713, D15).
     const shrunk = await group();
     expect(
       (await send("POST", `/api/v1/conversations/${shrunk.id}/leave`, third)).statusCode,
     ).toBe(200);
-
-    for (const id of [pair.id, shrunk.id]) {
-      const seen = await get(`/api/v1/conversations/${id}`, me).then(
-        (r) => r.json<Envelope<Conv>>().data,
-      );
-      expect(seen.name).toBeNull();
-      expect(seen.can.rename).toBe(false);
-
-      const refused = await send("PATCH", `/api/v1/conversations/${id}`, me, {
-        name: "Ikke tilladt",
-      });
-      expect(refused.statusCode).toBe(422);
-      expect(refused.json<{ error: { message: string } }>().error.message).toBe(
-        "Kun samtaler med flere deltagere kan få et navn",
-      );
-    }
+    const small = await get(`/api/v1/conversations/${shrunk.id}`, me).then(
+      (r) => r.json<Envelope<Conv>>().data,
+    );
+    expect(small).toMatchObject({ name: null, isGroup: true, participantCount: 2 });
+    expect(small.can.rename).toBe(true);
+    expect(
+      (await send("PATCH", `/api/v1/conversations/${shrunk.id}`, me, { name: "Nu to" })).statusCode,
+    ).toBe(200);
   });
 
   it("trims what it stores", async () => {
@@ -6058,6 +6064,10 @@ describe("capabilities and the refusal matrix", () => {
       markRead: true,
       markUnread: true,
       addParticipants: true,
+      // A 1:1 has no invite link and nobody to remove (OSO-1713); both are
+      // a group conversation's. test/api-v1-conversation-invite-links.test.ts.
+      inviteLink: false,
+      removeParticipants: false,
       // FALSE, and the route below refuses in the same breath: this is a 1:1,
       // where the label IS the other person. It flips once `third` is seated.
       rename: false,

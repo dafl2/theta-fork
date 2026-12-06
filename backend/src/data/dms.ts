@@ -55,6 +55,7 @@ import { NOTIFICATION_TYPES } from "../modules/notifications/types.ts";
 import type { Block } from "../lib/body-blocks.ts";
 import type { DataContext } from "./context.ts";
 import type { IllegalContentCategory } from "./content-reports.ts";
+import { revokeLinks } from "./conversation-invites.ts";
 import { activeCallsFor, callableOthersFor, callsForMessages, type ActiveCallView, type CallRow } from "./calls.ts";
 import { reservePublicId } from "./public-ids.ts";
 import { customEmojiMap } from "./reactions.ts";
@@ -527,11 +528,16 @@ export async function createConversation(
   input: {
     creatorId: number;
     recipientIds: number[];
-    message: NewMessageInput;
+    /** `null`: a group started for its invite link to fill, with nothing said in it yet (OSO-1713). */
+    message: NewMessageInput | null;
     /** Recipients who have blocked the creator: seated, but silently declined. */
     blockedByIds: number[];
+    /** Set: a GROUP conversation from the start, called this (`is_group`, OSO-1713). */
+    name?: string | null;
+    /** A group from the start whatever its seats and name (`startAsGroup`, OSO-1713). */
+    isGroup?: boolean;
   },
-): Promise<{ conversationId: number; messageId: number }> {
+): Promise<{ conversationId: number; messageId: number | null }> {
   const conversationId = await reserveConversationId(ctx);
   const now = new Date();
   // BORN WITH ITS KEY (DM spec §3): the first message below seals under it,
@@ -544,6 +550,12 @@ export async function createConversation(
     lastMessageAt: now,
     messageCount: 0,
     dekWrapped: key.wrapped,
+    // Named at the start is a group at the start; otherwise the seat trigger
+    // (drizzle/0179) decides, once the seats below are in.
+    ...(input.isGroup ? { isGroup: true } : {}),
+    ...(input.name != null
+      ? { isGroup: true, name: sealName(key.key, conversationId, input.name) }
+      : {}),
   });
 
   const blocked = new Set(input.blockedByIds);
@@ -573,6 +585,8 @@ export async function createConversation(
     })),
   ]);
 
+  if (!input.message) return { conversationId, messageId: null };
+
   const { id: messageId } = await insertMessage(ctx, {
     conversationId,
     authorId: input.creatorId,
@@ -596,6 +610,65 @@ export async function createConversation(
     );
 
   return { conversationId, messageId };
+}
+
+/**
+ * THE PAIR'S UNTOUCHED LINK GROUP (OSO-1713), or null: "Del et link" pressed
+ * in the same 1:1 again answers the group the first press made instead of
+ * making another empty one. Untouched is strict: a group DM (no group's own
+ * chat), no name, two seats EVER (the viewer's, accepted, and `otherId`'s,
+ * not left and not removed) and nothing in the thread, not even a system
+ * line. A third person who came and went leaves both a seat and a line, so
+ * either test alone would catch them. The newest, if several.
+ *
+ * A `declined` SEAT COUNTS AS STILL THERE, and no block is read. A decline
+ * and a block are never told to the sender; were either to turn the next
+ * press into a new group, pressing twice would tell them. Read-only: the
+ * other's seat is answered as it is and never changed.
+ *
+ * TAKES THE PAIR'S LOCK FIRST, held to the end of the transaction, so the
+ * caller's create that follows a null cannot race a second press: that one
+ * waits here and then finds the group the first one made.
+ */
+export async function findUntouchedPairGroup(
+  ctx: DataContext,
+  otherId: number,
+): Promise<number | null> {
+  const viewer = ctx.viewer.id;
+  if (viewer == null || viewer === otherId) return null;
+  const [low, high] = viewer < otherId ? [viewer, otherId] : [otherId, viewer];
+  await ctx.tx.execute(
+    sql`SELECT pg_advisory_xact_lock(hashtextextended('dm_pair_group:' || ${low}::text || ':' || ${high}::text, 0))`,
+  );
+
+  const rows = await ctx.tx
+    .select({ id: conversations.id })
+    .from(conversations)
+    .where(
+      and(
+        eq(conversations.isGroup, true),
+        isNull(conversations.groupId),
+        isNull(conversations.name),
+        eq(conversations.messageCount, 0),
+        conversationVisible(conversations.id, viewer),
+        sql`NOT EXISTS (SELECT 1 FROM messages m WHERE m.conversation_id = ${conversations.id})`,
+        sql`(
+          SELECT count(*) = 2
+             AND count(*) FILTER (WHERE seat.user_id = ${viewer} AND seat.state = 'accepted') = 1
+             AND count(*) FILTER (
+                   WHERE seat.user_id = ${otherId}
+                     AND seat.state <> 'left'
+                     AND seat.removed_at IS NULL
+                 ) = 1
+            FROM conversation_participants seat
+           WHERE seat.conversation_id = ${conversations.id}
+        )`,
+      ),
+    )
+    .orderBy(desc(conversations.createdAt), desc(conversations.id))
+    .limit(1);
+
+  return rows[0]?.id ?? null;
 }
 
 /**
@@ -1279,6 +1352,17 @@ export async function setParticipantState(
   userId: number,
   state: ConversationState,
 ): Promise<void> {
+  /**
+   * AN INVITE LINK STOPS WITH ITS CREATOR'S SEAT (OSO-1713), for good: on a
+   * leave, and on a DECLINE too (a block declines the blocker's seat). The
+   * token lookup refuses a creator who is not `accepted` anyway, but a reply
+   * accepts a declined seat again, and without this stamp the link would
+   * come back to life with it. Before the seat changes, while it may still
+   * write the row.
+   */
+  if (state === "declined" || state === "left") {
+    await revokeLinks(ctx, { conversationId, revokedById: userId, createdById: userId });
+  }
   await ctx.tx
     .update(conversationParticipants)
     .set({
@@ -1303,6 +1387,42 @@ export async function setParticipantState(
   if (state === "declined" || state === "left") {
     await markDmNotificationsRead(ctx, conversationId, userId);
   }
+}
+
+/**
+ * SOMEBODY ELSE ENDS A SEAT (OSO-1713, "Fjern fra samtalen"). The seat ends
+ * like a leave (`left`, `left_at`, kept so the history stays attributable)
+ * and is marked `removed_at`, which is what keeps its person from walking
+ * back in through the invite link or `rejoin`. Only a live seat: answers
+ * false for one that already left, and for nobody's.
+ *
+ * Their unread DM notifications for this conversation are marked read, as a
+ * leave's are (OSO-444): they are the removed person's own rows, which the
+ * remover's transaction cannot write (`notifications_update`), so a narrow
+ * definer function does it (drizzle/0179), for a removed seat only.
+ */
+export async function removeParticipant(
+  ctx: DataContext,
+  conversationId: number,
+  userId: number,
+): Promise<boolean> {
+  const now = new Date();
+  const rows = await ctx.tx
+    .update(conversationParticipants)
+    .set({ state: "left", stateChangedAt: now, leftAt: now, removedAt: now })
+    .where(
+      and(
+        eq(conversationParticipants.conversationId, conversationId),
+        eq(conversationParticipants.userId, userId),
+        ne(conversationParticipants.state, "left"),
+      ),
+    )
+    .returning({ id: conversationParticipants.id });
+  if (rows.length === 0) return false;
+  await ctx.tx.execute(
+    sql`SELECT app_mark_removed_participant_notifications_read(${conversationId}, ${userId})`,
+  );
+  return true;
 }
 
 /**
@@ -1544,6 +1664,8 @@ export async function addParticipants(
         stateChangedAt: sql`excluded.state_changed_at`,
         addedById: sql`excluded.added_by_id`,
         leftAt: sql`NULL`,
+        // Added back by hand: a removal no longer stands (OSO-1713).
+        removedAt: sql`NULL`,
         updatedAt: now,
       },
       setWhere: eq(conversationParticipants.state, "left"),
@@ -1564,7 +1686,32 @@ export async function addParticipants(
 }
 
 /**
- * Has anyone in `userIds` ever been in an accepted conversation with `senderId`?
+ * Who in `userIds` does `senderId` have PRIOR CONTACT with? The ONE
+ * definition, for seating a new participant, for the silent-group refusal and
+ * for `firstMessageIsRequest`: in a conversation the sender has a seat in,
+ * they hold an ACCEPTED seat, or a DECLINED one in which they wrote a
+ * `regular` message (not a system line: "B was added" is authored by B).
+ *
+ * THE DECLINED ARM IS WHY NO ANSWER MOVES WHEN SOMEBODY BLOCKS OR DECLINES.
+ * A block declines the blocker's 1:1 seat, "Rapportér" with block ticked
+ * declines one in a group chat, and neither is ever told to the sender; had
+ * the seat stopped counting, the sender's next create (refused, or a request
+ * where there was none) would tell them. Writing always accepted the seat,
+ * so a declined seat they wrote in was contact. No block is read here, so
+ * unblocking changes nothing either. Left and removed seats do not count,
+ * as they never did.
+ *
+ * WRITTEN IN THIS SEATING, NOT AN EARLIER ONE: only messages after their
+ * last `invited_user` line count. `addParticipants` writes that line (its
+ * author is the newcomer) every time it seats somebody, and it re-seats one
+ * who left or was removed as `pending`, or `declined` when they have blocked
+ * the adder. Their messages from before would make that declined seat
+ * contact where the pending one is none: the block, told. Coming back by
+ * their own hand (`rejoin`, the invite link) seats them `accepted` whatever
+ * the blocks and writes other lines, so what they wrote before still counts.
+ *
+ * NOT COVERED: an accepted seat they never wrote in and
+ * then declined; nothing records that it was once accepted.
  *
  * This is the ONE surviving piece of the plugin's four-clause request
  * predicate, and it now runs once — when a participant row is written — rather
@@ -1588,45 +1735,29 @@ export async function usersWithPriorContact(
       theirs,
       and(eq(theirs.conversationId, mine.conversationId), eq(theirs.userId, senderId)),
     )
-    .where(and(inArray(mine.userId, unique), eq(mine.state, "accepted")));
+    .where(
+      and(
+        inArray(mine.userId, unique),
+        or(
+          eq(mine.state, "accepted"),
+          and(
+            eq(mine.state, "declined"),
+            isNull(mine.removedAt),
+            sql`EXISTS (SELECT 1 FROM messages m
+                         WHERE m.conversation_id = ${mine.conversationId}
+                           AND m.author_id = ${mine.userId} AND m.kind = 'regular'
+                           AND m.seq > coalesce((
+                                 SELECT max(s.seq) FROM messages s
+                                  WHERE s.conversation_id = ${mine.conversationId}
+                                    AND s.author_id = ${mine.userId}
+                                    AND s.kind = 'system' AND s.action_code = 'invited_user'), 0))`,
+          ),
+        ),
+      ),
+    );
 
   // `inArray` matched every row, so none is a deleted account's nameless seat.
   return new Set(rows.map((r) => r.userId!));
-}
-
-/**
- * Has `blockerId` blocked `viewerId` and declined a conversation with the viewer
- * the blocker has WRITTEN in? A real message, not a system line: "B was
- * added" is authored by B, and adding someone who blocked you seats them
- * declined, so counting it would confirm the block. Writing always accepted the seat, so it was
- * contact before the block declined it (`PUT /me/blocks`, or "Rapportér" with
- * block ticked, which declines the seat in a group chat whoever started it).
- * The messaging route counts it still: its `firstMessageIsRequest` must read
- * the same before and after a block, or it confirms the block.
- */
-export async function blockDeclinedConversationTheyWroteIn(
-  ctx: DataContext,
-  blockerId: number,
-  viewerId: number,
-): Promise<boolean> {
-  const blocker = alias(conversationParticipants, "blocker");
-  const viewer = alias(conversationParticipants, "viewer");
-  const rows = await ctx.tx
-    .select({ id: blocker.conversationId })
-    .from(dmBlocks)
-    .innerJoin(blocker, and(eq(blocker.userId, dmBlocks.userId), eq(blocker.state, "declined")))
-    .innerJoin(viewer, and(eq(viewer.conversationId, blocker.conversationId), eq(viewer.userId, viewerId)))
-    .where(
-      and(
-        eq(dmBlocks.userId, blockerId),
-        eq(dmBlocks.blockedUserId, viewerId),
-        sql`EXISTS (SELECT 1 FROM messages m
-                     WHERE m.conversation_id = ${blocker.conversationId} AND m.author_id = ${blockerId}
-                       AND m.kind = 'regular')`,
-      ),
-    )
-    .limit(1);
-  return rows.length > 0;
 }
 
 // Blocks
@@ -1748,6 +1879,8 @@ export async function findDirectConversationId(
         // A two-member group's chat has exactly two seats too, and "Send
         // besked" to the other member must not land in it (OSO-1017).
         isNull(conversations.groupId),
+        // Nor is a group conversation that holds two people (OSO-1713).
+        eq(conversations.isGroup, false),
         sql`EXISTS (
           SELECT 1 FROM conversation_participants other
           WHERE other.conversation_id = ${conversations.id}
@@ -1795,8 +1928,8 @@ export async function rejoinConversation(
   const viewer = ctx.viewer.id;
   if (viewer == null) return false;
 
-  const shape = await ctx.tx.execute<{ group_id: string | null; seats: number }>(sql`
-    SELECT c.group_id,
+  const shape = await ctx.tx.execute<{ group_id: string | null; is_group: boolean; seats: number }>(sql`
+    SELECT c.group_id, c.is_group,
            (SELECT count(*) FROM conversation_participants s WHERE s.conversation_id = c.id)::int AS seats
       FROM conversations c
      WHERE c.id = ${conversationId}`);
@@ -1816,7 +1949,7 @@ export async function rejoinConversation(
     .map((r) => r.userId)
     .filter((id): id is number => id != null && id !== viewer);
   const blockers = await blockedByIds(ctx, viewer, others);
-  const direct = conversation.seats === 2;
+  const direct = conversation.seats === 2 && !conversation.is_group;
   if (blockers.length > 0 && !direct) return false;
 
   const rows = await ctx.tx
@@ -1827,6 +1960,9 @@ export async function rejoinConversation(
         eq(conversationParticipants.conversationId, conversationId),
         eq(conversationParticipants.userId, viewer),
         eq(conversationParticipants.state, "left"),
+        // Somebody REMOVED does not walk back in (OSO-1713): they are added
+        // back by hand, or not at all.
+        isNull(conversationParticipants.removedAt),
       ),
     )
     .returning({ id: conversationParticipants.conversationId });
@@ -1873,6 +2009,8 @@ async function findSelfConversationId(ctx: DataContext): Promise<number | null> 
         inArray(conversationParticipants.state, ["pending", "accepted"]),
         conversationVisible(conversations.id, viewer),
         isNull(conversations.groupId),
+        // A group nobody has joined yet is not a note to yourself (OSO-1713).
+        eq(conversations.isGroup, false),
         sql`NOT EXISTS (
           SELECT 1 FROM conversation_participants other
           WHERE other.conversation_id = ${conversations.id}
@@ -1959,6 +2097,8 @@ export async function findLeftConversationWith(
     .where(
       and(
         eq(conversationParticipants.state, "left"),
+        // Removed is not left: there is nothing to offer back (OSO-1713).
+        isNull(conversationParticipants.removedAt),
         isNull(conversations.groupId),
         sql`(
           SELECT count(*) FILTER (WHERE seat.user_id IN ${everyone}) = ${everyone.length}
@@ -3836,6 +3976,12 @@ export interface ViewerSeat {
   postCardPush: boolean | null;
   /** The viewer has the `calls` experiment, granted and opted in (OSO-1655). */
   callsEnabled: boolean;
+  /**
+   * The viewer may not write to strangers (staff's "Må ikke skrive til
+   * fremmede", or the review account): they make no invite link, and one
+   * they made is dead (OSO-1713, `app_conversation_invite_link_standing`).
+   */
+  strangersRevoked: boolean;
 }
 
 /**
@@ -3897,6 +4043,8 @@ export interface ConversationV1View {
   name: string | null;
   /** Set when this is a group's own chat (OSO-1016): seats follow membership. */
   groupId: number | null;
+  /** A DM that is a group conversation: the stored fact (`conversations.is_group`). */
+  isGroup: boolean;
   /** That group — its name and cover are the chat's title and face. */
   group: { id: number; name: string; coverImageId: number | null } | null;
   createdBy: UserRef | null;
@@ -4064,6 +4212,7 @@ export async function conversationViewsV1(
       id: conversations.id,
       name: conversations.name,
       groupId: conversations.groupId,
+      isGroup: conversations.isGroup,
       groupName: groups.name,
       groupCoverImageId: groups.coverImageId,
       createdById: conversations.createdById,
@@ -4090,6 +4239,9 @@ export async function conversationViewsV1(
            AND ${suspensionInForce(sql`gsm.status`, sql`gsm.suspended_until`)}
       )`.mapWith(memberships.suspendedUntil),
       callsEnabled: featureOnSql(sql`${viewer}::bigint`, "calls"),
+      strangersRevoked: sql<boolean>`COALESCE((
+        SELECT vu.dm_strangers_revoked OR vu.review_account FROM users vu WHERE vu.id = ${viewer}
+      ), false)`,
     })
     .from(conversations)
     .innerJoin(
@@ -4293,6 +4445,7 @@ export async function conversationViewsV1(
       id: shell.id,
       name: openName(keys.get(shell.id), shell.id, shell.name),
       groupId: shell.groupId,
+      isGroup: shell.isGroup,
       group:
         shell.groupId == null || shell.groupName == null
           ? null
@@ -4316,6 +4469,7 @@ export async function conversationViewsV1(
         suspendedUntil: shell.suspendedUntil,
         postCardPush: shell.postCardPush,
         callsEnabled: shell.callsEnabled,
+        strangersRevoked: shell.strangersRevoked,
       },
       unreadCount: unread.get(shell.id) ?? 0,
       lastMessage: last

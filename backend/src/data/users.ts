@@ -1099,8 +1099,11 @@ export async function removeBlock(
  * and the same act performed through `POST /conversations/{id}/reports
  * {block: true}` would leave different state.
  *
- * Every seat counted, left ones too, and two of them: the same definition of
- * "a 1:1" that `findDirectConversationId` uses. The viewer's own seat is live
+ * Every seat counted, left ones too, and two of them, and NOT A GROUP
+ * conversation (`is_group`, OSO-1713: a named group of two is no 1:1, and
+ * declining it would take the blocker out of a group chat and stop their
+ * invite link): the same definition of "a 1:1" that `findDirectConversationId`
+ * uses. The viewer's own seat is live
  * — a declined thread is already gone and is not re-declined.
  */
 export async function listDirectConversationIdsWith(
@@ -1127,6 +1130,7 @@ export async function listDirectConversationIdsWith(
         // A two-member group's chat is not the pair's DM (OSO-1017): blocking
         // one of them must not decline the group's chat for the other.
         isNull(conversations.groupId),
+        eq(conversations.isGroup, false),
         // The other one may have LEFT it: it is still their 1:1, and they can
         // come back to it (`rejoinConversation`), so the block reaches it too.
         sql`EXISTS (

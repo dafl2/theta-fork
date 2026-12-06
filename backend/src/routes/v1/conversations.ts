@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { DataContext } from "../../data/context.ts";
-import { dmsRepo, producersRepo, usersRepo } from "../../data/index.ts";
+import { conversationInvitesRepo, dmsRepo, producersRepo, usersRepo } from "../../data/index.ts";
 import type { ConversationV1View, UserRef } from "../../data/dms.ts";
 import {
   cursorFingerprint,
@@ -30,6 +30,7 @@ import {
 } from "../../modules/dms/assemble.ts";
 import {
   canAddParticipants,
+  canRemoveParticipants,
   canRenameConversation,
 } from "../../modules/dms/capabilities.ts";
 import {
@@ -427,10 +428,10 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       "THREAD THAT ALREADY HAS A NAME — and then any live seat rather than " +
       "the creator alone: a name reaches nobody who is not already in the " +
       "room, so it carries no request with it, unlike " +
-      "`POST /conversations/{id}/participants`. A conversation is " +
-      "renameable as long as it HAS a name, so a group that shrinks to two " +
-      "seats can still change or clear the label its members are looking " +
-      "at; only a thread that never had one is refused. `can.rename` is the " +
+      "`POST /conversations/{id}/participants`. A GROUP IS A STORED FACT " +
+      "(`isGroup`, OSO-1713): one that shrinks to two seats, or has its name " +
+      "cleared, is a group still and stays renameable; only a 1:1 is " +
+      "refused. `can.rename` is the " +
       "same predicate, published. A non-participant gets 404, never 403, and " +
       "platform staff are not exempt.",
     schema: { params: IdParams, body: UpdateConversationBodySchema },
@@ -450,11 +451,8 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
            * property of the ROOM and not of the caller: every live seat in a
            * group thread may rename it, and no seat in a never-named 1:1 may.
            *
-           * `view` is read BEFORE the write, so `viewerOf` carries the name
-           * the conversation holds RIGHT NOW — which is what makes the last
-           * clear of a shrunk thread succeed and the next rename of it
-           * refuse. `canRenameConversation` is the same function `can.rename`
-           * is built from — D11's correspondence, in one predicate.
+           * `canRenameConversation` is the same function `can.rename` is
+           * built from — D11's correspondence, in one predicate.
            */
           if (!canRenameConversation(viewerOf(view, user.id))) {
             throw new Problem("validationFailed", {
@@ -684,6 +682,24 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       "(D13). `recipientUserIds` naming ONLY YOURSELF starts a note-to-self " +
       "conversation (`isSelfConversation`); it is not de-duplicated here, as " +
       "a 1:1 is not — `GET /users/{id}/messaging` finds the existing one. " +
+      "WITH `name` (OSO-1713) it is a GROUP conversation from the start " +
+      "(`isGroup`), and then, and only then, `recipientUserIds` may be empty " +
+      "and `bodyMarkdown` left out: a chat with nobody in it yet and nothing " +
+      "said, made for its invite link to fill. It is never a note to " +
+      "yourself. WITH `startAsGroup` it is a group conversation whatever " +
+      "else is sent: no name needed, any number of recipients from none, " +
+      "and no first message needed (then nothing is written and nobody is " +
+      "pushed). WITHOUT a first message every recipient must be somebody " +
+      "the caller already has contact with: `403` otherwise, naming them, " +
+      "because a request carries a message. With one, a recipient without " +
+      "prior contact gets a request as always. " +
+      "With one recipient it is a NEW group beside the pair's 1:1, which is " +
+      "how a link is shared from a 1:1 without opening its history. " +
+      "ASKED AGAIN the same way (one recipient, no name, no message) it " +
+      "answers the group the first call made, still `201`, while that one " +
+      "is untouched: only ever those two seats, neither left nor removed, " +
+      "no name and nothing in the thread. Otherwise a new one is made. A " +
+      "block or a decline by the other changes nothing here. " +
       "RATE LIMITED at 30 a day (quirk D6) — the cap the old system " +
       "had and this backend replaced with nothing. NO SHARED GROUP is " +
       "needed — for a 1:1 since OSO-1341, for two or more recipients since " +
@@ -705,7 +721,11 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
 
       const asked = [...new Set(body.recipientUserIds)];
       const recipientIds = asked.filter((id) => id !== user.id);
-      const raw = body.bodyMarkdown.trim();
+      const raw = (body.bodyMarkdown ?? "").trim();
+      // A name makes it a group from the start (OSO-1713); blank is no name.
+      const name = body.name?.trim() || null;
+      // Asked for as a group outright: no name, nobody and nothing said are all fine.
+      const asGroup = body.startAsGroup === true;
 
       /**
        * ONLY YOURSELF is a note-to-self conversation: one seat, no
@@ -714,10 +734,21 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
        * you are seated in every conversation you start anyway.
        */
       const toSelf = recipientIds.length === 0 && asked.includes(user.id);
-      if (recipientIds.length === 0 && !toSelf) {
+      if (recipientIds.length === 0 && !toSelf && name === null && !asGroup) {
         throw new Problem("validationFailed", { message: t(conversationMessages).noRecipient });
       }
-      if (raw === "") throw new Problem("bodyEmpty", { message: t(conversationMessages).noBody });
+      /**
+       * NOTHING SAID YET is for the one shape that has nobody to say it to: a
+       * named group with no recipients, which goes straight to its invite
+       * link. With recipients a first message is still what they are sent,
+       * unless the chat was asked for as a group (`startAsGroup`): that one
+       * may start silent with people in it.
+       */
+      const emptyGroup =
+        raw === "" && (asGroup || (name !== null && recipientIds.length === 0));
+      if (raw === "" && !emptyGroup) {
+        throw new Problem("bodyEmpty", { message: t(conversationMessages).noBody });
+      }
       if (recipientIds.length + 1 > dmsRepo.MAX_PARTICIPANTS) {
         throw new Problem("validationFailed", {
           message: t(conversationMessages).tooManyParticipants(dmsRepo.MAX_PARTICIPANTS),
@@ -759,23 +790,75 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
 
             const blocked = await dmsRepo.blockedByIds(ctx, user.id, recipientIds);
 
+            /**
+             * A REQUEST CARRIES A MESSAGE. A silent `startAsGroup` chat may
+             * hold people the creator already writes with; anybody else would
+             * get a request with nothing in it but an optional name, from
+             * anyone, to up to a full room of strangers at once. Refused, by
+             * name, and with a first message it is today's request.
+             *
+             * ASKED OF PRIOR CONTACT ALONE, NEVER OF A BLOCK. A stranger is
+             * refused whether or not they have blocked the creator, and
+             * somebody the creator writes with is let through whether or not
+             * they have (their seat is the silent `declined` below), and that
+             * includes somebody whose block declined the conversation they
+             * wrote in (`usersWithPriorContact` counts that seat): a create
+             * that worked before the block is not refused after it. Had a
+             * blocker counted as "not a request", a silent create to one
+             * stranger would succeed exactly when they had blocked.
+             */
+            if (asGroup && raw === "" && recipientIds.length > 0) {
+              const known = await dmsRepo.usersWithPriorContact(ctx, user.id, recipientIds);
+              const strangers = recipients.filter((r) => !known.has(r.id));
+              if (strangers.length > 0) {
+                throw new Problem("forbidden", {
+                  message: t(conversationMessages).silentGroupNeedsMessage(
+                    strangers.map((r) => displayName(r)).join(", "),
+                  ),
+                });
+              }
+            }
+
+            /**
+             * "DEL ET LINK" PRESSED AGAIN IN THE SAME 1:1 (OSO-1713) gets the
+             * group the first press made, while that one is still just the
+             * two of them and untouched (`findUntouchedPairGroup`), not one
+             * more empty group. AFTER every refusal above, so it answers
+             * nothing a fresh create would not. WHATEVER THE BLOCKS AND
+             * DECLINES: a blocked or declined caller gets the same group back
+             * as anybody, or the second press would be how they find out. The
+             * group is answered as it is; nobody's seat is touched.
+             * The lookup holds the pair's lock, so two quick presses make one.
+             */
+            if (asGroup && raw === "" && name === null && recipientIds.length === 1) {
+              const existingId = await dmsRepo.findUntouchedPairGroup(ctx, recipientIds[0]!);
+              if (existingId != null) {
+                const [existing] = await assembleConversations(ctx, [existingId], user.id);
+                if (existing) return existing;
+              }
+            }
+
             const { conversationId, messageId } = await dmsRepo.createConversation(
               ctx,
               {
                 creatorId: user.id,
                 recipientIds,
-                message: await renderMessageBody(ctx, raw, recipientIds),
+                message: emptyGroup ? null : await renderMessageBody(ctx, raw, recipientIds),
                 // Seated `declined`, silently. `dmRecipients` drops them, so
                 // the notification says nothing either.
                 blockedByIds: blocked,
+                name,
+                isGroup: asGroup,
               },
             );
 
-            await publishMessage(ctx, {
-              messageId,
-              conversationId,
-              authorId: user.id,
-            });
+            if (messageId != null) {
+              await publishMessage(ctx, {
+                messageId,
+                conversationId,
+                authorId: user.id,
+              });
+            }
 
             const [item] = await assembleConversations(
               ctx,
@@ -1225,6 +1308,97 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
     },
   });
 
+  /* removing somebody */
+
+  defineRoute(app, {
+    method: "DELETE",
+    url: "/conversations/:id/participants/:userId",
+    visibility: AUTHENTICATED,
+    summary: "Fjern en deltager fra samtalen.",
+    description:
+      "OSO-1713. ANY participant whose seat is accepted may remove anybody " +
+      "else from a GROUP conversation (`can.removeParticipants`, the same " +
+      "predicate; 403 otherwise): a group DM has no admin. Not from a 1:1 or " +
+      "a group's own chat, and not yourself (422: that is `leave`). 404 for " +
+      "somebody who holds no live seat here. The seat ends as a leave does " +
+      "(kept, `left`), and it is NEVER SILENT: the thread gets a system line, " +
+      "`actionCode: \"participant_removed\"` (NOT the older `removed_user`, " +
+      "whose author is the person removed), authored by whoever removed and with " +
+      "the removed person's name as `actionText` (\"Anna fjernede Bo fra " +
+      "samtalen\"), which everybody in the conversation sees, later joiners " +
+      "too, and nobody can delete. It raises the others' `hasUnseenActivity` " +
+      "and lifts the thread, as a rename does. Nobody is pushed. A removed " +
+      "person cannot come back through the invite link or `rejoin`; anybody " +
+      "may add them again by hand. An invite link they made stops working. " +
+      "Answers the conversation.",
+    schema: {
+      params: z.object({
+        id: z.coerce.number().int().positive(),
+        userId: z.coerce.number().int().positive(),
+      }),
+    },
+    response: { data: ConversationSchema },
+    handler: async (request) => {
+      const user = requireUser(request);
+      const { id: conversationId, userId: targetId } = request.params;
+
+      const removed = ok(
+        await request.data(async (ctx) => {
+          await requireSeat(ctx, conversationId);
+          // One roster change at a time, as an add (`lockConversation`).
+          await dmsRepo.lockConversation(ctx, conversationId);
+          const view = await dmsRepo.findConversationV1(ctx, conversationId);
+          if (!view) throw new Problem("notFound");
+          if (!canRemoveParticipants(viewerOf(view, user.id))) {
+            throw new Problem("forbidden", { message: t(conversationMessages).cannotRemoveHere });
+          }
+          if (targetId === user.id) {
+            throw new Problem("validationFailed", { message: t(conversationMessages).cannotRemoveSelf });
+          }
+          const target = view.seats.find((s) => s.user.id === targetId);
+          if (!target) throw new Problem("notFound");
+
+          // Their link stops with them, as when they leave.
+          await conversationInvitesRepo.revokeLinks(ctx, {
+            conversationId,
+            revokedById: user.id,
+            createdById: targetId,
+          });
+          await dmsRepo.removeParticipant(ctx, conversationId, targetId);
+          /**
+           * A NEW CODE, `participant_removed`, and not `removed_user`: that
+           * one's author is the person REMOVED (quirk Q20) and shipped
+           * clients draw it "X blev fjernet", which here would name the
+           * remover as the one removed. A client that does not know the new
+           * code falls back to its neutral line.
+           *
+           * THE LINE NAMES BOTH: its author is who removed, and the removed
+           * person's name is frozen on it (`actionText`), as a rename's new
+           * name is, so it reads the same after either account changes or
+           * goes. Like a rename it does not move the thread itself; the
+           * signal does, for the seats it newly raises.
+           */
+          await dmsRepo.appendSystemMessage(
+            ctx,
+            conversationId,
+            user.id,
+            "participant_removed",
+            displayName(target.user),
+            { bumpsThread: false },
+          );
+          await dmsRepo.signalConversationActivity(ctx, conversationId, user.id, { bumpsThread: true });
+
+          const [item] = await assembleConversations(ctx, [conversationId], user.id);
+          if (!item) throw new Problem("internalError");
+          return item;
+        }),
+      );
+      // The conversation leaves the removed person's badge (OSO-1442).
+      await syncBadge(targetId);
+      return removed;
+    },
+  });
+
   /* leaving */
 
   defineRoute(app, {
@@ -1269,6 +1443,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
           // the others (`NEWS_SYSTEM_CODES`), floats the thread, and notifies
           // them — "Thea forlod jeres samtale".
           const lineId = await dmsRepo.appendSystemMessage(ctx, conversationId, user.id, "user_left");
+          // Their invite link stops here too (`setParticipantState`, OSO-1713).
           await dmsRepo.setParticipantState(ctx, conversationId, user.id, "left");
           // Not from a 1:1 request never answered: a push the moment it is
           // left would tell a stranger their message reached a real person.

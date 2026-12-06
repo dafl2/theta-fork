@@ -8,6 +8,7 @@ import {
   jsonb,
   pgSequence,
   pgTable,
+  primaryKey,
   smallint,
   text,
   uniqueIndex,
@@ -85,6 +86,16 @@ export const conversations = pgTable(
      * refuse to add to or leave a group's chat.
      */
     groupId: fk().references(() => groups.id, { onDelete: "cascade" }),
+    /**
+     * A GROUP CONVERSATION, AS A STORED FACT (OSO-1713, drizzle/0179), not a
+     * seat count: true from the start for one made with a name and nobody in
+     * it yet, and from the moment a DM first holds more than two seats (the
+     * trigger `conversation_participants_is_group_trg`, so no writer can
+     * forget). Never unset: a group does not turn into a 1:1 or a note to
+     * yourself when people leave or the name is cleared. About DMs only; a
+     * group's own chat (`group_id`) is a group conversation by being one.
+     */
+    isGroup: boolean().notNull().default(false),
     /**
      * The conversation's data key, WRAPPED by OpenBao transit key `theta-dm`
      * (DM_LOCAL_KEK on stage/dev) — drizzle/0092. Read and written only by
@@ -181,6 +192,12 @@ export const conversationParticipants = pgTable(
 
     /** Kept after leaving so the thread history stays attributable. */
     leftAt: ts(),
+    /**
+     * THIS SEAT WAS ENDED BY SOMEBODY ELSE (OSO-1713, "Fjern fra samtalen"):
+     * `left` like any other, but not theirs to walk back into. The invite
+     * link and `rejoin` refuse it; being added by hand clears it.
+     */
+    removedAt: ts(),
 
     ...timestamps,
   },
@@ -543,5 +560,56 @@ export const dmReports = pgTable(
       "dm_reports_snapshot_pictures_sealed",
       sql`NOT jsonb_path_exists(${t.messagesSnapshot}, '$[*].pictures[*] ? (!(@ starts with "dm1."))')`,
     ),
+  ],
+);
+
+/**
+ * A GROUP CONVERSATION'S INVITE LINK (OSO-1713): one URL, and its QR code,
+ * that anybody holding may follow into the chat. `group_invite_links`' shape
+ * (drizzle/0027) for a conversation: a token derived from the row id and
+ * hashed here, `revokedAt` rather than a delete, and at most one live link
+ * per conversation.
+ *
+ * THE LINK CARRIES ITS CREATOR'S STANDING. It resolves only while
+ * `createdById` holds an accepted seat and may write to strangers; every
+ * token read goes through `app_conversation_invite_link_resolve`
+ * (drizzle/0179), which is where that is decided.
+ */
+export const conversationInviteLinks = pgTable(
+  "conversation_invite_links",
+  {
+    id: pk(),
+    conversationId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    createdById: fk().references(() => users.id, { onDelete: "set null" }),
+    tokenHash: text().notNull(),
+    revokedAt: ts(),
+    revokedById: fk().references(() => users.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("conversation_invite_links_token_hash_key").on(t.tokenHash),
+    uniqueIndex("conversation_invite_links_one_live_idx")
+      .on(t.conversationId)
+      .where(sql`${t.revokedAt} IS NULL`),
+  ],
+);
+
+/** One person one link seated. Written by `app_join_conversation_through_link` alone. */
+export const conversationInviteLinkJoins = pgTable(
+  "conversation_invite_link_joins",
+  {
+    linkId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => conversationInviteLinks.id, { onDelete: "cascade" }),
+    userId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    ...createdAtOnly,
+  },
+  (t) => [
+    primaryKey({ columns: [t.linkId, t.userId] }),
+    index("conversation_invite_link_joins_user_id_idx").on(t.userId),
   ],
 );

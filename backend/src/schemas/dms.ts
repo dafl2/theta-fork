@@ -78,6 +78,22 @@ export const ConversationCapabilitiesSchema = z
      */
     addParticipants: z.boolean(),
     /**
+     * OSO-1713. May I show, copy, share, make and revoke this conversation's
+     * INVITE LINK (and its QR code)? Whoever may add people, in a GROUP
+     * conversation only (`isGroup`, and not a group's own chat): a 1:1 never
+     * has a link. False for somebody who may not write to strangers. The
+     * `/conversations/{id}/invite-link` routes refuse on the same predicate.
+     */
+    inviteLink: z.boolean(),
+    /**
+     * OSO-1713, "Fjern fra samtalen". May I remove somebody else from this
+     * conversation? Any ACCEPTED seat of a group conversation that is not a
+     * group's own chat; there is no admin role. `DELETE
+     * /conversations/{id}/participants/{userId}` refuses on the same
+     * predicate.
+     */
+    removeParticipants: z.boolean(),
+    /**
      * May I give this conversation a name, or change the one it has? Group
      * threads (more than two seats) AND any thread that already holds a name,
      * and then ANY live seat rather than the creator alone — a name reaches
@@ -303,6 +319,12 @@ export const ConversationSchema = z
      * notifications use it too.
      */
     avatar: AvatarSchema,
+    /**
+     * A STORED FACT, not a seat count (OSO-1713): true from the moment a
+     * conversation is started with a name or first holds more than two
+     * seats, and never false again, however many leave. A group's own chat
+     * is one too.
+     */
     isGroup: z.boolean(),
     /**
      * A NOTE TO YOURSELF: the viewer is the only seat this conversation has
@@ -618,6 +640,8 @@ export const MessageReactionsSchema = z
 
 /* The writes. */
 
+export const MAX_CONVERSATION_NAME_LENGTH = 80;
+
 export const CreateConversationBodySchema = z
   .strictObject({
     /**
@@ -625,8 +649,32 @@ export const CreateConversationBodySchema = z
      * resolving a handle server-side was the step that let an admin message an
      * unrelated same-named account (OSO-357).
      */
-    recipientUserIds: z.array(entityId("user")).min(1),
-    bodyMarkdown: z.string(),
+    recipientUserIds: z.array(entityId("user")),
+    /**
+     * The first message. May be left out with `startAsGroup`, and with `name`
+     * and nobody else (both below); then nothing is written and nobody is
+     * pushed.
+     */
+    bodyMarkdown: z.string().optional(),
+    /**
+     * OSO-1713: START A GROUP CONVERSATION, called this. It is a group from
+     * the start (`isGroup`), whoever is in it, and it is the one shape that
+     * may have NO recipients and NO first message: a chat made for its invite
+     * link to fill. Trimmed; blank is as if it were left out.
+     */
+    name: z.string().max(MAX_CONVERSATION_NAME_LENGTH).optional(),
+    /**
+     * OSO-1713: START A GROUP CONVERSATION, whoever is in it and whether or
+     * not it has a name. `isGroup` from the start, so its invite link works
+     * right away; `recipientUserIds` may be empty (a chat made for its link
+     * to fill), `name` and `bodyMarkdown` are both optional. Recipients are
+     * seated by the usual rule (accepted with prior contact, else a request);
+     * WITHOUT a first message a recipient who would get a request is a `403`.
+     * With ONE recipient it is a new group next to the pair's 1:1, never that
+     * 1:1: "Del et link" from a 1:1 starts one, and the 1:1's history stays
+     * the pair's. Absent or false: the rules above, unchanged.
+     */
+    startAsGroup: z.boolean().optional(),
   })
   .meta({ id: "CreateConversation" });
 
@@ -758,8 +806,6 @@ export const AddParticipantsBodySchema = z
   .meta({ id: "AddParticipants" });
 
 /** The bound the column's CHECK constraint repeats. A header label, not a title. */
-export const MAX_CONVERSATION_NAME_LENGTH = 80;
-
 export const UpdateConversationBodySchema = z
   .strictObject({
     /**

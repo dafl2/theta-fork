@@ -47,6 +47,20 @@ export default defineMessages({
     linkExistingCta: "Bliv medlem",
     linkExistingFine: "Var det ikke dig, behøver du ikke gøre noget — din konto er uændret.",
 
+    /**
+     * A group conversation's invite link (OSO-1713). `name` is `null` for a
+     * conversation nobody has named; a set one arrives already rendered.
+     */
+    conversationLinkActivationSubject: (name: string | null) =>
+      `Vælg en adgangskode og kom med i ${name ?? "en gruppesamtale"}`,
+    conversationLinkActivationBody: (name: string | null) =>
+      `Du er inviteret med i ${name === null ? "en gruppesamtale" : `samtalen ${name}`} på Theta. Vælg en adgangskode for at oprette din konto.`,
+    conversationLinkExistingSubject: (name: string | null) => `Kom med i ${name ?? "en gruppesamtale"}`,
+    conversationLinkExistingBody: (name: string | null) =>
+      `Nogen har brugt din e-mailadresse til at oprette en konto på Theta, men du har allerede en. Log ind og følg linket herunder for at komme med i ${name === null ? "en gruppesamtale" : `samtalen ${name}`}.`,
+    conversationLinkExistingCta: "Gå med i samtalen",
+    conversationLinkExistingFine: "Var det ikke dig, behøver du ikke gøre noget. Din konto er uændret.",
+
     /** A member's personal invitation link (OSO-454): the inviter, not a group. */
     personalLinkActivationSubject: (inviter: string) => `${inviter} har inviteret dig til Theta`,
     personalLinkActivationBody: (inviter: string) =>
@@ -266,6 +280,16 @@ export default defineMessages({
     linkExistingCta: "Join",
     linkExistingFine: "If it wasn't you, you don't need to do anything — your account is unchanged.",
 
+    conversationLinkActivationSubject: (name) =>
+      `Choose a password and join ${name ?? "a group conversation"}`,
+    conversationLinkActivationBody: (name) =>
+      `You have been invited to join ${name === null ? "a group conversation" : `the conversation ${name}`} on Theta. Choose a password to create your account.`,
+    conversationLinkExistingSubject: (name) => `Join ${name ?? "a group conversation"}`,
+    conversationLinkExistingBody: (name) =>
+      `Someone used your email address to create an account on Theta, but you already have one. Sign in and follow the link below to join ${name === null ? "a group conversation" : `the conversation ${name}`}.`,
+    conversationLinkExistingCta: "Join the conversation",
+    conversationLinkExistingFine: "If it wasn't you, you don't need to do anything. Your account is unchanged.",
+
     personalLinkActivationSubject: (inviter) => `${inviter} has invited you to Theta`,
     personalLinkActivationBody: (inviter) =>
       `${inviter} has invited you to Theta. Choose a password and you're in.`,
@@ -473,6 +497,17 @@ export default defineMessages({
     linkExistingCta: "Ilaasortanngorit",
     linkExistingFine: "Illiunngiuguit iliuuseqartariaqanngilatit — kontot allannguuteqanngilaq.",
 
+    // Placeholders for the translator (OSO-1713): klPending, so readers get the Danish.
+    conversationLinkActivationSubject: (name) =>
+      `Vælg en adgangskode og kom med i ${name ?? "en gruppesamtale"}`,
+    conversationLinkActivationBody: (name) =>
+      `Du er inviteret med i ${name === null ? "en gruppesamtale" : `samtalen ${name}`} på Theta. Vælg en adgangskode for at oprette din konto.`,
+    conversationLinkExistingSubject: (name) => `Kom med i ${name ?? "en gruppesamtale"}`,
+    conversationLinkExistingBody: (name) =>
+      `Nogen har brugt din e-mailadresse til at oprette en konto på Theta, men du har allerede en. Log ind og følg linket herunder for at komme med i ${name === null ? "en gruppesamtale" : `samtalen ${name}`}.`,
+    conversationLinkExistingCta: "Gå med i samtalen",
+    conversationLinkExistingFine: "Var det ikke dig, behøver du ikke gøre noget. Din konto er uændret.",
+
     // The name goes into a case ending only in the subject: the body receives
     // it wrapped in <strong>, where `klCase` would read the tag, not the name.
     personalLinkActivationSubject: (inviter) => `${klCase(inviter, "-p", "-ip")} Theta-mut qaaqquvaatit`,
@@ -654,7 +689,9 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "accountCodeBody", "accountCodeFine", "accountCodeHeading", "accountCodeLifetime",
-    "accountCodeSubject", "eventSignupCta", "eventSignupExistingBody", "eventSignupExistingFine",
+    "accountCodeSubject", "conversationLinkActivationBody", "conversationLinkActivationSubject",
+    "conversationLinkExistingBody", "conversationLinkExistingCta", "conversationLinkExistingFine",
+    "conversationLinkExistingSubject", "eventSignupCta", "eventSignupExistingBody", "eventSignupExistingFine",
     "eventSignupHeading", "eventSignupNewBody", "eventSignupNewFine", "eventSignupSubject",
     "groupCreationBody", "groupCreationCodeLifetime", "groupCreationCta", "groupCreationFine",
     "groupCreationHeading", "groupCreationOrLink", "groupCreationOrLinkText",

@@ -55,6 +55,8 @@ export {
   buildVerificationAnnouncementEmail,
   buildVerificationRequestEmail,
   buildExistingUserInviteEmail,
+  buildConversationLinkActivationEmail,
+  buildConversationLinkExistingUserEmail,
   buildGroupLinkActivationEmail,
   buildGroupLinkExistingUserEmail,
   buildInviteEmail,

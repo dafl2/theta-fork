@@ -236,6 +236,7 @@ describe("the write gate", () => {
     "POST /api/v1/registrations/activation-status",
     "POST /api/v1/registrations/activation-resend",
     "POST /api/v1/invite-links/token/:token/registrations",
+    "POST /api/v1/conversation-invite-links/token/:token/registrations",
     "POST /api/v1/personal-invite-links/token/:token/registrations",
     "POST /api/v1/messenger-claims/:token/registrations",
     // The person's own account, profile and private state.
@@ -305,6 +306,8 @@ describe("the write gate", () => {
     // Kept, not refused: the handler holds the join or the group (held.ts).
     "PUT /api/v1/groups/:ref/membership",
     "POST /api/v1/invite-links/token/:token/join",
+    "POST /api/v1/conversation-invite-links/token/:token/join",
+    "DELETE /api/v1/me/verification/held-conversation-joins/:conversationId",
     "POST /api/v1/invites/token/:token/accept",
     "POST /api/v1/group-creation-requests",
     "POST /api/v1/group-creation-requests/preview",
@@ -1031,6 +1034,7 @@ describe("held joins", () => {
     expect(verified.json<{ data: { completed: unknown } }>().data.completed).toEqual({
       joins: [{ group: { id: group.id, slug: String(group.id), name: group.name }, status: "active" }],
       createdGroups: [],
+      conversationJoins: [],
     });
     expect(await membership(group.id, lurker.id)).toBe("active");
     expect(await heldJoins(lurker.id)).toEqual([]);

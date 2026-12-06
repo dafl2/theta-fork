@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createdAtOnly, fk, pk, publicPk, ts, nowDefault } from "./_shared.ts";
 import { privacyLevel } from "./enums.ts";
+import { conversations } from "./conversations.ts";
 import { groups } from "./groups.ts";
 import { users } from "./users.ts";
 
@@ -148,6 +149,36 @@ export const heldJoins = pgTable(
       "held_joins_kind_check",
       sql`${t.kind} IN ('join', 'invite_link', 'invite', 'link_signup')`,
     ),
+  ],
+);
+
+/**
+ * A GROUP CONVERSATION'S INVITE LINK FOLLOWED BY SOMEBODY UNVERIFIED
+ * (OSO-1713): kept, and run through the link's ordinary join once they are
+ * verified. Also what an account made through the link leaves behind, for
+ * its activation and verification to run. A table of its own rather than a
+ * nullable `held_joins.group_id`: every reader of that table is about a
+ * group, and the previous build would drop a row of a kind it does not know.
+ * A revoked link, or one whose creator has left, makes the join fail when it
+ * is run, and the row is dropped.
+ */
+export const heldConversationJoins = pgTable(
+  "held_conversation_joins",
+  {
+    id: pk(),
+    userId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    conversationId: bigint({ mode: "number" })
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    tokenHash: text().notNull(),
+    attempts: integer().notNull().default(0),
+    ...createdAtOnly,
+  },
+  (t) => [
+    uniqueIndex("held_conversation_joins_user_conversation_key").on(t.userId, t.conversationId),
+    index("held_conversation_joins_conversation_id_idx").on(t.conversationId),
   ],
 );
 
