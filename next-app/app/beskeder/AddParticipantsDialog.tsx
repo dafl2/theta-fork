@@ -20,8 +20,18 @@ import { useUsersMessaging } from "@/lib/hooks/useUserMessaging";
 import { BUTTON_EDGE } from "@/components/ui/forcedColors";
 import { ConversationInviteLink } from "./ConversationInviteLink";
 
-/** `/beskeder/<id>?tilfoej=link`: the chat opens with "Tilføj deltagere" up and its link made. */
-export const ADD_PARAM = "tilfoej";
+/**
+ * THE CHAT JUST STARTED FROM A 1:1'S "DEL ET LINK", on its way to its page,
+ * where "Tilføj deltagere" opens with the link made at once. Handed over in
+ * memory and honoured ONCE, never in the address: a `?tilfoej=link` could be
+ * bookmarked or crafted, and opening it would quietly make a link again in a
+ * chat whose link had been switched off.
+ */
+let arriving: number | null = null;
+export const arrivingForLink = (conversationId: number) => arriving === conversationId;
+export function arrivedForLink() {
+  arriving = null;
+}
 
 /** May the viewer bring anybody in at all: by picking them, or by the link (OSO-1713). */
 export function canAddAnyone(conversation: Conversation): boolean {
@@ -236,7 +246,7 @@ export function AddParticipantsDialog({
  * "DEL ET LINK" IN A 1:1 (OSO-1713, Niels 2026-12-06). A 1:1 never becomes a
  * group by a link: pressing it starts a new group conversation with the two
  * of them, no name and no message, and goes there with "Tilføj deltagere"
- * open on the new chat's link (`ADD_PARAM`). The line says so before the press.
+ * open on the new chat's link (`arrivingForLink`). The line says so before the press.
  */
 function StartGroupWithLink({ other, onStarted }: { other: UserSummary; onStarted: () => void }) {
   const t = useT(invite);
@@ -261,7 +271,8 @@ function StartGroupWithLink({ other, onStarted }: { other: UserSummary; onStarte
           lock(async () => {
             const made = await start.mutateAsync({ startAsGroup: true, recipientUserIds: [other.id] });
             onStarted();
-            router.push(`/beskeder/${made.id}?${ADD_PARAM}=link`);
+            arriving = made.id;
+            router.push(`/beskeder/${made.id}`);
           })
         }
       >

@@ -3,11 +3,12 @@
 import { isMuted } from "@/lib/conversationMute";
 import { ConversationAvatar } from "@/components/ConversationAvatar";
 import { BackLink } from "@/components/BackLink";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import type { Conversation } from "@/lib/api/messages";
 import { HeaderCallButtons } from "@/experiments/calls/HeaderCallButtons";
 import { ConversationMenu } from "./ConversationMenu";
-import { ADD_PARAM } from "./AddParticipantsDialog";
+import { arrivedForLink, arrivingForLink } from "./AddParticipantsDialog";
 import {
   conversationTitle,
   otherParticipants,
@@ -37,8 +38,12 @@ export function ConversationHeader({
   detailsUnfolded?: boolean;
 }) {
   const router = useRouter();
-  // Arriving from "Del et link" in a 1:1 (OSO-1713): the new chat opens on its link.
-  const addAtStart = useSearchParams()?.get(ADD_PARAM) === "link";
+  // Arriving from "Del et link" in a 1:1 (OSO-1713): the new chat opens on its
+  // link, this once. Read as the header mounts and forgotten at once after.
+  const [addAtStart] = useState(() => arrivingForLink(conversation.id));
+  useEffect(() => {
+    if (addAtStart) arrivedForLink();
+  }, [addAtStart]);
   const t = useT(m);
   const locale = useLocale();
   const others = otherParticipants(conversation.participants);
@@ -122,8 +127,6 @@ export function ConversationHeader({
           conversation={conversation}
           onGone={() => router.push("/beskeder")}
           addAtStart={addAtStart}
-          // Out of the address, so a reload does not open it again.
-          onAddClosed={addAtStart ? () => router.replace(`/beskeder/${conversation.id}`) : undefined}
         />
         </div>
       </div>

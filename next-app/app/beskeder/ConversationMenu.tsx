@@ -68,7 +68,6 @@ export function ConversationMenu({
   onGone,
   onShowInfo,
   addAtStart = false,
-  onAddClosed,
 }: {
   conversation: Conversation;
   /** Smaller trigger for the chat dock's 48px header. */
@@ -94,8 +93,6 @@ export function ConversationMenu({
    * page's header on a chat just made from "Del et link" in a 1:1 (OSO-1713).
    */
   addAtStart?: boolean;
-  /** "Tilføj deltagere" was closed: the header takes `addAtStart` out of the address. */
-  onAddClosed?: () => void;
 }) {
   const t = useT(m);
   const tc = useT(mc);
@@ -616,10 +613,7 @@ export function ConversationMenu({
         <AddParticipantsDialog
           conversation={conversation}
           linkAtOnce={addAtStart}
-          onClose={() => {
-            setAddOpen(false);
-            onAddClosed?.();
-          }}
+          onClose={() => setAddOpen(false)}
         />
       )}
 

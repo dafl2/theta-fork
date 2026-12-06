@@ -158,7 +158,7 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
             roster in the header, and this pane is the one place that would
             otherwise stop answering "who am I talking to". */}
         {/* A group's own chat says whose it is below, instead. */}
-        {!conversation.group && conversation.name && (
+        {!conversation.group && conversation.name && participants.length > 0 && (
           <p className="mt-1 text-xs text-subtle-foreground">
             {participantNames(participants, { locale })}
           </p>
