@@ -11,6 +11,7 @@ import { errorText } from "@/lib/errors";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/eventOrganizers";
 import eventMessages from "@/lib/i18n/messages/cEvents";
+import grouplessMessages from "@/lib/i18n/messages/grouplessEvents";
 import { Avatar } from "./ui/Avatar";
 import { Button } from "./ui/Button";
 import { Input } from "./ui/Input";
@@ -260,6 +261,7 @@ function NewGroupDialog({
  */
 export function EventEditorsField({ event, myGroups }: { event: ThetaEvent; myGroups: Group[] }) {
   const t = useT(m);
+  const tGroupless = useT(grouplessMessages);
   const id = useId();
   const setEditor = useSetEventEditor(event.id);
   const [term, setTerm] = useState("");
@@ -275,8 +277,10 @@ export function EventEditorsField({ event, myGroups }: { event: ThetaEvent; myGr
     event.discussionGroupId ??
     event.groups[0]?.id;
   const taken = new Set([event.createdBy?.id, ...event.editors.map((u) => u.id)]);
-  // An event with no group (OSO-1643) finds them among its own people: who is going or interested.
+  // An event with no group (OSO-1643) finds them among its own people: who is
+  // going or interested. Anybody else is a 422, whose sentence shows below.
   const found = useUserSearch(term, groupId, true, event.groupless ? event.id : null).filter((u) => !taken.has(u.id));
+  const searchLabel = event.groupless ? tGroupless.findAttendee : t.searchMembers;
 
   return (
     <div>
@@ -327,8 +331,8 @@ export function EventEditorsField({ event, myGroups }: { event: ThetaEvent; myGr
         )}
         <Input
           type="search"
-          aria-label={t.searchMembers}
-          placeholder={t.searchMembers}
+          aria-label={searchLabel}
+          placeholder={searchLabel}
           value={term}
           onChange={(e) => setTerm(e.target.value)}
         />

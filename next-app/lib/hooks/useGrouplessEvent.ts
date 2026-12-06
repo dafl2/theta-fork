@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import type { UploadScope } from "@theta/api-client";
+import type { PostCard, UploadScope } from "@theta/api-client";
 
 /**
  * THE DISCUSSION OF AN EVENT WITH NO GROUP (OSO-1643). Its posts are filed
@@ -23,10 +23,9 @@ export function useGrouplessEventId(): number | null {
  * says (`discussionEvent`, on every post whose container is an event), so a
  * card drawn anywhere (the moderation queue, its own page) knows.
  */
-export function grouplessEventOf(post: object): number | null {
-  // Read structurally: a generated client from before the field has no key for it.
-  const event = (post as { discussionEvent?: { id: number; groupless: boolean } | null }).discussionEvent;
-  return event?.groupless ? event.id : null;
+export function grouplessEventOf(post: Pick<PostCard, "discussionEvent">): number | null {
+  // Group events' posts carry it too, with `groupless: false`.
+  return post.discussionEvent?.groupless === true ? post.discussionEvent.id : null;
 }
 
 /** Where a post's or comment's files are uploaded: the event in a groupless discussion, else the group. */

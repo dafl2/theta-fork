@@ -487,6 +487,9 @@ export default function EventDetailClient({
                 </svg>
                 {t.signInToRsvp}
               </Link>
+            ) : event.viewerRemoved ? (
+              // The organisers took them off an event with no group (OSO-1643).
+              <p className="text-sm text-muted-foreground">{tGroupless.youWereRemoved}</p>
             ) : event.myAttendanceRequest || event.can.requestAttendance ? (
               // Invite-only and not on the list (spec 2026-10-30): a request,
               // or where it stands.
@@ -496,10 +499,6 @@ export default function EventDetailClient({
                 canRequest={event.can.requestAttendance}
                 question={event.requestQuestion}
               />
-            ) : event.groupless && !canRsvp ? (
-              // No group to join (OSO-1643): signed in and not able to answer
-              // here is somebody the organisers took off it.
-              <p className="text-sm text-muted-foreground">{tGroupless.youWereRemoved}</p>
             ) : canRsvp ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <EventRsvpButton

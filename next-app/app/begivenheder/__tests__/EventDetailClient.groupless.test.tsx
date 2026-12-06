@@ -85,6 +85,7 @@ function makeEvent(can: Record<string, boolean>, over: Record<string, unknown> =
     discussionGroupId: null,
     groupless: true,
     listed: false,
+    viewerRemoved: false,
     rsvpSummary: { goingCount: 2, interestedCount: 0, notGoingCount: 0 },
     myRsvp: null,
     goingAvatars: [],
@@ -133,13 +134,19 @@ describe("EventDetailClient — an event with no group (OSO-1643)", () => {
   });
 
   it("tells somebody the organisers removed why they cannot answer, and offers no group to join", async () => {
-    event = makeEvent({});
+    event = makeEvent({}, { viewerRemoved: true });
     await renderPage();
     expect(
       screen.getByText("Arrangørerne har fjernet dig fra begivenheden, så du kan ikke tilmelde dig."),
     ).toBeInTheDocument();
     expect(screen.queryByTestId("rsvp")).toBeNull();
     expect(screen.queryByRole("button", { name: /Bliv medlem/ })).toBeNull();
+  });
+
+  it("does not call somebody removed who merely cannot answer", async () => {
+    event = makeEvent({});
+    await renderPage();
+    expect(screen.queryByText(/har fjernet dig/)).toBeNull();
   });
 
   it("gives its organisers a remove on every attendee but themselves and the creator, and the removed under Fjernet", async () => {

@@ -21,6 +21,7 @@ export default defineMessages({
     undoNamed: (name: string) => `Fortryd at ${name} blev fjernet`,
     failed: "Det lykkedes ikke. Prøv igen.",
     youWereRemoved: "Arrangørerne har fjernet dig fra begivenheden, så du kan ikke tilmelde dig.",
+    findAttendee: "Find en deltager",
   },
   en: {
     visibility: "Who can find it?",
@@ -38,6 +39,7 @@ export default defineMessages({
     undoNamed: (name) => `Undo removing ${name}`,
     failed: "That didn't work. Try again.",
     youWereRemoved: "The organisers have removed you from this event, so you can't sign up.",
+    findAttendee: "Find someone attending",
   },
   // Not yet translated: shown in Danish (klPending).
   kl: {
@@ -56,10 +58,11 @@ export default defineMessages({
     undoNamed: (name) => `Fortryd at ${name} blev fjernet`,
     failed: "Det lykkedes ikke. Prøv igen.",
     youWereRemoved: "Arrangørerne har fjernet dig fra begivenheden, så du kan ikke tilmelde dig.",
+    findAttendee: "Find en deltager",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  // Greenlandic not yet reviewed: shown in Danish.
   klPending: [
-    "failed", "linkOnly", "noneRemoved", "removeBody", "removeFromEvent", "removeNamed",
+    "failed", "findAttendee", "linkOnly", "noneRemoved", "removeBody", "removeFromEvent", "removeNamed",
     "removeTitle", "removedTab", "removing", "showOnTheta", "undo", "undoNamed", "visibility",
     "visibilityNote", "youWereRemoved",
   ],
