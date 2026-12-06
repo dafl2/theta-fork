@@ -1,3 +1,4 @@
+import { revokeLinks } from "./conversation-invites.ts";
 import { and, asc, desc, eq, gte, inArray, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
 import { thetaVerifiedAtOf } from "../db/verified.ts";
 import { mutedNow, mutedUntilNow } from "../db/seat-mute.ts";
@@ -1289,6 +1290,17 @@ export async function setParticipantState(
   userId: number,
   state: ConversationState,
 ): Promise<void> {
+  /**
+   * AN INVITE LINK STOPS WITH ITS CREATOR'S SEAT (OSO-1713), for good: on a
+   * leave, and on a DECLINE too (a block declines the blocker's seat). The
+   * token lookup refuses a creator who is not `accepted` anyway, but a reply
+   * accepts a declined seat again, and without this stamp the link would
+   * come back to life with it. Before the seat changes, while it may still
+   * write the row.
+   */
+  if (state === "declined" || state === "left") {
+    await revokeLinks(ctx, { conversationId, revokedById: userId, createdById: userId });
+  }
   await ctx.tx
     .update(conversationParticipants)
     .set({

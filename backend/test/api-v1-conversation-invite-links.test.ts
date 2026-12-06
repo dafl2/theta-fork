@@ -380,6 +380,32 @@ describe("the link", () => {
     expect((await join(await linkToken(conv.id, bo!), dan!)).statusCode).toBe(200);
   });
 
+  it("is not declined away by a block in a group of two, and stays dead after a decline", async () => {
+    const [anna, bo, dan] = await Promise.all([person("Anna A"), person("Bo B"), person("Dan D")]);
+    const conv = await groupChat(anna!, [bo!]);
+    const token = await linkToken(conv.id, anna!);
+
+    // Two seats and a name: a group, not the pair's 1:1. Blocking Bo declines nothing here.
+    expect((await req("PUT", `/me/blocks/${bo!.id}`, anna!)).statusCode).toBeLessThan(300);
+    expect((await seat(conv.id, anna!.id))!.state).toBe("accepted");
+    expect((await tokenRead(token, null)).statusCode).toBe(200);
+
+    // The report-and-block path declines THIS conversation by name: the
+    // blocker's link stops there...
+    const other = await groupChat(bo!, [dan!]);
+    const bos = await linkToken(other.id, bo!);
+    expect((await tokenRead(bos, null)).statusCode).toBe(200);
+    expect((await req("POST", `/conversations/${other.id}/decline`, bo!)).statusCode).toBe(200);
+    expect((await seat(other.id, bo!.id))!.state).toBe("declined");
+    expect((await tokenRead(bos, null)).statusCode).toBe(404);
+    // ...and does not come back when a reply accepts his seat again.
+    await admin`UPDATE conversation_participants SET state = 'accepted'
+                 WHERE conversation_id = ${other.id} AND user_id = ${bo!.id}`;
+    expect((await tokenRead(bos, null)).statusCode).toBe(404);
+    expect((await join(bos, anna!)).statusCode).toBe(404);
+    expect(data(await req("GET", `/conversations/${other.id}/invite-link`, bo!))).toBeNull();
+  });
+
   it("unfurls as an invitation card that names the chat and nothing else", async () => {
     const anna = await person("Anna A");
     const conv = await groupChat(anna, [], "Fredagsbar");
@@ -760,9 +786,14 @@ describe("an unverified joiner (OSO-1577)", () => {
         data<{ heldConversationJoins: unknown[] }>(await req("GET", "/me/verification", ida!)).heldConversationJoins,
       ).toEqual([]);
 
-      // A link revoked while they waited seats nobody, and the row is dropped.
+      // A link revoked while they waited takes the kept join with it: the
+      // verification sheet stops naming the chat, and nobody is seated.
       expect(code(await join(token, ida!))).toBe("joinHeld");
       expect((await req("DELETE", `/conversations/${conv.id}/invite-link`, anna!)).statusCode).toBe(204);
+      expect(await admin`SELECT 1 FROM held_conversation_joins WHERE user_id = ${ida!.id}`).toHaveLength(0);
+      expect(
+        data<{ heldConversationJoins: unknown[] }>(await req("GET", "/me/verification", ida!)).heldConversationJoins,
+      ).toEqual([]);
       await verify(ida!.id);
       expect((await completeHeld(ida!.id, app.log)).conversationJoins).toEqual([]);
       expect(await seat(conv.id, ida!.id)).toBeNull();

@@ -1,5 +1,5 @@
-import { and, eq, isNull, sql } from "drizzle-orm";
-import { conversationInviteLinks } from "../db/schema/index.ts";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { conversationInviteLinks, heldConversationJoins } from "../db/schema/index.ts";
 import { openSealedName } from "../modules/dms/sealed.ts";
 import type { DataContext } from "./context.ts";
 import { MAX_PARTICIPANTS } from "./dms.ts";
@@ -108,6 +108,10 @@ export async function setLinkTokenHash(ctx: DataContext, linkId: number, tokenHa
  * `createdById` made (they are leaving, or being removed, and a link stops
  * with its creator). A STAMP, NOT A DELETE: the token is derived from the row
  * id, and the row remembers whom the link seated. Answers how many it stamped.
+ *
+ * THE JOINS KEPT THROUGH A REVOKED LINK GO WITH IT (`held_conversation_joins`
+ * by its token hash): they could never run, and until then the verification
+ * sheet would go on naming a chat whose door was closed on purpose.
  */
 export async function revokeLinks(
   ctx: DataContext,
@@ -123,7 +127,18 @@ export async function revokeLinks(
         ...(input.createdById == null ? [] : [eq(conversationInviteLinks.createdById, input.createdById)]),
       ),
     )
-    .returning({ id: conversationInviteLinks.id });
+    .returning({ id: conversationInviteLinks.id, tokenHash: conversationInviteLinks.tokenHash });
+  if (rows.length > 0) {
+    await ctx.tx.delete(heldConversationJoins).where(
+      and(
+        eq(heldConversationJoins.conversationId, input.conversationId),
+        inArray(
+          heldConversationJoins.tokenHash,
+          rows.map((r) => r.tokenHash),
+        ),
+      ),
+    );
+  }
   return rows.length;
 }
 

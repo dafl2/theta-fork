@@ -47887,9 +47887,6 @@ export interface components {
             firstName: string;
             lastName: string;
         };
-        CreateConversationInviteLinkInput: {
-            replace?: boolean;
-        };
         CreatePersonalInviteLinkBodyInput: {
             /** @default [] */
             groupIds: EntityId<"group">[];
@@ -47899,6 +47896,9 @@ export interface components {
         };
         UpdatePersonalInviteLinkBodyInput: {
             notifySignups: boolean;
+        };
+        CreateConversationInviteLinkInput: {
+            replace?: boolean;
         };
         JoinGroupBodyInput: {
             applicationAnswers?: {
@@ -50008,24 +50008,6 @@ export interface components {
             alsoJoins: components["schemas"]["InviteChainGroup"][];
             parentRequired: components["schemas"]["InviteParentRequired"] | null;
         };
-        ConversationInviteLink: {
-            id: EntityId<"conversationInviteLink">;
-            conversationId: EntityId<"conversation">;
-            createdBy: components["schemas"]["UserSummary"] | null;
-            /** Format: date-time */
-            createdAt: string;
-            joinCount: number;
-        };
-        PublicConversationInviteLink: {
-            conversationName: string | null;
-            inviter: components["schemas"]["Inviter"] | null;
-            participantCount: number;
-            alreadyParticipant: boolean;
-            conversationId: EntityId<"conversation"> | null;
-        };
-        ConversationInviteJoined: {
-            conversationId: EntityId<"conversation">;
-        };
         RecommendedGroup: {
             id: EntityId<"group">;
             slug: string;
@@ -50050,6 +50032,24 @@ export interface components {
         Welcome: {
             inviter: components["schemas"]["Inviter"] | null;
             groups: components["schemas"]["RecommendedGroup"][];
+        };
+        ConversationInviteLink: {
+            id: EntityId<"conversationInviteLink">;
+            conversationId: EntityId<"conversation">;
+            createdBy: components["schemas"]["UserSummary"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            joinCount: number;
+        };
+        PublicConversationInviteLink: {
+            conversationName: string | null;
+            inviter: components["schemas"]["Inviter"] | null;
+            participantCount: number;
+            alreadyParticipant: boolean;
+            conversationId: EntityId<"conversation"> | null;
+        };
+        ConversationInviteJoined: {
+            conversationId: EntityId<"conversation">;
         };
         MembershipCapabilities: {
             approve: boolean;
