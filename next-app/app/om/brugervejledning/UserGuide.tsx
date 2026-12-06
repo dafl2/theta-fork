@@ -15,7 +15,8 @@ import { GUIDES, type Guide, type GuideKey, type Platform, type Step } from "./g
 import shotsWeb from "./shots-web.json";
 import shotsApp from "./shots-app.json";
 
-type Shot = { w: number; h: number; ring: [number, number, number, number] | null };
+/** A picture's size and the ring around what to tap, `[x, y, w, h]` in its pixels (the manifests also note its labels, for whoever updates a step). */
+type Shot = { w: number; h: number; ring: number[] | null };
 const SHOTS: Record<Platform, Record<string, Shot>> = {
   web: shotsWeb as Record<string, Shot>,
   app: shotsApp as Record<string, Shot>,

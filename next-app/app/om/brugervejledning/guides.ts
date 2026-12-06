@@ -153,7 +153,8 @@ export const GUIDES: Guide[] = [
         { text: "chatStep4", shot: "chat-4" },
       ],
       app: [
-        { text: "chatApp1", shot: "chat-1" },
+        { text: "chatApp1", shot: "chat-0" },
+        { text: "chatAppMenu", shot: "chat-1" },
         { text: "chatApp2", shot: "chat-2" },
         { text: "chatApp3", shot: "chat-3" },
         { text: "chatStep4", shot: "chat-4" },
@@ -172,8 +173,10 @@ export const GUIDES: Guide[] = [
         { text: "verifyStep3" },
       ],
       app: [
-        { text: "verifyApp1", shot: "verificer-1" },
-        { text: "verifyApp2", shot: "verificer-2" },
+        { text: "verifyApp1", shot: "verificer-0" },
+        { text: "verifyAppTab", shot: "verificer-1" },
+        // No picture: the test account is verified, so the app shows the verified screen.
+        { text: "verifyApp2" },
         { text: "verifyStep3" },
       ],
     },

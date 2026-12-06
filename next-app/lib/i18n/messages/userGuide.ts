@@ -38,10 +38,8 @@ const da = {
   findApp1: "Tryk på **Grupper** nederst, og tryk så på kompasset øverst: **Udforsk grupper**.",
   findStep2:
     "Skriv et navn, et sted eller et emne i søgefeltet. Vælg **Kort**, hvis du hellere vil se grupperne i nærheden af dig.",
-  findWeb3:
-    "Klik på en gruppe for at se den, og klik på **Bliv medlem**. Er gruppen privat, sender du en anmodning, som gruppens administratorer svarer på.",
-  findApp3:
-    "Tryk på en gruppe for at se den, og tryk på **Bliv medlem**. Er gruppen privat, sender du en anmodning, som gruppens administratorer svarer på.",
+  findWeb3: "Klik på en gruppe for at se den, og klik på **Bliv medlem**. Er gruppen privat, klikker du på **Anmod om adgang**, og gruppens administratorer svarer på din anmodning.",
+  findApp3: "Tryk på en gruppe for at se den, og tryk på **Bliv medlem**. Er gruppen privat, trykker du på **Anmod om at blive medlem**, og gruppens administratorer svarer på din anmodning.",
   findNote: "Skjulte grupper kan ikke findes. Dem kommer man kun ind i med en invitation.",
 
   // 2. Opret en gruppe
@@ -53,11 +51,9 @@ const da = {
   createStep2:
     "Vælg **Trin for trin**. Ved du allerede, hvad du vil, kan du vælge **Hurtig oprettelse**, som er én formular.",
   createStep3: "Vælg, hvilken slags gruppe det er, og giv den et navn og gerne et billede.",
-  createStep4:
-    "Vælg, hvem der kan se gruppen: **Offentlig**, **Privat** eller **Skjult**. Under hvert valg står, hvad det betyder.",
-  createStep5:
-    "Gå resten af trinene igennem: hvor gruppen hører til, om den skal have en gruppechat, og hvilke regler der gælder. Til sidst vælger du **Opret gruppen**.",
-  createStep6: "Nu kan du invitere folk. Se [Sådan inviterer du folk](#inviter).",
+  createStep4: "Vælg, hvem der skal kunne finde og læse gruppen: **Offentlig**, **Privat** eller **Skjult**. Theta foreslår et valg ud fra, hvilken slags gruppe det er.",
+  createStep5: "Gå resten af trinene igennem: hvor gruppen hører til, hvilke funktioner den skal have (fx en gruppechat), og hvilke regler der gælder. Til sidst ser du det hele samlet og opretter gruppen.",
+  createStep6: "Bagefter viser Theta, hvordan du inviterer folk. Se også [Sådan inviterer du folk](#inviter).",
 
   // 3. Inviter folk
   inviteTitle: "Sådan inviterer du folk til din gruppe",
@@ -73,14 +69,13 @@ const da = {
     "Tryk på **Del link** for at sende det med sms, mail eller en anden app. Står de ved siden af dig, så tryk på **QR-kode**, og lad dem scanne den.",
   inviteStep4:
     "Er personen allerede på Theta, kan du også skrive navnet under **Inviter en person**.",
-  inviteNote:
-    "I private og skjulte grupper bestemmer administratorerne, hvem der må invitere. Fra start er det kun administratorerne. Det kan ændres under **Administration** › **Invitationer**.",
+  inviteNote: "I private og skjulte grupper bestemmer administratorerne, hvem der må invitere. Fra start er det kun administratorerne. Det ændres under **Admin** › **Invitationer**.",
 
   // 4. Opret en begivenhed
   eventTitle: "Sådan opretter du en begivenhed",
   eventIntro:
     "En begivenhed er noget, der sker på et bestemt tidspunkt: en arbejdsdag, et møde, en fest. Folk kan se den og svare, om de kommer.",
-  eventWeb1: "Klik på **Begivenheder** i menuen til venstre.",
+  eventWeb1: "Klik på **Udforsk begivenheder** i menuen til venstre.",
   eventWeb2: "Klik på **Opret begivenhed**.",
   eventApp1: "Tryk på **Begivenheder** nederst, og tryk på **+** øverst.",
   eventWebGroup:
@@ -117,10 +112,11 @@ const da = {
   chatTitle: "Sådan starter du en chat for gruppen",
   chatIntro:
     "Gruppechatten er en chat for alle gruppens medlemmer. Den ligger som en fane i gruppen lige efter **Opslag**. Kun en administrator af gruppen kan slå den til.",
-  chatWeb1: "Gå til gruppen, og klik på **Administration**.",
-  chatApp1: "Gå til gruppen, og tryk på **Administration**.",
+  chatWeb1: "Gå til gruppen, og vælg fanen **Admin**.",
+  chatApp1: "Gå til gruppen, og tryk på **Admin** ved siden af gruppens navn.",
+  chatAppMenu: "Tryk på **Gruppechat**.",
   chatWeb2: "Vælg **Gruppechat** i menuen, og slå **Gruppechat** til.",
-  chatApp2: "Tryk på **Gruppechat**, og tryk på **Slå gruppechat til**.",
+  chatApp2: "Tryk på **Slå gruppechat til**.",
   chatWeb3: "Klik på **Slå til**.",
   chatApp3: "Tryk på **Slå til**.",
   chatStep4:
@@ -134,13 +130,13 @@ const da = {
   verifyTitle: "Sådan bliver du verificeret",
   verifyIntro:
     "Når du er verificeret, ved vi, at du er et rigtigt menneske med én konto. Det tager under et minut med MitID, og vi får ikke at vide, hvem du er.",
-  verifyWeb1: "Gå til **Indstillinger**, og vælg **Verificering**.",
-  verifyApp1: "Tryk på **Profil** nederst, og vælg **Verificering**.",
-  verifyWeb2: "Klik på **Verificer med MitID**, og log ind med MitID, som du plejer.",
-  verifyApp2: "Tryk på **Verificer med MitID**, og log ind med MitID, som du plejer.",
+  verifyWeb1: "Klik på dit billede øverst til højre, vælg **Indstillinger**, og vælg **Verificering** i menuen.",
+  verifyApp1: "Tryk på **Profil** nederst, og tryk på **Indstillinger**.",
+  verifyAppTab: "Vælg fanen **Verificering**. Den er den sidste, så du skal måske skubbe fanerne til siden for at se den.",
+  verifyWeb2: "Klik på **Verificér**, og log ind med MitID, som du plejer.",
+  verifyApp2: "Tryk på **Verificér med MitID**, og log ind med MitID, som du plejer.",
   verifyStep3: "Når du kommer tilbage til Theta, er du verificeret.",
-  verifyNote:
-    "Har du ikke MitID? Vælg **Har du ikke MitID?** på samme side, og bed om at blive verificeret af Theta i et kort videomøde, hvor du viser dit pas eller kørekort.",
+  verifyNote: "Har du ikke MitID? På siden **Verificering** kan du bede om at blive verificeret af Theta i et kort videomøde, hvor du viser dit pas eller kørekort.",
   verifyWhy: "Hvorfor skal man verificere sig, og hvad gør vi med dine oplysninger?",
 };
 
@@ -168,10 +164,8 @@ const en: typeof da = {
   findApp1: "Tap **Groups** at the bottom, then tap the compass at the top: **Explore groups**.",
   findStep2:
     "Type a name, a place or a topic in the search box. Choose **Map** if you would rather see the groups near you.",
-  findWeb3:
-    "Click a group to see it, and click **Join**. If the group is private, you send a request that the group's admins answer.",
-  findApp3:
-    "Tap a group to see it, and tap **Join**. If the group is private, you send a request that the group's admins answer.",
+  findWeb3: "Click a group to see it, and click **Join**. If the group is private, click **Request access**, and the group's admins answer your request.",
+  findApp3: "Tap a group to see it, and tap **Join**. If the group is private, tap **Request to join**, and the group's admins answer your request.",
   findNote: "Hidden groups can't be found. You can only get into them with an invitation.",
 
   createTitle: "How to create a group",
@@ -182,11 +176,9 @@ const en: typeof da = {
   createStep2:
     "Choose **Step by step**. If you already know what you want, choose **Quick setup**, which is one form.",
   createStep3: "Choose what kind of group it is, and give it a name and, if you like, a picture.",
-  createStep4:
-    "Choose who can see the group: **Public**, **Private** or **Hidden**. Each choice says what it means.",
-  createStep5:
-    "Go through the remaining steps: where the group belongs, whether it should have a group chat, and which rules apply. Finally choose **Create the group**.",
-  createStep6: "Now you can invite people. See [How to invite people](#inviter).",
+  createStep4: "Choose who should be able to find and read the group: **Public**, **Private** or **Hidden**. Theta suggests a choice based on the kind of group.",
+  createStep5: "Go through the remaining steps: where the group belongs, which features it should have (such as a group chat), and which rules apply. Finally you see it all together and create the group.",
+  createStep6: "Afterwards Theta shows you how to invite people. See also [How to invite people](#inviter).",
 
   inviteTitle: "How to invite people to your group",
   inviteIntro:
@@ -201,13 +193,12 @@ const en: typeof da = {
     "Tap **Share link** to send it by text message, email or another app. If they are next to you, tap **QR code** and let them scan it.",
   inviteStep4:
     "If the person is already on Theta, you can also type their name under **Invite a person**.",
-  inviteNote:
-    "In private and hidden groups the admins decide who may invite. At first only the admins can. It can be changed under **Administration** › **Invitations**.",
+  inviteNote: "In private and hidden groups the admins decide who may invite. At first only the admins can. It can be changed under **Admin** › **Invitations**.",
 
   eventTitle: "How to create an event",
   eventIntro:
     "An event is something that happens at a set time: a work day, a meeting, a party. People can see it and say whether they are coming.",
-  eventWeb1: "Click **Events** in the menu on the left.",
+  eventWeb1: "Click **Explore events** in the menu on the left.",
   eventWeb2: "Click **Create event**.",
   eventApp1: "Tap **Events** at the bottom, then tap **+** at the top.",
   eventWebGroup:
@@ -242,10 +233,11 @@ const en: typeof da = {
   chatTitle: "How to start a chat for the group",
   chatIntro:
     "The group chat is a chat for all the group's members. It is a tab in the group, right after **Posts**. Only an admin of the group can turn it on.",
-  chatWeb1: "Go to the group and click **Administration**.",
-  chatApp1: "Go to the group and tap **Administration**.",
+  chatWeb1: "Go to the group and choose the **Admin** tab.",
+  chatApp1: "Go to the group and tap **Admin** next to the group's name.",
+  chatAppMenu: "Tap **Group chat**.",
   chatWeb2: "Choose **Group chat** in the menu and turn **Group chat** on.",
-  chatApp2: "Tap **Group chat**, then tap **Turn on group chat**.",
+  chatApp2: "Tap **Turn on group chat**.",
   chatWeb3: "Click **Turn on**.",
   chatApp3: "Tap **Turn on**.",
   chatStep4:
@@ -258,13 +250,13 @@ const en: typeof da = {
   verifyTitle: "How to get verified",
   verifyIntro:
     "Once you are verified, we know you are a real person with one account. It takes less than a minute with MitID, and we don't learn who you are.",
-  verifyWeb1: "Go to **Settings** and choose **Verification**.",
-  verifyApp1: "Tap **Profile** at the bottom and choose **Verification**.",
-  verifyWeb2: "Click **Verify with MitID** and log in with MitID as usual.",
+  verifyWeb1: "Click your picture at the top right, choose **Settings**, and choose **Verification** in the menu.",
+  verifyApp1: "Tap **Profile** at the bottom, then tap **Settings**.",
+  verifyAppTab: "Choose the **Verification** tab. It is the last one, so you may need to swipe the tabs to see it.",
+  verifyWeb2: "Click **Verify** and log in with MitID as usual.",
   verifyApp2: "Tap **Verify with MitID** and log in with MitID as usual.",
   verifyStep3: "When you come back to Theta, you are verified.",
-  verifyNote:
-    "No MitID? Choose **No MitID?** on the same page and ask to be verified by Theta in a short video meeting, where you show your passport or driving licence.",
+  verifyNote: "No MitID? On the **Verification** page you can ask to be verified by Theta in a short video meeting, where you show your passport or driving licence.",
   verifyWhy: "Why verify, and what do we do with your information?",
 };
 
@@ -297,10 +289,8 @@ const kl: typeof da = {
   findApp1: "Ammut **Eqimattat** tooruk, qulaanilu kompassi tooruk: **Eqimattat misissukkit**.",
   findStep2:
     "Ujarlerfimmi ateq, sumiiffik imaluunniit sammisaq allaguk. Eqimattat qanittut takujumagukkit **Nunap assinga** toqqaruk.",
-  findWeb3:
-    "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat noqqaassut nassiussavat, eqimattap aqutsisuisa akissavaat.",
-  findApp3:
-    "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat noqqaassut nassiussavat, eqimattap aqutsisuisa akissavaat.",
+  findWeb3: "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat **Iserfigiumavara** tooruk, eqimattap aqutsisuisa noqqaassutit akissavaat.",
+  findApp3: "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat **Ilaasortanngorusuppunga** tooruk, eqimattap aqutsisuisa noqqaassutit akissavaat.",
   findNote: "Eqimattat isertorsimasut nassaarineqarsinnaanngillat. Qaaqqusissummik taamaallaat iserfigineqarsinnaapput.",
 
   createTitle: "Eqimattamik qanoq pilersitsisinnaavit",
@@ -311,11 +301,9 @@ const kl: typeof da = {
   createStep2:
     "**Alloriarfik alloriarfik** toqqaruk. Piumasat ilisimareersimagukkit **Sukkasuumik pilersitsineq** toqqarsinnaavat, immersugassaq ataasiinnaavoq.",
   createStep3: "Eqimattap suussusia toqqaruk, aqqissiullugulu assimillu ilaneqarsinnaalluni.",
-  createStep4:
-    "Eqimattaq kikkut takusinnaaneraat toqqaruk: **Ammasoq**, **Matoqqasoq** imaluunniit **Isertorsimasoq**. Toqqagassat tamarmik isumaat allassimavoq.",
-  createStep5:
-    "Alloriarfiit sinneri ingerlakkit: eqimattaq sumiinnersoq, eqimattami chat-eqassanersoq, malittarisassallu. Naggataatigut **Eqimattaq pilersiguk** toqqaruk.",
-  createStep6: "Maanna inunnik qaaqqusisinnaalerputit. Takuuk [Inunnik qanoq qaaqqusisinnaavit](#inviter).",
+  createStep4: "Eqimattaq kikkut nassaarisinnaaneraat atuarsinnaaneraallu toqqaruk: **Ammasoq**, **Matoqqasoq** imaluunniit **Isertorsimasoq**. Theta eqimattap suussusia naapertorlugu siunnersuuteqassaaq.",
+  createStep5: "Alloriarfiit sinneri ingerlakkit: eqimattaq sumiinnersoq, suut atortussaanersut (soorlu eqimattap chat-ia), malittarisassallu. Naggataatigut tamaat takussavat eqimattarlu pilersissallugu.",
+  createStep6: "Kingorna Theta-p inunnik qanoq qaaqqusisinnaanerit takutissavaa. Aamma takuuk [Inunnik qanoq qaaqqusisinnaavit](#inviter).",
 
   inviteTitle: "Eqimattannut inunnik qanoq qaaqqusisinnaavit",
   inviteIntro:
@@ -330,13 +318,12 @@ const kl: typeof da = {
     "**Linki siammarteruk** tooruk sms-ikkut, e-mailikkut app-imilluunniit allamit nassiussallugu. Saniatsinniippata **QR-kode** tooruk scannerisitsillugillu.",
   inviteStep4:
     "Inuk Theta-mi peqareersimappat aamma aqqa **Inummik qaaqqusigit** ataani allassinnaavat.",
-  inviteNote:
-    "Eqimattani matoqqasuni isertorsimasunilu aqutsisut kikkut qaaqqusisinnaanersut aalajangertarpaat. Aallaqqaammut aqutsisut kisimik. **Aqutsineq** › **Qaaqqusissutit** ataani allanngortinneqarsinnaavoq.",
+  inviteNote: "Eqimattani matoqqasuni isertorsimasunilu aqutsisut kikkut qaaqqusisinnaanersut aalajangertarpaat. Aallaqqaammut aqutsisut kisimik. **Aqutsineq** › **Qaaqqusissutit** ataani allanngortinneqarsinnaavoq.",
 
   eventTitle: "Pisussamik qanoq pilersitsisinnaavit",
   eventIntro:
     "Pisussaq tassaavoq piffissami aalajangersimasumi pisussaq: suliffiusumik ulloq, ataatsimiinneq, nalliuttorsiorneq. Inuit takusinnaavaat peqataassanerlutillu akisinnaallutik.",
-  eventWeb1: "Saamerlermi menu-mi **Pisussat** tooruk.",
+  eventWeb1: "Saamerlermi menu-mi **Pisussat misissukkit** tooruk.",
   eventWeb2: "**Pisussamik pilersitsigit** tooruk.",
   eventApp1: "Ammut **Pisussat** tooruk, qulaanilu **+** tooruk.",
   eventWebGroup:
@@ -371,10 +358,11 @@ const kl: typeof da = {
   chatTitle: "Eqimattamut chat-imik qanoq aallartitsisinnaavit",
   chatIntro:
     "Eqimattap chat-ia eqimattap ilaasortaasa tamarmik chat-iat. Eqimattami **Allagarsiussat** kingornatigut ilivitsumi inissisimavoq. Eqimattap aqutsisuata kisimi ikkussinnaavaa.",
-  chatWeb1: "Eqimattamut ikaarit, **Aqutsineq** tooruk.",
-  chatApp1: "Eqimattamut ikaarit, **Aqutsineq** tooruk.",
+  chatWeb1: "Eqimattamut ikaarit, **Aqutsineq** toqqaruk.",
+  chatApp1: "Eqimattamut ikaarit, eqimattap aqqata saniani **Aqutsineq** tooruk.",
+  chatAppMenu: "**Eqimattap chat-ia** tooruk.",
   chatWeb2: "Menu-mi **Eqimattap chat-ia** toqqaruk, **Eqimattap chat-ia** ikkutiguk.",
-  chatApp2: "**Eqimattap chat-ia** tooruk, **Eqimattap chat-ia ikkutiguk** tooruk.",
+  chatApp2: "**Eqimattap chat-ia ikkutiguk** tooruk.",
   chatWeb3: "**Ikkutiguk** tooruk.",
   chatApp3: "**Ikkutiguk** tooruk.",
   chatStep4:
@@ -387,13 +375,13 @@ const kl: typeof da = {
   verifyTitle: "Qanoq uppernarsarneqarsinnaavit",
   verifyIntro:
     "Uppernarsagaagaangavit inuunerit piviusoq kontoqarlutillu ataatsimik ilisimavarput. MitID atorlugu minutsimit ataatsimit sivikinnerusumik atuisarpoq, kinaanerillu ilisimalissanngilarput.",
-  verifyWeb1: "**Inissiiffiit**-nut ikaarit, **Uppernarsaaneq** toqqaruk.",
-  verifyApp1: "Ammut **Profili** tooruk, **Uppernarsaaneq** toqqaruk.",
-  verifyWeb2: "**MitID atorlugu uppernarsaagit** tooruk, MitID-imillu iserit soorlu ileqqusarit.",
+  verifyWeb1: "Qulaani talerpiatungaani assit tooruk, **Inissiiffiit** toqqaruk, menu-milu **Uppernarsaaneq** toqqaruk.",
+  verifyApp1: "Ammut **Profili** tooruk, **Inissiiffiit** tooruk.",
+  verifyAppTab: "**Uppernarsaaneq** toqqaruk. Kingulliuvoq, taamaattumik takujumallugu saneqqutsissagaluarpat.",
+  verifyWeb2: "**Uppernarsaagit** tooruk, MitID-imillu iserit soorlu ileqqusarit.",
   verifyApp2: "**MitID atorlugu uppernarsaagit** tooruk, MitID-imillu iserit soorlu ileqqusarit.",
   verifyStep3: "Theta-mut uterukkit uppernarsagaalerputit.",
-  verifyNote:
-    "MitID-eqanngilatit? Quppernermi tassani **MitID-eqanngilatit?** toqqaruk, Theta-millu video-kkut ataatsimiinnermi naatsumi uppernarsarneqarnissat qinnutigiuk, passit imaluunniit biilernermut allagartat takutillugu.",
+  verifyNote: "MitID-eqanngilatit? Quppernermi **Uppernarsaaneq** Theta-mit video-kkut ataatsimiinnermi naatsumi uppernarsarneqarnissat qinnutigisinnaavat, passit imaluunniit biilernermut allagartat takutillugu.",
   verifyWhy: "Sooq uppernarsaasoqartariaqarpa, paasissutissallu qanoq atortarpigit?",
 };
 
@@ -412,8 +400,8 @@ export default defineMessages({
     "eventWebGroup", "eventAppGroup", "eventStepType", "eventWebLast", "eventAppLast", "eventNote",
     "dmTitle", "dmIntro", "dmWeb1", "dmApp1", "dmWeb2", "dmApp2", "dmStep3", "dmInviteHeading",
     "dmWebInvite1", "dmAppInvite1", "dmAppInvite2", "dmWebInvite2", "dmAppInvite3", "chatTitle",
-    "chatIntro", "chatWeb1", "chatApp1", "chatWeb2", "chatApp2", "chatWeb3", "chatApp3",
-    "chatStep4", "chatNote1", "chatNote2", "verifyTitle", "verifyIntro", "verifyWeb1", "verifyApp1",
+    "chatIntro", "chatWeb1", "chatApp1", "chatAppMenu", "chatWeb2", "chatApp2", "chatWeb3", "chatApp3",
+    "chatStep4", "chatNote1", "chatNote2", "verifyTitle", "verifyIntro", "verifyWeb1", "verifyApp1", "verifyAppTab",
     "verifyWeb2", "verifyApp2", "verifyStep3", "verifyNote", "verifyWhy",
   ],
 });
