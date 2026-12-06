@@ -19565,6 +19565,11 @@
                 "type": "integer",
                 "minimum": 0,
                 "maximum": 9007199254740991
+              },
+              "dmMessageCount": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               }
             },
             "required": [
@@ -19573,7 +19578,8 @@
               "postCount",
               "commentCount",
               "eventCount",
-              "membershipCount"
+              "membershipCount",
+              "dmMessageCount"
             ],
             "additionalProperties": false
           },

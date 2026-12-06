@@ -41,6 +41,11 @@ export const AdminStatsSchema = z
       commentCount: z.number().int().nonnegative(),
       eventCount: z.number().int().nonnegative(),
       membershipCount: z.number().int().nonnegative(),
+      /**
+       * Direct messages sent, 1:1 and group DMs alike. Not a group's own
+       * chat, system lines, Messenger imports, deleted or bots' messages.
+       */
+      dmMessageCount: z.number().int().nonnegative(),
     }),
     /**
      * The window `activity` covers, in days, and the window the three
