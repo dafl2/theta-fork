@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getCustomEmojis, createCustomEmoji, type OwnEmoji } from "@/lib/api/emojis";
 import { useUpload } from "@/lib/hooks/useUpload";
 import { useDismissable } from "@/lib/hooks/useDismissable";
+import { useGrouplessEventId } from "@/lib/hooks/useGrouplessEvent";
 import { customEmojisKey, invalidateCustomEmojis } from "@/lib/hooks/useGroupPage";
 import { Input } from "./ui/Input";
 import { EmojiGrid, EmojiNameBar, emojiSearchKeys } from "./EmojiGrid";
@@ -19,7 +20,8 @@ import perler from "@/lib/i18n/messages/cPerler";
 import { OwnEmojiRow } from "@/components/OwnEmojiRow";
 
 interface EmojiPickerProps {
-  groupId: number;
+  /** The group whose custom emoji it offers; none for a groupless event's discussion (OSO-1643). */
+  groupId?: number;
   /** Called with the exact text to insert at the caret — `:shortcode:` for a
    * custom emoji, the literal unicode character for a standard one. */
   onSelect: (text: string) => void;
@@ -47,11 +49,13 @@ export function EmojiPicker({ groupId, onSelect, canAdd }: EmojiPickerProps) {
   const ref = useDismissable<HTMLDivElement>(popover && !beadsOpen, close);
   const queryClient = useQueryClient();
   const panelRef = useRef<HTMLDivElement>(null);
+  const grouplessEventId = useGrouplessEventId();
 
   const { data } = useQuery({
     queryKey: customEmojisKey(groupId),
-    queryFn: () => getCustomEmojis(groupId),
-    enabled: open,
+    queryFn: () => getCustomEmojis(groupId!),
+    // Not in a groupless event's discussion (OSO-1643): its host group has no emoji.
+    enabled: open && groupId != null && grouplessEventId == null,
   });
 
   const emojis = data?.items ?? [];
@@ -133,7 +137,7 @@ export function EmojiPicker({ groupId, onSelect, canAdd }: EmojiPickerProps) {
         </>
       )}
 
-      {adding && (
+      {adding && groupId != null && (
         <UploadForm
           groupId={groupId}
           onDone={() => {

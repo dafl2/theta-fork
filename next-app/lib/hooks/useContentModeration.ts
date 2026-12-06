@@ -6,6 +6,7 @@ import type { GroupRule } from "@/lib/api/groupRules";
 import { invalidateGroupRules, useGroupRules } from "@/lib/hooks/useGroupRules";
 import { errorText } from "@/lib/errors";
 import { useT } from "@/lib/i18n/client";
+import { useGrouplessEventId } from "./useGrouplessEvent";
 import m from "@/lib/i18n/messages/lib";
 
 interface UseContentModerationOptions {
@@ -36,7 +37,7 @@ interface UseContentModerationOptions {
  */
 export function useContentModeration({
   postId,
-  groupId,
+  groupId: groupIdProp,
   kind,
   invalidateOnRemove,
   onDeleted,
@@ -44,6 +45,8 @@ export function useContentModeration({
   onUnhidden,
 }: UseContentModerationOptions) {
   const queryClient = useQueryClient();
+  // A groupless event's discussion (OSO-1643): its organizers moderate, and its host group has no rules.
+  const groupId = useGrouplessEventId() == null ? groupIdProp : undefined;
   const t = useT(m);
 
   const [isEditing, setIsEditing] = useState(false);

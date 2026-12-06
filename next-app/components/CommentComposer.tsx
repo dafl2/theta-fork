@@ -7,6 +7,7 @@ import { ComposerLinkPreview } from "./ComposerLinkPreview";
 import { AttachmentTray, AddAttachmentButton } from "./AttachmentTray";
 import { errorText } from "@/lib/errors";
 import { useAttachments } from "@/lib/hooks/useAttachments";
+import { useContentUploadScope } from "@/lib/hooks/useGrouplessEvent";
 import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { useCreateComment } from "@/lib/hooks/useCreateComment";
 import { enterThread } from "@/lib/hooks/useThreadFocus";
@@ -85,9 +86,7 @@ export function CommentComposer({
     write(next);
   };
 
-  const files = useAttachments(
-    groupId ? { type: "group", id: groupId } : { type: "avatar" }
-  );
+  const files = useAttachments(useContentUploadScope(groupId));
 
   /**
    * The link whose preview card the author closed (OSO-568). A comment draws
