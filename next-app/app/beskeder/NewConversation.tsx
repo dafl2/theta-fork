@@ -494,6 +494,7 @@ function StartWithLink() {
   const [created, setCreated] = useState<{ id: number; name: string } | null>(null);
   const trimmed = name.trim();
   return (
+    <>
     <form
       className="rounded-xl border border-border bg-surface-2 p-4 space-y-2.5"
       onSubmit={(e) => {
@@ -520,15 +521,17 @@ function StartWithLink() {
       <Button type="submit" disabled={!trimmed || start.isPending || created != null}>
         {start.isPending ? t.newGroupCreating : t.newGroupCreate}
       </Button>
-      {created && (
-        <ConversationInviteDialog
-          conversationId={created.id}
-          name={created.name}
-          closeLabel={t.goToConversation}
-          onClose={() => router.replace(`/beskeder/${created.id}`)}
-        />
-      )}
     </form>
+    {/* Beside the form, not in it: a button in the dialog must not submit it. */}
+    {created && (
+      <ConversationInviteDialog
+        conversationId={created.id}
+        name={created.name}
+        closeLabel={t.goToConversation}
+        onClose={() => router.replace(`/beskeder/${created.id}`)}
+      />
+    )}
+    </>
   );
 }
 
