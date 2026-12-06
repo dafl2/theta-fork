@@ -463,6 +463,13 @@ export const EventSchema = z
      * organizers and the people who answered. Always `false` on a group event.
      */
     listed: z.boolean(),
+    /**
+     * OSO-1643 (D8): the signed-in viewer was removed from this groupless
+     * event by an organizer, and may not answer or sign up again. `false` for
+     * a signed-out viewer and on a group event. Read this rather than infer it
+     * from `can.rsvp`, which is also `false` on a full event.
+     */
+    viewerRemoved: z.boolean(),
     can: EventCapabilitiesSchema,
   })
   .meta({ id: "Event" });
@@ -564,13 +571,14 @@ export const CreateEventBodySchema = z
     /** At least one, unless `groupless`; none with `groupless` (422). */
     groupIds: z.array(entityId("group")).max(20).optional(),
     /**
-     * OSO-1643: an event in no group (D1). Needs `groupIds` absent or empty,
+     * OSO-1643: an event in no group (D1). Takes a verified account (403
+     * `identityVerificationRequired`). Needs `groupIds` absent or empty,
      * and refuses `isPrivate: true`, `isPublic: false`, `openSignup: false`,
      * `hostGroupId`, `signupGroupId` and `repeat` (422). Stored public with
      * open sign-up.
      */
     groupless: z.boolean().optional(),
-    /** OSO-1643 "Vis på Theta". Only with `groupless` (422). Default `false`. */
+    /** OSO-1643 "Vis på Theta". `true` only with `groupless` (422). Default `false`. */
     listed: z.boolean().optional(),
     /**
      * OSO-1283 "Gentag": one event per date, `every` week / 2nd / 3rd week or
@@ -632,6 +640,7 @@ export const READ_ONLY_EVENT_FIELDS = [
   "can",
   "series",
   "groupless",
+  "viewerRemoved",
 ] as const;
 
 export const UpdateEventBodySchema = z
@@ -686,9 +695,15 @@ export const UpdateEventBodySchema = z
      */
     groupIds: z.array(entityId("group")).min(1).max(20).optional(),
     /**
-     * OSO-1643 "Vis på Theta", on a GROUPLESS event only (422 elsewhere). A
-     * groupless event refuses `groupIds`, `isPrivate`, `isPublic`,
-     * `openSignup`, `hostGroupId` and `signupGroupId` (422): omit them.
+     * OSO-1643 "Vis på Theta", on a GROUPLESS event. Switching it on takes a
+     * verified account (403 `identityVerificationRequired`). On a group event
+     * `true` is refused (422) and `false`, the value it has, is a no-op.
+     *
+     * A groupless event refuses (422) only the values that would break its
+     * shape: any `groupIds`, a non-null `hostGroupId` or `signupGroupId`,
+     * `isPrivate: true`, `isPublic: false` and `openSignup: false`. The
+     * values it has (`isPublic: true`, `openSignup: true`, `isPrivate: false`,
+     * null ids) may be echoed back.
      */
     listed: z.boolean().optional(),
 
@@ -721,6 +736,7 @@ export const UpdateEventBodySchema = z
     can: z.unknown().optional(),
     series: z.unknown().optional(),
     groupless: z.unknown().optional(),
+    viewerRemoved: z.unknown().optional(),
   })
   .meta({ id: "UpdateEventBody" });
 

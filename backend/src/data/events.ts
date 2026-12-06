@@ -14,6 +14,7 @@ import {
   uploads,
   users,
 } from "../db/schema/index.ts";
+import { discussionEventSql } from "../db/discussion-event.ts";
 import {
   eventAttendee,
   eventFindable,
@@ -920,6 +921,10 @@ export async function removeFromEvent(
   ctx: DataContext,
   input: { eventId: number; userId: number; removedById: number },
 ): Promise<void> {
+  // The same row lock an RSVP, a request and a sign-up take first: without it
+  // one that read "not removed" before this commits could land after the
+  // deletes below and survive the removal it raced.
+  await lockEventForRsvp(ctx, input.eventId, input.userId);
   await ctx.tx
     .insert(eventRemovals)
     .values({ eventId: input.eventId, userId: input.userId, removedById: input.removedById })
@@ -930,6 +935,20 @@ export async function removeFromEvent(
   await ctx.tx
     .delete(eventEditors)
     .where(and(eq(eventEditors.eventId, input.eventId), eq(eventEditors.userId, input.userId)));
+}
+
+/**
+ * OSO-1643: is `userId` going or interested in the event, and not removed
+ * from it? A groupless event's co-organizer has to be: having answered is
+ * their consent to being named on its public page.
+ */
+export async function isActiveAttendee(ctx: DataContext, eventId: number, userId: number): Promise<boolean> {
+  const rows = await ctx.tx.execute<{ attending: boolean }>(sql`
+    SELECT EXISTS (SELECT 1 FROM event_rsvps aar
+                    WHERE aar.event_id = ${eventId} AND aar.user_id = ${userId}
+                      AND aar.status IN ('going', 'interested'))
+           AND NOT app_event_removed(${eventId}, ${userId}) AS attending`);
+  return rows[0]?.attending === true;
 }
 
 /** OSO-1643 (D8): is `userId` removed from the event, whoever is asking. */
@@ -2810,6 +2829,7 @@ function eventPostSelection(ctx: DataContext) {
     groupName: sql<string>`COALESCE(${groups.name},
       (SELECT epn.title FROM events epn WHERE epn.id = ${posts.containerId}), '')`,
     allowAnonymousPosts: sql<boolean>`COALESCE(${groups.allowAnonymousPosts}, false)`,
+    discussionEvent: discussionEventSql(),
     title: posts.title,
     bodyHtml: posts.bodyHtml,
     bodyBlocks: posts.bodyBlocks,
