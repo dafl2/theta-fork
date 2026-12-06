@@ -6,12 +6,14 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import { ConversationInviteLink } from "./ConversationInviteLink";
-import { otherUsers } from "./format";
+import { firstName, otherUsers } from "./format";
 import { conversationsKey, useApi, useConversation, usePatchConversation } from "./hooks";
 import { MAX_PARTICIPANTS, PersonRow, RecipientField, useGroupRecipients, useRecipientSearch, useRequestedOf } from "./PeoplePicker";
 import { useTheme } from "../ui/theme";
 import type { Conversation, GroupSummary, UserSummary } from "./types";
 import { Text, TextInput } from "../ui/Text";
+import { ButtonRow, Section } from "../ui/List";
+import { useLocale } from "../i18n";
 import { Loader, LoadingScreen } from "../ui/Loading";
 import { useT } from "../i18n";
 import m from "../i18n/messages/dm";
@@ -33,8 +35,11 @@ import { usePageColor } from "../shell/sides";
  * ONE PAGE FOR BOTH WAYS IN (OSO-1713). A group conversation's invite link
  * ("Del et link", `can.inviteLink`) is on top, the search under it. Either
  * right is enough to get here: a conversation that is full has the link part
- * only if the server still allows it, a 1:1 the search only. `createLink`:
- * see ConversationInviteLink.
+ * only if the server still allows it. `createLink`: see ConversationInviteLink.
+ *
+ * A 1:1 HAS NO LINK OF ITS OWN (D14): a forwarded link must never open a
+ * private chat's history. Its "Del et link" starts a NEW group conversation
+ * with the two of you and shares that one's link (`DirectLink`).
  */
 export function AddParticipantsScreen({ id, createLink = false }: { id: number; createLink?: boolean }) {
   const router = useRouter();
@@ -49,8 +54,50 @@ export function AddParticipantsScreen({ id, createLink = false }: { id: number; 
     if (refused) router.canGoBack() ? router.back() : router.replace(`/beskeder/${id}`);
   }, [refused, router, id]);
   if (!c || refused) return <LoadingScreen />;
-  const link = c.can.inviteLink ? <ConversationInviteLink id={id} name={c.name} create={createLink} /> : null;
+  const other = !c.isGroup && !c.isSelfConversation && c.can.addParticipants ? otherUsers(c)[0] : undefined;
+  const link = c.can.inviteLink ? <ConversationInviteLink id={id} name={c.name} create={createLink} /> : other ? <DirectLink other={other} /> : null;
   return c.can.addParticipants ? <AddForm c={c} link={link} /> : <LinkOnly>{link}</LinkOnly>;
+}
+
+/**
+ * A 1:1's "Del et link": a new group conversation with the other person, no name and nothing
+ * said, then that conversation's own "Tilføj deltagere" with its link made, as after "Ny
+ * gruppesamtale". The new thread takes the place of the page under this one.
+ */
+function DirectLink({ other }: { other: UserSummary }) {
+  const router = useRouter();
+  const t = useTheme();
+  const api = useApi();
+  const qc = useQueryClient();
+  const tm = useT(m);
+  const locale = useLocale();
+  const [starting, setStarting] = useState(false);
+  // `starting` lands a render late: two taps in one frame would start two conversations.
+  const startingNow = useRef(false);
+  const [failed, setFailed] = useState(false);
+  const start = async () => {
+    if (startingNow.current) return;
+    startingNow.current = true;
+    setStarting(true);
+    setFailed(false);
+    try {
+      const made = (await api.createGroupConversation(null, [other.id])).data.id;
+      qc.invalidateQueries({ queryKey: conversationsKey });
+      router.back();
+      router.replace(`/beskeder/${made}`);
+      router.push(`/beskeder/tilfoej?id=${made}&link=1`);
+    } catch {
+      setFailed(true);
+      startingNow.current = false;
+      setStarting(false);
+    }
+  };
+  return (
+    <Section title={tm.shareALink} footer={tm.directLinkHelp(firstName(other, locale))}>
+      <ButtonRow icon="link-outline" label={tm.shareALink} busy={starting} onPress={() => void start()} />
+      {failed && <Text accessibilityRole="alert" style={[styles.failed, { color: t.danger }]}>{tm.createFailed}</Text>}
+    </Section>
+  );
 }
 
 /** No right to add by hand: the link is the page. */
@@ -236,6 +283,7 @@ function PickGroup({ group, excluded, room, onPick }: { group: GroupSummary; exc
 const styles = StyleSheet.create({
   root: { flex: 1 },
   linkOnly: { paddingTop: 12, paddingBottom: 32 },
+  failed: { paddingHorizontal: 16, paddingVertical: 10 },
   link: { paddingTop: 12, paddingBottom: 8 },
   // Kept mounted while searching (its QR drawer and what it has read stay), out of sight and of a screen reader's way.
   away: { display: "none" },

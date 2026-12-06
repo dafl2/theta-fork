@@ -182,7 +182,7 @@ export default defineMessages({
     renameConversation: "Omdøb samtalen",
     /** Om samtalen's "Omdøb" button, read with the name it changes (WCAG 2.5.3: starts with its visible word). */
     renameConversationNamed: (name: string) => `Omdøb samtalen ${name}`,
-    groupConversation: (n: number) => `Gruppesamtale · ${n} personer`,
+    groupConversation: (n: number) => `Gruppesamtale · ${n === 1 ? "1 person" : `${n} personer`}`,
     groupChatFor: (group: string) => `Gruppechat for alle medlemmer af ${group}`,
     bothInGroup: (name: string) => `I er begge med i ${name}`,
     bothInGroups: (n: number) => `I er begge med i ${n} grupper`,
@@ -285,10 +285,12 @@ export default defineMessages({
     removeFailed: "Personen blev ikke fjernet.",
     systemJoinedViaLink: (name: string) => `${name} kom med via invitationslinket`,
     systemRemovedBy: (name: string, removed: string) => `${name} fjernede ${removed} fra samtalen`,
-    /** Ny besked with nobody picked: a named group conversation that its link fills. */
+    /** Ny besked with nobody picked: a group conversation that its link fills. Also the title of one with no name and nobody else in it yet. */
     newGroupChat: "Ny gruppesamtale",
     newGroupChatHint: "Opret en samtale, og inviter med et link",
-    newGroupChatBody: "Giv samtalen et navn. Bagefter får du et link, du kan sende til dem, der skal med.",
+    newGroupChatBody: "Giv samtalen et navn, hvis du vil. Bagefter får du et link, du kan sende til dem, der skal med.",
+    /** In a 1:1's "Tilføj deltagere": the link belongs to a new group conversation, never to the 1:1. */
+    directLinkHelp: (name: string) => `Linket starter en ny gruppesamtale med dig og ${name}. Din samtale med ${name} forbliver privat.`,
     createConversation: "Opret samtale",
     createFailed: "Samtalen blev ikke oprettet. Prøv igen.",
     /** The invite link's own page. */
@@ -536,9 +538,10 @@ export default defineMessages({
     removeFailed: "The person wasn't removed.",
     systemJoinedViaLink: (name) => `${name} joined through the invite link`,
     systemRemovedBy: (name, removed) => `${name} removed ${removed} from the conversation`,
-    newGroupChat: "New group conversation",
+    newGroupChat: "New group chat",
     newGroupChatHint: "Create a conversation and invite with a link",
-    newGroupChatBody: "Give the conversation a name. Then you get a link to send to the people who should join.",
+    newGroupChatBody: "Give the conversation a name if you like. Then you get a link to send to the people who should join.",
+    directLinkHelp: (name) => `The link starts a new group chat with you and ${name}. Your chat with ${name} stays private.`,
     createConversation: "Create conversation",
     createFailed: "The conversation wasn't created. Try again.",
     inviteLandingTitle: "Invitation",
@@ -818,9 +821,10 @@ export default defineMessages({
     removeFailed: "The person wasn't removed.",
     systemJoinedViaLink: (name) => `${name} joined through the invite link`,
     systemRemovedBy: (name, removed) => `${name} removed ${removed} from the conversation`,
-    newGroupChat: "New group conversation",
+    newGroupChat: "New group chat",
     newGroupChatHint: "Create a conversation and invite with a link",
-    newGroupChatBody: "Give the conversation a name. Then you get a link to send to the people who should join.",
+    newGroupChatBody: "Give the conversation a name if you like. Then you get a link to send to the people who should join.",
+    directLinkHelp: (name) => `The link starts a new group chat with you and ${name}. Your chat with ${name} stays private.`,
     createConversation: "Create conversation",
     createFailed: "The conversation wasn't created. Try again.",
     inviteLandingTitle: "Invitation",
@@ -872,6 +876,6 @@ export default defineMessages({
     "inviteLandingTitle", "invitedBy", "youAreInvited", "unnamedGroupConversation",
     "aGroupConversation", "inviteParticipants", "joinConversation", "joinFailed", "inviteFull",
     "inviteDeadTitle", "inviteDeadBody", "inviteLoadFailed", "joinHeldNote", "getVerified",
-    "disableLink", "disableLinkTitle", "disableLinkBody", "linkDisabled", "disableLinkFailed",
+    "directLinkHelp", "disableLink", "disableLinkTitle", "disableLinkBody", "linkDisabled", "disableLinkFailed",
   ],
 });

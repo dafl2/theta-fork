@@ -87,8 +87,8 @@ const MAX_OTHERS = MAX_PARTICIPANTS - 1;
  * offered — a limit on who, not the group chat `group` makes.
  *
  * "Ny gruppesamtale" (OSO-1713), offered over the list while nobody is picked
- * and the screen came bare: a conversation with a name, nobody in it and
- * nothing said. It opens with "Tilføj deltagere" over it, its invite link made
+ * and the screen came bare: a group conversation, named or not, with nobody in
+ * it and nothing said. It opens with "Tilføj deltagere" over it, its invite link made
  * and ready to share. The way to move a chat here from somewhere else, for
  * friends who are not on Theta yet.
  */
@@ -419,8 +419,9 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
     });
   }, [navigation, bare, naming, tm]);
   const createGroupChat = async () => {
-    const name = groupName.trim();
-    if (!name || creatingNow.current) return;
+    // The name is optional: without one it is titled by who is in it.
+    const name = groupName.trim() || null;
+    if (creatingNow.current) return;
     creatingNow.current = true;
     setCreating(true);
     setError(null);
@@ -519,7 +520,7 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
           editable={!creating}
         />
         {error && <Text accessibilityRole="alert" style={{ color: t.danger }}>{error}</Text>}
-        <Button label={tm.createConversation} onPress={createGroupChat} busy={creating} disabled={!groupName.trim()} />
+        <Button label={tm.createConversation} onPress={createGroupChat} busy={creating} />
         <Button
           label={tc.cancel}
           variant="secondary"

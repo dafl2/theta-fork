@@ -185,7 +185,8 @@ export function conversationTitle(c: Conversation, locale: Locale): string {
   }
   const { users: others, deleted } = titleUsers(c);
   if (deleted) return translate(dm, locale).deletedPerson;
-  if (others.length === 0) return translate(dm, locale).onlyYou;
+  // A group conversation just started, unnamed and with nobody else in it yet (OSO-1713): "Ny gruppesamtale" until someone joins.
+  if (others.length === 0) return c.isGroup ? translate(dm, locale).newGroupChat : translate(dm, locale).onlyYou;
   if (others.length === 1) return others[0].name ?? translate(common, locale).unknown;
   const names = others.slice(0, 3).map((u) => firstName(u, locale));
   return others.length > 3 ? `${names.join(", ")} +${others.length - 3}` : names.join(", ");

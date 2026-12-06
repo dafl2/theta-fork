@@ -177,9 +177,12 @@ export function createApi(transport: Transport) {
     createConversation: (recipientUserIds: number[], bodyMarkdown: string) =>
       call<Conversation>({ method: "POST", path: "/conversations", body: { recipientUserIds, bodyMarkdown } }),
 
-    /** A named group conversation with nobody in it yet and nothing said (OSO-1713): its invite link fills it. */
-    createGroupConversation: (name: string) =>
-      call<Conversation>({ method: "POST", path: "/conversations", body: { recipientUserIds: [], name } }),
+    /**
+     * A group conversation from the start (`startAsGroup`, OSO-1713), with nothing said: its invite
+     * link fills it. A name and people are optional; with one person it is still a group, never their 1:1.
+     */
+    createGroupConversation: (name: string | null, recipientUserIds: number[] = []) =>
+      call<Conversation>({ method: "POST", path: "/conversations", body: { recipientUserIds, startAsGroup: true, ...(name ? { name } : {}) } }),
 
     /** People the reader may write to, matching `q` — only `inGroup`'s members when given (OSO-890; then a whole group of ≤ 100 in one page). */
     /** `includeSelf`: the reader too, ranked where their name sorts — Ny besked's note to yourself. */
