@@ -180,23 +180,41 @@ export async function completeHeldConversationJoins(
   const viewer = { id: userId, isStaff: false };
   const repo = identityVerificationRepo;
   const done: CompletedHeld["conversationJoins"] = [];
-  for (const held of await withData(viewer, (ctx) => repo.listHeldConversationJoins(ctx, userId, opts))) {
+  /**
+   * IT NEVER THROWS: whoever calls it has already committed what the person
+   * came for (an activation, a verification), and a kept row that could not
+   * be read or settled now is still there for the sweep.
+   */
+  let rows: Awaited<ReturnType<typeof repo.listHeldConversationJoins>>;
+  try {
+    rows = await withData(viewer, (ctx) => repo.listHeldConversationJoins(ctx, userId, opts));
+  } catch (err) {
+    reportError(err, { where: "held-conversation-join-list" });
+    return done;
+  }
+  for (const held of rows) {
     try {
       const joined = await withData(viewer, async (ctx) => {
         const taken = await repo.claimHeldConversationJoin(ctx, held.id);
         if (!taken) return null;
-        const { conversationId } = await joinThroughConversationLink(ctx, taken.tokenHash, userId);
+        const { conversationId } = await joinThroughConversationLink(ctx, taken.tokenHash, userId, {
+          allowUnverified: true,
+        });
         // Seated now, so the name is theirs to read.
         const view = await dmsRepo.findConversationV1(ctx, conversationId);
         return { conversation: { id: conversationId, name: view?.name ?? null } };
       });
       if (joined) done.push(joined);
     } catch (err) {
-      if (err instanceof Problem) {
-        await withData(viewer, (ctx) => repo.deleteHeldConversationJoin(ctx, held.id));
-      } else {
-        const attempts = await withData(viewer, (ctx) => repo.countHeldConversationJoinFailure(ctx, held.id));
-        failed(log, err, "held-conversation-join", { heldConversationJoinId: held.id }, attempts);
+      try {
+        if (err instanceof Problem) {
+          await withData(viewer, (ctx) => repo.deleteHeldConversationJoin(ctx, held.id));
+        } else {
+          const attempts = await withData(viewer, (ctx) => repo.countHeldConversationJoinFailure(ctx, held.id));
+          failed(log, err, "held-conversation-join", { heldConversationJoinId: held.id }, attempts);
+        }
+      } catch (settleErr) {
+        reportError(settleErr, { where: "held-conversation-join-settle" });
       }
     }
   }

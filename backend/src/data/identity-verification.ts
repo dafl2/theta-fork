@@ -435,6 +435,24 @@ export async function deleteHeldConversationJoin(ctx: DataContext, id: number): 
   await ctx.tx.delete(heldConversationJoins).where(eq(heldConversationJoins.id, id));
 }
 
+/** The person changed their mind ("Fortryd"): nothing is kept for this conversation. True when a row went. */
+export async function deleteHeldConversationJoinFor(
+  ctx: DataContext,
+  userId: number,
+  conversationId: number,
+): Promise<boolean> {
+  const rows = await ctx.tx
+    .delete(heldConversationJoins)
+    .where(
+      and(
+        eq(heldConversationJoins.userId, userId),
+        eq(heldConversationJoins.conversationId, conversationId),
+      ),
+    )
+    .returning({ id: heldConversationJoins.id });
+  return rows.length > 0;
+}
+
 /** Count a failed run, as `countHeldJoinFailure`. */
 export async function countHeldConversationJoinFailure(ctx: DataContext, id: number): Promise<number | null> {
   const rows = await ctx.tx

@@ -518,10 +518,15 @@ export async function registrationRoutes(app: FastifyInstance): Promise<void> {
        * OSO-1713: an account made through a group conversation's invite link
        * kept that join from the signup form on. Held back, it waits for the
        * verification (`completeHeld`); otherwise the proven address was all
-       * that was missing, and it runs now. It never fails the activation.
+       * that was missing, and it runs now. It never fails the activation,
+       * which has committed: a row left behind is the sweep's.
        */
-      if (!(await request.data((ctx) => isHeldBack(ctx, minted.user.id)))) {
-        await completeHeldConversationJoins(minted.user.id, request.log);
+      try {
+        if (!(await request.data((ctx) => isHeldBack(ctx, minted.user.id)))) {
+          await completeHeldConversationJoins(minted.user.id, request.log);
+        }
+      } catch (err) {
+        reportError(err, { requestId: request.id, where: "activation-held-conversation-joins" });
       }
 
       return ok(session);

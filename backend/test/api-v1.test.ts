@@ -496,6 +496,7 @@ describe("GET /api/v1/openapi.json", () => {
       "/me/verification",
       "/me/verification-request",
       "/me/verification/complete-held",
+      "/me/verification/held-conversation-joins/{conversationId}",
       "/me/welcome",
       "/me/welcome/seen",
       "/media/deleted-person-avatars/{file}",

@@ -194,19 +194,22 @@ REVOKE ALL ON FUNCTION app_conversation_invite_link_standing(bigint, bigint) FRO
 
 -- THE TOKEN-KEYED CAPABILITY READ, `app_group_invite_link_by_token_hash`'s
 -- twin (0027): the holder may be anonymous or signed in as anybody, and RLS
--- hides the conversation from both. EVERY RULE THAT MAKES A LINK DEAD LIVES
--- HERE, so the landing page, the link preview, the signup and the join stop
--- together, and none of them can say why:
+-- hides the conversation from both. EVERY RULE THAT MAKES THE LINK ITSELF
+-- DEAD LIVES HERE, so the landing page, the link preview, the signup and the
+-- join stop together, and none of them can say why:
 --
 --   * revoked, or its creator lost their standing (above);
---   * the VIEWER was removed from the conversation (`removed_at`);
---   * somebody seated has blocked the viewer, or has blocked the link's
---     creator. Joining runs as an add by the creator, and an adder somebody
---     in the room has blocked reshapes nothing (the silent refusal of
---     `POST /conversations/{id}/participants`).
+--   * somebody seated has blocked the link's creator. Joining runs as an add
+--     by the creator, and an adder somebody in the room has blocked reshapes
+--     nothing (the silent refusal of `POST /conversations/{id}/participants`).
 --
--- Somebody ALREADY SEATED resolves it whatever the blocks say: they are in,
--- and the link takes them to the chat (`viewer_seated`).
+-- NOTHING ABOUT THE VIEWER DECIDES IT, but for one thing: somebody ALREADY
+-- SEATED resolves it whatever the blocks say, because they are in and the
+-- link takes them to the chat (`viewer_seated`). Whether THIS person may
+-- join (they were removed, somebody in the room has blocked them) is NOT
+-- answered by a read: a link that read dead signed in and live in a private
+-- window would tell them exactly that. Those refusals are the join's
+-- (`app_join_conversation_through_link`), in the same words as a dead link.
 --
 -- `name` is the sealed name and `dek_wrapped` the key that opens it, handed
 -- over only when there is a name to open: the landing page shows the name,
@@ -244,17 +247,13 @@ AS $$
      AND app_conversation_invite_link_standing(c.id, l.created_by_id)
      AND (
        COALESCE(mine.state <> 'left', false)
-       OR (
-         mine.removed_at IS NULL
-         AND NOT EXISTS (
-           SELECT 1
-             FROM conversation_participants p
-             JOIN dm_blocks b ON b.user_id = p.user_id
-            WHERE p.conversation_id = c.id
-              AND p.state <> 'left'
-              AND (b.blocked_user_id = l.created_by_id
-                   OR b.blocked_user_id = app_current_user_id())
-         )
+       OR NOT EXISTS (
+         SELECT 1
+           FROM conversation_participants p
+           JOIN dm_blocks b ON b.user_id = p.user_id
+          WHERE p.conversation_id = c.id
+            AND p.state <> 'left'
+            AND b.blocked_user_id = l.created_by_id
        )
      )
 $$;--> statement-breakpoint
@@ -262,8 +261,9 @@ $$;--> statement-breakpoint
 COMMENT ON FUNCTION app_conversation_invite_link_resolve(text) IS
   'Token-keyed capability read for a group conversation''s invite link '
   '(OSO-1713). Returns nothing for a revoked link, one whose creator left or '
-  'may not write to strangers, a viewer who was removed, and a viewer or '
-  'creator somebody seated has blocked: one dead link, never a reason.';--> statement-breakpoint
+  'may not write to strangers, and one whose creator somebody seated has '
+  'blocked: one dead link, never a reason. Nothing about the viewer decides '
+  'it; a removed or blocked joiner is refused by the join.';--> statement-breakpoint
 REVOKE ALL ON FUNCTION app_conversation_invite_link_resolve(text) FROM PUBLIC;--> statement-breakpoint
 
 -- THE JOIN. SECURITY DEFINER because the joiner is not a participant yet:
@@ -271,9 +271,12 @@ REVOKE ALL ON FUNCTION app_conversation_invite_link_resolve(text) FROM PUBLIC;--
 -- cap must be read under the same row lock an add by hand takes
 -- (`lockConversation`), or a join and an add side by side seat past it.
 --
--- It decides through the resolve function above and nothing else, AFTER the
--- lock, so a link revoked a moment ago seats nobody. Answers no row for a
--- dead link, else the conversation and what happened:
+-- It decides through the resolve function above AFTER the lock, so a link
+-- revoked a moment ago seats nobody, and then asks the two things only a
+-- join asks, about the JOINER: were they removed from this conversation, and
+-- has somebody seated blocked them. Both answer no row, as a dead link does,
+-- so the caller cannot tell them from one. Answers no row for a dead link,
+-- else the conversation and what happened:
 --
 --   joined   seated `accepted`, brought in by the link's creator. Somebody
 --            who LEFT comes back this way too (a fresh choice); somebody who
@@ -319,6 +322,20 @@ BEGIN
        AND cp.user_id = v_user
        AND cp.state IN ('pending', 'declined');
     RETURN QUERY SELECT v_conversation, 'already'::text;
+    RETURN;
+  END IF;
+
+  -- The joiner's own refusals, in a dead link's words.
+  IF EXISTS (SELECT 1 FROM conversation_participants p
+              WHERE p.conversation_id = v_conversation
+                AND p.user_id = v_user
+                AND p.removed_at IS NOT NULL)
+     OR EXISTS (SELECT 1
+                  FROM conversation_participants p
+                  JOIN dm_blocks b ON b.user_id = p.user_id
+                 WHERE p.conversation_id = v_conversation
+                   AND p.state <> 'left'
+                   AND b.blocked_user_id = v_user) THEN
     RETURN;
   END IF;
 
@@ -371,6 +388,38 @@ AS $$
 $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION app_held_conversation_joins() FROM PUBLIC;--> statement-breakpoint
 
+-- A REMOVED PERSON'S UNREAD DM NOTIFICATIONS FOR THE CONVERSATION, marked
+-- read, as a leave marks the leaver's own (OSO-444): otherwise the hourly
+-- mail goes out about a chat they can no longer open, and the badge sticks.
+-- They are the removed person's rows, which the remover's transaction cannot
+-- write (`notifications_update`), hence a definer. NARROW: the caller must
+-- hold an accepted seat in the conversation, the target must have been
+-- removed from it, and only read = true on that person's DM rows (1016) of
+-- that one conversation is ever written.
+CREATE OR REPLACE FUNCTION app_mark_removed_participant_notifications_read(
+  p_conversation_id bigint, p_user_id bigint
+) RETURNS void
+  LANGUAGE sql VOLATILE SECURITY DEFINER
+  SET search_path = public, pg_temp
+AS $$
+  UPDATE notifications n
+     SET read = true
+   WHERE n.user_id = p_user_id
+     AND n.notification_type = 1016
+     AND NOT n.read
+     AND n.data->>'conversation_id' = p_conversation_id::text
+     AND EXISTS (SELECT 1 FROM conversation_participants me
+                  WHERE me.conversation_id = p_conversation_id
+                    AND me.user_id = app_current_user_id()
+                    AND me.state = 'accepted')
+     AND EXISTS (SELECT 1 FROM conversation_participants gone
+                  WHERE gone.conversation_id = p_conversation_id
+                    AND gone.user_id = p_user_id
+                    AND gone.state = 'left'
+                    AND gone.removed_at IS NOT NULL)
+$$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION app_mark_removed_participant_notifications_read(bigint, bigint) FROM PUBLIC;--> statement-breakpoint
+
 DO $$
 DECLARE
   t text;
@@ -380,6 +429,7 @@ BEGIN
     EXECUTE 'GRANT EXECUTE ON FUNCTION app_conversation_invite_link_resolve(text) TO theta_app';
     EXECUTE 'GRANT EXECUTE ON FUNCTION app_join_conversation_through_link(text, integer) TO theta_app';
     EXECUTE 'GRANT EXECUTE ON FUNCTION app_held_conversation_joins() TO theta_app';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION app_mark_removed_participant_notifications_read(bigint, bigint) TO theta_app';
     FOREACH t IN ARRAY ARRAY['conversation_invite_links', 'conversation_invite_link_joins',
                              'held_conversation_joins'] LOOP
       EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON %I TO theta_app', t);

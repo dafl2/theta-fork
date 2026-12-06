@@ -307,6 +307,7 @@ describe("the write gate", () => {
     "PUT /api/v1/groups/:ref/membership",
     "POST /api/v1/invite-links/token/:token/join",
     "POST /api/v1/conversation-invite-links/token/:token/join",
+    "DELETE /api/v1/me/verification/held-conversation-joins/:conversationId",
     "POST /api/v1/invites/token/:token/accept",
     "POST /api/v1/group-creation-requests",
     "POST /api/v1/group-creation-requests/preview",

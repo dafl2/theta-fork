@@ -239,11 +239,23 @@ export function canAddParticipants(viewer: ConversationViewer): boolean {
 }
 
 /**
- * MAY THIS VIEWER SHOW, MAKE AND REVOKE THE INVITE LINK? The predicate the
- * `invite-link` routes enforce, published as `can.inviteLink`.
+ * MAY THIS VIEWER SHOW AND MAKE THE INVITE LINK? The predicate the
+ * `invite-link` routes enforce (all but the revoke), published as
+ * `can.inviteLink`.
  */
 export function canUseInviteLink(viewer: ConversationViewer): boolean {
   return conversationCapabilities(viewer).inviteLink;
+}
+
+/**
+ * MAY THIS VIEWER REVOKE THE INVITE LINK? Closing a door is wider than
+ * opening one: ANY accepted seat of a group conversation, also when the
+ * conversation is full or they may not make links themselves, which is
+ * exactly who may remove somebody. One predicate with `can.removeParticipants`,
+ * so a client draws "Slå linket fra" where that flag is true.
+ */
+export function canRevokeInviteLink(viewer: ConversationViewer): boolean {
+  return conversationCapabilities(viewer).removeParticipants;
 }
 
 /**

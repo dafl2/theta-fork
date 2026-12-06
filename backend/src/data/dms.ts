@@ -1322,9 +1322,10 @@ export async function setParticipantState(
  * back in through the invite link or `rejoin`. Only a live seat: answers
  * false for one that already left, and for nobody's.
  *
- * Their unread DM notifications for this conversation are NOT marked read
- * here, as a leave's are: they are the removed person's own rows, which the
- * remover's transaction cannot write (`notifications_update`).
+ * Their unread DM notifications for this conversation are marked read, as a
+ * leave's are (OSO-444): they are the removed person's own rows, which the
+ * remover's transaction cannot write (`notifications_update`), so a narrow
+ * definer function does it (drizzle/0179), for a removed seat only.
  */
 export async function removeParticipant(
   ctx: DataContext,
@@ -1343,7 +1344,11 @@ export async function removeParticipant(
       ),
     )
     .returning({ id: conversationParticipants.id });
-  return rows.length > 0;
+  if (rows.length === 0) return false;
+  await ctx.tx.execute(
+    sql`SELECT app_mark_removed_participant_notifications_read(${conversationId}, ${userId})`,
+  );
+  return true;
 }
 
 /**

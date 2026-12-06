@@ -21,7 +21,7 @@ import {
   placeholderInviteLinkHash,
   shortInviteToken,
 } from "../../modules/auth/tokens.ts";
-import { canUseInviteLink } from "../../modules/dms/capabilities.ts";
+import { canRevokeInviteLink, canUseInviteLink } from "../../modules/dms/capabilities.ts";
 import { viewerOf } from "../../modules/dms/serialize.ts";
 import {
   buildConversationLinkActivationEmail,
@@ -196,14 +196,17 @@ export async function conversationInviteLinkRoutes(app: FastifyInstance): Promis
     summary: "Slå invitationslinket fra.",
     description:
       "204. A stamp, not a delete, and the people the link seated stay " +
-      "where they are: revoking closes the door. Anybody who `can.inviteLink` " +
-      "may, not only who made it. `404` when there is no link to revoke.",
+      "where they are: revoking closes the door. WIDER than the other link " +
+      "routes: any participant whose seat is accepted may, in a group " +
+      "conversation (the predicate of `can.removeParticipants`), also when " +
+      "the conversation is full or they may not make a link themselves. " +
+      "`404` when there is no link to revoke.",
     schema: { params: IdParams },
     response: { noContent: true },
     handler: async (request) => {
       const viewer = request.requireUser();
       await request.data(async (ctx) => {
-        await requireInviteRight(ctx, request.params.id, viewer.id);
+        await requireInviteRight(ctx, request.params.id, viewer.id, canRevokeInviteLink);
         const revoked = await conversationInvitesRepo.revokeLinks(ctx, {
           conversationId: request.params.id,
           revokedById: viewer.id,
@@ -228,9 +231,12 @@ export async function conversationInviteLinkRoutes(app: FastifyInstance): Promis
       "link (name and avatar), and how many are in it. NO messages and no " +
       "participants. A link that does not work is ONE `404`, whatever the " +
       "reason: unknown, revoked, its creator left the conversation or may " +
-      "not write to strangers, the caller was removed from it, or somebody " +
-      "in it has blocked the caller or the link's creator. Somebody already " +
-      "in the conversation gets `alreadyParticipant` and its id.",
+      "not write to strangers, or somebody in it has blocked the link's " +
+      "creator. NOTHING ABOUT THE CALLER makes it dead: it reads the same " +
+      "signed in and signed out, so it cannot tell somebody that they were " +
+      "blocked or removed (the join refuses those, as a dead link). " +
+      "Somebody already in the conversation gets `alreadyParticipant` and " +
+      "its id.",
     schema: { params: TokenParams },
     response: { data: PublicConversationInviteLinkSchema },
     handler: async (request) => {
@@ -268,8 +274,9 @@ export async function conversationInviteLinkRoutes(app: FastifyInstance): Promis
       "by the link's creator, and writes \"… kom med via invitationslinket\" " +
       "in the thread; nobody is pushed. IDEMPOTENT: somebody already in gets " +
       "the conversation back. Somebody who LEFT may come back this way; " +
-      "somebody who was REMOVED may not. A link that does not work is the " +
-      "same `404` as on the token read, never a reason. `422` when the " +
+      "somebody who was REMOVED may not, and neither may somebody a " +
+      "participant has blocked: both get the dead link's `404`, as every " +
+      "link that does not work does, never a reason. `422` when the " +
       "conversation is full. An UNVERIFIED caller's join is kept and " +
       "answered `403 joinHeld`; it runs when they are verified " +
       "(`GET /me/verification`'s `heldConversationJoins`).",
@@ -295,7 +302,35 @@ export async function conversationInviteLinkRoutes(app: FastifyInstance): Promis
       });
       if (held) throw new Problem("joinHeld");
 
+      // Asks again inside its own transaction: whoever became held back
+      // between the two is refused there, never seated.
       return ok(await request.data((ctx) => joinThroughConversationLink(ctx, tokenHash, viewer.id)));
+    },
+  });
+
+  /* "Fortryd": a kept join, withdrawn */
+
+  defineRoute(app, {
+    method: "DELETE",
+    url: "/me/verification/held-conversation-joins/:conversationId",
+    unverified: "allowed",
+    visibility: AUTHENTICATED,
+    summary: "Fortryd en gemt deltagelse i en samtale.",
+    description:
+      "204. Withdraws the caller's own KEPT join of a group conversation " +
+      "(`GET /me/verification`'s `heldConversationJoins`), so being verified " +
+      "later seats them nowhere: what `DELETE /groups/{ref}/membership` is " +
+      "for a kept group join. Nothing else is touched, and following the " +
+      "link again keeps it again. `404` when nothing is kept for that " +
+      "conversation.",
+    schema: { params: z.object({ conversationId: z.coerce.number().int().positive() }) },
+    response: { noContent: true },
+    handler: async (request) => {
+      const viewer = request.requireUser();
+      const gone = await request.data((ctx) =>
+        identityVerificationRepo.deleteHeldConversationJoinFor(ctx, viewer.id, request.params.conversationId),
+      );
+      if (!gone) throw new Problem("notFound");
     },
   });
 
@@ -354,12 +389,25 @@ export async function conversationInviteLinkRoutes(app: FastifyInstance): Promis
  *
  * Every refusal the database makes is the one dead link (`notFound`); the
  * only one with a sentence is a full conversation, which names nobody.
+ *
+ * AN UNVERIFIED CALLER IS REFUSED HERE (`joinHeld`), in the transaction that
+ * would seat them, so no caller can seat one by forgetting to ask or by
+ * asking in an earlier transaction. `allowUnverified` is for the one path
+ * that has already settled it: running a KEPT join (`completeHeld`, the
+ * activation), where an account not held back is the reason it runs.
  */
 export async function joinThroughConversationLink(
   ctx: DataContext,
   tokenHash: string,
   userId: number,
+  opts: { allowUnverified?: boolean } = {},
 ): Promise<z.infer<typeof ConversationInviteJoinedSchema>> {
+  if (!opts.allowUnverified && (await isHeldBack(ctx, userId))) {
+    // Somebody already in is not joining anything: let them through to "already".
+    const target = await conversationInvitesRepo.resolveByTokenHash(ctx, tokenHash);
+    if (!target) throw new Problem("notFound");
+    if (!target.viewerSeated) throw new Problem("joinHeld");
+  }
   const joined = await conversationInvitesRepo.joinThroughLink(ctx, tokenHash);
   if (!joined) throw new Problem("notFound");
   if (joined.outcome === "full") {
@@ -383,16 +431,22 @@ async function requireSeat(ctx: DataContext, conversationId: number): Promise<vo
 }
 
 /**
- * `can.inviteLink`, enforced: a non-participant gets the conversation's 404,
- * a participant who may not gets a 403 (they are reading the conversation, so
+ * `can.inviteLink`, enforced (or, for the revoke, the wider
+ * `canRevokeInviteLink`): a non-participant gets the conversation's 404, a
+ * participant who may not gets a 403 (they are reading the conversation, so
  * its existence is no secret from them).
  */
-async function requireInviteRight(ctx: DataContext, conversationId: number, viewerId: number): Promise<void> {
+async function requireInviteRight(
+  ctx: DataContext,
+  conversationId: number,
+  viewerId: number,
+  may: (viewer: ReturnType<typeof viewerOf>) => boolean = canUseInviteLink,
+): Promise<void> {
   await requireSeat(ctx, conversationId);
   const view = await dmsRepo.findConversationV1(ctx, conversationId);
   if (!view) throw new Problem("notFound");
   const viewer = viewerOf(view, viewerId);
-  if (canUseInviteLink(viewer)) return;
+  if (may(viewer)) return;
   const m = t(conversationMessages);
   throw new Problem("forbidden", {
     message: viewer.isGroup ? m.inviteLinkNotAllowed : m.inviteLinkOnlyGroups,

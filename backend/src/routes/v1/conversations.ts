@@ -1255,7 +1255,8 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       "a group's own chat, and not yourself (422: that is `leave`). 404 for " +
       "somebody who holds no live seat here. The seat ends as a leave does " +
       "(kept, `left`), and it is NEVER SILENT: the thread gets a system line, " +
-      "`actionCode: \"removed_user\"`, authored by whoever removed and with " +
+      "`actionCode: \"participant_removed\"` (NOT the older `removed_user`, " +
+      "whose author is the person removed), authored by whoever removed and with " +
       "the removed person's name as `actionText` (\"Anna fjernede Bo fra " +
       "samtalen\"), which everybody in the conversation sees, later joiners " +
       "too, and nobody can delete. It raises the others' `hasUnseenActivity` " +
@@ -1298,6 +1299,12 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
           });
           await dmsRepo.removeParticipant(ctx, conversationId, targetId);
           /**
+           * A NEW CODE, `participant_removed`, and not `removed_user`: that
+           * one's author is the person REMOVED (quirk Q20) and shipped
+           * clients draw it "X blev fjernet", which here would name the
+           * remover as the one removed. A client that does not know the new
+           * code falls back to its neutral line.
+           *
            * THE LINE NAMES BOTH: its author is who removed, and the removed
            * person's name is frozen on it (`actionText`), as a rename's new
            * name is, so it reads the same after either account changes or
@@ -1308,7 +1315,7 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
             ctx,
             conversationId,
             user.id,
-            "removed_user",
+            "participant_removed",
             displayName(target.user),
             { bumpsThread: false },
           );

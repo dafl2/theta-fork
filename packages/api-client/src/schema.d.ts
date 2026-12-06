@@ -9677,7 +9677,7 @@ export interface paths {
         };
         /**
          * Slå invitationslinket fra.
-         * @description 204. A stamp, not a delete, and the people the link seated stay where they are: revoking closes the door. Anybody who `can.inviteLink` may, not only who made it. `404` when there is no link to revoke.
+         * @description 204. A stamp, not a delete, and the people the link seated stay where they are: revoking closes the door. WIDER than the other link routes: any participant whose seat is accepted may, in a group conversation (the predicate of `can.removeParticipants`), also when the conversation is full or they may not make a link themselves. `404` when there is no link to revoke.
          */
         delete: {
             parameters: {
@@ -9957,7 +9957,7 @@ export interface paths {
         };
         /**
          * Se hvilken samtale et invitationslink fører til.
-         * @description OSO-1713. Public: following the link before you have an account is the feature. The conversation's name (`null` unnamed), who made the link (name and avatar), and how many are in it. NO messages and no participants. A link that does not work is ONE `404`, whatever the reason: unknown, revoked, its creator left the conversation or may not write to strangers, the caller was removed from it, or somebody in it has blocked the caller or the link's creator. Somebody already in the conversation gets `alreadyParticipant` and its id.
+         * @description OSO-1713. Public: following the link before you have an account is the feature. The conversation's name (`null` unnamed), who made the link (name and avatar), and how many are in it. NO messages and no participants. A link that does not work is ONE `404`, whatever the reason: unknown, revoked, its creator left the conversation or may not write to strangers, or somebody in it has blocked the link's creator. NOTHING ABOUT THE CALLER makes it dead: it reads the same signed in and signed out, so it cannot tell somebody that they were blocked or removed (the join refuses those, as a dead link). Somebody already in the conversation gets `alreadyParticipant` and its id.
          */
         get: {
             parameters: {
@@ -10102,7 +10102,7 @@ export interface paths {
         put?: never;
         /**
          * Gå med i samtalen via invitationslinket.
-         * @description OSO-1713. For somebody who already has an account. Seats the caller `accepted` (they chose to join, so it is not a request), brought in by the link's creator, and writes "… kom med via invitationslinket" in the thread; nobody is pushed. IDEMPOTENT: somebody already in gets the conversation back. Somebody who LEFT may come back this way; somebody who was REMOVED may not. A link that does not work is the same `404` as on the token read, never a reason. `422` when the conversation is full. An UNVERIFIED caller's join is kept and answered `403 joinHeld`; it runs when they are verified (`GET /me/verification`'s `heldConversationJoins`).
+         * @description OSO-1713. For somebody who already has an account. Seats the caller `accepted` (they chose to join, so it is not a request), brought in by the link's creator, and writes "… kom med via invitationslinket" in the thread; nobody is pushed. IDEMPOTENT: somebody already in gets the conversation back. Somebody who LEFT may come back this way; somebody who was REMOVED may not, and neither may somebody a participant has blocked: both get the dead link's `404`, as every link that does not work does, never a reason. `422` when the conversation is full. An UNVERIFIED caller's join is kept and answered `403 joinHeld`; it runs when they are verified (`GET /me/verification`'s `heldConversationJoins`).
          */
         post: {
             parameters: {
@@ -10229,6 +10229,146 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/verification/held-conversation-joins/{conversationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Fortryd en gemt deltagelse i en samtale.
+         * @description 204. Withdraws the caller's own KEPT join of a group conversation (`GET /me/verification`'s `heldConversationJoins`), so being verified later seats them nowhere: what `DELETE /groups/{ref}/membership` is for a kept group join. Nothing else is touched, and following the link again keeps it again. `404` when nothing is kept for that conversation.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    conversationId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -31076,7 +31216,7 @@ export interface paths {
         post?: never;
         /**
          * Fjern en deltager fra samtalen.
-         * @description OSO-1713. ANY participant whose seat is accepted may remove anybody else from a GROUP conversation (`can.removeParticipants`, the same predicate; 403 otherwise): a group DM has no admin. Not from a 1:1 or a group's own chat, and not yourself (422: that is `leave`). 404 for somebody who holds no live seat here. The seat ends as a leave does (kept, `left`), and it is NEVER SILENT: the thread gets a system line, `actionCode: "removed_user"`, authored by whoever removed and with the removed person's name as `actionText` ("Anna fjernede Bo fra samtalen"), which everybody in the conversation sees, later joiners too, and nobody can delete. It raises the others' `hasUnseenActivity` and lifts the thread, as a rename does. Nobody is pushed. A removed person cannot come back through the invite link or `rejoin`; anybody may add them again by hand. An invite link they made stops working. Answers the conversation.
+         * @description OSO-1713. ANY participant whose seat is accepted may remove anybody else from a GROUP conversation (`can.removeParticipants`, the same predicate; 403 otherwise): a group DM has no admin. Not from a 1:1 or a group's own chat, and not yourself (422: that is `leave`). 404 for somebody who holds no live seat here. The seat ends as a leave does (kept, `left`), and it is NEVER SILENT: the thread gets a system line, `actionCode: "participant_removed"` (NOT the older `removed_user`, whose author is the person removed), authored by whoever removed and with the removed person's name as `actionText` ("Anna fjernede Bo fra samtalen"), which everybody in the conversation sees, later joiners too, and nobody can delete. It raises the others' `hasUnseenActivity` and lifts the thread, as a rename does. Nobody is pushed. A removed person cannot come back through the invite link or `rejoin`; anybody may add them again by hand. An invite link they made stops working. Answers the conversation.
          */
         delete: {
             parameters: {

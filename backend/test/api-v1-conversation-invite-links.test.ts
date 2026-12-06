@@ -1,7 +1,12 @@
 import { readFileSync } from "node:fs";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
+import { hashToken } from "../src/auth/tokens.ts";
 import { resetConfig } from "../src/config.ts";
+import { withData } from "../src/data/index.ts";
+import { expandInviteToken } from "../src/modules/auth/tokens.ts";
+import { joinThroughConversationLink } from "../src/routes/v1/conversation-invite-links.ts";
 import { MAX_PARTICIPANTS } from "../src/data/dms.ts";
 import { runCompleteHeldJob } from "../src/modules/notifications/held-sweep.ts";
 import { completeHeld } from "../src/routes/v1/verification-completion.ts";
@@ -367,6 +372,11 @@ describe("the link", () => {
     expect((await req("POST", `/conversations/${conv.id}/invite-link`, anna!)).statusCode).toBe(403);
     // The others see no live link, and can make their own.
     expect(data(await req("GET", `/conversations/${conv.id}/invite-link`, bo!))).toBeNull();
+    const fresh = await linkToken(conv.id, bo!);
+    // Closing the door is wider than opening it: Anna may not make a link,
+    // and may still switch Bo's off.
+    expect((await req("DELETE", `/conversations/${conv.id}/invite-link`, anna!)).statusCode).toBe(204);
+    expect((await join(fresh, dan!)).statusCode).toBe(404);
     expect((await join(await linkToken(conv.id, bo!), dan!)).statusCode).toBe(200);
   });
 
@@ -446,11 +456,15 @@ describe("joining", () => {
 
     // Somebody in the room has blocked the joiner.
     expect((await req("PUT", `/me/blocks/${eva!.id}`, bo!)).statusCode).toBeLessThan(300);
+    // The READ does not know them: signed in and in a private window it is
+    // the same page, so it cannot tell them they were blocked.
     const blockedRead = await tokenRead(token, eva!);
+    expect(blockedRead.statusCode).toBe(200);
+    expect(strip(blockedRead.body)).toBe(strip((await tokenRead(token, null)).body));
+    expect(strip(blockedRead.body)).not.toBe(unknownRead);
+    // The JOIN refuses, in the unknown link's words.
     const blockedJoin = await join(token, eva!);
-    expect(blockedRead.statusCode).toBe(404);
     expect(blockedJoin.statusCode).toBe(404);
-    expect(strip(blockedRead.body)).toBe(unknownRead);
     expect(strip(blockedJoin.body)).toBe(unknownJoin);
     expect(await seat(conv.id, eva!.id)).toBeNull();
     // Nobody else is affected by that block.
@@ -541,6 +555,11 @@ describe("removing somebody", () => {
     expect((await join(token, dan!)).statusCode).toBe(200);
     // Bo has seen everything so far.
     await req("POST", `/conversations/${conv.id}/read`, bo!, {});
+    // Dan has an unread DM notification for this chat, and one for another.
+    await admin`
+      INSERT INTO notifications (user_id, notification_type, data)
+      VALUES (${dan!.id}, 1016, ${admin.json({ conversation_id: conv.id })}),
+             (${dan!.id}, 1016, ${admin.json({ conversation_id: conv.id + 100000 })})`;
 
     const removed = await req("DELETE", `/conversations/${conv.id}/participants/${dan!.id}`, anna!);
     expect(removed.statusCode, removed.body).toBe(200);
@@ -550,7 +569,7 @@ describe("removing somebody", () => {
     expect(await seat(conv.id, dan!.id)).toMatchObject({ state: "left", removed_at: expect.any(Date) });
 
     // The line: who removed whom, for everybody in the room.
-    const line = (await thread(conv.id, bo!)).filter((m) => m.actionCode === "removed_user");
+    const line = (await thread(conv.id, bo!)).filter((m) => m.actionCode === "participant_removed");
     expect(line).toEqual([
       expect.objectContaining({ kind: "system", author: expect.objectContaining({ id: anna!.id }), actionText: "Dan Dahl" }),
     ]);
@@ -563,6 +582,23 @@ describe("removing somebody", () => {
        WHERE data->>'conversation_id' = ${String(conv.id)} AND actor_id = ${anna!.id} AND user_id <> ${bo!.id}`;
     expect(notified).toHaveLength(0);
 
+    // Their unread notifications for THIS chat are dealt with, as a leave's
+    // are: no hourly mail about a chat they cannot open. Nothing else is.
+    const left = await admin<{ read: boolean; conv: string }[]>`
+      SELECT read, data->>'conversation_id' AS conv FROM notifications
+       WHERE user_id = ${dan!.id} AND notification_type = 1016
+       ORDER BY (data->>'conversation_id')::bigint`;
+    expect(left.map((n) => [Number(n.conv) === conv.id, n.read])).toEqual([
+      [true, true],
+      [false, false],
+    ]);
+    // And the function is no way to mark anybody else's read: Eva is outside.
+    await admin`UPDATE notifications SET read = false WHERE user_id = ${dan!.id}`;
+    await withData({ id: eva!.id, isStaff: false }, (ctx) =>
+      ctx.tx.execute(sql`SELECT app_mark_removed_participant_notifications_read(${conv.id}, ${dan!.id})`),
+    );
+    expect(await admin`SELECT 1 FROM notifications WHERE user_id = ${dan!.id} AND read`).toHaveLength(0);
+
     // What the removed person sees is what somebody who left sees: nothing.
     expect((await req("GET", `/conversations/${conv.id}`, dan!)).statusCode).toBe(404);
     expect((await req("GET", `/conversations/${conv.id}/messages`, dan!)).statusCode).toBe(404);
@@ -571,18 +607,19 @@ describe("removing somebody", () => {
     const refused = await join(token, dan!);
     expect(refused.statusCode).toBe(404);
     expect(strip(refused.body)).toBe(unknown);
-    expect((await tokenRead(token, dan!)).statusCode).toBe(404);
+    // The read does not say so (it is the page a stranger gets).
+    expect((await tokenRead(token, dan!)).statusCode).toBe(200);
     expect((await req("POST", `/conversations/${conv.id}/rejoin`, dan!)).statusCode).not.toBe(200);
     expect((await seat(conv.id, dan!.id))!.state).toBe("left");
 
     // Somebody who joins later reads the line too.
     expect((await join(token, eva!)).statusCode).toBe(200);
-    expect((await thread(conv.id, eva!)).some((m) => m.actionCode === "removed_user")).toBe(true);
+    expect((await thread(conv.id, eva!)).some((m) => m.actionCode === "participant_removed")).toBe(true);
     // And it is nobody's to delete.
     const [row] = await admin<{ id: string }[]>`
-      SELECT id FROM messages WHERE conversation_id = ${conv.id} AND action_code = 'removed_user'`;
+      SELECT id FROM messages WHERE conversation_id = ${conv.id} AND action_code = 'participant_removed'`;
     expect((await req("DELETE", `/messages/${row!.id}`, anna!)).statusCode).toBeGreaterThanOrEqual(400);
-    expect((await thread(conv.id, bo!)).some((m) => m.actionCode === "removed_user")).toBe(true);
+    expect((await thread(conv.id, bo!)).some((m) => m.actionCode === "participant_removed")).toBe(true);
 
     // Added back by hand, by anybody: the removal no longer stands.
     expect((await req("POST", `/conversations/${conv.id}/participants`, bo!, { userIds: [dan!.id] })).statusCode).toBe(200);
@@ -697,12 +734,31 @@ describe("an unverified joiner (OSO-1577)", () => {
       // They read nothing of the chat while they wait.
       expect((await req("GET", `/conversations/${conv.id}`, hal!)).statusCode).toBe(404);
 
+      // The join itself refuses an unverified person, whoever calls it.
+      await expect(
+        withData({ id: hal!.id, isStaff: false }, (ctx) =>
+          joinThroughConversationLink(ctx, hashToken(expandInviteToken("conversation-invite-link", token)), hal!.id),
+        ),
+      ).rejects.toMatchObject({ code: "joinHeld" });
+      expect(await seat(conv.id, hal!.id)).toBeNull();
+
       await verify(hal!.id);
       const done = await completeHeld(hal!.id, app.log);
       expect(done.conversationJoins).toEqual([{ conversation: { id: conv.id, name: "Fredagsbar" } }]);
       expect(await seat(conv.id, hal!.id)).toMatchObject({ state: "accepted", added_by_id: String(anna!.id) });
       expect(await admin`SELECT 1 FROM held_conversation_joins WHERE user_id = ${hal!.id}`).toHaveLength(0);
       expect((await thread(conv.id, anna!)).filter((m) => m.actionCode === "joined_via_link")).toHaveLength(1);
+
+      // "Fortryd": a kept join withdrawn is not run. Theirs only.
+      expect(code(await join(token, ida!))).toBe("joinHeld");
+      const undo = `/me/verification/held-conversation-joins/${conv.id}`;
+      expect((await req("DELETE", undo, hal!)).statusCode).toBe(404);
+      expect(await admin`SELECT 1 FROM held_conversation_joins WHERE user_id = ${ida!.id}`).toHaveLength(1);
+      expect((await req("DELETE", undo, ida!)).statusCode).toBe(204);
+      expect((await req("DELETE", undo, ida!)).statusCode).toBe(404);
+      expect(
+        data<{ heldConversationJoins: unknown[] }>(await req("GET", "/me/verification", ida!)).heldConversationJoins,
+      ).toEqual([]);
 
       // A link revoked while they waited seats nobody, and the row is dropped.
       expect(code(await join(token, ida!))).toBe("joinHeld");
