@@ -25,6 +25,11 @@
 -- exists until the new build writes one, so the previous build never meets
 -- one during the rolling deploy.
 
+-- Altering `events`, `groups` and the policy on `groups` takes table locks.
+-- Give up after 5s rather than queue every read and write behind a long
+-- transaction; the Job fails and can be re-run (as 0168/0169).
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint
+
 -- ── the event columns ───────────────────────────────────────────────────────
 ALTER TABLE events ADD COLUMN IF NOT EXISTS groupless boolean NOT NULL DEFAULT false;--> statement-breakpoint
 ALTER TABLE events ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT false;--> statement-breakpoint

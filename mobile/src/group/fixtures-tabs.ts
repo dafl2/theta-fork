@@ -86,6 +86,7 @@ function event(id: number, e: Partial<EventDoc> & Pick<EventDoc, "title" | "star
     series: null,
     groupless: false,
     listed: false,
+    viewerRemoved: false,
     requestQuestion: null,
     myAttendanceRequest: null,
     pendingRequestCount: null,

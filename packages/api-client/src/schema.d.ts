@@ -37330,7 +37330,7 @@ export interface paths {
         get?: never;
         /**
          * Gør et medlem til redaktør af begivenheden.
-         * @description OSO-1228. `can.manageEditors`: while a group organizes the event, an active admin of THAT group; otherwise the creator or an active admin of one of its groups — never an editor. The person must be an ACTIVE member of one of the event's groups (`422`); their rights lapse while they are not, and come back if they rejoin; an id that is nobody's is the same `422`. Naming the creator is a no-op. A new editor is notified.
+         * @description OSO-1228. `can.manageEditors`: while a group organizes the event, an active admin of THAT group; otherwise the creator or an active admin of one of its groups — never an editor. The person must be an ACTIVE member of one of the event's groups (`422`); their rights lapse while they are not, and come back if they rejoin; an id that is nobody's is the same `422`. Naming the creator is a no-op. OSO-1643: on a groupless event the person must instead be GOING or INTERESTED and not removed (`422`). A new editor is notified.
          */
         put: {
             parameters: {
@@ -47141,6 +47141,7 @@ export interface components {
             can?: unknown;
             series?: unknown;
             groupless?: unknown;
+            viewerRemoved?: unknown;
         };
         AttendanceRequestBodyInput: {
             note?: string | null;
@@ -48289,9 +48290,14 @@ export interface components {
             /** @enum {string} */
             state?: "comment" | "removed";
         };
+        DiscussionEvent: {
+            id: EntityId<"event">;
+            groupless: boolean;
+        };
         PostCard: {
             id: EntityId<"post">;
             group: components["schemas"]["GroupSummary"];
+            discussionEvent?: components["schemas"]["DiscussionEvent"];
             author: components["schemas"]["UserSummary"] | null;
             authorAffiliation: components["schemas"]["GroupSummary"] | null;
             authorBadge?: components["schemas"]["VerificationBadge"] | null;
@@ -48345,6 +48351,7 @@ export interface components {
         Post: {
             id: EntityId<"post">;
             group: components["schemas"]["GroupSummary"];
+            discussionEvent?: components["schemas"]["DiscussionEvent"];
             author: components["schemas"]["UserSummary"] | null;
             authorAffiliation: components["schemas"]["GroupSummary"] | null;
             authorBadge?: components["schemas"]["VerificationBadge"] | null;
@@ -49068,6 +49075,7 @@ export interface components {
             series: components["schemas"]["EventSeries"] | null;
             groupless: boolean;
             listed: boolean;
+            viewerRemoved: boolean;
             can: components["schemas"]["EventCapabilities"];
         };
         EventRemoval: {
@@ -49144,6 +49152,7 @@ export interface components {
         EventPostCard: {
             id: EntityId<"post">;
             group: components["schemas"]["GroupSummary"];
+            discussionEvent?: components["schemas"]["DiscussionEvent"];
             author: components["schemas"]["UserSummary"] | null;
             authorAffiliation: components["schemas"]["GroupSummary"] | null;
             authorBadge?: components["schemas"]["VerificationBadge"] | null;
