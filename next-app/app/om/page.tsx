@@ -13,11 +13,12 @@ import { getLocale } from "@/lib/i18n/server";
 import m from "@/lib/i18n/messages/about";
 import faq, { FAQ_TOPICS } from "@/lib/i18n/messages/aboutFaq";
 import getTheApp from "@/lib/i18n/messages/getTheApp";
+import { GET_THE_APP_PATH } from "@/lib/getTheApp";
 import { CHANGELOG_PATH } from "@/lib/changelogCategories";
 import { BulbIcon } from "@/components/HeaderIcons";
 import { Card } from "@/components/ui/Card";
 import { LoadGate } from "@/components/ui/Loading";
-import { GetTheAppButton } from "./GetTheAppButton";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { AppVersionRow } from "./AppVersionRow";
 import { HelpList } from "./HelpList";
 import { formatVersion, VersionRow } from "./VersionRow";
@@ -278,7 +279,10 @@ function GetTheApp({ t, locale }: { t: T; locale: Locale }) {
     <Box className="native:hidden">
       <h2 className={SIDE_H2}>{t.appHeading}</h2>
       <p className={`mt-2 ${BODY}`}>{getTheApp[locale].aboutBody}</p>
-      <GetTheAppButton label={t.appButton} />
+      {/* The site's own button, as on /hent-appen and the error pages. */}
+      <ButtonLink href={GET_THE_APP_PATH} className="mt-3">
+        {t.appButton}
+      </ButtonLink>
     </Box>
   );
 }
