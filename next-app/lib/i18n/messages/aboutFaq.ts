@@ -52,7 +52,7 @@ export default defineMessages({
     t2: "Ejerskab og samarbejdspartnere",
     t2q1: "Hvem ejer Theta?",
     t2q1a:
-      "Theta ejes af Foreningen Theta, hvor Røde Kors, Red Barnet og DGI sidder i bestyrelsen. Theta er med andre ord ejet af civilsamfundet.\n\nOg ejerkredsen skal vokse: Målet er mindst 50 ejere i 2028 og et repræsentantskab af organisationer og digitale frivillige.",
+      "Theta skal ejes af Foreningen Theta, hvor Røde Kors, Red Barnet og DGI sidder i bestyrelsen. Theta bliver med andre ord ejet af civilsamfundet.\n\nOg ejerkredsen skal vokse: Målet er mindst 50 ejere i 2028 og et repræsentantskab af organisationer og digitale frivillige.",
     t2q2: "Hvorfor er det vigtigt, at Theta er demokratisk ejet?",
     t2q2a:
       "Vi mener, at sociale medier bør ses som kritisk infrastruktur. I Danmark har vi en lang tradition for at eje den slags demokratisk, så vi sikrer fair forsyning og deler overskuddet.\n\nDemokratisk ejerskab giver platformen legitimitet, forpligter dem, der ejer den, og beskytter mod, at den bliver solgt til big tech. På de store platforme træffer én ejer de grundlæggende beslutninger. På Theta bliver de truffet af de fællesskaber, platformen er til for.",
@@ -61,7 +61,7 @@ export default defineMessages({
       "Et voksende antal organisationer har meldt ud, at de støtter, at vi bygger alternativet sammen – gennem brede samarbejder mellem civilsamfund, frivillige, medier og fonde og med demokratisk ejerskab fra start. Se listen over støtterne her: [om.theta.dk/tilkendegivelser](https://om.theta.dk/tilkendegivelser/)",
     t2q4: "Hvem er Os & Data?",
     t2q4a:
-      "Os & Data er en NGO organiseret som en demokratisk erhvervsdrivende forening (F.M.B.A.) med et almennyttigt formål. Vi er et hold af data scientists, sociologer og retorikere, der vil styrke det digitale demokrati og give os alle det bedste udgangspunkt for vores digitale liv.\n\nOs & Data skal ikke eje Theta, men er initiativtager, projektleder og udvikler i Thetas første leveår.",
+      "Os & Data er en NGO organiseret som en demokratisk erhvervsdrivende forening (F.M.B.A.) med et almennyttigt formål. Vi er et hold af forskellige faglige profiler, der vil styrke det digitale demokrati og give os alle det bedste udgangspunkt for vores digitale liv. Læs mere om os her: [osogdata.dk](https://osogdata.dk)\n\nOs & Data skal ikke eje Theta, men er initiativtager, projektleder og udvikler i Thetas første leveår.",
     t2q5: "Hvem er CAISA?",
     t2q5a:
       "CAISA er Det Nationale Center for AI i Samfundet ved Københavns Universitet.\n\nThetas algoritmer til moderation, anbefalinger og sortering af indhold skal være gennemsigtige og justerbare og understøtte fællesskaberne. Teknologien skal også bruges til at skabe adgang for de mest udsatte grupper. Derfor har vi nogle af Danmarks klogeste AI-forskere med på holdet.",
@@ -74,7 +74,7 @@ export default defineMessages({
     t3: "Økonomi",
     t3q1: "Hvem betaler for Theta?",
     t3q1a:
-      "De danske fonde giver fødselshjælpen i den kritiske etableringsfase – den fase, som i dag kvæler mange reelle alternativer.",
+      "De danske fonde giver fødselshjælpen i den kritiske etableringsfase – den fase, som i dag kvæler mange reelle alternativer.\n\nFase 1 (december 2026 – december 2028) har en samlet budgetramme på 33,2 mio. kr. Over 25 mio. kr. er allerede sikret fra TrygFonden, Bikubenfonden, Tuborgfondet, Østifterne, LB Foreningen, Alm. Brand Foreningen 1792, AKF Fonden og Honoréfonden.",
     t3q2: "Hvad er forretningsmodellen bag Theta?",
     t3q2a:
       "Den er under udvikling – og det er med vilje. Fondenes fødselshjælp skal give brugere og organisationer stabilitet og tryghed, så de tør flytte. Det giver os samtidig tid til at bygge en forretningsmodel, der har demokratisk opbakning.\n\nPå sigt udvikler vi forretningsmodellen sammen med ejerne og brugerne, og den skal være forenelig med non-profit og almennytte. Vi udelukker ikke på forhånd bestemte modeller – fx betaling gennem medlemskaber og organisationer, frivillig brugerbetaling, annoncer på etiske vilkår eller deling af data med forskere.\n\nDer skal ikke skabes overskud til ejere eller aktionærer, men driften og udviklingen skal finansieres.",
@@ -137,7 +137,7 @@ export default defineMessages({
       "Vi kommer til at eksperimentere med AI i forskellige funktioner, blandt andet:\n\n- **Anbefalingsalgoritmer**, som brugerne selv har indflydelse på, og som hjælper dem med at finde relevante fællesskaber, viden og debatter.\n- **Hjælp til moderation**, så administratorer får hjælp til at få øje på potentielt problematisk indhold, der skal ses af et menneske. Der vil altid sidde et menneske for enden af beslutningen om at moderere.\n- **Bedre søgning**: Hvornår er den næste generalforsamling? Har der tidligere været rådgivning og debat om skolevægring? AI kan hjælpe fællesskaber og deres administratorer med at give brugerne den information, de leder efter.",
     t6q9: "Bruger I AI til at udvikle Theta?",
     t6q9a:
-      "Ja. Os & Datas medarbejdere må gerne bruge AI i udviklingen, så længe koden bliver gennemgået af mennesker. Vores udviklere bruger fx Claude, fordi det gør dem i stand til at nå meget længere og reagere på feedback meget hurtigere.\n\nSom organisation er vi dog meget bekymrede over AI-industriens voksende magt, og derfor undersøger vi aktivt teknologiens rolle på Theta. Sammen med forskningscentret CAISA arbejder vi på, hvordan man – hvis det er muligt – kan lave AI-funktioner, der understøtter digitale fællesskaber i stedet for at kannibalisere dem.",
+      "Ja. Os & Datas medarbejdere må gerne bruge AI i udviklingen. Vores udviklere bruger fx Claude Code og andre AI-baserede softwareudviklingsværktøjer, fordi det gør dem i stand til at nå meget længere og reagere på feedback meget hurtigere.\n\nSom organisation er vi dog meget bekymrede over AI-industriens voksende magt, og derfor undersøger vi aktivt teknologiens rolle på Theta. Sammen med forskningscentret CAISA arbejder vi på, hvordan man – hvis det er muligt – kan lave AI-funktioner, der understøtter digitale fællesskaber i stedet for at kannibalisere dem.",
     t7: "Vær med og kontakt os",
     t7q1: "Hvordan kan jeg være med til at bygge og udvikle Theta?",
     t7q1a:
@@ -163,7 +163,7 @@ export default defineMessages({
     t2: "Ownership and partners",
     t2q1: "Who owns Theta?",
     t2q1a:
-      "Theta is owned by Foreningen Theta (the Theta Association), whose board includes the Danish Red Cross, Save the Children Denmark and DGI. In other words, Theta is owned by civil society.\n\nAnd the circle of owners is set to grow: the goal is at least 50 owners in 2028 and a council of representatives made up of organisations and digital volunteers.",
+      "Theta is to be owned by Foreningen Theta (the Theta Association), whose board includes the Danish Red Cross, Save the Children Denmark and DGI. In other words, Theta will be owned by civil society.\n\nAnd the circle of owners is set to grow: the goal is at least 50 owners in 2028 and a council of representatives made up of organisations and digital volunteers.",
     t2q2: "Why does it matter that Theta is democratically owned?",
     t2q2a:
       "We believe social media should be seen as critical infrastructure. In Denmark we have a long tradition of owning that kind of thing democratically, so that we ensure fair supply and share the surplus.\n\nDemocratic ownership gives the platform legitimacy, commits those who own it, and protects it from being sold to big tech. On the big platforms, one owner makes the fundamental decisions. On Theta, they are made by the communities the platform exists for.",
@@ -172,7 +172,7 @@ export default defineMessages({
       "A growing number of organisations have announced that they support building the alternative together, through broad collaborations between civil society, volunteers, media and foundations, and with democratic ownership from the start. See the list of supporters here (Danish): [om.theta.dk/tilkendegivelser](https://om.theta.dk/tilkendegivelser/)",
     t2q4: "Who are Os & Data?",
     t2q4a:
-      "Os & Data is an NGO organised as a democratic cooperative (F.M.B.A.) with a public-benefit purpose. We are a team of data scientists, sociologists and rhetoricians who want to strengthen digital democracy and give all of us the best starting point for our digital lives.\n\nOs & Data will not own Theta, but is the initiator, project lead and developer during Theta’s first years.",
+      "Os & Data is an NGO organised as a democratic cooperative (F.M.B.A.) with a public-benefit purpose. We are a team of people with different professional backgrounds who want to strengthen digital democracy and give all of us the best starting point for our digital lives. Read more about us here (Danish): [osogdata.dk](https://osogdata.dk)\n\nOs & Data will not own Theta, but is the initiator, project lead and developer during Theta’s first years.",
     t2q5: "Who are CAISA?",
     t2q5a:
       "CAISA is the National Centre for Artificial Intelligence in Society at the University of Copenhagen.\n\nTheta’s algorithms for moderation, recommendations and sorting of content must be transparent and adjustable, and support the communities. The technology must also be used to give access to the most vulnerable groups. That’s why some of Denmark’s sharpest AI researchers are on the team.",
@@ -185,7 +185,7 @@ export default defineMessages({
     t3: "Finances",
     t3q1: "Who pays for Theta?",
     t3q1a:
-      "Danish foundations are providing the start-up help in the critical establishment phase, the phase that today stifles many real alternatives.",
+      "Danish foundations are providing the start-up help in the critical establishment phase, the phase that today stifles many real alternatives.\n\nPhase 1 (December 2026 – December 2028) has a total budget of DKK 33.2 million. More than DKK 25 million has already been secured from TrygFonden, Bikubenfonden, Tuborgfondet, Østifterne, LB Foreningen, Alm. Brand Foreningen 1792, AKF Fonden and Honoréfonden.",
     t3q2: "What is the business model behind Theta?",
     t3q2a:
       "It’s under development, and that’s on purpose. The foundations’ start-up help is meant to give users and organisations stability and security, so they dare to move. At the same time, it gives us time to build a business model with democratic backing.\n\nIn the long run, we will develop the business model together with the owners and users, and it must be compatible with non-profit and public benefit. We don’t rule out particular models in advance, for example payment through memberships and organisations, voluntary user payment, ads on ethical terms, or sharing data with researchers.\n\nNo profit is to be made for owners or shareholders, but running and developing the platform has to be funded.",
@@ -248,7 +248,7 @@ export default defineMessages({
       "We will experiment with AI in various features, including:\n\n- **Recommendation algorithms** that users themselves have a say over, and that help them find relevant communities, knowledge and debates.\n- **Help with moderation**, so admins get help spotting potentially problematic content that a human needs to look at. There will always be a human making the final decision to moderate.\n- **Better search**: When is the next general meeting? Has there been advice and debate about school refusal before? AI can help communities and their admins give users the information they are looking for.",
     t6q9: "Do you use AI to develop Theta?",
     t6q9a:
-      "Yes. Os & Data’s staff may use AI in development, as long as the code is reviewed by humans. Our developers use Claude, for example, because it lets them get much further and respond to feedback much faster.\n\nAs an organisation, though, we are very concerned about the growing power of the AI industry, and so we are actively examining the technology’s role on Theta. Together with the research centre CAISA, we are working on how, if possible, to make AI features that support digital communities instead of cannibalising them.",
+      "Yes. Os & Data’s staff may use AI in development. Our developers use Claude Code and other AI-based software development tools, for example, because it lets them get much further and respond to feedback much faster.\n\nAs an organisation, though, we are very concerned about the growing power of the AI industry, and so we are actively examining the technology’s role on Theta. Together with the research centre CAISA, we are working on how, if possible, to make AI features that support digital communities instead of cannibalising them.",
     t7: "Get involved and contact us",
     t7q1: "How can I help build and develop Theta?",
     t7q1a:
@@ -275,7 +275,7 @@ export default defineMessages({
     t2: "Piginneqaaseq suleqatillu",
     t2q1: "Theta kimit piginneqarpa?",
     t2q1a:
-      "Theta Foreningen Theta-mit piginneqarpoq, siulersuisuniillutik Røde Kors, Red Barnet aamma DGI. Allatut oqaatigalugu Theta innuttaaqatigiinnit piginneqarpoq.\n\nPiginnittullu amerlisassapput: Siunertaavoq 2028-mi piginnittut minnerpaamik 50-iunissaat, kattuffinnillu digitalikkullu kajumissutsiminnik sulisunit sinniisoqarfeqalernissaq.",
+      "Theta Foreningen Theta-mit piginneqassaaq, siulersuisuniillutik Røde Kors, Red Barnet aamma DGI. Allatut oqaatigalugu Theta innuttaaqatigiinnit piginneqalissaaq.\n\nPiginnittullu amerlisassapput: Siunertaavoq 2028-mi piginnittut minnerpaamik 50-iunissaat, kattuffinnillu digitalikkullu kajumissutsiminnik sulisunit sinniisoqarfeqalernissaq.",
     t2q2: "Sooq Theta demokratiskiusumik piginneqarnissaa pingaaruteqarpa?",
     t2q2a:
       "Isumaqarpugut inooqatigiinnikkut attaveqaatit attaveqaasersuutitut pingaaruteqarluinnartutut isigineqartariaqartut. Danmarkimi taamaattunik demokratiskiusumik piginnittarnermik ileqquqarluinnarpugut, taamaalilluta pilersuineq naligiimmik qulakkeertarparput sinneqartoorutillu avitseqatigiissutigalugit.\n\nDemokratiskiusumik piginneqaaseq platformimut tunngavissaqarnermik pilersitsivoq, piginnittunut pisussaaffiliivoq, big tech-imullu tunineqarnissaanit illersuilluni. Platformini anginerni piginnittup ataatsip aalajangiinerit tunngaviusut aalajangertarpai. Theta-mi peqatigiinnernit platformip atugassiarisaanit aalajangerneqartarput.",
@@ -284,7 +284,7 @@ export default defineMessages({
       "Kattuffiit amerliartortut nalunaarutigereerpaat taarsiussamik peqatigiilluta sanaartornissarput tapersersoraat, innuttaaqatigiit, kajumissutsiminnik sulisut, tusagassiuutit aningaasaateqarfiillu akornanni suleqatigiissitsinikkut, aallaqqaataaniillu demokratiskiusumik piginneqaaseqarluni. Tapersersuisut allattorsimaffiat maani takuuk: [om.theta.dk/tilkendegivelser](https://om.theta.dk/tilkendegivelser/)",
     t2q4: "Os & Data kinaava?",
     t2q4a:
-      "Os & Data tassaavoq NGO, peqatigiiffittut niuernermik ingerlatsisutut demokratiskiusutut (F.M.B.A.) aaqqissuussaq tamanullu iluaqutaasussamik siunertalik. Data scientist-iupugut, inuiaqatigiinnik ilisimatuuvugut oqalugiarnermillu ilisimasallit, digitalimik demokratii nakussatsikkusullugu tamattalu digitalimik inuunitsinnut aallaavissaqarluarnissarput kissaatigalugu.\n\nOs & Data-p Theta piginnissanngilaa, kisianni Theta-p ukiuani siullermi aallarnisaasuuvoq, suliniummut siuttuulluni ineriartortitsisuullunilu.",
+      "Os & Data tassaavoq NGO, peqatigiiffittut niuernermik ingerlatsisutut demokratiskiusutut (F.M.B.A.) aaqqissuussaq tamanullu iluaqutaasussamik siunertalik. Sulisuuvugut ilinniagaqarnikkut assigiinngitsunik tunuliaqutallit, digitalimik demokratii nakussatsikkusullugu tamattalu digitalimik inuunitsinnut aallaavissaqarluarnissarput kissaatigalugu. Uagut pillugut paasisaqarnerorusukkuit (qallunaatut): [osogdata.dk](https://osogdata.dk)\n\nOs & Data-p Theta piginnissanngilaa, kisianni Theta-p ukiuani siullermi aallarnisaasuuvoq, suliniummut siuttuulluni ineriartortitsisuullunilu.",
     t2q5: "CAISA kinaava?",
     t2q5a:
       "CAISA tassaavoq Københavns Universitet-imi Det Nationale Center for AI i Samfundet.\n\nTheta-p algoritmii nakkutilliinermut, innersuussinermut imarisallu tulleriiaarnerannut atorneqartut takusinnaasuussapput, aaqqiivigineqarsinnaassallutik peqatigiinnerillu tapersersortassallugit. Teknologii aamma inunnut navianartorsiortunerpaanut iserfissaqartitsinissamut atorneqassaaq. Taamaattumik Danmarkimi AI-mik ilisimatuut silatunerpaat ilaat suleqatigaagut.",
@@ -297,7 +297,7 @@ export default defineMessages({
     t3: "Aningaasaqarneq",
     t3q1: "Theta kimit akilerneqarpa?",
     t3q1a:
-      "Danmarkimi aningaasaateqarfiit aallartitsinermi immikkoortumi pingaaruteqarluinnartumi inunngornermi ikiuisuupput, immikkoortoq, ullumikkut taarsiussanik piviusunik amerlasuunik nungusaasartoq.",
+      "Danmarkimi aningaasaateqarfiit aallartitsinermi immikkoortumi pingaaruteqarluinnartumi inunngornermi ikiuisuupput, immikkoortoq, ullumikkut taarsiussanik piviusunik amerlasuunik nungusaasartoq.\n\nImmikkoortoq 1 (december 2026 – december 2028) aningaasartuutissatut 33,2 mio. kr.-inik tamakkiisumik killiliuffeqarpoq. 25 mio. kr.-it sinnerlugit TrygFonden, Bikubenfonden, Tuborgfondet, Østifterne, LB Foreningen, Alm. Brand Foreningen 1792, AKF Fonden aamma Honoréfonden-imit qulakkeerneqareerput.",
     t3q2: "Theta-p tunuani niuernermik aaqqissuussineq sunaava?",
     t3q2a:
       "Suli ineriartortinneqarpoq, tamannalu piaaraluta taamaappoq. Aningaasaateqarfiit inunngornermi ikiuinerat atuisunut kattuffinnullu aalajaannermik toqqissisimanermillu tunniussissaaq, nuunnissamut qunusaarnatik. Tamatumalu peqatigisaanik piffissaqalersippaatigut niuernermik aaqqissuussinermik demokratiskiusumik tapersersorneqartumik sanaartornissatsinnut.\n\nSivisunerusumik isigalugu niuernermik aaqqissuussineq piginnittut atuisullu peqatigalugit ineriartortissavarput, non-profit-imullu tamanullu iluaqutaasumut naapertuuttuussaaq. Aaqqissuussinerit aalajangersimasut siumoortumik itigartinngilavut, ass. ilaasortaanikkut kattuffiitigulluunniit akiliineq, atuisut kajumissutsiminnik akiliinerat, ileqqorissaarnermut naapertuuttumik nittarsaassinerit imaluunniit ilisimatusartunut paasissutissanik avitseqatigiinneq.\n\nPiginnittunut aktiaatilinnulluunniit sinneqartoorutissarsiortoqassanngilaq, kisianni ingerlatsineq ineriartortitsinerlu aningaasalersorneqassapput.",
@@ -360,7 +360,7 @@ export default defineMessages({
       "Atuuffinni assigiinngitsuni AI misileraaffigissavarput, soorlu:\n\n- **Innersuussinermi algoritmit**, atuisut nammineq sunniuteqarfigisinnaasaat, peqatigiinnernik, ilisimasanik oqallinnernillu naleqquttunik nassaarnissaannut ikiuisut.\n- **Nakkutilliinermi ikiuineq**, aqutsisut imarisanik ajornartorsiutaasinnaasunik inummit takuneqartussanik maluginiaanissaannut ikiorneqassammata. Nakkutilliinissaq pillugu aalajangiineq inummit naggataatigut aalajangerneqartuaannassaaq.\n- **Ujaasineq pitsaanerusoq**: Ataatsimeersuarneq tulliuttoq qaqugu ingerlanneqassava? Atuarfimmut najuunnginneq pillugu siusinnerusukkut siunnersuisoqarsimava oqallittoqarsimavaluunniit? AI peqatigiinnernut aqutsisuinullu ikiuisinnaavoq, atuisut paasissutissanik ujaasisaminnik tunniunniarlugit.",
     t6q9: "Theta ineriartortinniarlugu AI atortarpisiuk?",
     t6q9a:
-      "Aap. Os & Data-mi sulisut ineriartortitsinermi AI atorsinnaavaat, kodi inunnit misissorneqartuartillugu. Ineriartortitsisutta ass. Claude atortarpaat, ungasinnerujussuarmut anguniaqqullugit utertitsinernullu sukkanerujussuarmik akisinnaaqqullugit.\n\nKattuffittulli AI-mik suliffissuaqarfiup pissaaneqarnerulerneranik isumaaluuteqaqaagut, taamaattumillu teknologiip Theta-mi inissisimanera sulissutigalugu misissorparput. Ilisimatusarfik CAISA peqatigalugu sulissutigaarput AI-mik atuuffiit, ajornanngippat, qanoq pilersinneqarsinnaanersut, digitalimik peqatigiinnernik nungusaanatik tapersersuisut.",
+      "Aap. Os & Data-mi sulisut ineriartortitsinermi AI atorsinnaavaat. Ineriartortitsisutta ass. Claude Code aamma AI-mik tunngaveqartut software-mik ineriartortitsinermi sakkut allat atortarpaat, ungasinnerujussuarmut anguniaqqullugit utertitsinernullu sukkanerujussuarmik akisinnaaqqullugit.\n\nKattuffittulli AI-mik suliffissuaqarfiup pissaaneqarnerulerneranik isumaaluuteqaqaagut, taamaattumillu teknologiip Theta-mi inissisimanera sulissutigalugu misissorparput. Ilisimatusarfik CAISA peqatigalugu sulissutigaarput AI-mik atuuffiit, ajornanngippat, qanoq pilersinneqarsinnaanersut, digitalimik peqatigiinnernik nungusaanatik tapersersuisut.",
     t7: "Peqataagit attaveqarfigisigullu",
     t7q1: "Theta-p sanaartornerani ineriartortinneranilu qanoq peqataasinnaavunga?",
     t7q1a:
