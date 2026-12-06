@@ -275,6 +275,31 @@ describe("MessageBubble", () => {
     expect(screen.getByText("Niels kom tilbage til samtalen")).toBeInTheDocument();
   });
 
+  // OSO-1713: who came in by the invitation link, and who removed whom.
+  it("says someone joined through the invitation link", () => {
+    renderBubble(
+      <MessageBubble message={makeMessage({ kind: "system", actionCode: "joined_via_link", bodyHtml: null })} showAuthor />
+    );
+    expect(screen.getByText("Niels kom med via invitationslinket")).toBeInTheDocument();
+  });
+
+  it("says who removed whom, the removed person's name off the message", () => {
+    renderBubble(
+      <MessageBubble
+        message={makeMessage({ kind: "system", actionCode: "participant_removed", actionText: "Bo Bendtsen", bodyHtml: null })}
+        showAuthor
+      />
+    );
+    expect(screen.getByText("Niels fjernede Bo Bendtsen fra samtalen")).toBeInTheDocument();
+  });
+
+  it("keeps the older removal line, whose author is the person removed", () => {
+    renderBubble(
+      <MessageBubble message={makeMessage({ kind: "system", actionCode: "removed_user", bodyHtml: null })} showAuthor />
+    );
+    expect(screen.getByText("Niels blev fjernet fra samtalen")).toBeInTheDocument();
+  });
+
   it("badges a bot's message next to its name", () => {
     renderBubble(
       <MessageBubble

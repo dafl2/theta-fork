@@ -52,6 +52,14 @@ vi.mock("../ConversationThread", () => ({
     </div>
   ),
 }));
+// The invite dialog is its own business (ConversationInvite.test): here, that it opens, for which conversation.
+vi.mock("../ConversationInviteDialog", () => ({
+  ConversationInviteDialog: ({ conversationId, name, closeLabel, onClose }: { conversationId: number; name: string; closeLabel?: string; onClose: () => void }) => (
+    <div data-testid="invite-dialog" data-conversation={conversationId} data-name={name}>
+      <button type="button" onClick={onClose}>{closeLabel}</button>
+    </div>
+  ),
+}));
 const rejoinMock = vi.hoisted(() => vi.fn());
 const usersMessagingMock = vi.hoisted(() =>
   vi.fn<(id: number) => { data?: { firstMessageIsRequest: boolean } }>(() => ({ data: undefined })),
@@ -274,6 +282,51 @@ describe("Ny besked — the inbox's own, a To field in the middle pane (OSO-1563
     renderDraft();
     fireEvent.change(screen.getByRole("combobox"), { target: { value: "Ida" } });
     expect(screen.getByRole("option", { name: /^Ida Nielsen,\s*2 fælles grupper ·\s*Dagens Fugl, Hestebønner$/ })).toBeInTheDocument();
+  });
+});
+
+describe("Ny besked — a group conversation started with nobody in it (OSO-1713)", () => {
+  it("creates it from a name alone, and opens its invitation link at once", async () => {
+    startConversationMock.mockResolvedValue({ id: 45, name: "Fredagsholdet" });
+    renderDraft();
+
+    expect(screen.getByText("Start en gruppesamtale med et link")).toBeInTheDocument();
+    const create = screen.getByRole("button", { name: "Opret og inviter" });
+    // Not without a name: a nameless chat with nobody in it is a note to yourself.
+    expect(create).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("Samtalens navn"), { target: { value: " Fredagsholdet " } });
+    fireEvent.click(create);
+
+    const dialog = await screen.findByTestId("invite-dialog");
+    expect(startConversationMock.mock.calls[0]![0]).toEqual({ recipientUserIds: [], name: "Fredagsholdet" });
+    expect(dialog.dataset.conversation).toBe("45");
+    expect(dialog.dataset.name).toBe("Fredagsholdet");
+    // Not into the chat until the link has been seen.
+    expect(replace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Gå til samtalen" }));
+    expect(replace).toHaveBeenCalledWith("/beskeder/45");
+  });
+
+  it("says so when it cannot be created, and opens nothing", async () => {
+    startConversationMock.mockRejectedValue(new Error("nope"));
+    renderDraft();
+    fireEvent.change(screen.getByLabelText("Samtalens navn"), { target: { value: "Fredagsholdet" } });
+    fireEvent.click(screen.getByRole("button", { name: "Opret og inviter" }));
+    expect((await screen.findByRole("alert")).textContent).toBe("Samtalen kunne ikke oprettes. Prøv igen.");
+    expect(screen.queryByTestId("invite-dialog")).toBeNull();
+  });
+
+  it("is gone once somebody is picked: that conversation starts with its first message, as before", async () => {
+    renderDraft();
+    pick("Ida Nielsen");
+    await waitFor(() => expect(composer()).toBeInTheDocument());
+    expect(screen.queryByText("Start en gruppesamtale med et link")).toBeNull();
+  });
+
+  it("is not offered when writing to a group's members", () => {
+    useV1GroupMock.mockReturnValue({ data: { id: 3, slug: "haven", name: "Haven", memberCount: 5, viewerMembership: { status: "active" } } });
+    renderDraft("gruppe=haven");
+    expect(screen.queryByText("Start en gruppesamtale med et link")).toBeNull();
   });
 });
 

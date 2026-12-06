@@ -1,0 +1,167 @@
+import { defineMessages, klCase } from "../core";
+
+/**
+ * A GROUP CONVERSATION'S INVITATION LINK, AND REMOVING SOMEBODY (OSO-1713):
+ * the invite dialog, "Fjern fra samtalen", the nobody-picked start on Ny
+ * besked, the link's own page (`/invitationer/samtale/[token]`), and what
+ * verification says about a seat it is keeping. Copy, the QR code and
+ * "Prøv igen" are `groupShare`'s words.
+ */
+export default defineMessages({
+  da: {
+    // The invite dialog
+    inviteWithLink: "Inviter med link",
+    inviteIntro: "Send linket til dem, du vil have med. Alle med linket kan komme med i samtalen og læse det, der er skrevet.",
+    linkLabel: "Link til samtalen",
+    joinCount: (n: number) => (n === 1 ? "1 er kommet med via linket." : `${n} er kommet med via linket.`),
+    newLink: "Lav nyt link",
+    newLinkTitle: "Vil du lave et nyt link?",
+    newLinkBody: "Det gamle link og dets QR-kode holder op med at virke. Dem, der allerede er kommet med, bliver i samtalen.",
+    newLinkMade: "Der er lavet et nyt link. Det gamle virker ikke længere.",
+    goToConversation: "Gå til samtalen",
+
+    // Removing somebody
+    removeFromConversation: "Fjern fra samtalen",
+    removePerson: (name: string) => `Fjern ${name} fra samtalen`,
+    removeTitle: (name: string) => `Vil du fjerne ${name} fra samtalen?`,
+    removeBody: (name: string) =>
+      `Alle i samtalen kan se, at du har fjernet ${name}. ${name} kan ikke komme tilbage via invitationslinket, men kan blive tilføjet igen.`,
+    remove: "Fjern",
+    removing: "Fjerner…",
+    removeFailed: "Det lykkedes ikke at fjerne personen. Prøv igen.",
+
+    // Ny besked with nobody picked
+    newGroupTitle: "Start en gruppesamtale med et link",
+    newGroupBody: "Giv samtalen et navn, og inviter dine venner med et link eller en QR-kode. De behøver ikke at være på Theta i forvejen.",
+    newGroupName: "Samtalens navn",
+    newGroupCreate: "Opret og inviter",
+    newGroupCreating: "Opretter…",
+    newGroupFailed: "Samtalen kunne ikke oprettes. Prøv igen.",
+
+    // /invitationer/samtale/[token]
+    pageTitle: "Invitation til en gruppesamtale",
+    aGroupChat: "en gruppesamtale",
+    invitedToChat: (inviter: string | null, chat: string | null) =>
+      `${inviter ? `${inviter} har inviteret dig` : "Du er inviteret"} til ${chat ? `gruppesamtalen ${chat}` : "en gruppesamtale"}`,
+    peopleIn: (n: number) => (n === 1 ? "1 person er med i samtalen." : `${n} personer er med i samtalen.`),
+    join: "Gå med i samtalen",
+    opening: "Åbner samtalen…",
+    full: "Samtalen er fuld, så du kan ikke komme med lige nu. Skriv til den, der inviterede dig.",
+    heldTitle: "Din plads i samtalen er gemt",
+    heldBody: "Du kommer med i samtalen, så snart du er verificeret med MitID.",
+    signUpIntro: "Ny på Theta? Opret en konto, så kommer du med i samtalen.",
+    emailSent: (email: string) =>
+      `Vi har sendt en e-mail til ${email}. Følg linket i den for at vælge en adgangskode og komme med i samtalen.`,
+    hadAccount: "Havde du allerede en konto, står der i stedet, hvordan du kommer med i samtalen.",
+    ogDescription: "Følg linket for at komme med i samtalen på Theta.",
+
+    // Verification: a seat kept until then, and where it led
+    heldConversationsIntro: "Du kommer med i disse samtaler, så snart du er verificeret:",
+    joinedConversations: "Du er nu med i:",
+    signupKeptConversations: (chats: string) => `${chats} venter på dig. Du kommer med i samtalen, så snart du er verificeret.`,
+  },
+  en: {
+    inviteWithLink: "Invite with a link",
+    inviteIntro: "Send the link to the people you want in. Anyone with the link can join the conversation and read what has been written.",
+    linkLabel: "Link to the conversation",
+    joinCount: (n) => (n === 1 ? "1 person has joined through the link." : `${n} people have joined through the link.`),
+    newLink: "Make a new link",
+    newLinkTitle: "Make a new link?",
+    newLinkBody: "The old link and its QR code stop working. Those who have already joined stay in the conversation.",
+    newLinkMade: "A new link has been made. The old one no longer works.",
+    goToConversation: "Go to the conversation",
+
+    removeFromConversation: "Remove from the conversation",
+    removePerson: (name) => `Remove ${name} from the conversation`,
+    removeTitle: (name) => `Remove ${name} from the conversation?`,
+    removeBody: (name) =>
+      `Everyone in the conversation can see that you removed ${name}. ${name} cannot come back through the invitation link, but can be added again.`,
+    remove: "Remove",
+    removing: "Removing…",
+    removeFailed: "Couldn't remove the person. Please try again.",
+
+    newGroupTitle: "Start a group conversation with a link",
+    newGroupBody: "Give the conversation a name, and invite your friends with a link or a QR code. They don't need to be on Theta already.",
+    newGroupName: "The conversation's name",
+    newGroupCreate: "Create and invite",
+    newGroupCreating: "Creating…",
+    newGroupFailed: "Couldn't create the conversation. Please try again.",
+
+    pageTitle: "Invitation to a group conversation",
+    aGroupChat: "a group conversation",
+    invitedToChat: (inviter, chat) =>
+      `${inviter ? `${inviter} has invited you` : "You're invited"} to ${chat ? `the group conversation ${chat}` : "a group conversation"}`,
+    peopleIn: (n) => (n === 1 ? "1 person is in the conversation." : `${n} people are in the conversation.`),
+    join: "Join the conversation",
+    opening: "Opening the conversation…",
+    full: "The conversation is full, so you can't join right now. Write to the person who invited you.",
+    heldTitle: "Your place in the conversation is saved",
+    heldBody: "You join the conversation as soon as you're verified with MitID.",
+    signUpIntro: "New to Theta? Create an account, and you join the conversation.",
+    emailSent: (email) =>
+      `We've sent an email to ${email}. Follow the link in it to choose a password and join the conversation.`,
+    hadAccount: "If you already had an account, it says how to join the conversation with it instead.",
+    ogDescription: "Follow the link to join the conversation on Theta.",
+
+    heldConversationsIntro: "You join these conversations as soon as you're verified:",
+    joinedConversations: "You're now in:",
+    signupKeptConversations: (chats) => `${chats} is waiting for you. You join the conversation as soon as you're verified.`,
+  },
+  // Every line is an unreviewed draft (OSO-1713): see `klPending`.
+  kl: {
+    inviteWithLink: "Linki atorlugu qaaqqusigit",
+    inviteIntro: "Linki peqataatikkusutannut nassiuguk. Linkimik pigisaqartut tamarmik oqaloqatigiinnermut peqataasinnaapput allassimasullu atuarsinnaallugit.",
+    linkLabel: "Oqaloqatigiinnermut linki",
+    joinCount: (n) => (n === 1 ? "Inuk 1 linki atorlugu peqataalerpoq." : `Inuit ${n} linki atorlugu peqataalerput.`),
+    newLink: "Linkimik nutaamik pilersitsigit",
+    newLinkTitle: "Linkimik nutaamik pilersitsiniarpit?",
+    newLinkBody: "Linki pisoqaq QR-kodialu atorsinnaajunnaassapput. Peqataalereersut oqaloqatigiinnermiiginnassapput.",
+    newLinkMade: "Linki nutaaq pilersinneqarpoq. Pisoqaq atorsinnaajunnaarpoq.",
+    goToConversation: "Oqaloqatigiinnermut ingerlagit",
+
+    removeFromConversation: "Oqaloqatigiinnermit peeruk",
+    removePerson: (name) => `${name} oqaloqatigiinnermit peeruk`,
+    removeTitle: (name) => `${name} oqaloqatigiinnermit peerniarpiuk?`,
+    removeBody: (name) =>
+      `Oqaloqatigiinnermi tamarmik takusinnaavaat ${name} peerit. ${name} qaaqqusissummut linki atorlugu uteqqissinnaanngilaq, ilanngunneqaqqissinnaavorli.`,
+    remove: "Peeruk",
+    removing: "Peerneqarpoq…",
+    removeFailed: "Inuk peerneqarsinnaanngilaq. Misileeqqigit.",
+
+    newGroupTitle: "Linki atorlugu eqimattatut oqaloqatigiinneq aallartiguk",
+    newGroupBody: "Oqaloqatigiinneq atseruk, ikinngutitillu linki imaluunniit QR-kode atorlugu qaaqqukkit. Thetamiittariaqanngillat.",
+    newGroupName: "Oqaloqatigiinnerup aqqa",
+    newGroupCreate: "Pilersiguk qaaqqusillutillu",
+    newGroupCreating: "Pilersinneqarpoq…",
+    newGroupFailed: "Oqaloqatigiinneq pilersinneqarsinnaanngilaq. Misileeqqigit.",
+
+    pageTitle: "Eqimattatut oqaloqatigiinnermut qaaqqusissut",
+    aGroupChat: "eqimattatut oqaloqatigiinneq",
+    invitedToChat: (inviter, chat) =>
+      `${inviter ? `${klCase(inviter, "-p", "-ip")} qaaqquaatit` : "Qaaqquneqarputit"}: ${chat ?? "eqimattatut oqaloqatigiinneq"}`,
+    peopleIn: (n) => (n === 1 ? "Inuk 1 oqaloqatigiinnermi peqataavoq." : `Inuit ${n} oqaloqatigiinnermi peqataapput.`),
+    join: "Oqaloqatigiinnermut peqataagit",
+    opening: "Oqaloqatigiinneq ammarneqarpoq…",
+    full: "Oqaloqatigiinneq ulikkaarpoq, taamaattumik maanna peqataasinnaanngilatit. Qaaqqusisut allaffigiuk.",
+    heldTitle: "Oqaloqatigiinnermi inissat toqqorneqarpoq",
+    heldBody: "MitID atorlugu uppernarsarneqariaruit oqaloqatigiinnermut peqataalissaatit.",
+    signUpIntro: "Thetami nutaajuit? Konto pilersiguk, taava oqaloqatigiinnermut peqataalissaatit.",
+    emailSent: (email) =>
+      `E-mail uunga nassiupparput: ${email}. Isissutissamik toqqaaniarlutit oqaloqatigiinnermullu peqataaniarlutit linki tassaniittoq malinnguk.`,
+    hadAccount: "Kontoqareersimaguit, taarsiullugu qanoq oqaloqatigiinnermut peqataasinnaanerit allassimavoq.",
+    ogDescription: "Thetami oqaloqatigiinnermut peqataaniarlutit linki malinnguk.",
+
+    heldConversationsIntro: "Uppernarsarneqariaruit oqaloqatigiinnernut makkununnga peqataalissaatit:",
+    joinedConversations: "Maanna uani peqataavutit:",
+    signupKeptConversations: (chats) => `${chats}: utaqqineqarputit. Uppernarsarneqariaruit oqaloqatigiinnermut peqataalissaatit.`,
+  },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: [
+    "aGroupChat", "emailSent", "full", "goToConversation", "hadAccount", "heldBody", "heldConversationsIntro",
+    "heldTitle", "inviteIntro", "inviteWithLink", "invitedToChat", "join", "joinCount", "joinedConversations",
+    "linkLabel", "newGroupBody", "newGroupCreate", "newGroupCreating", "newGroupFailed", "newGroupName",
+    "newGroupTitle", "newLink", "newLinkBody", "newLinkMade", "newLinkTitle", "ogDescription", "opening",
+    "pageTitle", "peopleIn", "remove", "removeBody", "removeFailed", "removeFromConversation", "removePerson",
+    "removeTitle", "removing", "signUpIntro", "signupKeptConversations",
+  ],
+});

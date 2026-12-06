@@ -27,6 +27,8 @@ import { conversationTitle, newConversationWith, otherParticipants, personNameIn
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/dmsMenu";
 import mc from "@/lib/i18n/messages/common";
+import invite from "@/lib/i18n/messages/dmInvite";
+import { ConversationInviteDialog } from "./ConversationInviteDialog";
 import { MAX_PARTICIPANTS, ParticipantPicker } from "./ParticipantPicker";
 import { useReportPerson } from "./ReportDialog";
 import { useGroupRecipients } from "@/lib/hooks/useRecipientSearch";
@@ -100,6 +102,8 @@ export function ConversationMenu({
   const personName = personNameIn(locale);
   const [menuOpen, setMenuOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [inviteOpen, setInviteOpen] = useState(false);
+  const ti = useT(invite);
   // `null` = the naming dialog is closed. A string — including "" — is the
   // draft, so opening it on an unnamed conversation is not the same state as
   // it being shut.
@@ -541,6 +545,24 @@ export function ConversationMenu({
             </button>
           )}
 
+          {/* A group conversation's invitation link and QR code (OSO-1713). */}
+          {conversation.can.inviteLink && (
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                setInviteOpen(true);
+              }}
+              className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-left text-foreground hover:bg-surface-2 transition-colors"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-subtle-foreground">
+                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+              </svg>
+              {ti.inviteWithLink}
+            </button>
+          )}
+
           {/* The block/report/leave section only when it has a row: a note to
               yourself has none of them, and an empty section drew a divider
               under its one row. */}
@@ -737,6 +759,14 @@ export function ConversationMenu({
         </>
         )}
       </Dialog>
+
+      {inviteOpen && (
+        <ConversationInviteDialog
+          conversationId={conversation.id}
+          name={conversationTitle(conversation, { locale })}
+          onClose={() => setInviteOpen(false)}
+        />
+      )}
 
       {report.dialog}
 

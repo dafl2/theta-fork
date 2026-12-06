@@ -1,7 +1,7 @@
 "use client";
 
 import { ConversationAvatar } from "@/components/ConversationAvatar";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Avatar } from "@/components/ui/Avatar";
 import { Dialog, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
@@ -15,6 +15,12 @@ import {
 } from "./participants";
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/dms";
+import invite from "@/lib/i18n/messages/dmInvite";
+import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { useRemoveParticipant } from "@/lib/hooks/useConversationInvite";
+import type { UserSummary } from "@/lib/api/messages";
+import { ConversationInviteDialog } from "./ConversationInviteDialog";
 
 /**
  * "Medlem i 3 måneder" — how long someone has been in a group.
@@ -48,12 +54,16 @@ function PersonRow({
   name,
   href,
   children,
+  onRemove,
 }: {
   avatarUrl: string;
   name: string;
   href?: string;
   children: ReactNode;
+  /** "Fjern fra samtalen" for this person, where the viewer may (OSO-1713). */
+  onRemove?: () => void;
 }) {
+  const ti = useT(invite);
   const nameClass = "block text-sm font-medium text-foreground truncate";
   return (
     <li className="flex items-start gap-2.5">
@@ -70,6 +80,16 @@ function PersonRow({
           <p className={nameClass}>{name}</p>
         )}
         {children}
+        {onRemove && (
+          <button
+            type="button"
+            aria-label={ti.removePerson(name)}
+            onClick={onRemove}
+            className="mt-0.5 text-xs text-destructive hover:underline"
+          >
+            {ti.removeFromConversation}
+          </button>
+        )}
       </div>
     </li>
   );
@@ -91,6 +111,10 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
   const t = useT(m);
   const locale = useLocale();
   const personName = personNameIn(locale);
+  const ti = useT(invite);
+  const [inviting, setInviting] = useState(false);
+  /** The person "Fjern fra samtalen" is asking about. */
+  const [removing, setRemoving] = useState<UserSummary | null>(null);
   if (!conversation) return null;
 
   const { isGroup, participantCount, sharedGroups } = conversation;
@@ -197,6 +221,7 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
                 avatarUrl={participant.avatar.small}
                 name={personName(participant)}
                 href={`/profil/${participant.id}`}
+                onRemove={conversation.can.removeParticipants ? () => setRemoving(participant) : undefined}
               >
                 {conversation.group ? null : theirGroups.length === 0 ? (
                   <p className="text-xs text-subtle-foreground">
@@ -238,8 +263,66 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
             {t.andMoreMembers(participantCount - participants.length - (self ? 1 : 0))}
           </Link>
         )}
+        {/* A group conversation's invitation link and QR code (OSO-1713). */}
+        {conversation.can.inviteLink && (
+          <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => setInviting(true)}>
+            {ti.inviteWithLink}
+          </Button>
+        )}
+        {inviting && (
+          <ConversationInviteDialog
+            conversationId={conversationId}
+            name={conversationTitle(conversation, { locale })}
+            onClose={() => setInviting(false)}
+          />
+        )}
+        {removing && (
+          <RemoveParticipantConfirm
+            conversationId={conversationId}
+            person={removing}
+            name={personName(removing)}
+            onClose={() => setRemoving(null)}
+          />
+        )}
       </div>
     </>
+  );
+}
+
+/**
+ * "Vil du fjerne Bo fra samtalen?" (OSO-1713, D19). Never silent: the
+ * question says the room will see it. Mounted while it is asked.
+ */
+function RemoveParticipantConfirm({
+  conversationId,
+  person,
+  name,
+  onClose,
+}: {
+  conversationId: number;
+  person: UserSummary;
+  name: string;
+  onClose: () => void;
+}) {
+  const t = useT(invite);
+  const remove = useRemoveParticipant(conversationId);
+  return (
+    <ConfirmDialog
+      open
+      title={t.removeTitle(name)}
+      description={t.removeBody(name)}
+      confirmLabel={t.remove}
+      pending={remove.isPending}
+      pendingLabel={t.removing}
+      onConfirm={() => remove.mutate(person.id, { onSuccess: onClose })}
+      onCancel={onClose}
+    >
+      {remove.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {t.removeFailed}
+        </p>
+      )}
+    </ConfirmDialog>
   );
 }
 

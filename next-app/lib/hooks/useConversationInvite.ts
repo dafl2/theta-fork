@@ -1,0 +1,119 @@
+"use client";
+
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { components } from "@theta/api-client";
+import { thetaApi, dataOf } from "@/lib/api/theta";
+import type { Conversation } from "@/lib/api/messages";
+import { conversationKey, conversationMessagesKey } from "./useConversation";
+import { conversationsKey } from "./useConversations";
+import { isJoinHeld, myVerificationKey } from "./useVerification";
+
+/**
+ * A GROUP CONVERSATION'S INVITATION LINK, AND REMOVING SOMEBODY (OSO-1713).
+ *
+ * One live link per conversation, for whoever `can.inviteLink`. The link's
+ * document never carries its URL (A9, as a group's): `POST …/invite-link/link`
+ * mints it, and it is held only while the dialog that shows it is open.
+ */
+
+type Schemas = components["schemas"];
+export type ConversationInviteLink = Schemas["ConversationInviteLink"];
+export type PublicConversationInviteLink = Schemas["PublicConversationInviteLink"];
+type ShownLink = { link: ConversationInviteLink; url: string };
+
+const shownLinkKey = (conversationId: number) => ["v1", "conversation-invite-link", conversationId] as const;
+
+/** The live link, or a new one (`replace`: revoke it and make another), and its URL. */
+async function linkWithUrl(conversationId: number, replace: boolean): Promise<ShownLink> {
+  const path = { id: conversationId };
+  const link = dataOf<ConversationInviteLink>(
+    await thetaApi.http.POST("/conversations/{id}/invite-link", { params: { path }, body: { replace } }),
+  );
+  const { url } = dataOf<Schemas["InviteLink"]>(
+    await thetaApi.http.POST("/conversations/{id}/invite-link/link", { params: { path } }),
+  );
+  return { link, url };
+}
+
+/**
+ * THE LINK THE INVITE DIALOG SHOWS. Opening the dialog is asking for a link,
+ * so one is made when there is none (the route answers the live one
+ * otherwise). `gcTime: 0`: the URL is a standing way in, and is dropped with
+ * the dialog instead of waiting in the cache.
+ */
+export function useConversationInviteLink(conversationId: number) {
+  return useQuery({
+    queryKey: shownLinkKey(conversationId),
+    queryFn: () => linkWithUrl(conversationId, false),
+    retry: false,
+    staleTime: 0,
+    gcTime: 0,
+  });
+}
+
+/** "Lav nyt link": the old one stops working, and the dialog shows the new. */
+export function useReplaceConversationInviteLink(conversationId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => linkWithUrl(conversationId, true),
+    onSuccess: (shown) => queryClient.setQueryData(shownLinkKey(conversationId), shown),
+  });
+}
+
+/** Remove one person (D19). The answer is the conversation without them; the thread gets its line. */
+export function useRemoveParticipant(conversationId: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (userId: Conversation["participants"][number]["user"]["id"]) =>
+      dataOf<Conversation>(
+        await thetaApi.http.DELETE("/conversations/{id}/participants/{userId}", {
+          params: { path: { id: conversationId, userId } },
+        }),
+      ),
+    onSuccess: (conversation) => {
+      queryClient.setQueryData(conversationKey(conversationId), conversation);
+      void queryClient.invalidateQueries({ queryKey: conversationMessagesKey(conversationId) });
+      void queryClient.invalidateQueries({ queryKey: conversationsKey });
+    },
+  });
+}
+
+/** What the link says to whoever holds it: the chat's name, who invited, how many are in it. A dead link is a 404. */
+export function usePublicConversationInviteLink(token: string) {
+  return useQuery({
+    queryKey: ["v1", "conversation-invite-link-token", token],
+    queryFn: () =>
+      thetaApi.http
+        .GET("/conversation-invite-links/token/{token}", { params: { path: { token } } })
+        .then(dataOf<PublicConversationInviteLink>),
+    retry: false,
+    staleTime: 60 * 1000,
+  });
+}
+
+/** Take the seat. Unverified, it is kept (`joinHeld`) and what verification holds re-reads. */
+export function useJoinViaConversationInviteLink(token: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () =>
+      thetaApi.http
+        .POST("/conversation-invite-links/token/{token}/join", { params: { path: { token } } })
+        .then(dataOf<Schemas["ConversationInviteJoined"]>),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: conversationsKey });
+    },
+    onError: (error) => {
+      if (isJoinHeld(error)) void queryClient.invalidateQueries({ queryKey: myVerificationKey });
+    },
+  });
+}
+
+/** Sign up through the link: the same empty `202` whatever the address (`useRegisterViaInviteLink`). */
+export function useRegisterViaConversationInviteLink(token: string) {
+  return useMutation({
+    mutationFn: (body: { firstName: string; lastName: string; email: string }) =>
+      thetaApi.http
+        .POST("/conversation-invite-links/token/{token}/registrations", { params: { path: { token } }, body })
+        .then(() => null),
+  });
+}

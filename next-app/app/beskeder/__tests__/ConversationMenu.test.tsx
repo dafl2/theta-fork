@@ -33,6 +33,13 @@ vi.mock("@/lib/hooks/useUserMessaging", async (importOriginal) => ({
   useUsersMessaging: (ids: number[]) => ids.map((id) => ({ data: { firstMessageIsRequest: requestFor.ids.has(id) } })),
 }));
 
+// The dialog is its own business (ConversationInvite.test): here, that the menu opens it.
+vi.mock("../ConversationInviteDialog", () => ({
+  ConversationInviteDialog: ({ conversationId, name }: { conversationId: number; name: string }) => (
+    <div data-testid="invite-dialog" data-conversation={conversationId} data-name={name} />
+  ),
+}));
+
 import { ConversationMenu } from "../ConversationMenu";
 
 // A chat's "Anmeld" and "Om samtalen" go to their pages on a phone through
@@ -611,5 +618,27 @@ describe("ConversationMenu — Escape", () => {
     fireEvent.keyDown(screen.getByText("Forlad samtalen"), { key: "Escape" });
     expect(screen.queryByText("Forlad samtalen")).toBeNull();
     expect(document.activeElement).toBe(screen.getByLabelText("Samtaleindstillinger"));
+  });
+});
+
+// OSO-1713: a group conversation's invitation link, behind the server's flag.
+describe("Inviter med link in the ⋮ menu", () => {
+  it("is not there unless the server says the viewer may", () => {
+    render(<ConversationMenu conversation={conversation()} />, { wrapper });
+    openMenu();
+    expect(screen.queryByText("Inviter med link")).not.toBeInTheDocument();
+  });
+
+  it("opens the invite dialog for this conversation, and closes the menu", () => {
+    render(
+      <ConversationMenu conversation={conversation({ name: "Fredagsholdet", can: { ...conversation().can, inviteLink: true } })} />,
+      { wrapper },
+    );
+    openMenu();
+    fireEvent.click(screen.getByText("Inviter med link"));
+    const dialog = screen.getByTestId("invite-dialog");
+    expect(dialog.dataset.conversation).toBe("1");
+    expect(dialog.dataset.name).toBe("Fredagsholdet");
+    expect(screen.queryByText("Forlad samtalen")).not.toBeInTheDocument();
   });
 });

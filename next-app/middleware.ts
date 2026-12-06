@@ -45,6 +45,8 @@ const PUBLIC_PATHS = [
   "/invitationer/link",
   /** A member's personal link onto Theta (OSO-454): the same audience, the same reason. */
   "/invitationer/personlig",
+  /** A group conversation's invitation link (OSO-1713): sent to friends who are not on Theta yet. */
+  "/invitationer/samtale",
   /** A Messenger name's claim link (OSO-1021): sent to people who are not on Theta yet. */
   "/invitationer/messenger",
   /**

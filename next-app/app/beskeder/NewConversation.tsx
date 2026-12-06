@@ -32,6 +32,9 @@ import { BackLink, BackLinkPlaceholder, stepsBackToGroup } from "@/components/Ba
 import { retryUnlessRefused } from "@/lib/hooks/queryRetry";
 import { useKnownGroup } from "@/lib/hooks/useKnownGroup";
 import groupsMessages from "@/lib/i18n/messages/groups";
+import invite from "@/lib/i18n/messages/dmInvite";
+import { Input } from "@/components/ui/Input";
+import { ConversationInviteDialog } from "./ConversationInviteDialog";
 
 /**
  * NY BESKED (OSO-1310, OSO-1563): Messenger's compose, in the inbox's middle
@@ -42,7 +45,10 @@ import groupsMessages from "@/lib/i18n/messages/groups";
  * is the conversation before its first message, created when it is sent
  * (`POST /conversations`). Whatever links here keeps working by its address:
  *
- *   /beskeder/ny              the inbox's "Ny besked": nobody picked yet
+ *   /beskeder/ny              the inbox's "Ny besked": nobody picked yet. A
+ *                             group conversation can be started from here
+ *                             with a name alone, and its invitation link
+ *                             opens at once (OSO-1713, `StartWithLink`)
  *   /beskeder/ny?til-id=7     a profile's "Send besked": to that person — the
  *                             thread you have with them opens at once
  *   /beskeder/ny?til-ids=7,9  these people picked to start with (OSO-1563,
@@ -325,6 +331,8 @@ export function NewConversation({ search }: { search: string }) {
    * conversation's draft only when the reader says so ("Gå til samtale").
    */
   const inPlace = opslag == null && rejoinTarget == null && !awaitingLookup ? current : null;
+  /** Nobody picked on the plain "Ny besked": a named group conversation can start by its link alone. */
+  const startWithLink = recipients.length === 0 && opslag == null && !gruppe && !awaitingLookup;
 
   async function handleSend(composed: ComposedMessage) {
     if (recipients.length === 0) throw new Error(t.pickRecipient);
@@ -400,7 +408,9 @@ export function NewConversation({ search }: { search: string }) {
       <>
       {/* The room the messages will fill; what is known about them so far at its foot. */}
       <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 flex flex-col justify-end gap-3">
-        {rejoinTarget != null && (rejoining != null || !awaitingLookup) ? (
+        {startWithLink ? (
+          <StartWithLink />
+        ) : rejoinTarget != null && (rejoining != null || !awaitingLookup) ? (
           <RejoinCard
             conversationId={rejoinTarget}
             onHold={(held) => setRejoining(held ? rejoinTarget : null)}
@@ -466,6 +476,59 @@ export function NewConversation({ search }: { search: string }) {
       </>
       )}
     </>
+  );
+}
+
+/**
+ * A GROUP CONVERSATION WITH NOBODY IN IT YET (OSO-1713, D11): a name is all
+ * it takes, and the invitation link opens the moment it exists, which is how
+ * a chat from another app moves here. Closing the dialog goes to the
+ * conversation. People who pick recipients never meet this: it is only drawn
+ * while the "Til:" field is empty.
+ */
+function StartWithLink() {
+  const t = useT(invite);
+  const router = useRouter();
+  const start = useStartConversation();
+  const [name, setName] = useState("");
+  const [created, setCreated] = useState<{ id: number; name: string } | null>(null);
+  const trimmed = name.trim();
+  return (
+    <form
+      className="rounded-xl border border-border bg-surface-2 p-4 space-y-2.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!trimmed || start.isPending || created) return;
+        start.mutate({ recipientUserIds: [], name: trimmed }, { onSuccess: (c) => setCreated({ id: c.id, name: c.name ?? trimmed }) });
+      }}
+    >
+      <p className="text-sm font-semibold text-foreground">{t.newGroupTitle}</p>
+      <p className="text-sm text-muted-foreground">{t.newGroupBody}</p>
+      <Input
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        // The server's bound on a conversation's name.
+        maxLength={80}
+        placeholder={t.newGroupName}
+        aria-label={t.newGroupName}
+      />
+      {start.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {errorText(start.error, t.newGroupFailed)}
+        </p>
+      )}
+      <Button type="submit" disabled={!trimmed || start.isPending || created != null}>
+        {start.isPending ? t.newGroupCreating : t.newGroupCreate}
+      </Button>
+      {created && (
+        <ConversationInviteDialog
+          conversationId={created.id}
+          name={created.name}
+          closeLabel={t.goToConversation}
+          onClose={() => router.replace(`/beskeder/${created.id}`)}
+        />
+      )}
+    </form>
   );
 }
 
