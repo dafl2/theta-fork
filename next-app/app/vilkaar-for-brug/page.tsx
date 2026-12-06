@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ABOUT_COLUMN_CLASS } from "@/app/om/aboutColumn";
 import { cn } from "@/components/ui/cn";
-import { PRIVACY_POLICY_PATH } from "@/lib/privacy";
-import { Mail, Section } from "../privatlivspolitik/parts";
+import { PRIVACY_CONTACT_EMAIL, PRIVACY_POLICY_PATH } from "@/lib/privacy";
+import { Section } from "../privatlivspolitik/parts";
 
 /**
  * THETA'S TERMS OF USE: short and general, in the shape of Oase's EULA
@@ -25,7 +25,8 @@ export const metadata: Metadata = {
   description: "Vilkårene for at bruge Theta.",
 };
 
-const LINK = "text-primary hover:underline";
+/** Underlined: a link inside running text is not told apart by its colour alone (WCAG 1.4.1). */
+const LINK = "text-primary underline underline-offset-2";
 
 export default function VilkaarForBrugPage() {
   return (
@@ -209,5 +210,13 @@ export default function VilkaarForBrugPage() {
         </Section>
       </article>
     </div>
+  );
+}
+
+function Mail() {
+  return (
+    <a href={`mailto:${PRIVACY_CONTACT_EMAIL}`} className={LINK}>
+      {PRIVACY_CONTACT_EMAIL}
+    </a>
   );
 }
