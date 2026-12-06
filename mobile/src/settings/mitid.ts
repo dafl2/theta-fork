@@ -21,7 +21,7 @@ import { profileKey } from "../profile/hooks";
 import { MITID_RETURN, mitidLink } from "../shell/routes";
 import { useToast } from "../ui/Toast";
 import common from "../i18n/messages/common";
-import { mitidFailure, mitidRefusal, mitidReturn, type MitidFlowRecord, type MitidMessage } from "./logic";
+import { mitidEarlier, mitidFailure, mitidRefusal, mitidReturn, type MitidFlowRecord, type MitidMessage } from "./logic";
 
 /**
  * MITID IN A NATIVE AUTH SESSION (OSO-846). MitID refuses to run in an
@@ -34,6 +34,9 @@ import { mitidFailure, mitidRefusal, mitidReturn, type MitidFlowRecord, type Mit
  *
  * ONE RECORD, ONE OUTCOME PER STATE. Starting replaces the flow record (in
  * memory, and on disk until a link is taken, so it survives a cold start).
+ * The new record still answers the member's earlier attempts that are live
+ * (`earlier`, logic.ts): on Android the first one's link can arrive during the
+ * second, and the server takes it as readily.
  * Every return link — the session's result, Android's Linking, the link that
  * launched the app — goes through `handleReturn`: the first link for the
  * record's state makes the outcome and keeps it on the record; any later one
@@ -53,7 +56,8 @@ type Takeover = { maskedEmail: string; token: string };
 type Outcome = "verified" | "cancelled" | "unavailable" | { failed: MitidMessage } | { takeover: Takeover };
 /** A flow started by a page's MitID button: its path (the fallback), and its WebView's reload. */
 type WebStart = { path: string; reload: () => void };
-type Flow = MitidFlowRecord & { web?: WebStart; outcome?: Promise<Outcome> };
+/** `outcomeState`: the state whose link made `outcome` — the record's own, or an earlier attempt's. */
+type Flow = MitidFlowRecord & { web?: WebStart; outcome?: Promise<Outcome>; outcomeState?: string };
 
 type Completed = {
   joins: { group: { name: string }; status: "active" | "pending" }[];
@@ -82,7 +86,7 @@ const getRecord = () => (record === undefined ? (record = readStored<Flow>(MITID
 /** On disk only while no link was taken: a taken flow's later links are memory's to answer. */
 const setRecord = (r: Flow | null) => {
   record = r;
-  writeStored(MITID_FLOW, r && !r.outcome ? { state: r.state, userId: r.userId, startedAt: r.startedAt } : null);
+  writeStored(MITID_FLOW, r && !r.outcome ? { state: r.state, userId: r.userId, startedAt: r.startedAt, earlier: r.earlier } : null);
 };
 
 export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, openPath: (path: string) => void): { busy: boolean; start: (web?: WebStart) => Promise<void> } {
@@ -117,7 +121,7 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
       const rec = getRecord();
       // Idura's error without a state belongs to the live flow — running, or Android's kept one after `dismiss`.
       const state = back.state ?? ("reason" in back ? rec?.state : undefined);
-      if (rec?.outcome && rec.state === state) return { outcome: rec.outcome, created: false, web: rec.web };
+      if (rec?.outcome && (rec.outcomeState ?? rec.state) === state) return { outcome: rec.outcome, created: false, web: rec.web };
       const refused = mitidRefusal(rec, state, meId, Date.now());
       if (refused) return fromSession ? { outcome: Promise.resolve(failed(refused)), created: true } : null;
       const outcome =
@@ -131,7 +135,7 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
               },
               (err) => takeoverOf(err) ?? apiFailed("complete", err),
             ).finally(reread);
-      setRecord({ ...rec!, outcome });
+      setRecord({ ...rec!, outcome, outcomeState: state });
       return { outcome, created: true, web: rec!.web };
     },
     [api, meId, reread],
@@ -206,7 +210,7 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
         } catch (err) {
           return err instanceof ApiError && err.status === 404 ? "unavailable" : apiFailed("start", err);
         }
-        setRecord({ state, userId: meId!, startedAt: Date.now(), web });
+        setRecord({ state, userId: meId!, startedAt: Date.now(), web, earlier });
         // Fixture mode (Maestro on a simulator) cannot finish a real MitID login:
         // it skips the browser and pretends Idura answered with a code.
         if (FIXTURES) return handleReturn(`${MITID_RETURN}?code=fixture&state=${encodeURIComponent(state)}`, true)!.outcome;
@@ -232,7 +236,9 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
       if (running.current || meId === undefined) return;
       running.current = true;
       setBusy(true);
-      setRecord(null); // first: a late link of an earlier flow no longer matches
+      // The attempts this one replaces, still answered (logic.ts `mitidEarlier`) — not one that made its outcome.
+      const earlier = mitidEarlier(getRecord(), meId, Date.now());
+      setRecord(null); // first: a taken or expired flow no longer answers
       try {
         const r = await flow();
         // A flow that ended without taking a link forgets it — an abandoned one must not complete later.
