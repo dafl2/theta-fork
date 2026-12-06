@@ -20,7 +20,7 @@ const PUBLIC_PATHS = [
   /** Read before signing up, so it cannot sit behind a login (OSO-698). */
   "/privatlivspolitik",
   /** The terms of use: read before signing up, as the privacy policy. */
-  "/brugerbetingelser",
+  "/vilkaar-for-brug",
   /** How to use Theta with a screen reader, and how to report what fails: read before signing up too (OSO-1339). */
   "/tilgaengelighed",
   /** Linked from Google Play's child safety form, which requires it public (OSO-891). */

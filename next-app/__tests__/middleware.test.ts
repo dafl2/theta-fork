@@ -237,7 +237,7 @@ describe("middleware: the signed email-settings link (OSO-924)", () => {
 
 describe("middleware: the terms of use", () => {
   it("lets a signed-out browser read them, before signing up", async () => {
-    const res = await middleware(request("/brugerbetingelser", "GET", BROWSER));
+    const res = await middleware(request("/vilkaar-for-brug", "GET", BROWSER));
     expect(res.status).toBe(200);
   });
 });

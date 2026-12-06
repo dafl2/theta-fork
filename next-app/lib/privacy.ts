@@ -12,4 +12,4 @@ export const PRIVACY_POLICY_PATH = "/privatlivspolitik";
 export const ACCESSIBILITY_STATEMENT_PATH = "/tilgaengelighed";
 
 /** The terms of use, linked from Om Theta next to the privacy policy. */
-export const TERMS_PATH = "/brugerbetingelser";
+export const TERMS_PATH = "/vilkaar-for-brug";

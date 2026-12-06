@@ -1,16 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
-import BrugerbetingelserPage from "../page";
+import VilkaarForBrugPage from "../page";
 
 /** The parts a reader acts on: who runs Theta, how to reach us, and the pages it points to. */
-describe("/brugerbetingelser", () => {
+describe("/vilkaar-for-brug", () => {
   it("names who runs Theta", () => {
-    render(<BrugerbetingelserPage />);
+    render(<VilkaarForBrugPage />);
     expect(screen.getByText(/Os & Data FMBA \(CVR 45327809\)/)).toBeInTheDocument();
   });
 
   it("gives a contact address that opens a mail", () => {
-    render(<BrugerbetingelserPage />);
+    render(<VilkaarForBrugPage />);
     expect(screen.getByRole("link", { name: "admin@theta.dk" })).toHaveAttribute(
       "href",
       "mailto:admin@theta.dk",
@@ -18,7 +18,7 @@ describe("/brugerbetingelser", () => {
   });
 
   it("links the privacy policy, child safety and account deletion", () => {
-    render(<BrugerbetingelserPage />);
+    render(<VilkaarForBrugPage />);
     expect(screen.getByRole("link", { name: "Thetas privatlivspolitik" })).toHaveAttribute(
       "href",
       "/privatlivspolitik",

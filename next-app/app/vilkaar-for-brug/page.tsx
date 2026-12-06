@@ -19,20 +19,20 @@ import { Mail, Section } from "../privatlivspolitik/parts";
 const UPDATED = "6. december 2026";
 
 export const metadata: Metadata = {
-  title: "Brugerbetingelser",
-  description: "Betingelserne for at bruge Theta.",
+  title: "Vilkår for brug",
+  description: "Vilkårene for at bruge Theta.",
 };
 
 const LINK = "text-primary hover:underline";
 
-export default function BrugerbetingelserPage() {
+export default function VilkaarForBrugPage() {
   return (
     // Om Theta's ground and column, at a text's reading width, as the privacy policy.
     <div className="min-h-screen bg-ground">
       {/* Danish only, whatever language Theta is shown in (WCAG 3.1.1). */}
       <article lang="da" className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}>
         <section className="bg-surface rounded-card border border-border p-6">
-          <h1 className="text-2xl font-bold text-foreground">Brugerbetingelser for Theta</h1>
+          <h1 className="text-2xl font-bold text-foreground">Vilkår for brug af Theta</h1>
           <p className="text-sm text-muted-foreground mt-2">Senest opdateret {UPDATED}</p>
           <h2 className="mt-5 text-lg font-bold text-foreground">1. Når du bruger Theta</h2>
           <div className="mt-3 space-y-3 text-sm text-foreground leading-relaxed">
@@ -42,7 +42,7 @@ export default function BrugerbetingelserPage() {
             </p>
             <p>
               Når du opretter en konto eller bruger Theta på hjemmesiden eller i appen,
-              accepterer du disse betingelser. Er du ikke enig i dem, skal du lade være med at
+              accepterer du disse vilkår. Er du ikke enig i dem, skal du lade være med at
               bruge Theta.
             </p>
           </div>
@@ -77,7 +77,7 @@ export default function BrugerbetingelserPage() {
           <p>
             Hver gruppe har administratorer, der kan godkende nye medlemmer, fjerne opslag og
             kommentarer og fjerne medlemmer fra gruppen. En gruppe kan have sine egne regler,
-            men de gælder altid ud over disse betingelser, ikke i stedet for dem.
+            men de gælder altid ud over disse vilkår, ikke i stedet for dem.
           </p>
           <p>
             Når du anmelder et opslag, en kommentar eller en besked med &quot;Anmeld&quot;, går
@@ -123,7 +123,7 @@ export default function BrugerbetingelserPage() {
 
         <Section title="7. Når regler bliver brudt">
           <p>
-            Bryder du disse betingelser eller loven, kan vi fjerne dit indhold, begrænse din
+            Bryder du disse vilkår eller loven, kan vi fjerne dit indhold, begrænse din
             adgang til Theta eller lukke din konto. Er det alvorligt, kan vi gøre det uden
             varsel, og er det strafbart, kan vi anmelde det til politiet.
           </p>
@@ -153,12 +153,12 @@ export default function BrugerbetingelserPage() {
           </p>
         </Section>
 
-        <Section title="10. Ændringer i betingelserne">
+        <Section title="10. Ændringer i vilkårene">
           <p>
-            Vi kan ændre disse betingelser. Den nyeste udgave står altid på denne side med
+            Vi kan ændre disse vilkår. Den nyeste udgave står altid på denne side med
             datoen for, hvornår den sidst blev ændret. Er ændringerne væsentlige, giver vi
             besked i Theta, før de træder i kraft. Bruger du Theta, efter at ændringerne er
-            trådt i kraft, accepterer du de nye betingelser.
+            trådt i kraft, accepterer du de nye vilkår.
           </p>
         </Section>
 
@@ -176,14 +176,14 @@ export default function BrugerbetingelserPage() {
 
         <Section title="12. Uenighed">
           <p>
-            Disse betingelser følger dansk ret. Kan vi ikke blive enige, afgøres sagen ved de
+            Disse vilkår følger dansk ret. Kan vi ikke blive enige, afgøres sagen ved de
             danske domstole.
           </p>
         </Section>
 
         <Section title="13. Kontakt">
           <p>
-            Har du spørgsmål til betingelserne eller til Theta, så skriv til <Mail />.
+            Har du spørgsmål til vilkårene eller til Theta, så skriv til <Mail />.
           </p>
         </Section>
       </article>
