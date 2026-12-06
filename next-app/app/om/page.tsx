@@ -289,8 +289,9 @@ function GetTheApp({ t, locale }: { t: T; locale: Locale }) {
 
 /**
  * Every version there is, for "which one do you have?": the web's build, the
- * server's, the newest in each store (they can differ, OSO-1682), and in the
- * app the build this phone runs. One the server cannot say reads "ukendt".
+ * server's, the newest app for each phone (they can differ, OSO-1682), and in
+ * the app the build this phone runs. A web or server version the server cannot
+ * say reads "ukendt"; an app version it cannot say is left out.
  */
 function Versions({
   t,
@@ -321,32 +322,26 @@ function Versions({
       <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[15px]">
         <VersionRow
           label={t.versionWeb}
-          value={formatVersion(frontend.version, frontend.commit, t)}
+          value={formatVersion(frontend.version, t)}
+          update={frontend.commit}
           note={updated(frontend.builtAt)}
           builtAt={frontend.builtAt}
           locale={locale}
         />
         <VersionRow
           label={t.versionServer}
-          value={formatVersion(
-            server?.version ?? null,
-            server?.commit ?? null,
-            t,
-          )}
+          value={formatVersion(server?.version ?? null, t)}
+          update={server?.commit ?? null}
           note={updated(server?.builtAt)}
           builtAt={server?.builtAt ?? null}
           locale={locale}
         />
-        <VersionRow
-          label={t.versionIphone}
-          value={meta?.latestApp.ios ?? t.unknown}
-          locale={locale}
-        />
-        <VersionRow
-          label={t.versionAndroid}
-          value={meta?.latestApp.android ?? t.unknown}
-          locale={locale}
-        />
+        {meta?.latestApp.ios && (
+          <VersionRow label={t.versionIphone} value={meta.latestApp.ios} locale={locale} />
+        )}
+        {meta?.latestApp.android && (
+          <VersionRow label={t.versionAndroid} value={meta.latestApp.android} locale={locale} />
+        )}
         {/* Only in the app, which says on <html> which build it is. */}
         <AppVersionRow />
       </dl>
