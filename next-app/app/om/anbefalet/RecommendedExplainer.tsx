@@ -118,7 +118,7 @@ export function RecommendedExplainer() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8 native:py-4 space-y-4">
+    <div className="max-w-4xl mx-auto px-4 py-4 space-y-4">
       {/* In the app the header's own back button does this. */}
       <BackLink href={listHref()} className="native:hidden">
         {tg.exploreGroups}
