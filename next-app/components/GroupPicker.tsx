@@ -28,6 +28,7 @@ export type PickerGroup = Pick<Group, "id" | "name"> &
  */
 export function GroupPicker({
   label,
+  labelledBy,
   options,
   value,
   onChange,
@@ -39,9 +40,13 @@ export function GroupPicker({
   onQuery,
   showPath = false,
   autoFocus,
+  id,
+  invalid,
 }: {
   /** The search field's accessible name. */
   label: string;
+  /** A visible label's id to name the field by instead; `label` is then only its placeholder. */
+  labelledBy?: string;
   /** The groups that can be picked. */
   options: PickerGroup[];
   value: Group["id"][];
@@ -61,6 +66,10 @@ export function GroupPicker({
   showPath?: boolean;
   /** The caret in the field, and so the list open, as it appears: a dialog that is only this picker. */
   autoFocus?: boolean;
+  /** The field's id, for a `<label htmlFor>` and for focusing it on a refused save. */
+  id?: string;
+  /** Refused on save: the reason is in `describedBy`. */
+  invalid?: boolean;
 }) {
   const t = useT(m);
   const locale = useLocale();
@@ -148,12 +157,15 @@ export function GroupPicker({
       )}
       <Input
         ref={inputRef}
+        id={id}
         type="text"
         role="combobox"
         autoComplete="off"
         value={query}
-        aria-label={label}
+        aria-label={labelledBy ? undefined : label}
+        aria-labelledby={labelledBy}
         aria-describedby={describedBy}
+        aria-invalid={invalid || undefined}
         aria-autocomplete="list"
         aria-expanded={listOpen}
         aria-controls={listOpen ? listId : undefined}
