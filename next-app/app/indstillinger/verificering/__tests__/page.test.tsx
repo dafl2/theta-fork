@@ -120,6 +120,31 @@ describe("/indstillinger/verificering", () => {
     expect(POST).not.toHaveBeenCalled();
   });
 
+  // OSO-1713: a seat in a group conversation, kept by its invitation link.
+  it("lists the group conversations whose seats are kept", async () => {
+    setVerificationRule({ isVerified: false, method: null, requiredFrom: "2027-01-15", enforced: true });
+    state.mine = {
+      ...NONE,
+      heldConversationJoins: [
+        { conversation: { id: 45, name: "Fredagsholdet" }, createdAt: "2027-01-16T10:00:00Z" },
+        { conversation: { id: 46, name: null }, createdAt: "2027-01-16T10:00:00Z" },
+      ],
+    };
+    renderPage();
+    expect(await screen.findByText("Du kommer med i disse samtaler, så snart du er verificeret:")).toBeInTheDocument();
+    expect(screen.getByText("Fredagsholdet")).toBeInTheDocument();
+    expect(screen.getByText("en gruppesamtale")).toBeInTheDocument();
+
+    // Fortryd, by the seat's own address; the list is read again.
+    DELETE.mockResolvedValue({ data: null });
+    fireEvent.click(screen.getByRole("button", { name: "Fortryd, at du vil med i Fredagsholdet" }));
+    await waitFor(() =>
+      expect(DELETE).toHaveBeenCalledWith("/me/verification/held-conversation-joins/{conversationId}", {
+        params: { path: { conversationId: 45 } },
+      }),
+    );
+  });
+
   it("shows somebody verified by Theta as that, with no request form and MitID still on offer", async () => {
     // 23:30 UTC on the 9th is half past midnight on the 10th in Denmark: the day is Theta's, not UTC's.
     state.profile = { id: 7, mitIdVerifiedAt: null, thetaVerifiedAt: "2027-01-09T23:30:00Z" };

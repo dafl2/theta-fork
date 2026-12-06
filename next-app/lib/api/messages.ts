@@ -153,7 +153,14 @@ export async function getConversation(id: number): Promise<Conversation> {
  */
 export async function startConversation(body: {
   recipientUserIds: Schemas["CreateConversationInput"]["recipientUserIds"];
-  bodyMarkdown: string;
+  bodyMarkdown?: string;
+  name?: string;
+  /**
+   * A group conversation from the start, whoever is in it: nobody yet, or one
+   * other beside a 1:1 with them that stays as it is (OSO-1713). The name and
+   * the first message are optional then.
+   */
+  startAsGroup?: boolean;
 }): Promise<Conversation> {
   return dataOf<Conversation>(
     await thetaApi.http.POST("/conversations", { body }),

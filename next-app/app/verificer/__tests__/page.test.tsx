@@ -181,6 +181,20 @@ describe("/verificer, with joins and a community kept until verified", () => {
     expect(screen.getByRole("link", { name: "Fortsæt" }).getAttribute("href")).toBe("/grupper/haven?mitid=verified");
   });
 
+  // OSO-1713 (D18): a seat an invitation link kept ends in the chat.
+  it("goes on into the group conversation whose seat was kept, and names it", async () => {
+    window.history.replaceState(null, "", "/verificer?code=c&state=s&return=%2Fvelkommen");
+    verified({
+      joins: [],
+      createdGroups: [],
+      conversationJoins: [{ conversation: { id: 45, name: "Fredagsholdet" } }, { conversation: { id: 46, name: null } }],
+    });
+    renderPage();
+    expect(await screen.findByText("Du er nu med i:")).toBeTruthy();
+    expect(screen.getByText("Fredagsholdet, en gruppesamtale")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Fortsæt" }).getAttribute("href")).toBe("/beskeder/45");
+  });
+
   it("says nothing more when nothing was kept", async () => {
     window.history.replaceState(null, "", "/verificer?code=c&state=s&return=%2Ffeed");
     verified({ joins: [], createdGroups: [] });

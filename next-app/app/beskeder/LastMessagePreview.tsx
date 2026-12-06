@@ -27,6 +27,8 @@ export function LastMessagePreview({ last, isGroup }: { last: LastMessage; isGro
     const name = last.author ? personName(last.author, locale) : t.deletedPerson;
     if (last.actionCode === "user_left") return tb.systemLeft(name);
     if (last.actionCode === "user_rejoined") return tb.systemRejoined(name);
+    // OSO-1713: the author is who came in. Compared as a string: the row's own type does not list the code yet.
+    if ((last.actionCode as string) === "joined_via_link") return tb.systemJoinedViaLink(name);
     // A missed call (OSO-1656): its own line with the experiment on, else the generic line below.
     if (last.actionCode === "call_missed") return <MissedCallPreview mine={last.isMine} fallback={tb.systemUpdated(name)} />;
     // A code this tab does not draw: the thread's generic line.

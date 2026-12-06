@@ -14,6 +14,8 @@ import m from "@/lib/i18n/messages/verify";
 import { MY_GROUPS_KEY } from "@/lib/hooks/useMyGroups";
 import type { VerificationCompleted } from "@/lib/hooks/useVerification";
 import gate from "@/lib/i18n/messages/verificationGate";
+import dmInvite from "@/lib/i18n/messages/dmInvite";
+import { conversationsKey } from "@/lib/hooks/useConversations";
 import { shareViewPath } from "@/lib/groupSlug";
 import { safeRedirect } from "@/app/login/redirect";
 
@@ -95,6 +97,7 @@ function VerificationFlow() {
     queryClient.invalidateQueries({ queryKey: ["v1", "user"] });
     queryClient.invalidateQueries({ queryKey: meKey });
     // New memberships: the group documents and "Mine grupper" say so.
+    if (verified.completed?.conversationJoins?.length) queryClient.invalidateQueries({ queryKey: conversationsKey });
     if (verified.completed?.joins.length || verified.completed?.createdGroups.length) {
       queryClient.invalidateQueries({ queryKey: ["v1", "group"] });
       queryClient.invalidateQueries({ queryKey: MY_GROUPS_KEY });
@@ -188,6 +191,7 @@ function VerificationFlow() {
 function SuccessState({ returnTo, completed }: { returnTo: string; completed: VerificationCompleted | null }) {
   const t = useT(m);
   const tg = useT(gate);
+  const ti = useT(dmInvite);
   /**
    * WHERE THEY WERE GOING (OSO-1577). A community kept from the launch page
    * now exists: on to its "inviter" view, as creating it would have gone.
@@ -197,15 +201,20 @@ function SuccessState({ returnTo, completed }: { returnTo: string; completed: Ve
   const created = completed?.createdGroups ?? [];
   const joined = (completed?.joins ?? []).filter((j) => j.status === "active");
   const requested = (completed?.joins ?? []).filter((j) => j.status === "pending");
+  // OSO-1713 (D18): a seat an invitation link kept is taken now, and the chat is where they were going.
+  const chats = completed?.conversationJoins ?? [];
   const continueHref = created[0]
     ? shareViewPath(created[0].slug)
-    : returnTo.includes("?")
+    : chats[0]
+      ? `/beskeder/${chats[0].conversation.id}`
+      : returnTo.includes("?")
       ? `${returnTo}&mitid=verified`
       : `${returnTo}?mitid=verified`;
   const outcomes: [string, { id: number; name: string }[]][] = [
     [tg.createdGroups, created],
     [tg.joinedGroups, joined.map((j) => j.group)],
     [tg.requestedGroups, requested.map((j) => j.group)],
+    [ti.joinedConversations, chats.map((c) => ({ id: c.conversation.id, name: c.conversation.name ?? ti.aGroupChat }))],
   ];
 
   return (

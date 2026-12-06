@@ -7,6 +7,9 @@ export default defineMessages({
     systemLeft: (name: string) => `${name} forlod samtalen`,
     systemRejoined: (name: string) => `${name} kom tilbage til samtalen`,
     systemRemoved: (name: string) => `${name} blev fjernet fra samtalen`,
+    // OSO-1713: who removed whom, and somebody who came in by the invitation link.
+    systemRemovedBy: (name: string, removed: string) => `${name} fjernede ${removed} fra samtalen`,
+    systemJoinedViaLink: (name: string) => `${name} kom med via invitationslinket`,
     systemAdded: (name: string) => `${name} blev tilføjet til samtalen`,
     systemRenamed: (name: string, to: string) => `${name} ændrede samtalens navn til "${to}"`,
     systemNameCleared: (name: string) => `${name} fjernede samtalens navn`,
@@ -51,6 +54,8 @@ export default defineMessages({
     systemLeft: (name) => `${name} left the conversation`,
     systemRejoined: (name) => `${name} re-entered the conversation`,
     systemRemoved: (name) => `${name} was removed from the conversation`,
+    systemRemovedBy: (name, removed) => `${name} removed ${removed} from the conversation`,
+    systemJoinedViaLink: (name) => `${name} joined through the invitation link`,
     systemAdded: (name) => `${name} was added to the conversation`,
     systemRenamed: (name, to) => `${name} renamed the conversation to “${to}”`,
     systemNameCleared: (name) => `${name} removed the conversation's name`,
@@ -89,6 +94,9 @@ export default defineMessages({
     // Unreviewed Greenlandic (2026-10-21).
     systemRejoined: (name) => `${name} oqaloqatigiinnermut uteqqippoq`,
     systemRemoved: (name) => `${name} oqaloqatigiinnermit peerneqarpoq`,
+    // Unreviewed Greenlandic (OSO-1713).
+    systemRemovedBy: (name, removed) => `${klCase(name, "-p", "-ip")} ${removed} oqaloqatigiinnermit peerpaa`,
+    systemJoinedViaLink: (name) => `${name} qaaqqusissummut linki atorlugu peqataalerpoq`,
     systemAdded: (name) => `${name} oqaloqatigiinnermut ilanngunneqarpoq`,
     systemRenamed: (name, to) => `${name} oqaloqatigiinnerup aqqanik allannguivoq: "${to}"`,
     systemNameCleared: (name) => `${klCase(name, "-p", "-ip")} oqaloqatigiinnerup aqqa peerpaa`,
@@ -126,6 +134,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "awaitingVideo", "sentAt", "showMedia", "systemRejoined",
+    "awaitingVideo", "sentAt", "showMedia", "systemJoinedViaLink", "systemRejoined", "systemRemovedBy",
   ],
 });

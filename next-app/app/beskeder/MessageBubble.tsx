@@ -75,6 +75,9 @@ const SMALL_ACTION_TEXT: Record<
   user_left: (t, name) => t.systemLeft(name),
   user_rejoined: (t, name) => t.systemRejoined(name),
   removed_user: (t, name) => t.systemRemoved(name),
+  // OSO-1713. Its own code, not `removed_user`: here the author is who removed, and the text names who went.
+  participant_removed: (t, name, text) => (text ? t.systemRemovedBy(name, text) : t.systemUpdated(name)),
+  joined_via_link: (t, name) => t.systemJoinedViaLink(name),
   invited_user: (t, name) => t.systemAdded(name),
   renamed_conversation: (t, name, text) =>
     text ? t.systemRenamed(name, text) : t.systemNameCleared(name),

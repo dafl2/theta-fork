@@ -3,10 +3,12 @@
 import { isMuted } from "@/lib/conversationMute";
 import { ConversationAvatar } from "@/components/ConversationAvatar";
 import { BackLink } from "@/components/BackLink";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Conversation } from "@/lib/api/messages";
 import { HeaderCallButtons } from "@/experiments/calls/HeaderCallButtons";
 import { ConversationMenu } from "./ConversationMenu";
+import { arrivedForLink, arrivingForLink } from "./AddParticipantsDialog";
 import {
   conversationTitle,
   otherParticipants,
@@ -36,6 +38,12 @@ export function ConversationHeader({
   detailsUnfolded?: boolean;
 }) {
   const router = useRouter();
+  // Arriving from "Del et link" in a 1:1 (OSO-1713): the new chat opens on its
+  // link, this once. Read as the header mounts and forgotten at once after.
+  const [addAtStart] = useState(() => arrivingForLink(conversation.id));
+  useEffect(() => {
+    if (addAtStart) arrivedForLink();
+  }, [addAtStart]);
   const t = useT(m);
   const locale = useLocale();
   const others = otherParticipants(conversation.participants);
@@ -118,12 +126,13 @@ export function ConversationHeader({
         <ConversationMenu
           conversation={conversation}
           onGone={() => router.push("/beskeder")}
+          addAtStart={addAtStart}
         />
         </div>
       </div>
 
       {/* A group's own chat is "the group" — its roster is the member list. */}
-      {conversation.isGroup && !conversation.group && (
+      {conversation.isGroup && !conversation.group && others.length > 0 && (
         <p className="px-4 pb-2 -mt-1 text-xs text-subtle-foreground truncate">
           {t.participantsAndYou(participantNames(others, { locale }))}
         </p>

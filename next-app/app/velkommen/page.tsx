@@ -17,6 +17,7 @@ import { VerificationWhy } from "@/components/VerificationWhy";
 import { Dialog, DialogBody, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { useMyVerification, useVerificationGate } from "@/lib/hooks/useVerification";
 import gate from "@/lib/i18n/messages/verificationGate";
+import dmInvite from "@/lib/i18n/messages/dmInvite";
 import explained from "@/lib/i18n/messages/verificationExplained";
 
 /**
@@ -63,6 +64,9 @@ export default function WelcomePage() {
   // the mail and the page before promised the group.
   const { data: mine } = useMyVerification(!!rule?.enforced && !rule.isVerified);
   const keptGroups = (mine?.heldJoins ?? []).map((held) => held.group.name);
+  // OSO-1713: so is the group conversation an invitation link led here for.
+  const ti = useT(dmInvite);
+  const keptChats = (mine?.heldConversationJoins ?? []).map((held) => held.conversation.name ?? ti.aGroupChat);
   if (rule?.requiredFrom && !rule.isVerified && !lookingAround) {
     return (
       <CenteredCard>
@@ -72,6 +76,11 @@ export default function WelcomePage() {
         </p>
         {keptGroups.length > 0 && (
           <p className="text-sm text-foreground mb-6">{tg.signupKept(new Intl.ListFormat(locale, { type: "conjunction" }).format(keptGroups))}</p>
+        )}
+        {keptChats.length > 0 && (
+          <p className="text-sm text-foreground mb-6">
+            {ti.signupKeptConversations(new Intl.ListFormat(locale, { type: "conjunction" }).format(keptChats), keptChats.length)}
+          </p>
         )}
         <p className="text-sm text-muted-foreground mb-6">{tg.mitidPromise}</p>
         <MitidButton returnTo="/velkommen" />

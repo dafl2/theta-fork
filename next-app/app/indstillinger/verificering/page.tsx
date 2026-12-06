@@ -20,6 +20,7 @@ import { VerificationRequestForm, formatDay, formatRuleDate } from "@/components
 import { VerificationWhy } from "@/components/VerificationWhy";
 import { useCompleteHeld, useMyVerification, useVerificationGate, useWithdrawHeld } from "@/lib/hooks/useVerification";
 import gate from "@/lib/i18n/messages/verificationGate";
+import dmInvite from "@/lib/i18n/messages/dmInvite";
 import explained from "@/lib/i18n/messages/verificationExplained";
 
 export default function VerificeringPage() {
@@ -78,9 +79,12 @@ export default function VerificeringPage() {
   const { data: mine } = useMyVerification(!!me && dated);
   const heldJoins = mine?.heldJoins ?? [];
   const heldGroups = mine?.heldGroupCreations ?? [];
+  // OSO-1713: seats in group conversations, kept by an invitation link.
+  const heldChats = mine?.heldConversationJoins ?? [];
+  const ti = useT(dmInvite);
   // Verified, and something is still kept: the first run was interrupted. Once.
   const { mutate: completeHeld } = useCompleteHeld();
-  const stillHeld = !!mine?.isVerified && heldJoins.length + heldGroups.length > 0;
+  const stillHeld = !!mine?.isVerified && heldJoins.length + heldGroups.length + heldChats.length > 0;
   const withdraw = useWithdrawHeld();
   const retried = useRef(false);
   useEffect(() => {
@@ -255,7 +259,7 @@ export default function VerificeringPage() {
         )}
       </div>
 
-      {(heldJoins.length > 0 || heldGroups.length > 0) && (
+      {(heldJoins.length > 0 || heldGroups.length > 0 || heldChats.length > 0) && (
         <div className="bg-surface rounded-2xl border border-border p-6 shadow-sm space-y-3">
           <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">{tg.heldHeading}</h3>
           {/* Fortryd: so being verified later does not do what they no longer want. */}
@@ -275,6 +279,27 @@ export default function VerificeringPage() {
                       aria-label={tg.withdrawJoin(h.group.name)}
                       disabled={withdraw.isPending}
                       onClick={() => withdraw.mutate({ join: h.group.slug })}
+                    >
+                      {tg.withdraw}
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {heldChats.length > 0 && (
+            <div>
+              <p className="text-sm text-muted-foreground">{ti.heldConversationsIntro}</p>
+              <ul className="mt-1 list-disc pl-5 text-sm text-foreground">
+                {heldChats.map((h) => (
+                  <li key={h.conversation.id}>
+                    {h.conversation.name ?? ti.aGroupChat}{" "}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={ti.withdrawConversation(h.conversation.name ?? ti.aGroupChat)}
+                      disabled={withdraw.isPending}
+                      onClick={() => withdraw.mutate({ conversationJoin: h.conversation.id })}
                     >
                       {tg.withdraw}
                     </Button>

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { GroupDescription } from "@/components/GroupDescription";
 import { GroupInitial } from "@/components/GroupInitial";
 import { Button } from "@/components/ui/Button";
+import { MessagesIcon } from "@/components/HeaderIcons";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/invitations";
 
@@ -61,7 +62,7 @@ export function InvitationHero({
   groupId: number;
   groupName: string;
   coverUrl: string | null | undefined;
-  inviter: { name: string; avatar: { small: string } } | null | undefined;
+  inviter: Inviter | null | undefined;
   descriptionHtml: string | null | undefined;
   /** Said under the description: the parents joining also joins (OSO-1495). */
   children?: ReactNode;
@@ -75,23 +76,66 @@ export function InvitationHero({
         <GroupInitial id={Number.isFinite(groupId) ? groupId : 0} name={groupName} cover className="size-16 rounded-xl text-xl font-bold" />
       )}
       <div className="w-full flex flex-col gap-4">
-        <h1 className="text-2xl font-bold text-foreground text-center">
-          {t.youAreInvitedTo}{" "}
-          <br />
-          {groupName}
-        </h1>
-        {inviter && (
-          <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
-            {t.invitedBy}{" "}
-            <span className="inline-flex items-center gap-0.5 font-semibold text-foreground">
-              <img src={inviter.avatar.small} alt="" className="size-4 rounded-full object-cover" />
-              {inviter.name}
-            </span>
-          </p>
-        )}
+        <InvitedTo name={groupName} inviter={inviter} />
         {descriptionHtml && (
           <GroupDescription name={groupName} html={descriptionHtml} className="text-sm font-light text-foreground" />
         )}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** "Du er blevet inviteret til {navn}" and who invited: the words of both heroes. */
+function InvitedTo({ name, inviter }: { name: string; inviter: Inviter | null | undefined }) {
+  const t = useT(m);
+  return (
+    <>
+      <h1 className="text-2xl font-bold text-foreground text-center">
+        {t.youAreInvitedTo}{" "}
+        <br />
+        {name}
+      </h1>
+      {inviter && (
+        <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+          {t.invitedBy}{" "}
+          <span className="inline-flex items-center gap-0.5 font-semibold text-foreground">
+            <img src={inviter.avatar.small} alt="" className="size-4 rounded-full object-cover" />
+            {inviter.name}
+          </span>
+        </p>
+      )}
+    </>
+  );
+}
+
+type Inviter = { name: string; avatar: { small: string } };
+
+/**
+ * A GROUP CONVERSATION, as its invitation link shows it (OSO-1713): the
+ * group's hero without the group's things: the Beskeder bubbles in the
+ * picture's place and no description (a chat has neither to show a stranger,
+ * D9), and the page says how many are in it as `children`.
+ */
+export function InvitationChatHero({
+  chatName,
+  inviter,
+  children,
+}: {
+  /** "gruppesamtalen {navn}", or "en gruppesamtale" for one without. */
+  chatName: string;
+  inviter: Inviter | null | undefined;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-4">
+      {/* Where a group shows its picture, a chat shows the speech bubbles of Beskeder: at a
+          glance this is a group conversation, not a group (Niels). */}
+      <div aria-hidden className="size-16 shrink-0 rounded-xl border border-border bg-muted flex items-center justify-center text-foreground">
+        <MessagesIcon size={32} strokeWidth={1.75} />
+      </div>
+      <div className="w-full flex flex-col gap-4">
+        <InvitedTo name={chatName} inviter={inviter} />
         {children}
       </div>
     </div>
@@ -104,13 +148,13 @@ export function InvitationHero({
  * the join is kept until they are verified — this says so before they press.
  * The MitID chip goes to `/verificer` and back here.
  */
-export function InvitationMitidAsk() {
+export function InvitationMitidAsk({ title }: { /** In place of "Gruppen kræver …": a chat's page says "Samtalen". */ title?: string }) {
   const t = useT(m);
   const here = usePathname();
   return (
     <div className="flex items-center gap-3 rounded-xl bg-highlight-muted pt-4 pr-3 pb-4 pl-4">
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-semibold text-foreground">{t.mitidRequiredTitle}</p>
+        <p className="text-sm font-semibold text-foreground">{title ?? t.mitidRequiredTitle}</p>
         <p className="text-sm font-light text-muted-foreground">{t.mitidRequiredBody}</p>
       </div>
       <Link

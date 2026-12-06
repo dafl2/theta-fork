@@ -318,7 +318,8 @@ export function useRegisterViaInviteLink(token: string) {
           params: { path: { token } },
           body,
         })
-        .then(() => null),
+        // Unwrapped, so a refusal (a dead link, a rate limit) throws: the raw client only hands back `{error}`.
+        .then(dataOf<null>),
   });
 }
 
@@ -349,7 +350,7 @@ export function useRegisterViaPersonalInviteLink(token: string) {
           params: { path: { token } },
           body,
         })
-        .then(() => null),
+        .then(dataOf<null>),
   });
 }
 
