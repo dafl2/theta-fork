@@ -73,12 +73,12 @@ export function UserGuide() {
 
   return (
     <div className="min-h-screen bg-ground">
-      <div className="mx-auto max-w-6xl px-4 py-8 native:py-4">
+      <div className="mx-auto max-w-6xl px-4 py-4">
         {/* In the app the header's own back button does this. */}
         <BackLink href="/om" className="mb-4 native:hidden">
           {ta.heading}
         </BackLink>
-        <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-4">
           <nav
             aria-labelledby="indhold-side"
             className="hidden lg:sticky lg:top-[4.5625rem] lg:block">

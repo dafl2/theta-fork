@@ -59,7 +59,7 @@ export default async function PrivatlivspolitikPage() {
       {/* Om Theta's column (its padding, the app's closer top), narrowed to a text's reading width. */}
       <article
         lang="da"
-        className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-6")}
+        className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}
       >
         {/* As the accessibility statement: the page's name heads its first card, and in
             the app it is the header's above (mobile WebScreen), so the card drops it there

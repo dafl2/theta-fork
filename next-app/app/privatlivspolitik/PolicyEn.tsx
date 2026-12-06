@@ -15,7 +15,7 @@ export function PolicyEn({ updated }: { updated: string }) {
     <div className="min-h-screen bg-ground">
       <article
         lang="en"
-        className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-6")}
+        className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}
       >
         <section className="bg-surface rounded-card border border-border p-6">
           <h1 className="text-2xl font-bold text-foreground native:sr-only">

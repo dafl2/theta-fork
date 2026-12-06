@@ -110,7 +110,7 @@ export default async function TilgaengelighedPage() {
       {/* Om Theta's column (its padding, the app's closer top), narrowed to a text's reading width. */}
       <article
         lang={lang}
-        className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-6")}
+        className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}
       >
         {/* As Om Theta: the page's name heads its first card, and in the app it is the
             header's above (mobile WebScreen), so the card drops it there and starts

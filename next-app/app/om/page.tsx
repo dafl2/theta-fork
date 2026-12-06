@@ -142,7 +142,7 @@ export default async function OmPage() {
       {/* In the app its name is the native header's (mobile WebScreen), and the page starts closer to it.
           Reached after a wait (a tap, the loader), it fades in like every page (2026-10-23). */}
       <LoadGate ready className={ABOUT_COLUMN_CLASS}>
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <Platform t={t} />
           <div className="hidden space-y-4 lg:sticky lg:top-[4.5625rem] lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:block">
             <GetTheApp t={t} locale={locale} />
