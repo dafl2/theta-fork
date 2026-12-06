@@ -18,7 +18,7 @@ import { CHANGELOG_PATH } from "@/lib/changelogCategories";
 import { BulbIcon } from "@/components/HeaderIcons";
 import { Card } from "@/components/ui/Card";
 import { LoadGate } from "@/components/ui/Loading";
-import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { AppVersionRow } from "./AppVersionRow";
 import { HelpList } from "./HelpList";
 import { formatVersion, VersionRow } from "./VersionRow";
@@ -280,9 +280,9 @@ function GetTheApp({ t, locale }: { t: T; locale: Locale }) {
       <h2 className={SIDE_H2}>{t.appHeading}</h2>
       <p className={`mt-2 ${BODY}`}>{getTheApp[locale].aboutBody}</p>
       {/* The site's own button, as on /hent-appen and the error pages. */}
-      <Button asChild className="mt-3">
-        <Link href={GET_THE_APP_PATH}>{t.appButton}</Link>
-      </Button>
+      <ButtonLink href={GET_THE_APP_PATH} className="mt-3">
+        {t.appButton}
+      </ButtonLink>
     </Box>
   );
 }
