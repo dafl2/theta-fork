@@ -33,6 +33,8 @@ describe("UserGuide", () => {
   it("has the seven guides, each with an anchor the contents list links to", () => {
     render(<UserGuide />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Brugervejledning: Sådan kommer du i gang");
+    // `indhold` is the layout's <main>, the skip link's target.
+    expect(document.getElementById("indhold")).toBeNull();
     for (const [i, g] of GUIDES.entries()) {
       const section = document.getElementById(g.id);
       expect(section, g.id).not.toBeNull();

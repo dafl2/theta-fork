@@ -9,6 +9,7 @@ import { useTitle } from "@/lib/hooks/useTitle";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/userGuide";
 import about from "@/lib/i18n/messages/about";
+import explained from "@/lib/i18n/messages/verificationExplained";
 import { FaqText } from "../FaqText";
 import { GUIDES, type Guide, type GuideKey, type Platform, type Step } from "./guides";
 import shotsWeb from "./shots-web.json";
@@ -146,6 +147,7 @@ function GuideSection({
   shown: (p: Platform) => string;
 }) {
   const t = useT(m);
+  const te = useT(explained);
   const headingId = `${guide.id}-titel`;
   return (
     <section id={guide.id} aria-labelledby={headingId} className="scroll-mt-24">
@@ -176,6 +178,7 @@ function GuideSection({
             <summary className="cursor-pointer text-[15px] font-semibold text-primary">{t.verifyWhy}</summary>
             <div className="mt-3 space-y-4">
               <VerificationWhy />
+              <h3 className="pt-2 text-[15px] font-semibold text-foreground">{te.dataHeading}</h3>
               <VerificationData />
             </div>
           </details>

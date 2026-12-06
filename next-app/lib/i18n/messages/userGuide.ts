@@ -110,8 +110,7 @@ const da = {
 
   // 6. Start gruppens chat
   chatTitle: "Sådan starter du en chat for gruppen",
-  chatIntro:
-    "Gruppechatten er en chat for alle gruppens medlemmer. Den ligger som en fane i gruppen lige efter **Opslag**. Kun en administrator af gruppen kan slå den til.",
+  chatIntro: "Gruppechatten er en chat for alle gruppens medlemmer. Den ligger som den sidste fane i gruppen, **Chat**. Kun en administrator af gruppen kan slå den til.",
   chatWeb1: "Gå til gruppen, og vælg fanen **Admin**.",
   chatApp1: "Gå til gruppen, og tryk på **Admin** ved siden af gruppens navn.",
   chatAppMenu: "Tryk på **Gruppechat**.",
@@ -231,8 +230,7 @@ const en: typeof da = {
     "Tap **Share link**, or let them scan the QR code. Once they have signed up to Theta, they join the conversation.",
 
   chatTitle: "How to start a chat for the group",
-  chatIntro:
-    "The group chat is a chat for all the group's members. It is a tab in the group, right after **Posts**. Only an admin of the group can turn it on.",
+  chatIntro: "The group chat is a chat for all the group's members. It is the group's last tab, **Chat**. Only an admin of the group can turn it on.",
   chatWeb1: "Go to the group and choose the **Admin** tab.",
   chatApp1: "Go to the group and tap **Admin** next to the group's name.",
   chatAppMenu: "Tap **Group chat**.",
@@ -275,7 +273,7 @@ const kl: typeof da = {
   platformWeb: "Qarasaasiami",
   platformApp: "App-imi",
   contents: "Imai",
-  ringHint: "Assini ammalortoq tooqqassallugu sumiissusia takutippaa.",
+  ringHint: "Assini ammalortoq tooqqassallugu imaluunniit naqissallugu sumiissusia takutippaa.",
   beforeTitle: "Aallartinnginnerpit",
   beforeBody:
     "Kikkulluunniit eqimattanik nassaarsinnaapput ammasunilu atuarsinnaallutik. Ilaasortanngorniaruit, pilersitsiniaruit, qaaqqusiniaruit allanniaruilluunniit uppernarsagaasariaqarputit, inuunerit piviusoq ilisimaqqullugu. [Qanoq uppernarsarneqarsinnaavit](#verificering)",
@@ -289,35 +287,34 @@ const kl: typeof da = {
   findApp1: "Ammut **Eqimattat** tooruk, qulaanilu kompassi tooruk: **Eqimattat misissukkit**.",
   findStep2:
     "Ujarlerfimmi ateq, sumiiffik imaluunniit sammisaq allaguk. Eqimattat qanittut takujumagukkit **Nunap assinga** toqqaruk.",
-  findWeb3: "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat **Iserfigiumavara** tooruk, eqimattap aqutsisuisa noqqaassutit akissavaat.",
-  findApp3: "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat **Ilaasortanngorusuppunga** tooruk, eqimattap aqutsisuisa noqqaassutit akissavaat.",
+  findWeb3: "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat **Ilanngunnissamut qinnuteqarit** tooruk, eqimattap aqutsisuisa noqqaassutit akissavaat.",
+  findApp3: "Eqimattaq takujumallugu tooruk, **Ilaasortanngorit** tooruk. Eqimattaq matoqqappat **Ilanngunnissamut qinnuteqarit** tooruk, eqimattap aqutsisuisa noqqaassutit akissavaat.",
   findNote: "Eqimattat isertorsimasut nassaarineqarsinnaanngillat. Qaaqqusissummik taamaallaat iserfigineqarsinnaapput.",
 
   createTitle: "Eqimattamik qanoq pilersitsisinnaavit",
   createIntro:
-    "Minutsialunnik atuisarpoq. **Alloriarfik alloriarfik** toqqaruk, apeqqut ataaseq ataaseq ingerlatinneqassaatit.",
+    "Minutsialunnik atuisarpoq. **Alloriarnerit malillugit** toqqaruk, apeqqut ataaseq ataaseq ingerlatinneqassaatit.",
   createWeb1: "**Eqimattat misissukkit**-mut ikaarit, **Eqimattamik pilersitsigit** tooruk.",
   createApp1: "Ammut **Eqimattat** tooruk, qulaanilu **+** tooruk.",
   createStep2:
-    "**Alloriarfik alloriarfik** toqqaruk. Piumasat ilisimareersimagukkit **Sukkasuumik pilersitsineq** toqqarsinnaavat, immersugassaq ataasiinnaavoq.",
+    "**Alloriarnerit malillugit** toqqaruk. Piumasat ilisimareersimagukkit **Sukkasuumik pilersitsineq** toqqarsinnaavat, immersugassaq ataasiinnaavoq.",
   createStep3: "Eqimattap suussusia toqqaruk, aqqissiullugulu assimillu ilaneqarsinnaalluni.",
-  createStep4: "Eqimattaq kikkut nassaarisinnaaneraat atuarsinnaaneraallu toqqaruk: **Ammasoq**, **Matoqqasoq** imaluunniit **Isertorsimasoq**. Theta eqimattap suussusia naapertorlugu siunnersuuteqassaaq.",
+  createStep4: "Eqimattaq kikkut nassaarisinnaaneraat atuarsinnaaneraallu toqqaruk: **Tamanut ammasoq**, **Matoqqasoq** imaluunniit **Isertorsimasoq**. Theta eqimattap suussusia naapertorlugu siunnersuuteqassaaq.",
   createStep5: "Alloriarfiit sinneri ingerlakkit: eqimattaq sumiinnersoq, suut atortussaanersut (soorlu eqimattap chat-ia), malittarisassallu. Naggataatigut tamaat takussavat eqimattarlu pilersissallugu.",
   createStep6: "Kingorna Theta-p inunnik qanoq qaaqqusisinnaanerit takutissavaa. Aamma takuuk [Inunnik qanoq qaaqqusisinnaavit](#inviter).",
 
   inviteTitle: "Eqimattannut inunnik qanoq qaaqqusisinnaavit",
   inviteIntro:
     "Oqinnerpaavoq linki, ilagerusutannut nassiussallugu, imaluunniit QR-kode, oqarasuaammikkut scannerisinnaasaat.",
-  inviteWeb1: "Eqimattamut ikaarit, **Qaaqqusigit** tooruk.",
-  inviteApp1: "Eqimattamut ikaarit, **Qaaqqusigit** tooruk.",
+  inviteWeb1: "Eqimattamut ikaarit, **Inviter** tooruk.",
+  inviteApp1: "Eqimattamut ikaarit, **Inviter** tooruk.",
   inviteWeb2: "**Linkimik pilersitsigit** tooruk.",
   inviteApp2: "**Linkimik pilersitsigit** tooruk.",
   inviteWeb3:
-    "**Assilineq** tooruk, linkilu e-mailikkut, sms-ikkut imaluunniit oqaloqatigiiffissinni nassiuguk. Saniatsinniippata **QR-kode** tooruk scannerisitsillugillu.",
+    "**Assiliuk** tooruk, linkilu e-mailikkut, sms-ikkut imaluunniit oqaloqatigiiffissinni nassiuguk. Saniatsinniippata **QR-kode** tooruk scannerisitsillugillu.",
   inviteApp3:
-    "**Linki siammarteruk** tooruk sms-ikkut, e-mailikkut app-imilluunniit allamit nassiussallugu. Saniatsinniippata **QR-kode** tooruk scannerisitsillugillu.",
-  inviteStep4:
-    "Inuk Theta-mi peqareersimappat aamma aqqa **Inummik qaaqqusigit** ataani allassinnaavat.",
+    "**Linki siammaruk** tooruk sms-ikkut, e-mailikkut app-imilluunniit allamit nassiussallugu. Saniatsinniippata **QR-kode** tooruk scannerisitsillugillu.",
+  inviteStep4: "Inuk Theta-mi peqareersimappat aamma aqqa **Inummik qaaqqusigit** ataani allassinnaavat. Aamma Theta-mi suli peqanngitsup e-mailiata najugaa allassinnaavat.",
   inviteNote: "Eqimattani matoqqasuni isertorsimasunilu aqutsisut kikkut qaaqqusisinnaanersut aalajangertarpaat. Aallaqqaammut aqutsisut kisimik. **Aqutsineq** › **Qaaqqusissutit** ataani allanngortinneqarsinnaavoq.",
 
   eventTitle: "Pisussamik qanoq pilersitsisinnaavit",
@@ -331,44 +328,43 @@ const kl: typeof da = {
   eventAppGroup:
     "Imaluunniit eqimattami aallartigit: **Pisussat** toqqaruk, **Pilersiguk** tooruk. Taava eqimattaq toqqareerneqarpoq.",
   eventStepType:
-    "**Pisussap suussusia** toqqaruk. **Eqimattap pisussaa** eqimattannut ataatsimut arlalinnulluunniit atavoq. **Nammineq** pisussaq eqimattamut atanngilaq.",
+    "**Begivenhedstype** toqqaruk. **Gruppebegivenhed** eqimattannut ataatsimut arlalinnulluunniit atavoq. **Personlig** pisussaq eqimattamut atanngilaq.",
   eventWebLast: "Aqqa, piffissaa sumiiffialu allakkit, **Pisussamik pilersitsigit** tooruk.",
   eventAppLast: "Aqqa, piffissaa sumiiffialu allakkit, qulaani **Pilersiguk** tooruk.",
   eventNote:
-    "Pisussaq nammineq linkikkut siammarterpat. **Kikkut nassaarsinnaavaat?** ataani toqqassavat linkeqartut kisimik takusinnaassanersut imaluunniit Theta-mi aamma takutinneqassanersoq.",
+    "Pisussaq nammineq linkikkut siammarterpat. **Kikkut nassaarisinnaavaat?** ataani toqqassavat linkeqartut kisimik takusinnaassanersut imaluunniit Theta-mi aamma takutinneqassanersoq.",
 
   dmTitle: "Eqimattamut oqariartuummik qanoq aallartitsisinnaavit",
   dmIntro:
     "Eqimattamut oqariartuut tassaavoq **Oqariartuutit** ataani oqaloqatigiinneq inunnik nammineq toqqakkannik. Eqimattamut atanngilaq, oqaloqatigiinnermilu peqataasut kisimik atuarsinnaavaat.",
   dmWeb1: "**Oqariartuutit**-nut ikaarit, **Oqariartuut nutaaq** tooruk.",
-  dmApp1: "**Oqariartuutit**-nut ikaarit, qulaani **Oqariartuut nutaaq** tooruk.",
+  dmApp1: "**Oqariartuutit**-nut ikaarit, qulaani talerpiatungaani aqerluusaq tooruk: **Oqariartuut nutaaq**.",
   dmWeb2: "Allaffigerusutatit aqqi **Uunga** ataani allakkit. Arlallit toqqarsinnaavatit.",
   dmApp2: "Inuk siulleq toqqaruk, **+** tooruk allanik ilanniarlutit.",
   dmStep3: "Oqariartuut siulleq allaguk nassiullugulu. Taava oqaloqatigiinneq aallartippoq.",
   dmInviteHeading: "Theta-mi peqanngitsumik qaaqqusigit",
   dmWebInvite1:
     "**Uunga** imaqanngitsoq qimaguk. Oqaloqatigiinneq aqqissiuk, **Pilersiguk qaaqqusillutillu** tooruk.",
-  dmAppInvite1: "Kimilluunniit toqqaanngikkallarlutit **Eqimattat oqaloqatigiinnerat nutaaq** tooruk.",
+  dmAppInvite1: "Kimilluunniit toqqaanngikkallarlutit **Eqimattatut oqaloqatigiinneq nutaaq** tooruk.",
   dmAppInvite2: "Oqaloqatigiinneq aqqissiuk, **Oqaloqatigiinnermik pilersitsigit** tooruk.",
   dmWebInvite2:
     "Linki assiliguk nassiullugulu, imaluunniit QR-kode scannerisitsiuk. Theta-mi nalunaarsoreerunik oqaloqatigiinnermut ilanngussapput.",
   dmAppInvite3:
-    "**Linki siammarteruk** tooruk, imaluunniit QR-kode scannerisitsiuk. Theta-mi nalunaarsoreerunik oqaloqatigiinnermut ilanngussapput.",
+    "**Linki siammaruk** tooruk, imaluunniit QR-kode scannerisitsiuk. Theta-mi nalunaarsoreerunik oqaloqatigiinnermut ilanngussapput.",
 
   chatTitle: "Eqimattamut chat-imik qanoq aallartitsisinnaavit",
-  chatIntro:
-    "Eqimattap chat-ia eqimattap ilaasortaasa tamarmik chat-iat. Eqimattami **Allagarsiussat** kingornatigut ilivitsumi inissisimavoq. Eqimattap aqutsisuata kisimi ikkussinnaavaa.",
+  chatIntro: "Eqimattap oqaloqatigiinnera eqimattap ilaasortaasa tamarmik oqaloqatigiiffiat. Eqimattami ilivitsut kingulliit **Chat**-iuvoq. Eqimattap aqutsisuata kisimi ikisinnaavaa.",
   chatWeb1: "Eqimattamut ikaarit, **Aqutsineq** toqqaruk.",
   chatApp1: "Eqimattamut ikaarit, eqimattap aqqata saniani **Aqutsineq** tooruk.",
-  chatAppMenu: "**Eqimattap chat-ia** tooruk.",
-  chatWeb2: "Menu-mi **Eqimattap chat-ia** toqqaruk, **Eqimattap chat-ia** ikkutiguk.",
-  chatApp2: "**Eqimattap chat-ia ikkutiguk** tooruk.",
-  chatWeb3: "**Ikkutiguk** tooruk.",
-  chatApp3: "**Ikkutiguk** tooruk.",
+  chatAppMenu: "**Eqimattami oqaloqatigiinneq** tooruk.",
+  chatWeb2: "Menu-mi **Eqimattami oqaloqatigiinneq** toqqaruk, **Eqimattami oqaloqatigiinneq** ikkutiguk.",
+  chatApp2: "**Eqimattami oqallinnermut pisiguk** tooruk.",
+  chatWeb3: "**Ikiguk** tooruk.",
+  chatApp3: "**Ikiguk** tooruk.",
   chatStep4:
     "Allagarsiussat pisussallu nutaat chat-imi aamma takkuttassappata, maani ikkutiguk. Aallaqqaammut ikkutinngilaq.",
   chatNote1:
-    "Eqimattami kikkulluunniit allagarsiussaq ataaseq chat-imut siammartersinnaavaat allagarsiussap menu-ani (⋮) **Eqimattap chat-iani siammarteruk** atorlugu.",
+    "Eqimattami kikkulluunniit allagarsiussaq ataaseq chat-imut siammartersinnaavaat allagarsiussap menu-ani (⋮) **Eqimattami oqaloqatigiinnermi siammaruk** atorlugu.",
   chatNote2:
     "Eqimattamik pilersitsigaangavit aamma eqimattap chat-ia toqqarsinnaavat. Chat-i qamikkuit peerneqassaaq oqariartuutini tamarmik ilanngullugit.",
 

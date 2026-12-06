@@ -1,7 +1,8 @@
 # The user guide follows the screens it shows (CONVENTIONS.md "The user guide").
 #
-# Goes red when a PR changes a screen /om/brugervejledning shows without
-# updating the guide or saying "user-guide: unaffected" in its description.
+# Goes red when a PR renames a button label /om/brugervejledning names,
+# without updating the guide or saying "user-guide: unaffected" in its
+# description; leaves a notice on the screens the guide shows.
 # NOT a required check: red means "look at the guide", not "stop".
 # `edited` is among the events so that adding the phrase re-runs it, and the
 # path filter is fine here because nothing waits for this check to report.
@@ -11,7 +12,7 @@ name: CI User guide
 on:
   pull_request:
     types: [opened, edited, synchronize, reopened]
-    paths: ["next-app/**", "mobile/**"]
+    paths: ["next-app/**", "mobile/**", "scripts/check-user-guide*"]
 
 concurrency:
   group: ci-user-guide-${{ github.ref }}
@@ -35,7 +36,7 @@ jobs:
           node-version: 22
       - name: The check's own tests
         run: node --test scripts/check-user-guide.test.mjs
-      - name: Screens the guide shows
+      - name: Labels and screens the guide shows
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
         run: node scripts/check-user-guide.mjs

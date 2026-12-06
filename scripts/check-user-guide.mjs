@@ -2,15 +2,23 @@
 /**
  * THE USER GUIDE FOLLOWS THE SCREENS IT SHOWS (CONVENTIONS.md "The user
  * guide", OSO-1719). `/om/brugervejledning` walks a newcomer through seven
- * things with screenshots and button names. A PR that changes one of those
- * screens can leave the guide describing a button that is gone, and nothing
- * else would notice.
+ * things with screenshots and the names of the buttons to press. A PR that
+ * renames one of those buttons leaves the guide naming a button that is gone,
+ * and nothing else would notice.
  *
- * This lists the files a PR changed, finds the guides that show them
- * (`next-app/app/om/brugervejledning/sources.json`) and fails, unless the PR
- * also changed the guide itself or its description says
- * `user-guide: unaffected`. It runs as its own check, which is not required:
- * red means "look", not "stop" (`.github/workflows/ci-user-guide.yml`).
+ * Two signals, from the files a PR changed:
+ *
+ *   - A RENAMED LABEL fails the check. A line removed from a messages module
+ *     (web or app) that held a string the guide shows in bold, in Danish or
+ *     English, is a button the guide may now name wrongly.
+ *   - A TOUCHED SCREEN only leaves a notice on the file. The screens the
+ *     guide shows (`next-app/app/om/brugervejledning/sources.json`) change
+ *     often, mostly in ways a step does not notice; failing on every one
+ *     would teach people to wave the check through.
+ *
+ * Neither counts when the PR also changed the guide, or its description says
+ * `user-guide: unaffected`. The check is not required: red means "look", not
+ * "stop" (`.github/workflows/ci-user-guide.yml`).
  *
  *     node scripts/check-user-guide.mjs                 # HEAD^1..HEAD (CI's merge commit)
  *     node scripts/check-user-guide.mjs --base origin/main
@@ -22,65 +30,115 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const SOURCES = "next-app/app/om/brugervejledning/sources.json";
+export const SOURCES = "next-app/app/om/brugervejledning/sources.json";
+const GUIDE_TEXT = "next-app/lib/i18n/messages/userGuide.ts";
+const MESSAGES = ["next-app/lib/i18n/messages/", "mobile/src/i18n/messages/"];
 
-/** The guide's own files: changing any of them counts as having looked. */
-export const GUIDE_FILES = [
-  "next-app/app/om/brugervejledning/",
-  "next-app/lib/i18n/messages/userGuide.ts",
-  "next-app/public/brugervejledning/",
-];
+/** The guide's own files: changing any of them (but the list of screens) counts as having looked. */
+export const GUIDE_FILES = ["next-app/app/om/brugervejledning/", GUIDE_TEXT, "next-app/public/brugervejledning/"];
 
 /** The phrase in a PR's description that says the guide was checked and still holds. */
 export const OPT_OUT = /user-guide:\s*unaffected/i;
 
+/** A step's key starts with its guide's name (`userGuide.ts`): `inviteWeb3` is in #inviter. */
+const GUIDE_OF_KEY = {
+  find: "find-grupper",
+  create: "opret-gruppe",
+  invite: "inviter",
+  event: "begivenhed",
+  dm: "gruppebesked",
+  chat: "gruppechat",
+  verify: "verificering",
+};
+
 const covers = (path, file) => (path.endsWith("/") ? file.startsWith(path) : file === path);
 
-/**
- * The guides whose screens `changed` touches, each with the files, or `[]`
- * when nothing is touched or the PR changed the guide too.
- */
-export function staleGuides(changed, sources) {
-  // The list of screens is not the guide: adding a screen to it is no sign the guide was looked at.
-  const guide = (file) => file !== SOURCES && GUIDE_FILES.some((path) => covers(path, file));
-  if (changed.some(guide)) return [];
+export const updatesGuide = (changed) =>
+  changed.some((file) => file !== SOURCES && GUIDE_FILES.some((path) => covers(path, file)));
+
+/** The guides whose screens `changed` touches, each with the files. */
+export function touchedScreens(changed, sources) {
   return Object.entries(sources)
     .filter(([id]) => id !== "//")
     .map(([id, paths]) => ({ id, files: changed.filter((file) => paths.some((path) => covers(path, file))) }))
     .filter((guide) => guide.files.length > 0);
 }
 
-function changedFiles(base) {
-  const out = execFileSync("git", ["diff", "--name-only", `${base}...HEAD`], { cwd: ROOT, encoding: "utf8" });
-  return out.split("\n").filter(Boolean);
+/** Every bold label in the guide's Danish and English steps, with the guides that show it. */
+export function guideLabels(source) {
+  const labels = new Map();
+  for (const side of ["const da = {", "const en: typeof da = {"]) {
+    const start = source.indexOf(side);
+    const body = source.slice(start, source.indexOf("\n};", start));
+    for (const [, key, text] of body.matchAll(/^ {2}(\w+):\s*\n?\s*"((?:[^"\\]|\\.)*)"/gm)) {
+      const guide = Object.entries(GUIDE_OF_KEY).find(([prefix]) => key.startsWith(prefix))?.[1];
+      if (!guide) continue;
+      for (const [, label] of text.matchAll(/\*\*(.+?)\*\*/g)) {
+        if (label.length < 2) continue; // "+": an icon, said in words beside it
+        labels.set(label, new Set([...(labels.get(label) ?? []), guide]));
+      }
+    }
+  }
+  return labels;
 }
+
+/** The strings on the lines a diff removes from the messages modules ("+ Opret" as "Opret"). */
+export function removedStrings(diff) {
+  const out = [];
+  for (const line of diff.split("\n")) {
+    if (!line.startsWith("-") || line.startsWith("---")) continue;
+    for (const [, text] of line.matchAll(/"((?:[^"\\]|\\.)*)"/g)) out.push(text.replace(/^\+\s*/, "").trim());
+  }
+  return out;
+}
+
+/** The guide's labels a diff removed, each with its guides. */
+export function renamedLabels(diff, labels) {
+  const found = new Map();
+  for (const text of removedStrings(diff)) if (labels.has(text)) found.set(text, labels.get(text));
+  return [...found].map(([label, guides]) => ({ label, guides: [...guides] }));
+}
+
+const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
 
 function main() {
   const at = process.argv.indexOf("--base");
   // CI checks out the PR's merge commit, whose first parent is the base branch.
-  const base = at > 0 ? process.argv[at + 1] : "HEAD^1";
+  const range = `${at > 0 ? process.argv[at + 1] : "HEAD^1"}...HEAD`;
+  const changed = git("diff", "--name-only", range).split("\n").filter(Boolean);
+  if (updatesGuide(changed)) {
+    console.log("user guide: the PR updates the guide");
+    return;
+  }
+  const optedOut = OPT_OUT.test(process.env.PR_BODY ?? "");
   const sources = JSON.parse(readFileSync(new URL(`../${SOURCES}`, import.meta.url), "utf8"));
-  const stale = staleGuides(changedFiles(base), sources);
-  if (stale.length === 0) {
-    console.log("user guide: nothing it shows was changed, or the guide was updated too");
+  const labels = guideLabels(readFileSync(new URL(`../${GUIDE_TEXT}`, import.meta.url), "utf8"));
+  const renamed = renamedLabels(git("diff", "-U0", range, "--", ...MESSAGES), labels);
+  const screens = touchedScreens(changed, sources);
+
+  // One notice per file, naming every guide that shows it.
+  const byFile = new Map();
+  for (const g of screens) for (const file of g.files) byFile.set(file, [...(byFile.get(file) ?? []), g.id]);
+  for (const [file, ids] of byFile) {
+    const where = ids.map((id) => `#${id}`).join(", ");
+    console.log(`::notice file=${file},title=User guide (${where})::The user guide (/om/brugervejledning ${where}) shows this screen. If a step or screenshot no longer matches, update the guide in this PR.`);
+  }
+
+  if (renamed.length === 0 || optedOut) {
+    console.log(
+      optedOut && renamed.length
+        ? `user guide: ${renamed.map((r) => r.label).join(", ")} changed; the PR says the guide is unaffected`
+        : `user guide: no label it names was changed${byFile.size ? ` (${byFile.size} screen file(s) it shows were, see the notices)` : ""}`,
+    );
     return;
   }
-  if (OPT_OUT.test(process.env.PR_BODY ?? "")) {
-    console.log(`user guide: ${stale.map((g) => g.id).join(", ")} touched; the PR says the guide is unaffected`);
-    return;
-  }
-  const lines = stale.map((g) => `  /om/brugervejledning#${g.id}: ${g.files.join(", ")}`);
+  const lines = renamed.map((r) => `  "${r.label}" (/om/brugervejledning ${r.guides.map((id) => `#${id}`).join(", ")})`);
   const message =
-    "This PR changes a screen the user guide (/om/brugervejledning) shows. If a step, a button's name or a " +
-    "screenshot no longer matches, update the guide in this PR (next-app/lib/i18n/messages/userGuide.ts, and " +
-    "retake the pictures with next-app/scripts/guide-screenshots.mjs). If it still matches, write " +
-    '"user-guide: unaffected" in the PR description.';
+    "This PR changes a label the user guide (/om/brugervejledning) names. Update the step in this PR " +
+    "(next-app/lib/i18n/messages/userGuide.ts; retake the picture with next-app/scripts/guide-screenshots.mjs " +
+    'if it shows the label), or, if the guide still holds, write "user-guide: unaffected" in the PR description.';
   console.error(`${message}\n${lines.join("\n")}`);
-  for (const g of stale) {
-    for (const file of g.files) {
-      console.log(`::error file=${file},title=User guide (#${g.id})::${message}`);
-    }
-  }
+  console.log(`::error title=User guide::${message} Labels: ${renamed.map((r) => r.label).join(", ")}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, `### User guide\n\n${message}\n\n${lines.map((l) => `- ${l.trim()}`).join("\n")}\n`);
   }
