@@ -617,9 +617,14 @@ export async function createConversation(
  * in the same 1:1 again answers the group the first press made instead of
  * making another empty one. Untouched is strict: a group DM (no group's own
  * chat), no name, two seats EVER (the viewer's, accepted, and `otherId`'s,
- * still there: not left, declined or removed) and nothing in the thread, not
- * even a system line. A third person who came and went leaves both a seat
- * and a line, so either test alone would catch them. The newest, if several.
+ * not left and not removed) and nothing in the thread, not even a system
+ * line. A third person who came and went leaves both a seat and a line, so
+ * either test alone would catch them. The newest, if several.
+ *
+ * A `declined` SEAT COUNTS AS STILL THERE, and no block is read. A decline
+ * and a block are never told to the sender; were either to turn the next
+ * press into a new group, pressing twice would tell them. Read-only: the
+ * other's seat is answered as it is and never changed.
  *
  * TAKES THE PAIR'S LOCK FIRST, held to the end of the transaction, so the
  * caller's create that follows a null cannot race a second press: that one
@@ -652,7 +657,7 @@ export async function findUntouchedPairGroup(
              AND count(*) FILTER (WHERE seat.user_id = ${viewer} AND seat.state = 'accepted') = 1
              AND count(*) FILTER (
                    WHERE seat.user_id = ${otherId}
-                     AND seat.state IN ('pending', 'accepted')
+                     AND seat.state <> 'left'
                      AND seat.removed_at IS NULL
                  ) = 1
             FROM conversation_participants seat
