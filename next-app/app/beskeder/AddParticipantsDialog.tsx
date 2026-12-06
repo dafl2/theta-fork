@@ -7,6 +7,8 @@ import { isThetaError } from "@theta/api-client";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { useAddParticipants } from "@/lib/hooks/useConversation";
+import { useStartConversation } from "@/lib/hooks/useConversations";
+import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { conversationTitle, newConversationWith, otherParticipants, personNameIn } from "./participants";
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/dmsMenu";
@@ -18,6 +20,9 @@ import { useUsersMessaging } from "@/lib/hooks/useUserMessaging";
 import { BUTTON_EDGE } from "@/components/ui/forcedColors";
 import { ConversationInviteLink } from "./ConversationInviteLink";
 
+/** `/beskeder/<id>?tilfoej=link`: the chat opens with "Tilføj deltagere" up and its link made. */
+export const ADD_PARAM = "tilfoej";
+
 /** May the viewer bring anybody in at all: by picking them, or by the link (OSO-1713). */
 export function canAddAnyone(conversation: Conversation): boolean {
   return conversation.can.addParticipants || conversation.can.inviteLink;
@@ -28,7 +33,8 @@ export function canAddAnyone(conversation: Conversation): boolean {
  * its QR code on top, where the viewer `can.inviteLink` (a group
  * conversation), then the search for people on Theta, where they
  * `can.addParticipants`. A full conversation has the link part alone (there
- * to see and replace, never to make), a 1:1 the search alone, as before.
+ * to see and replace, never to make), a 1:1 the search, and a link part that starts
+ * a NEW group conversation with the two of them (`StartGroupWithLink`).
  * Opened from the ⋮ menu, from "Om samtalen", and by Ny besked for a chat
  * just made with a name alone (`linkAtOnce`). Mount it to open it.
  *
@@ -78,6 +84,12 @@ export function AddParticipantsDialog({
     : [];
   const others = otherParticipants(conversation.participants);
   const { addParticipants: canPick, inviteLink: canLink } = conversation.can;
+  /** The one other of a 1:1, where a link means a new group conversation with them. */
+  const linkWith =
+    !conversation.isGroup && !conversation.isSelfConversation && canPick && !canLink && others.length === 1
+      ? others[0]!
+      : null;
+  const hasLinkPart = canLink || linkWith != null;
 
   /**
    * A refused add is said IN the dialog, in the server's words ("Alle i en
@@ -150,10 +162,18 @@ export function AddParticipantsDialog({
             />
           </section>
         )}
+        {linkWith && (
+          <section aria-labelledby={`${ids}-link`} className="flex flex-col gap-2">
+            <h3 id={`${ids}-link`} className="text-sm font-semibold text-foreground">
+              {ti.shareLink}
+            </h3>
+            <StartGroupWithLink other={linkWith} onStarted={onClose} />
+          </section>
+        )}
         {canPick && (
-          <section aria-labelledby={canLink ? `${ids}-people` : undefined} className="flex flex-col">
+          <section aria-labelledby={hasLinkPart ? `${ids}-people` : undefined} className="flex flex-col">
             {/* Alone, the dialog's title is the search's heading. */}
-            {canLink && (
+            {hasLinkPart && (
               <h3 id={`${ids}-people`} className="mb-2 text-sm font-semibold text-foreground">
                 {ti.addPeopleOnTheta}
               </h3>
@@ -163,7 +183,7 @@ export function AddParticipantsDialog({
               onChange={setPicked}
               excludeIds={conversation.participants.map((p) => p.user.id)}
               maxOthers={Math.max(0, MAX_PARTICIPANTS - conversation.participantCount)}
-              autoFocus={!canLink}
+              autoFocus={!hasLinkPart}
             />
             {addError && (
               <p role="alert" className="mt-2 text-sm text-destructive">
@@ -209,6 +229,45 @@ export function AddParticipantsDialog({
         </DialogFooter>
       )}
     </Dialog>
+  );
+}
+
+/**
+ * "DEL ET LINK" IN A 1:1 (OSO-1713, Niels 2026-12-06). A 1:1 never becomes a
+ * group by a link: pressing it starts a new group conversation with the two
+ * of them, no name and no message, and goes there with "Tilføj deltagere"
+ * open on the new chat's link (`ADD_PARAM`). The line says so before the press.
+ */
+function StartGroupWithLink({ other, onStarted }: { other: UserSummary; onStarted: () => void }) {
+  const t = useT(invite);
+  const locale = useLocale();
+  const router = useRouter();
+  const start = useStartConversation();
+  // A double press must not make two conversations: `isPending` is only true a render later.
+  const lock = useSubmitLock();
+  return (
+    <>
+      <p className="text-sm text-muted-foreground">{t.linkStartsNewChat(personNameIn(locale)(other))}</p>
+      {start.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {isThetaError(start.error) && start.error.status < 500 ? start.error.message : t.newGroupFailed}
+        </p>
+      )}
+      <Button
+        variant="outline"
+        className="self-start"
+        disabled={start.isPending || start.isSuccess}
+        onClick={() =>
+          lock(async () => {
+            const made = await start.mutateAsync({ startAsGroup: true, recipientUserIds: [other.id] });
+            onStarted();
+            router.push(`/beskeder/${made.id}?${ADD_PARAM}=link`);
+          })
+        }
+      >
+        {start.isPending ? t.newGroupCreating : t.shareLink}
+      </Button>
+    </>
   );
 }
 

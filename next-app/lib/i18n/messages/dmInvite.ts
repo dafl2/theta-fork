@@ -40,8 +40,10 @@ export default defineMessages({
 
     // Ny besked with nobody picked
     newGroupTitle: "Start en gruppesamtale med et link",
-    newGroupBody: "Giv samtalen et navn, og inviter dine venner med et link eller en QR-kode. De behøver ikke at være på Theta i forvejen.",
-    newGroupName: "Samtalens navn",
+    newGroupBody: "Inviter dine venner med et link eller en QR-kode. De behøver ikke at være på Theta i forvejen. Du kan give samtalen et navn, hvis du vil.",
+    newGroupName: "Samtalens navn (valgfrit)",
+    linkStartsNewChat: (name: string) =>
+      `Et link starter en ny gruppesamtale med dig og ${name}. Din samtale med ${name} forbliver privat.`,
     newGroupCreate: "Opret og inviter",
     newGroupCreating: "Opretter…",
     newGroupFailed: "Samtalen kunne ikke oprettes. Prøv igen.",
@@ -98,8 +100,10 @@ export default defineMessages({
     removeFailed: "Couldn't remove the person. Please try again.",
 
     newGroupTitle: "Start a group conversation with a link",
-    newGroupBody: "Give the conversation a name, and invite your friends with a link or a QR code. They don't need to be on Theta already.",
-    newGroupName: "The conversation's name",
+    newGroupBody: "Invite your friends with a link or a QR code. They don't need to be on Theta already. You can give the conversation a name if you like.",
+    newGroupName: "The conversation's name (optional)",
+    linkStartsNewChat: (name) =>
+      `A link starts a new group chat with you and ${name}. Your chat with ${name} stays private.`,
     newGroupCreate: "Create and invite",
     newGroupCreating: "Creating…",
     newGroupFailed: "Couldn't create the conversation. Please try again.",
@@ -156,8 +160,10 @@ export default defineMessages({
     removeFailed: "Inuk peerneqarsinnaanngilaq. Misileeqqigit.",
 
     newGroupTitle: "Linki atorlugu eqimattatut oqaloqatigiinneq aallartiguk",
-    newGroupBody: "Oqaloqatigiinneq atseruk, ikinngutitillu linki imaluunniit QR-kode atorlugu qaaqqukkit. Thetamiittariaqanngillat.",
-    newGroupName: "Oqaloqatigiinnerup aqqa",
+    newGroupBody: "Ikinngutitit linki imaluunniit QR-kode atorlugu qaaqqukkit. Thetamiittariaqanngillat. Piumaguit oqaloqatigiinneq atsersinnaavat.",
+    newGroupName: "Oqaloqatigiinnerup aqqa (pinngitsoorani pisariaqanngilaq)",
+    linkStartsNewChat: (name) =>
+      `Linkip eqimattatut oqaloqatigiinneq nutaaq illit ${name}-lu peqatigalusi aallartippaa. ${name}-mik oqaloqatiginninnerit namminerisamik pigiinnarpat.`,
     newGroupCreate: "Pilersiguk qaaqqusillutillu",
     newGroupCreating: "Pilersinneqarpoq…",
     newGroupFailed: "Oqaloqatigiinneq pilersinneqarsinnaanngilaq. Misileeqqigit.",
@@ -188,7 +194,7 @@ export default defineMessages({
   klPending: [
     "aGroupChat", "addPeopleOnTheta", "shareLink", "shareLinkIntro", "emailSent", "full", "goToConversation", "hadAccount", "heldBody", "heldConversationsIntro",
     "heldTitle", "invitedToChat", "join", "joinCount", "joinedConversations",
-    "linkLabel", "newGroupBody", "newGroupCreate", "newGroupCreating", "newGroupFailed", "newGroupName",
+    "linkLabel", "linkStartsNewChat", "newGroupBody", "newGroupCreate", "newGroupCreating", "newGroupFailed", "newGroupName",
     "newGroupTitle", "newLink", "newLinkBody", "newLinkMade", "newLinkTitle", "ogDescription", "opening",
     "pageTitle", "peopleIn", "remove", "removeBody", "removeFailed", "removeFromConversation", "removePerson",
     "removeTitle", "removing", "revokeBody", "revokeFailed", "revokeLink", "revokeTitle", "revoked", "signUpIntro", "signupKeptConversations", "withdrawConversation",

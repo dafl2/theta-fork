@@ -101,6 +101,18 @@ describe("conversationTitle — a note to yourself", () => {
   it("is still nobody when the flag is off — a room everybody else left without a trace", () => {
     expect(conversationTitle({ name: null, participants }, { locale: "da" })).toBe("Ingen deltagere");
   });
+
+  // OSO-1713: started for its link, nobody has come yet.
+  it("is a new group chat while an unnamed group has nobody else in it, then its people", () => {
+    const empty = { name: null, participants, isGroup: true, formerParticipants: [], deletedParticipantCount: 0 };
+    expect(conversationTitle(empty, { locale: "da" })).toBe("Ny gruppesamtale");
+    expect(conversationTitle(empty, { locale: "en" })).toBe("New group chat");
+    expect(conversationTitle({ ...empty, name: "Fredagsholdet" }, { locale: "da" })).toBe("Fredagsholdet");
+    const joined = [...participants, { user: user(2, "Bo Bendtsen"), isSelf: false }];
+    expect(conversationTitle({ ...empty, participants: joined }, { locale: "da" })).toBe("Bo Bendtsen");
+    // Everybody left again: it is with them, as any conversation is.
+    expect(conversationTitle({ ...empty, formerParticipants: [{ user: user(2, "Bo Bendtsen"), isSelf: false }] }, { locale: "da" })).toBe("Bo Bendtsen");
+  });
 });
 
 describe("titleParticipants", () => {

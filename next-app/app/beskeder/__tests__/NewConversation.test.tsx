@@ -286,19 +286,31 @@ describe("Ny besked — the inbox's own, a To field in the middle pane (OSO-1563
 });
 
 describe("Ny besked — a group conversation started with nobody in it (OSO-1713)", () => {
-  it("creates it from a name alone, and opens Tilføj deltagere with its link at once", async () => {
+  it("creates it as a group with no name at all, and opens Tilføj deltagere with its link at once", async () => {
+    startConversationMock.mockResolvedValue({ id: 46, name: null });
+    renderDraft();
+
+    // The name is optional: `startAsGroup` makes it a group, not a note to yourself.
+    fireEvent.change(screen.getByLabelText("Samtalens navn (valgfrit)"), { target: { value: "   " } });
+    fireEvent.click(screen.getByRole("button", { name: "Opret og inviter" }));
+
+    const dialog = await screen.findByTestId("invite-dialog");
+    expect(startConversationMock.mock.calls[0]![0]).toEqual({ recipientUserIds: [], startAsGroup: true });
+    expect(dialog.dataset.conversation).toBe("46");
+    expect(dialog.dataset.atOnce).toBe("true");
+  });
+
+  it("creates it with the name typed, and opens Tilføj deltagere with its link at once", async () => {
     startConversationMock.mockResolvedValue({ id: 45, name: "Fredagsholdet" });
     renderDraft();
 
     expect(screen.getByText("Start en gruppesamtale med et link")).toBeInTheDocument();
     const create = screen.getByRole("button", { name: "Opret og inviter" });
-    // Not without a name: a nameless chat with nobody in it is a note to yourself.
-    expect(create).toBeDisabled();
-    fireEvent.change(screen.getByLabelText("Samtalens navn"), { target: { value: " Fredagsholdet " } });
+    fireEvent.change(screen.getByLabelText("Samtalens navn (valgfrit)"), { target: { value: " Fredagsholdet " } });
     fireEvent.click(create);
 
     const dialog = await screen.findByTestId("invite-dialog");
-    expect(startConversationMock.mock.calls[0]![0]).toEqual({ recipientUserIds: [], name: "Fredagsholdet" });
+    expect(startConversationMock.mock.calls[0]![0]).toEqual({ recipientUserIds: [], startAsGroup: true, name: "Fredagsholdet" });
     expect(dialog.dataset.conversation).toBe("45");
     expect(dialog.dataset.name).toBe("Fredagsholdet");
     // Started to invite by link: here the link is made at once.
@@ -313,7 +325,7 @@ describe("Ny besked — a group conversation started with nobody in it (OSO-1713
     let answer: (c: { id: number; name: string }) => void = () => {};
     startConversationMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
     renderDraft();
-    fireEvent.change(screen.getByLabelText("Samtalens navn"), { target: { value: "Fredagsholdet" } });
+    fireEvent.change(screen.getByLabelText("Samtalens navn (valgfrit)"), { target: { value: "Fredagsholdet" } });
     const form = screen.getByRole("button", { name: "Opret og inviter" }).closest("form")!;
     // Two submits in one tick: the button has not had a render to disable itself in.
     fireEvent.submit(form);
@@ -327,7 +339,7 @@ describe("Ny besked — a group conversation started with nobody in it (OSO-1713
   it("says so when it cannot be created, and opens nothing", async () => {
     startConversationMock.mockRejectedValue(new Error("nope"));
     renderDraft();
-    fireEvent.change(screen.getByLabelText("Samtalens navn"), { target: { value: "Fredagsholdet" } });
+    fireEvent.change(screen.getByLabelText("Samtalens navn (valgfrit)"), { target: { value: "Fredagsholdet" } });
     fireEvent.click(screen.getByRole("button", { name: "Opret og inviter" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Samtalen kunne ikke oprettes. Prøv igen.");
     expect(screen.queryByTestId("invite-dialog")).toBeNull();

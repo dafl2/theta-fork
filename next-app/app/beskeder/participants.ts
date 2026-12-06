@@ -99,6 +99,7 @@ export function participantNames(
  * A group thread may be given a NAME by any of its participants (OSO-442), and
  * when it has one that name is the title. When it does not — the normal case,
  * and every 1:1 — the participants are the title, exactly as they always were.
+ * An unnamed group conversation nobody has joined yet is "Ny gruppesamtale".
  *
  * THE NAME IS THE ONLY TITLE ON THIS SURFACE THAT MAY BE RENDERED, and the
  * distinction is worth stating because the repo's standing rule is the
@@ -114,7 +115,7 @@ export function participantNames(
 export function conversationTitle(
   conversation: Pick<Conversation, "name" | "participants"> &
     Partial<
-      Pick<Conversation, "formerParticipants" | "deletedParticipantCount" | "isSelfConversation">
+      Pick<Conversation, "formerParticipants" | "deletedParticipantCount" | "isSelfConversation" | "isGroup">
     >,
   opts: { firstNameOnly?: boolean; locale: Locale },
 ): string {
@@ -128,6 +129,9 @@ export function conversationTitle(
   }
   const title = titleParticipants(conversation);
   if (title.deleted) return m[opts.locale].deletedPerson;
+  // A group conversation started for its link (OSO-1713), before anybody has
+  // come: "Ingen deltagere" would read as one everybody had left.
+  if (conversation.isGroup && title.users.length === 0) return m[opts.locale].newGroupChat;
   return participantNames(title.users, opts);
 }
 

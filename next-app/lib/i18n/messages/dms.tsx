@@ -17,6 +17,7 @@ export default defineMessages({
     noParticipants: "Ingen deltagere",
     /** Who a 1:1 is with once the other person has deleted their account. */
     deletedPerson: "Slettet bruger",
+    newGroupChat: "Ny gruppesamtale",
     /** You, as a note-to-self conversation and the picker's row for it. */
     yourself: (name: string) => `${name} (dig)`,
 
@@ -163,6 +164,7 @@ export default defineMessages({
     unknownPerson: "Unknown",
     noParticipants: "No participants",
     deletedPerson: "Deleted user",
+    newGroupChat: "New group chat",
     yourself: (name) => `${name} (you)`,
 
     heading: "Messages",
@@ -282,6 +284,7 @@ export default defineMessages({
     noParticipants: "Peqataasoqanngilaq",
     // Unreviewed Greenlandic: cModeration's "atuisumit peerneqarsimasumit", as the subject.
     deletedPerson: "Atuisoq peerneqarsimasoq",
+    newGroupChat: "Eqimattatut oqaloqatigiinneq nutaaq",
     // Unreviewed Greenlandic: "illit" as in youParticipant.
     yourself: (name) => `${name} (illit)`,
 
@@ -408,6 +411,8 @@ export default defineMessages({
     "searchNamesLabel",
     "closeAboutConversation",
     "conversationCount", "conversationWith", "deletedPerson", "newMessagesArrived", "noUnread",
+    // OSO-1713, drafted 2026-12-06.
+    "newGroupChat",
     "searchLabel", "showLabel", "yourself",
     // OSO-815, drafted 2026-12-02.
     "messageGone", "messageHits", "loadNewer", "searchPeople", "searchFailed", "searchFurther",

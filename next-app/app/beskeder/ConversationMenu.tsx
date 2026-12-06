@@ -67,6 +67,8 @@ export function ConversationMenu({
   compact = false,
   onGone,
   onShowInfo,
+  addAtStart = false,
+  onAddClosed,
 }: {
   conversation: Conversation;
   /** Smaller trigger for the chat dock's 48px header. */
@@ -87,13 +89,20 @@ export function ConversationMenu({
    * pane, so the menu is its way in, as the "…" is in the app.
    */
   onShowInfo?: () => void;
+  /**
+   * "Tilføj deltagere" is open from the start, its link made at once: the
+   * page's header on a chat just made from "Del et link" in a 1:1 (OSO-1713).
+   */
+  addAtStart?: boolean;
+  /** "Tilføj deltagere" was closed: the header takes `addAtStart` out of the address. */
+  onAddClosed?: () => void;
 }) {
   const t = useT(m);
   const tc = useT(mc);
   const locale = useLocale();
   const personName = personNameIn(locale);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [addOpen, setAddOpen] = useState(false);
+  const [addOpen, setAddOpen] = useState(addAtStart && canAddAnyone(conversation));
   // `null` = the naming dialog is closed. A string — including "" — is the
   // draft, so opening it on an unnamed conversation is not the same state as
   // it being shut.
@@ -581,7 +590,7 @@ export function ConversationMenu({
               onChange={(e) => setNameDraft(e.target.value)}
               maxLength={MAX_NAME_LENGTH}
               placeholder={conversationTitle(
-                { name: null, participants: conversation.participants },
+                { ...conversation, name: null },
                 { locale },
               )}
               aria-label={t.nameField}
@@ -603,7 +612,16 @@ export function ConversationMenu({
       )}
 
       {/* People and the link, in one dialog (OSO-1713). */}
-      {addOpen && <AddParticipantsDialog conversation={conversation} onClose={() => setAddOpen(false)} />}
+      {addOpen && (
+        <AddParticipantsDialog
+          conversation={conversation}
+          linkAtOnce={addAtStart}
+          onClose={() => {
+            setAddOpen(false);
+            onAddClosed?.();
+          }}
+        />
+      )}
 
       {report.dialog}
 

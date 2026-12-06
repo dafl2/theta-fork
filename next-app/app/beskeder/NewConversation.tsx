@@ -502,9 +502,13 @@ function StartWithLink() {
       className="rounded-xl border border-border bg-surface-2 p-4 space-y-2.5"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!trimmed || start.isPending || created) return;
+        if (start.isPending || created) return;
+        // A group conversation with or without a name: `startAsGroup` says so, not the name.
         lock(() =>
-          start.mutateAsync({ recipientUserIds: [], name: trimmed }, { onSuccess: setCreated }),
+          start.mutateAsync(
+            { recipientUserIds: [], startAsGroup: true, ...(trimmed ? { name: trimmed } : {}) },
+            { onSuccess: setCreated },
+          ),
         );
       }}
     >
@@ -523,7 +527,7 @@ function StartWithLink() {
           {errorText(start.error, t.newGroupFailed)}
         </p>
       )}
-      <Button type="submit" disabled={!trimmed || start.isPending || created != null}>
+      <Button type="submit" disabled={start.isPending || created != null}>
         {start.isPending ? t.newGroupCreating : t.newGroupCreate}
       </Button>
     </form>
