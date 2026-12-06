@@ -289,8 +289,9 @@ function GetTheApp({ t, locale }: { t: T; locale: Locale }) {
 
 /**
  * Every version there is, for "which one do you have?": the web's build, the
- * server's, the newest in each store (they can differ, OSO-1682), and in the
- * app the build this phone runs. One the server cannot say reads "ukendt".
+ * server's, the newest app for each phone (they can differ, OSO-1682), and in
+ * the app the build this phone runs. A web or server version the server cannot
+ * say reads "ukendt"; an app version it cannot say is left out.
  */
 function Versions({
   t,
@@ -337,16 +338,12 @@ function Versions({
           builtAt={server?.builtAt ?? null}
           locale={locale}
         />
-        <VersionRow
-          label={t.versionIphone}
-          value={meta?.latestApp.ios ?? t.unknown}
-          locale={locale}
-        />
-        <VersionRow
-          label={t.versionAndroid}
-          value={meta?.latestApp.android ?? t.unknown}
-          locale={locale}
-        />
+        {meta?.latestApp.ios && (
+          <VersionRow label={t.versionIphone} value={meta.latestApp.ios} locale={locale} />
+        )}
+        {meta?.latestApp.android && (
+          <VersionRow label={t.versionAndroid} value={meta.latestApp.android} locale={locale} />
+        )}
         {/* Only in the app, which says on <html> which build it is. */}
         <AppVersionRow />
       </dl>
