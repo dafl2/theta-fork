@@ -10,7 +10,7 @@ import { thetaApi } from "@/lib/api/theta";
 import { useConversationsWith, useUserMessaging, useUsersMessaging } from "@/lib/hooks/useUserMessaging";
 import { useRejoinConversation } from "@/lib/hooks/useConversation";
 import { usePostParticipants } from "@/lib/hooks/usePostParticipants";
-import { renameConversation, type UserSummary } from "@/lib/api/messages";
+import { renameConversation, type Conversation, type UserSummary } from "@/lib/api/messages";
 import { useGroupRecipients } from "@/lib/hooks/useRecipientSearch";
 import { useV1Group } from "@/lib/hooks/useGroupPage";
 import { shareMessage } from "@/lib/shareMessage";
@@ -35,7 +35,7 @@ import groupsMessages from "@/lib/i18n/messages/groups";
 import invite from "@/lib/i18n/messages/dmInvite";
 import { Input } from "@/components/ui/Input";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
-import { ConversationInviteDialog } from "./ConversationInviteDialog";
+import { AddParticipantsDialog } from "./AddParticipantsDialog";
 
 /**
  * NY BESKED (OSO-1310, OSO-1563): Messenger's compose, in the inbox's middle
@@ -482,7 +482,7 @@ export function NewConversation({ search }: { search: string }) {
 
 /**
  * A GROUP CONVERSATION WITH NOBODY IN IT YET (OSO-1713, D11): a name is all
- * it takes, and the invitation link opens the moment it exists, which is how
+ * it takes, and "Tilføj deltagere" opens with its link the moment it exists, which is how
  * a chat from another app moves here. Closing the dialog goes to the
  * conversation. People who pick recipients never meet this: it is only drawn
  * while the "Til:" field is empty.
@@ -492,7 +492,7 @@ function StartWithLink() {
   const router = useRouter();
   const start = useStartConversation();
   const [name, setName] = useState("");
-  const [created, setCreated] = useState<{ id: number; name: string } | null>(null);
+  const [created, setCreated] = useState<Conversation | null>(null);
   // A double click must not make two conversations: `isPending` is only true a render later.
   const lock = useSubmitLock();
   const trimmed = name.trim();
@@ -504,7 +504,7 @@ function StartWithLink() {
         e.preventDefault();
         if (!trimmed || start.isPending || created) return;
         lock(() =>
-          start.mutateAsync({ recipientUserIds: [], name: trimmed }, { onSuccess: (c) => setCreated({ id: c.id, name: c.name ?? trimmed }) }),
+          start.mutateAsync({ recipientUserIds: [], name: trimmed }, { onSuccess: setCreated }),
         );
       }}
     >
@@ -529,9 +529,10 @@ function StartWithLink() {
     </form>
     {/* Beside the form, not in it: a button in the dialog must not submit it. */}
     {created && (
-      <ConversationInviteDialog
-        conversationId={created.id}
-        name={created.name}
+      // The link is made at once: a chat started here was started to invite by it.
+      <AddParticipantsDialog
+        conversation={created}
+        linkAtOnce
         closeLabel={t.goToConversation}
         onClose={() => router.replace(`/beskeder/${created.id}`)}
       />

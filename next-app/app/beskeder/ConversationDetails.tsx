@@ -20,7 +20,8 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { useRemoveParticipant, useRevokeConversationInviteLink } from "@/lib/hooks/useConversationInvite";
 import type { UserSummary } from "@/lib/api/messages";
-import { ConversationInviteDialog } from "./ConversationInviteDialog";
+import { AddParticipantsDialog, canAddAnyone } from "./AddParticipantsDialog";
+import menu from "@/lib/i18n/messages/dmsMenu";
 
 /**
  * "Medlem i 3 måneder" — how long someone has been in a group.
@@ -111,7 +112,7 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
   const t = useT(m);
   const locale = useLocale();
   const personName = personNameIn(locale);
-  const ti = useT(invite);
+  const tm = useT(menu);
   const [inviting, setInviting] = useState(false);
   /** The person "Fjern fra samtalen" is asking about. */
   const [removing, setRemoving] = useState<UserSummary | null>(null);
@@ -263,21 +264,15 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
             {t.andMoreMembers(participantCount - participants.length - (self ? 1 : 0))}
           </Link>
         )}
-        {/* A group conversation's invitation link and QR code (OSO-1713). */}
-        {conversation.can.inviteLink && (
+        {/* People and the link, in the ⋮ menu's own dialog (OSO-1713). */}
+        {canAddAnyone(conversation) && (
           <Button type="button" variant="outline" size="sm" className="mt-4" onClick={() => setInviting(true)}>
-            {ti.inviteWithLink}
+            {tm.addParticipants}
           </Button>
         )}
         {/* No new link can be made (the conversation is full), but the old one can be closed. */}
         {!conversation.can.inviteLink && conversation.can.removeParticipants && <RevokeLink conversationId={conversationId} />}
-        {inviting && (
-          <ConversationInviteDialog
-            conversationId={conversationId}
-            name={conversationTitle(conversation, { locale })}
-            onClose={() => setInviting(false)}
-          />
-        )}
+        {inviting && <AddParticipantsDialog conversation={conversation} onClose={() => setInviting(false)} />}
         {removing && (
           <RemoveParticipantConfirm
             conversationId={conversationId}

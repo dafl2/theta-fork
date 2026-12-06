@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Conversation, UserSummary } from "@/lib/api/messages";
@@ -33,10 +33,10 @@ vi.mock("@/lib/hooks/useUserMessaging", async (importOriginal) => ({
   useUsersMessaging: (ids: number[]) => ids.map((id) => ({ data: { firstMessageIsRequest: requestFor.ids.has(id) } })),
 }));
 
-// The dialog is its own business (ConversationInvite.test): here, that the menu opens it.
-vi.mock("../ConversationInviteDialog", () => ({
-  ConversationInviteDialog: ({ conversationId, name }: { conversationId: number; name: string }) => (
-    <div data-testid="invite-dialog" data-conversation={conversationId} data-name={name} />
+// The link part is its own business (ConversationInvite.test): here, where the dialog shows it.
+vi.mock("../ConversationInviteLink", () => ({
+  ConversationInviteLink: ({ conversationId, name, createAtOnce }: { conversationId: number; name: string; createAtOnce?: boolean }) => (
+    <div data-testid="invite-link" data-conversation={conversationId} data-name={name} data-at-once={String(!!createAtOnce)} />
   ),
 }));
 
@@ -621,24 +621,53 @@ describe("ConversationMenu — Escape", () => {
   });
 });
 
-// OSO-1713: a group conversation's invitation link, behind the server's flag.
-describe("Inviter med link in the ⋮ menu", () => {
-  it("is not there unless the server says the viewer may", () => {
+// OSO-1713: people and the link are one entry, "Tilføj deltagere", and one dialog.
+describe("Tilføj deltagere: the search and the link in one dialog", () => {
+  const withCan = (can: Partial<Conversation["can"]>) => conversation({ name: "Fredagsholdet", can: { ...conversation().can, ...can } });
+
+  it("is not in the menu when the viewer may neither pick people nor share a link", () => {
     render(<ConversationMenu conversation={conversation()} />, { wrapper });
     openMenu();
+    expect(screen.queryByText("Tilføj deltagere")).not.toBeInTheDocument();
+    // The separate entry is gone.
     expect(screen.queryByText("Inviter med link")).not.toBeInTheDocument();
   });
 
-  it("opens the invite dialog for this conversation, and closes the menu", () => {
-    render(
-      <ConversationMenu conversation={conversation({ name: "Fredagsholdet", can: { ...conversation().can, inviteLink: true } })} />,
-      { wrapper },
-    );
+  it("has the link on top and the search under it, each a labelled part, and makes no link by opening", () => {
+    render(<ConversationMenu conversation={withCan({ addParticipants: true, inviteLink: true })} />, { wrapper });
     openMenu();
-    fireEvent.click(screen.getByText("Inviter med link"));
-    const dialog = screen.getByTestId("invite-dialog");
-    expect(dialog.dataset.conversation).toBe("1");
-    expect(dialog.dataset.name).toBe("Fredagsholdet");
-    expect(screen.queryByText("Forlad samtalen")).not.toBeInTheDocument();
+    expect(screen.queryByText("Inviter med link")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Tilføj deltagere"));
+
+    const dialog = screen.getByRole("dialog");
+    const linkPart = within(dialog).getByRole("region", { name: "Del et link" });
+    const people = within(dialog).getByRole("region", { name: "Tilføj personer på Theta" });
+    const part = within(linkPart).getByTestId("invite-link");
+    expect(part.dataset.conversation).toBe("1");
+    expect(part.dataset.name).toBe("Fredagsholdet");
+    expect(part.dataset.atOnce).toBe("false");
+    // Link, then search: the page's order is the keyboard's.
+    expect(linkPart.compareDocumentPosition(people) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const search = within(people).getByRole("combobox");
+    expect(document.activeElement).not.toBe(search);
+    expect(within(dialog).getByRole("button", { name: "Tilføj" })).toBeDisabled();
+  });
+
+  it("is the link part alone in a full conversation, and the search alone in a 1:1, as before", () => {
+    const full = render(<ConversationMenu conversation={withCan({ inviteLink: true })} />, { wrapper });
+    openMenu();
+    fireEvent.click(screen.getByText("Tilføj deltagere"));
+    expect(screen.getByTestId("invite-link")).toBeInTheDocument();
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Tilføj" })).not.toBeInTheDocument();
+    full.unmount();
+
+    render(<ConversationMenu conversation={withCan({ addParticipants: true })} />, { wrapper });
+    openMenu();
+    fireEvent.click(screen.getByText("Tilføj deltagere"));
+    expect(screen.queryByTestId("invite-link")).not.toBeInTheDocument();
+    // Alone, the search has the caret at once and no heading of its own.
+    expect(document.activeElement).toBe(screen.getByRole("combobox"));
+    expect(screen.queryByText("Tilføj personer på Theta")).not.toBeInTheDocument();
   });
 });

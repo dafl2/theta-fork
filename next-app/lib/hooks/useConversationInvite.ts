@@ -19,17 +19,25 @@ import { isJoinHeld, myVerificationKey } from "./useVerification";
 type Schemas = components["schemas"];
 export type ConversationInviteLink = Schemas["ConversationInviteLink"];
 export type PublicConversationInviteLink = Schemas["PublicConversationInviteLink"];
-type ShownLink = { link: ConversationInviteLink; url: string };
+/** The live link and its URL, or `null`: the conversation has no live link. */
+type ShownLink = { link: ConversationInviteLink; url: string } | null;
 
 const shownLinkKey = (conversationId: number) => ["v1", "conversation-invite-link", conversationId] as const;
 const tokenKey = (token: string) => ["v1", "conversation-invite-link-token", token] as const;
 
-/** The live link, or a new one (`replace`: revoke it and make another), and its URL. */
-async function linkWithUrl(conversationId: number, replace: boolean): Promise<ShownLink> {
+/**
+ * The conversation's link and its URL. `make: false` only reads, and answers
+ * `null` when there is none; `"ensure"` makes one when there is none (the
+ * route answers the live one otherwise); `"replace"` revokes it and makes another.
+ */
+async function linkWithUrl(conversationId: number, make: false | "ensure" | "replace"): Promise<ShownLink> {
   const path = { id: conversationId };
-  const link = dataOf<ConversationInviteLink>(
-    await thetaApi.http.POST("/conversations/{id}/invite-link", { params: { path }, body: { replace } }),
-  );
+  const link = make
+    ? dataOf<ConversationInviteLink>(
+        await thetaApi.http.POST("/conversations/{id}/invite-link", { params: { path }, body: { replace: make === "replace" } }),
+      )
+    : dataOf<ConversationInviteLink | null>(await thetaApi.http.GET("/conversations/{id}/invite-link", { params: { path } }));
+  if (!link) return null;
   const { url } = dataOf<Schemas["InviteLink"]>(
     await thetaApi.http.POST("/conversations/{id}/invite-link/link", { params: { path } }),
   );
@@ -37,15 +45,16 @@ async function linkWithUrl(conversationId: number, replace: boolean): Promise<Sh
 }
 
 /**
- * THE LINK THE INVITE DIALOG SHOWS. Opening the dialog is asking for a link,
- * so one is made when there is none (the route answers the live one
- * otherwise). `gcTime: 0`: the URL is a standing way in, and is dropped with
- * the dialog instead of waiting in the cache.
+ * THE LINK "TILFØJ DELTAGERE" SHOWS: the live one, or `null`. Opening the
+ * dialog makes nothing: a live link nobody meant to share is a way in nobody
+ * is watching. `createAtOnce` is for the chat just started to invite by link.
+ * `gcTime: 0`: the URL is a standing way in, and is dropped with the dialog
+ * instead of waiting in the cache.
  */
-export function useConversationInviteLink(conversationId: number) {
+export function useConversationInviteLink(conversationId: number, createAtOnce = false) {
   return useQuery({
     queryKey: shownLinkKey(conversationId),
-    queryFn: () => linkWithUrl(conversationId, false),
+    queryFn: () => linkWithUrl(conversationId, createAtOnce ? "ensure" : false),
     retry: false,
     staleTime: 0,
     gcTime: 0,
@@ -54,11 +63,14 @@ export function useConversationInviteLink(conversationId: number) {
   });
 }
 
-/** "Lav nyt link": the old one stops working, and the dialog shows the new. */
-export function useReplaceConversationInviteLink(conversationId: number) {
+/**
+ * "Del et link" (`replace: false`: the first one) and "Lav nyt link"
+ * (`replace: true`: the old one stops working); the dialog shows the answer.
+ */
+export function useMakeConversationInviteLink(conversationId: number) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: () => linkWithUrl(conversationId, true),
+    mutationFn: (replace: boolean) => linkWithUrl(conversationId, replace ? "replace" : "ensure"),
     // A read still in flight would answer with the link this revokes, after the new one is shown.
     onMutate: () => queryClient.cancelQueries({ queryKey: shownLinkKey(conversationId) }),
     onSuccess: (shown) => {

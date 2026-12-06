@@ -1,16 +1,13 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import type { Conversation, GroupSummary, UserSummary } from "@/lib/api/messages";
-import { isThetaError } from "@theta/api-client";
+import type { Conversation } from "@/lib/api/messages";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogBody, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/Dialog";
 import { Input } from "@/components/ui/Input";
 import { Switch } from "@/components/ui/Switch";
 import {
-  useAddParticipants,
   useLeaveConversation,
   useMuteConversation,
   useSetPostCardPush,
@@ -23,17 +20,12 @@ import {
 } from "@/lib/hooks/useMessageRequests";
 import { useDismissable } from "@/lib/hooks/useDismissable";
 import { useAnchoredPosition } from "@/lib/hooks/useAnchoredPosition";
-import { conversationTitle, newConversationWith, otherParticipants, personNameIn } from "./participants";
+import { conversationTitle, otherParticipants, personNameIn } from "./participants";
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/dmsMenu";
 import mc from "@/lib/i18n/messages/common";
-import invite from "@/lib/i18n/messages/dmInvite";
-import { ConversationInviteDialog } from "./ConversationInviteDialog";
-import { MAX_PARTICIPANTS, ParticipantPicker } from "./ParticipantPicker";
+import { AddParticipantsDialog, canAddAnyone } from "./AddParticipantsDialog";
 import { useReportPerson } from "./ReportDialog";
-import { useGroupRecipients } from "@/lib/hooks/useRecipientSearch";
-import { useUsersMessaging } from "@/lib/hooks/useUserMessaging";
-import { BUTTON_EDGE } from "@/components/ui/forcedColors";
 import { MUTE_CHOICES, useUnmuteLabel, type MuteChoice } from "@/lib/conversationMute";
 import { DropdownHeader } from "@/components/ui/DropdownHeader";
 
@@ -102,8 +94,6 @@ export function ConversationMenu({
   const personName = personNameIn(locale);
   const [menuOpen, setMenuOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
-  const [inviteOpen, setInviteOpen] = useState(false);
-  const ti = useT(invite);
   // `null` = the naming dialog is closed. A string — including "" — is the
   // draft, so opening it on an unnamed conversation is not the same state as
   // it being shut.
@@ -129,26 +119,7 @@ export function ConversationMenu({
       if (result.blocked) onGone?.();
     },
   });
-  const [picked, setPicked] = useState<UserSummary[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [addError, setAddError] = useState<string | null>(null);
-  /**
-   * "Tilføj" pressed: the add dialog asks first (OSO-1563), naming who will
-   * see every earlier message, and offers a new group chat instead — the
-   * history is the reason somebody might not want to add them here.
-   */
-  const [confirmingAdd, setConfirmingAdd] = useState(false);
-  const router = useRouter();
-  /**
-   * Whom of the people picked the add reaches as a request (OSO-1576): asked
-   * once "Tilføj" is pressed, one lookup each — the 1:1's own query. Any
-   * participant may add (OSO-1630), and request-ness is keyed on the adder:
-   * the viewer.
-   */
-  const pickedMessaging = useUsersMessaging(confirmingAdd ? picked.map((u) => u.id) : []);
-  const addRequested = confirmingAdd
-    ? picked.filter((_, i) => pickedMessaging[i]?.data?.firstMessageIsRequest === true).map(personName)
-    : [];
   const [confirming, setConfirming] = useState<PendingConfirm>(null);
   /**
    * THE ERROR POPOVER IS DISMISSABLE TOO, and that is what bounds it.
@@ -212,7 +183,6 @@ export function ConversationMenu({
 
   const mute = useMuteConversation(conversation.id);
   const leave = useLeaveConversation(conversation.id);
-  const add = useAddParticipants(conversation.id);
   const rename = useRenameConversation(conversation.id);
   const block = useBlockUser(conversation.id);
   const unblock = useUnblockUser();
@@ -243,7 +213,8 @@ export function ConversationMenu({
 
   // `can.addParticipants` IS "my seat is accepted, and there is room", decided
   // by the same predicate the route enforces (D11), never re-derived here.
-  const canAddParticipants = conversation.can.addParticipants;
+  // By picking them or by the link (OSO-1713): one entry for both.
+  const canAddParticipants = canAddAnyone(conversation);
   // And `can.rename` IS "my seat is live, and this is either a group thread or
   // one that already HAS a name", decided by the server. Counting participants
   // here would be the same mistake in a new place — and it would be wrong on
@@ -314,41 +285,6 @@ export function ConversationMenu({
     } catch {
       setError(t.renameFailed);
     }
-  }
-
-  function closeAdd() {
-    setAddOpen(false);
-    setPicked([]);
-    setAddError(null);
-    setConfirmingAdd(false);
-  }
-
-  /**
-   * A refused add is said IN the dialog, in the server's words ("Alle i en
-   * gruppesamtale …, og du deler ingen gruppe med …"): the menu's own error
-   * line sits under the dialog's backdrop, where nobody can read it.
-   */
-  async function handleAdd() {
-    setAddError(null);
-    try {
-      await add.mutateAsync(picked.map((p) => p.id));
-      closeAdd();
-    } catch (e) {
-      setConfirmingAdd(false);
-      setAddError(isThetaError(e) && e.status < 500 ? e.message : t.addFailed);
-    }
-  }
-
-  /**
-   * "Opret ny gruppechat i stedet" (OSO-1563): Ny besked with everyone here
-   * and the people just picked, so the history stays with the people who had
-   * it. A conversation that already has exactly them is shown there in place.
-   */
-  function startNewGroupChat() {
-    // Not the room's AI bots, as "Vælg alle" leaves them out: nobody choosing this means them.
-    const ids = [...others.filter((u) => !u.isBot), ...picked].map((u) => u.id);
-    closeAdd();
-    router.push(newConversationWith(ids));
   }
 
   const iconSize = compact ? 16 : 20;
@@ -545,24 +481,6 @@ export function ConversationMenu({
             </button>
           )}
 
-          {/* A group conversation's invitation link and QR code (OSO-1713). */}
-          {conversation.can.inviteLink && (
-            <button
-              type="button"
-              onClick={() => {
-                setMenuOpen(false);
-                setInviteOpen(true);
-              }}
-              className="flex items-center gap-3 w-full px-4 py-2.5 text-sm text-left text-foreground hover:bg-surface-2 transition-colors"
-            >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-subtle-foreground">
-                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
-                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
-              </svg>
-              {ti.inviteWithLink}
-            </button>
-          )}
-
           {/* The block/report/leave section only when it has a row: a note to
               yourself has none of them, and an empty section drew a divider
               under its one row. */}
@@ -684,89 +602,8 @@ export function ConversationMenu({
         </Dialog>
       )}
 
-      {/* A Dialog like the rest, so it has the trap, Escape and backdrop
-          they have; every way out drops what was picked. */}
-      <Dialog open={addOpen} onClose={add.isPending ? undefined : closeAdd} align="top">
-        {confirmingAdd ? (
-          <>
-            {/* The question in place of the picker, in the same dialog: one
-                layer, so Escape and the ✕ still mean "never mind". */}
-            <DialogHeader onClose={closeAdd} closeDisabled={add.isPending}>
-              <DialogTitle>{t.addSeesHistory(picked.map(personName))}</DialogTitle>
-              {/* OSO-1576: the newcomers with no prior contact get it as a request. */}
-              {addRequested.length > 0 && (
-                <p className="text-sm text-muted-foreground">{t.addAsRequest(addRequested)}</p>
-              )}
-            </DialogHeader>
-            <DialogFooter className="flex-wrap">
-              <Button variant="ghost" onClick={closeAdd} disabled={add.isPending}>
-                {tc.cancel}
-              </Button>
-              <Button variant="outline" onClick={startNewGroupChat} disabled={add.isPending}>
-                {t.newGroupChatInstead}
-              </Button>
-              <Button onClick={handleAdd} disabled={add.isPending} autoFocus>
-                {add.isPending ? t.adding : t.addAnyway}
-              </Button>
-            </DialogFooter>
-          </>
-        ) : (
-        <>
-        <DialogHeader onClose={closeAdd}>
-          <DialogTitle>{t.addParticipants}</DialogTitle>
-        </DialogHeader>
-        {/* Not scrolling: the picker's suggestions hang below the field, over the footer. */}
-        <DialogBody scroll={false}>
-          <ParticipantPicker
-            value={picked}
-            onChange={setPicked}
-            excludeIds={conversation.participants.map((p) => p.user.id)}
-            maxOthers={Math.max(0, MAX_PARTICIPANTS - conversation.participantCount)}
-            autoFocus
-          />
-          {addError && (
-            <p role="alert" className="mt-2 text-sm text-destructive">
-              {addError}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-1 mt-2 empty:hidden">
-            {conversation.sharedGroups
-              .filter((g) => g.members.length === others.length)
-              .map(({ group }) => (
-                <PickGroup
-                  key={group.id}
-                  group={group}
-                  excluded={[...conversation.participants.map((p) => p.user.id), ...picked.map((p) => p.id)]}
-                  room={MAX_PARTICIPANTS - conversation.participantCount - picked.length}
-                  onPick={(users) => setPicked([...picked, ...users])}
-                />
-              ))}
-          </div>
-        </DialogBody>
-        <DialogFooter>
-          <button
-            type="button"
-            onClick={() => {
-              setAddError(null);
-              setConfirmingAdd(true);
-            }}
-            disabled={picked.length === 0}
-            className={`px-4 py-2 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors disabled:opacity-50`}
-          >
-            {tc.add}
-          </button>
-        </DialogFooter>
-        </>
-        )}
-      </Dialog>
-
-      {inviteOpen && (
-        <ConversationInviteDialog
-          conversationId={conversation.id}
-          name={conversationTitle(conversation, { locale })}
-          onClose={() => setInviteOpen(false)}
-        />
-      )}
+      {/* People and the link, in one dialog (OSO-1713). */}
+      {addOpen && <AddParticipantsDialog conversation={conversation} onClose={() => setAddOpen(false)} />}
 
       {report.dialog}
 
@@ -787,38 +624,5 @@ export function ConversationMenu({
         onCancel={() => setConfirming(null)}
       />
     </div>
-  );
-}
-
-/**
- * "Vælg alle fra <gruppe>" in the add dialog (OSO-910): the members of a group
- * the whole room shares who are not in it yet — the room's own group. Since
- * OSO-1576 the route no longer needs one group to hold everyone, so this is a
- * choice of which groups to offer, not the add's rule (each newcomer is
- * decided as a recipient of the adder). Hidden when that is nobody, or more
- * than the cap leaves room for.
- */
-function PickGroup({
-  group,
-  excluded,
-  room,
-  onPick,
-}: {
-  group: GroupSummary;
-  excluded: number[];
-  room: number;
-  onPick: (users: UserSummary[]) => void;
-}) {
-  const t = useT(m);
-  const everyone = useGroupRecipients(group.slug);
-  const addable =
-    everyone && !everyone.hasMore
-      ? everyone.items.filter((u) => !u.isBot && !excluded.includes(u.id))
-      : [];
-  if (addable.length === 0 || addable.length > room) return null;
-  return (
-    <Button variant="ghost" size="sm" onClick={() => onPick(addable)}>
-      {t.selectAllFrom(group.name)}
-    </Button>
   );
 }

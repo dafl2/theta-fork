@@ -52,10 +52,10 @@ vi.mock("../ConversationThread", () => ({
     </div>
   ),
 }));
-// The invite dialog is its own business (ConversationInvite.test): here, that it opens, for which conversation.
-vi.mock("../ConversationInviteDialog", () => ({
-  ConversationInviteDialog: ({ conversationId, name, closeLabel, onClose }: { conversationId: number; name: string; closeLabel?: string; onClose: () => void }) => (
-    <div data-testid="invite-dialog" data-conversation={conversationId} data-name={name}>
+// "Tilføj deltagere" is its own business (ConversationInvite.test, ConversationMenu.test): here, that it opens, for which conversation.
+vi.mock("../AddParticipantsDialog", () => ({
+  AddParticipantsDialog: ({ conversation, linkAtOnce, closeLabel, onClose }: { conversation: { id: number; name: string }; linkAtOnce?: boolean; closeLabel?: string; onClose: () => void }) => (
+    <div data-testid="invite-dialog" data-conversation={conversation.id} data-name={conversation.name} data-at-once={String(!!linkAtOnce)}>
       <button type="button" onClick={onClose}>{closeLabel}</button>
     </div>
   ),
@@ -286,7 +286,7 @@ describe("Ny besked — the inbox's own, a To field in the middle pane (OSO-1563
 });
 
 describe("Ny besked — a group conversation started with nobody in it (OSO-1713)", () => {
-  it("creates it from a name alone, and opens its invitation link at once", async () => {
+  it("creates it from a name alone, and opens Tilføj deltagere with its link at once", async () => {
     startConversationMock.mockResolvedValue({ id: 45, name: "Fredagsholdet" });
     renderDraft();
 
@@ -301,6 +301,8 @@ describe("Ny besked — a group conversation started with nobody in it (OSO-1713
     expect(startConversationMock.mock.calls[0]![0]).toEqual({ recipientUserIds: [], name: "Fredagsholdet" });
     expect(dialog.dataset.conversation).toBe("45");
     expect(dialog.dataset.name).toBe("Fredagsholdet");
+    // Started to invite by link: here the link is made at once.
+    expect(dialog.dataset.atOnce).toBe("true");
     // Not into the chat until the link has been seen.
     expect(replace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Gå til samtalen" }));

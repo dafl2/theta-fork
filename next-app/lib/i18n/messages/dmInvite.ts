@@ -2,16 +2,17 @@ import { defineMessages, klCase } from "../core";
 
 /**
  * A GROUP CONVERSATION'S INVITATION LINK, AND REMOVING SOMEBODY (OSO-1713):
- * the invite dialog, "Fjern fra samtalen", the nobody-picked start on Ny
+ * the link part of "Tilføj deltagere", "Fjern fra samtalen", the nobody-picked start on Ny
  * besked, the link's own page (`/invitationer/samtale/[token]`), and what
  * verification says about a seat it is keeping. Copy, the QR code and
  * "Prøv igen" are `groupShare`'s words.
  */
 export default defineMessages({
   da: {
-    // The invite dialog
-    inviteWithLink: "Inviter med link",
-    inviteIntro: "Send linket til dem, du vil have med. Alle med linket kan komme med i samtalen og læse det, der er skrevet.",
+    // "Tilføj deltagere": the link part, and the heading over the search when both are there
+    shareLink: "Del et link",
+    shareLinkIntro: "Alle med linket kan komme med i samtalen og læse det, der er skrevet. Også dem, der ikke er på Theta endnu.",
+    addPeopleOnTheta: "Tilføj personer på Theta",
     linkLabel: "Link til samtalen",
     joinCount: (n: number) => (n === 1 ? "1 er kommet med via linket." : `${n} er kommet med via linket.`),
     newLink: "Lav nyt link",
@@ -71,8 +72,9 @@ export default defineMessages({
       `${chats} venter på dig. Du kommer med i ${n === 1 ? "samtalen" : "samtalerne"}, så snart du er verificeret.`,
   },
   en: {
-    inviteWithLink: "Invite with a link",
-    inviteIntro: "Send the link to the people you want in. Anyone with the link can join the conversation and read what has been written.",
+    shareLink: "Share a link",
+    shareLinkIntro: "Anyone with the link can join the conversation and read what has been written. Also people who aren't on Theta yet.",
+    addPeopleOnTheta: "Add people on Theta",
     linkLabel: "Link to the conversation",
     joinCount: (n) => (n === 1 ? "1 person has joined through the link." : `${n} people have joined through the link.`),
     newLink: "Make a new link",
@@ -128,8 +130,9 @@ export default defineMessages({
   },
   // Every line is an unreviewed draft (OSO-1713): see `klPending`.
   kl: {
-    inviteWithLink: "Linki atorlugu qaaqqusigit",
-    inviteIntro: "Linki peqataatikkusutannut nassiuguk. Linkimik pigisaqartut tamarmik oqaloqatigiinnermut peqataasinnaapput allassimasullu atuarsinnaallugit.",
+    shareLink: "Linki siammarteruk",
+    shareLinkIntro: "Linkimik pigisaqartut tamarmik oqaloqatigiinnermut peqataasinnaapput allassimasullu atuarsinnaallugit. Aamma suli Thetamiinngitsut.",
+    addPeopleOnTheta: "Thetami inunnik ilanngussigit",
     linkLabel: "Oqaloqatigiinnermut linki",
     joinCount: (n) => (n === 1 ? "Inuk 1 linki atorlugu peqataalerpoq." : `Inuit ${n} linki atorlugu peqataalerput.`),
     newLink: "Linkimik nutaamik pilersitsigit",
@@ -183,8 +186,8 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "aGroupChat", "emailSent", "full", "goToConversation", "hadAccount", "heldBody", "heldConversationsIntro",
-    "heldTitle", "inviteIntro", "inviteWithLink", "invitedToChat", "join", "joinCount", "joinedConversations",
+    "aGroupChat", "addPeopleOnTheta", "shareLink", "shareLinkIntro", "emailSent", "full", "goToConversation", "hadAccount", "heldBody", "heldConversationsIntro",
+    "heldTitle", "invitedToChat", "join", "joinCount", "joinedConversations",
     "linkLabel", "newGroupBody", "newGroupCreate", "newGroupCreating", "newGroupFailed", "newGroupName",
     "newGroupTitle", "newLink", "newLinkBody", "newLinkMade", "newLinkTitle", "ogDescription", "opening",
     "pageTitle", "peopleIn", "remove", "removeBody", "removeFailed", "removeFromConversation", "removePerson",
