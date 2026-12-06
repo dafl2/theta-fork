@@ -135,7 +135,7 @@ export default function VilkaarForBrugPage() {
           <p>
             Bryder du disse vilkår eller loven, kan vi fjerne dit indhold, begrænse din
             adgang til Theta eller lukke din konto. Er det alvorligt, kan vi gøre det uden
-            varsel, og er det strafbart, kan vi anmelde det til politiet.
+            varsel, og er det potentielt strafbart, vil vi anmelde det til politiet.
           </p>
           <p>
             Du kan selv slette din konto under{" "}
