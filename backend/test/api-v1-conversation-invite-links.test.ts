@@ -451,16 +451,14 @@ describe("a group conversation is a stored fact", () => {
 
     // Bo blocked Anna before any press: the first makes the group with his
     // silent `declined` seat, and every later press is that one group, as
-    // it is for somebody who is not blocked. (They also sit in a spoken
-    // group together: the block declines the 1:1 seat, and without another
-    // accepted seat there is no prior contact left for a silent create.)
+    // it is for somebody who is not blocked. The block declines his seat in
+    // the 1:1, their only contact, and he had written in it: that still
+    // counts, so the silent create is not refused now where it was not before.
     const before = await linkPair();
-    const spoken = await req("POST", "/conversations", before.anna, {
-      recipientUserIds: [before.bo.id],
-      startAsGroup: true,
-      bodyMarkdown: "Hej",
-    });
-    expect(spoken.statusCode, spoken.body).toBe(201);
+    expect(
+      (await req("POST", `/conversations/${before.one.id}/messages`, before.bo, { bodyMarkdown: "Hej Anna" }))
+        .statusCode,
+    ).toBeLessThan(300);
     expect((await req("PUT", `/me/blocks/${before.anna.id}`, before.bo)).statusCode).toBeLessThan(300);
     const g3 = await before.press();
     expect((await seat(g3.id, before.bo.id))!.state).toBe("declined");
@@ -470,6 +468,22 @@ describe("a group conversation is a stored fact", () => {
     const seats = await admin<{ n: number }[]>`
       SELECT count(*)::int AS n FROM conversation_participants WHERE conversation_id = ${g3.id}`;
     expect(seats).toEqual([{ n: 2 }]);
+    expect((await seat(before.one.id, before.bo.id))!.state).toBe("declined");
+
+    // And a block makes nobody known: a stranger who has blocked Anna is
+    // refused word for word as a stranger who has not, a request sent and all.
+    const [eva, fay] = await Promise.all([person("Eva E"), person("Fay F")]);
+    for (const who of [eva!, fay!]) {
+      const sent = await req("POST", "/conversations", before.anna, { recipientUserIds: [who.id], bodyMarkdown: "Hej" });
+      expect(sent.statusCode, sent.body).toBe(201);
+    }
+    expect((await req("PUT", `/me/blocks/${before.anna.id}`, fay!)).statusCode).toBeLessThan(300);
+    const refusal = async (who: SeededUser) => {
+      const res = await req("POST", "/conversations", before.anna, { recipientUserIds: [who.id], startAsGroup: true });
+      return [res.statusCode, strip(res.body).replace(/Eva E|Fay F/g, "X")] as const;
+    };
+    expect(await refusal(fay!)).toEqual(await refusal(eva!));
+    expect((await refusal(fay!))[0]).toBe(403);
   });
 
   it("still needs somebody or a name, and a first message for the people it names", async () => {

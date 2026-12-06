@@ -1751,6 +1751,32 @@ export async function blockDeclinedConversationTheyWroteIn(
   return rows.length > 0;
 }
 
+/**
+ * PRIOR CONTACT THAT A BLOCK DOES NOT TAKE AWAY: `usersWithPriorContact`, and
+ * whoever has blocked `senderId` out of a conversation they had written in
+ * (`blockDeclinedConversationTheyWroteIn`). For every answer the SENDER can
+ * read (a refusal, `firstMessageIsRequest`), which must be the same before and
+ * after the other blocks them. Never for seating: a blocker's seat is the
+ * silent `declined` whatever this says.
+ *
+ * A stranger who blocks is still a stranger: no seat of theirs was ever
+ * accepted and they wrote nowhere. NOT COVERED: somebody who accepted the
+ * sender's 1:1, never wrote in it and then blocked. The block declines that
+ * seat and nothing kept records that it was once accepted.
+ */
+export async function usersWithContactWhateverTheBlocks(
+  ctx: DataContext,
+  senderId: number,
+  userIds: number[],
+): Promise<Set<number>> {
+  const known = await usersWithPriorContact(ctx, senderId, userIds);
+  const rest = [...new Set(userIds)].filter((id) => !known.has(id));
+  for (const id of await blockedByIds(ctx, senderId, rest)) {
+    if (await blockDeclinedConversationTheyWroteIn(ctx, id, senderId)) known.add(id);
+  }
+  return known;
+}
+
 // Blocks
 
 /** Which of `candidateIds` have blocked `authorId`? */

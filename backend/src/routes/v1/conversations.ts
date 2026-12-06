@@ -800,12 +800,15 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
              * ASKED OF PRIOR CONTACT ALONE, NEVER OF A BLOCK. A stranger is
              * refused whether or not they have blocked the creator, and
              * somebody the creator writes with is let through whether or not
-             * they have (their seat is the silent `declined` below). Had a
+             * they have (their seat is the silent `declined` below), and that
+             * includes somebody whose block declined the conversation they
+             * wrote in (`usersWithContactWhateverTheBlocks`): a create that
+             * worked before the block must not be refused after it. Had a
              * blocker counted as "not a request", a silent create to one
              * stranger would succeed exactly when they had blocked.
              */
             if (asGroup && raw === "" && recipientIds.length > 0) {
-              const known = await dmsRepo.usersWithPriorContact(ctx, user.id, recipientIds);
+              const known = await dmsRepo.usersWithContactWhateverTheBlocks(ctx, user.id, recipientIds);
               const strangers = recipients.filter((r) => !known.has(r.id));
               if (strangers.length > 0) {
                 throw new Problem("forbidden", {
