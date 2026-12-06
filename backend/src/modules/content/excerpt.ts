@@ -111,7 +111,7 @@ export function excerpt(raw: string, length: number): string {
  * the half left over is not text, and Postgres refuses it in a json column —
  * the post's whole publish failed with it (THETA-APP-23).
  */
-function wholeEnd(text: string, end: number): number {
+export function wholeEnd(text: string, end: number): number {
   const before = text.charCodeAt(end - 1);
   return before >= 0xd800 && before <= 0xdbff ? end - 1 : end;
 }

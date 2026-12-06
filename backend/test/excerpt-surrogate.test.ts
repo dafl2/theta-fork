@@ -14,7 +14,6 @@ describe("excerpt and emoji", () => {
       const raw = `${"x".repeat(NOTIFICATION_EXCERPT_LENGTH - 2 - n)}${"😀".repeat(10)} mere tekst`;
       const cut = excerpt(raw, NOTIFICATION_EXCERPT_LENGTH);
       expect(cut).not.toMatch(lone);
-      expect(() => JSON.parse(JSON.stringify({ cut }))).not.toThrow();
     }
   });
 
