@@ -7036,7 +7036,7 @@ export interface paths {
         };
         /**
          * Din verificering, og hvad der venter på den.
-         * @description OSO-1577. Whether the caller is verified and how (`mitid` wins over `theta`), the rule (`requiredFrom`, `enforced`, as on `Me.verification`), their open request for the meeting, and what is kept until they are verified: the joins (`heldJoins`, a Skjult group they hold a link to included) and the launch page's groups (`heldGroupCreations`).
+         * @description OSO-1577. Whether the caller is verified and how (`mitid` wins over `theta`), the rule (`requiredFrom`, `enforced`, as on `Me.verification`), their open request for the meeting, and what is kept until they are verified: the joins (`heldJoins`, a Skjult group they hold a link to included), the launch page's groups (`heldGroupCreations`) and the group conversations whose invite link they followed (`heldConversationJoins`, OSO-1713).
          */
         get: {
             parameters: {
@@ -9272,6 +9272,980 @@ export interface paths {
         /**
          * Opret konto via et personligt invitationslink.
          * @description `POST /invite-links/token/{token}/registrations`, through a personal link: 202 AND AN EMPTY BODY for a new address and a taken one alike, the same rate limit, no password taken. The account is created INACTIVE and in NO group, remembering who invited it; the activation mail sets the password, and only then is the inviter notified. A dead link is `404`.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["GroupInviteLinkRegistrationBodyInput"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                202: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: null;
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/invite-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Samtalens invitationslink.
+         * @description OSO-1713. For whoever `can.inviteLink` (403 otherwise; a non-participant gets the conversation's 404). `data` is `null` when there is no live link: none was made, it was revoked, or its creator has left the conversation, which stops it. No URL and no token in the payload: `POST /conversations/{id}/invite-link/link` mints it.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["ConversationInviteLink"] | null;
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        /**
+         * Lav samtalens invitationslink, eller et nyt.
+         * @description OSO-1713. At most one live link per conversation. Without a body the live link is answered if there is one (a double tap makes one link), else one is made. `{replace: true}` is "Lav nyt link": the link there is stops working and a new one is made, in one step. The new link is the caller's and carries THEIR standing: it works while they hold an accepted seat. NO `Idempotency-Key`: the conversation is locked for the write. The URL is not in the response.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": components["schemas"]["CreateConversationInviteLinkInput"] | null;
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                201: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["ConversationInviteLink"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        /**
+         * Slå invitationslinket fra.
+         * @description 204. A stamp, not a delete, and the people the link seated stay where they are: revoking closes the door. Anybody who `can.inviteLink` may, not only who made it. `404` when there is no link to revoke.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                204: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": unknown;
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/invite-link/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hent linkets URL.
+         * @description The one place this token leaves the server, for the reason `POST /invite-links/{id}/link` gives: a standing way into the conversation is never in a document that is listed, cached and logged as a read. The link and its QR code are both drawn from `url`. `404` when there is no live link.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["InviteLink"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversation-invite-links/token/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Se hvilken samtale et invitationslink fører til.
+         * @description OSO-1713. Public: following the link before you have an account is the feature. The conversation's name (`null` unnamed), who made the link (name and avatar), and how many are in it. NO messages and no participants. A link that does not work is ONE `404`, whatever the reason: unknown, revoked, its creator left the conversation or may not write to strangers, the caller was removed from it, or somebody in it has blocked the caller or the link's creator. Somebody already in the conversation gets `alreadyParticipant` and its id.
+         */
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["PublicConversationInviteLink"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversation-invite-links/token/{token}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gå med i samtalen via invitationslinket.
+         * @description OSO-1713. For somebody who already has an account. Seats the caller `accepted` (they chose to join, so it is not a request), brought in by the link's creator, and writes "… kom med via invitationslinket" in the thread; nobody is pushed. IDEMPOTENT: somebody already in gets the conversation back. Somebody who LEFT may come back this way; somebody who was REMOVED may not. A link that does not work is the same `404` as on the token read, never a reason. `422` when the conversation is full. An UNVERIFIED caller's join is kept and answered `403 joinHeld`; it runs when they are verified (`GET /me/verification`'s `heldConversationJoins`).
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    token: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["ConversationInviteJoined"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversation-invite-links/token/{token}/registrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Opret konto via en samtales invitationslink.
+         * @description 202 AND AN EMPTY BODY, always, as `POST /invite-links/token/{token}/registrations` and by the same code: a new address and a taken one are answered alike, and the difference is mailed. The account is created INACTIVE and seated nowhere; the join is kept, and runs once the address is proven and the person is verified. Both mails name the conversation.
          */
         post: {
             parameters: {
@@ -28663,7 +29637,7 @@ export interface paths {
         put?: never;
         /**
          * Start en samtale med en eller flere personer.
-         * @description `recipientUserIds`, not usernames (D8). Requires an `Idempotency-Key` (D13). `recipientUserIds` naming ONLY YOURSELF starts a note-to-self conversation (`isSelfConversation`); it is not de-duplicated here, as a 1:1 is not — `GET /users/{id}/messaging` finds the existing one. RATE LIMITED at 30 a day (quirk D6) — the cap the old system had and this backend replaced with nothing. NO SHARED GROUP is needed — for a 1:1 since OSO-1341, for two or more recipients since OSO-1576 (the OSO-361 rule that everyone share ONE group is gone). Every recipient is decided as `GET /users/{id}/messaging` decides them: one without prior contact is seated `pending` (a request), and the create is refused (403, naming them when there are several) when any of them takes messages only from people in a shared group (`recipient_setting`) or the sender may not write to strangers (`no_shared_group`). The roster is capped at 100 (422). A RECIPIENT WHO HAS BLOCKED YOU STILL GETS A 201 and is seated `declined`: a 403 would confirm to a spammer that the target is a live account.
+         * @description `recipientUserIds`, not usernames (D8). Requires an `Idempotency-Key` (D13). `recipientUserIds` naming ONLY YOURSELF starts a note-to-self conversation (`isSelfConversation`); it is not de-duplicated here, as a 1:1 is not — `GET /users/{id}/messaging` finds the existing one. WITH `name` (OSO-1713) it is a GROUP conversation from the start (`isGroup`), and then, and only then, `recipientUserIds` may be empty and `bodyMarkdown` left out: a chat with nobody in it yet and nothing said, made for its invite link to fill. It is never a note to yourself. RATE LIMITED at 30 a day (quirk D6) — the cap the old system had and this backend replaced with nothing. NO SHARED GROUP is needed — for a 1:1 since OSO-1341, for two or more recipients since OSO-1576 (the OSO-361 rule that everyone share ONE group is gone). Every recipient is decided as `GET /users/{id}/messaging` decides them: one without prior contact is seated `pending` (a request), and the create is refused (403, naming them when there are several) when any of them takes messages only from people in a shared group (`recipient_setting`) or the sender may not write to strangers (`no_shared_group`). The roster is capped at 100 (422). A RECIPIENT WHO HAS BLOCKED YOU STILL GETS A 201 and is seated `declined`: a 403 would confirm to a spammer that the target is a live account.
          */
         post: {
             parameters: {
@@ -29087,7 +30061,7 @@ export interface paths {
         head?: never;
         /**
          * Giv gruppesamtalen et navn — eller fjern det igen.
-         * @description `{name}` is the ONLY writable field on a conversation, and the only title on this surface a screen may render: the private-message topic this resource replaced carried a generated UUID, which is why every client labels a thread with its participants instead. That fallback stays — `null` clears the name and puts it back (§1.7), a value that trims to empty is STORED as `null` rather than as an empty string, and nothing is ever auto-named. A GROUP THREAD — OR ANY THREAD THAT ALREADY HAS A NAME — and then any live seat rather than the creator alone: a name reaches nobody who is not already in the room, so it carries no request with it, unlike `POST /conversations/{id}/participants`. A conversation is renameable as long as it HAS a name, so a group that shrinks to two seats can still change or clear the label its members are looking at; only a thread that never had one is refused. `can.rename` is the same predicate, published. A non-participant gets 404, never 403, and platform staff are not exempt.
+         * @description `{name}` is the ONLY writable field on a conversation, and the only title on this surface a screen may render: the private-message topic this resource replaced carried a generated UUID, which is why every client labels a thread with its participants instead. That fallback stays — `null` clears the name and puts it back (§1.7), a value that trims to empty is STORED as `null` rather than as an empty string, and nothing is ever auto-named. A GROUP THREAD — OR ANY THREAD THAT ALREADY HAS A NAME — and then any live seat rather than the creator alone: a name reaches nobody who is not already in the room, so it carries no request with it, unlike `POST /conversations/{id}/participants`. A GROUP IS A STORED FACT (`isGroup`, OSO-1713): one that shrinks to two seats, or has its name cleared, is a group still and stays renameable; only a 1:1 is refused. `can.rename` is the same predicate, published. A non-participant gets 404, never 403, and platform staff are not exempt.
          */
         patch: {
             parameters: {
@@ -30085,6 +31059,150 @@ export interface paths {
             };
         };
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/conversations/{id}/participants/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Fjern en deltager fra samtalen.
+         * @description OSO-1713. ANY participant whose seat is accepted may remove anybody else from a GROUP conversation (`can.removeParticipants`, the same predicate; 403 otherwise): a group DM has no admin. Not from a 1:1 or a group's own chat, and not yourself (422: that is `leave`). 404 for somebody who holds no live seat here. The seat ends as a leave does (kept, `left`), and it is NEVER SILENT: the thread gets a system line, `actionCode: "removed_user"`, authored by whoever removed and with the removed person's name as `actionText` ("Anna fjernede Bo fra samtalen"), which everybody in the conversation sees, later joiners too, and nobody can delete. It raises the others' `hasUnseenActivity` and lifts the thread, as a rename does. Nobody is pushed. A removed person cannot come back through the invite link or `rejoin`; anybody may add them again by hand. An invite link they made stops working. Answers the conversation.
+         */
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    userId: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["Conversation"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         options?: never;
         head?: never;
         patch?: never;
@@ -46306,7 +47424,8 @@ export interface components {
         };
         CreateConversationInput: {
             recipientUserIds: EntityId<"user">[];
-            bodyMarkdown: string;
+            bodyMarkdown?: string;
+            name?: string;
         };
         CreateMessageInput: {
             bodyMarkdown: string;
@@ -46627,6 +47746,9 @@ export interface components {
             email: string;
             firstName: string;
             lastName: string;
+        };
+        CreateConversationInviteLinkInput: {
+            replace?: boolean;
         };
         CreatePersonalInviteLinkBodyInput: {
             /** @default [] */
@@ -47899,6 +49021,8 @@ export interface components {
             markRead: boolean;
             markUnread: boolean;
             addParticipants: boolean;
+            inviteLink: boolean;
+            removeParticipants: boolean;
             rename: boolean;
             report: boolean;
             call: boolean;
@@ -48744,6 +49868,24 @@ export interface components {
             alsoJoins: components["schemas"]["InviteChainGroup"][];
             parentRequired: components["schemas"]["InviteParentRequired"] | null;
         };
+        ConversationInviteLink: {
+            id: EntityId<"conversationInviteLink">;
+            conversationId: EntityId<"conversation">;
+            createdBy: components["schemas"]["UserSummary"] | null;
+            /** Format: date-time */
+            createdAt: string;
+            joinCount: number;
+        };
+        PublicConversationInviteLink: {
+            conversationName: string | null;
+            inviter: components["schemas"]["Inviter"] | null;
+            participantCount: number;
+            alreadyParticipant: boolean;
+            conversationId: EntityId<"conversation"> | null;
+        };
+        ConversationInviteJoined: {
+            conversationId: EntityId<"conversation">;
+        };
         RecommendedGroup: {
             id: EntityId<"group">;
             slug: string;
@@ -49285,6 +50427,12 @@ export interface components {
                 status: "active" | "pending";
             }[];
             createdGroups: components["schemas"]["GroupSummary"][];
+            conversationJoins: {
+                conversation: {
+                    id: EntityId<"conversation">;
+                    name: string | null;
+                };
+            }[];
         };
         MyIdentityVerification: {
             isVerified: boolean;
@@ -49295,6 +50443,14 @@ export interface components {
             thetaVerifiedAt: string | null;
             request: components["schemas"]["VerificationRequest"] | null;
             heldJoins: components["schemas"]["HeldJoin"][];
+            heldConversationJoins: {
+                conversation: {
+                    id: EntityId<"conversation">;
+                    name: string | null;
+                };
+                /** Format: date-time */
+                createdAt: string;
+            }[];
             heldGroupCreations: {
                 id: EntityId<"heldGroupCreation">;
                 groupName: string;

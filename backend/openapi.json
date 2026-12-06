@@ -1253,7 +1253,6 @@
         "type": "object",
         "properties": {
           "recipientUserIds": {
-            "minItems": 1,
             "type": "array",
             "items": {
               "type": "integer",
@@ -1264,11 +1263,14 @@
           },
           "bodyMarkdown": {
             "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
           }
         },
         "required": [
-          "recipientUserIds",
-          "bodyMarkdown"
+          "recipientUserIds"
         ],
         "additionalProperties": false
       },
@@ -2836,6 +2838,15 @@
           "firstName",
           "lastName"
         ],
+        "additionalProperties": false
+      },
+      "CreateConversationInviteLinkInput": {
+        "type": "object",
+        "properties": {
+          "replace": {
+            "type": "boolean"
+          }
+        },
         "additionalProperties": false
       },
       "CreatePersonalInviteLinkBodyInput": {
@@ -10124,6 +10135,12 @@
           "addParticipants": {
             "type": "boolean"
           },
+          "inviteLink": {
+            "type": "boolean"
+          },
+          "removeParticipants": {
+            "type": "boolean"
+          },
           "rename": {
             "type": "boolean"
           },
@@ -10143,6 +10160,8 @@
           "markRead",
           "markUnread",
           "addParticipants",
+          "inviteLink",
+          "removeParticipants",
           "rename",
           "report",
           "call"
@@ -15276,6 +15295,120 @@
         ],
         "additionalProperties": false
       },
+      "ConversationInviteLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "x-theta-entity": "conversationInviteLink"
+          },
+          "conversationId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "x-theta-entity": "conversation"
+          },
+          "createdBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "joinCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "createdBy",
+          "createdAt",
+          "joinCount"
+        ],
+        "additionalProperties": false
+      },
+      "PublicConversationInviteLink": {
+        "type": "object",
+        "properties": {
+          "conversationName": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inviter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Inviter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "participantCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "alreadyParticipant": {
+            "type": "boolean"
+          },
+          "conversationId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "x-theta-entity": "conversation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "conversationName",
+          "inviter",
+          "participantCount",
+          "alreadyParticipant",
+          "conversationId"
+        ],
+        "additionalProperties": false
+      },
+      "ConversationInviteJoined": {
+        "type": "object",
+        "properties": {
+          "conversationId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "x-theta-entity": "conversation"
+          }
+        },
+        "required": [
+          "conversationId"
+        ],
+        "additionalProperties": false
+      },
       "RecommendedGroup": {
         "type": "object",
         "properties": {
@@ -18424,11 +18557,50 @@
             "items": {
               "$ref": "#/components/schemas/GroupSummary"
             }
+          },
+          "conversationJoins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "conversation": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "x-theta-entity": "conversation"
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "conversation"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
           "joins",
-          "createdGroups"
+          "createdGroups",
+          "conversationJoins"
         ],
         "additionalProperties": false
       },
@@ -18506,6 +18678,50 @@
               "$ref": "#/components/schemas/HeldJoin"
             }
           },
+          "heldConversationJoins": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "conversation": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991,
+                      "x-theta-entity": "conversation"
+                    },
+                    "name": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ],
+                  "additionalProperties": false
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                }
+              },
+              "required": [
+                "conversation",
+                "createdAt"
+              ],
+              "additionalProperties": false
+            }
+          },
           "heldGroupCreations": {
             "type": "array",
             "items": {
@@ -18538,6 +18754,7 @@
           "thetaVerifiedAt",
           "request",
           "heldJoins",
+          "heldConversationJoins",
           "heldGroupCreations"
         ],
         "additionalProperties": false
@@ -28517,7 +28734,7 @@
     "/me/verification": {
       "get": {
         "summary": "Din verificering, og hvad der venter på den.",
-        "description": "OSO-1577. Whether the caller is verified and how (`mitid` wins over `theta`), the rule (`requiredFrom`, `enforced`, as on `Me.verification`), their open request for the meeting, and what is kept until they are verified: the joins (`heldJoins`, a Skjult group they hold a link to included) and the launch page's groups (`heldGroupCreations`).",
+        "description": "OSO-1577. Whether the caller is verified and how (`mitid` wins over `theta`), the rule (`requiredFrom`, `enforced`, as on `Me.verification`), their open request for the meeting, and what is kept until they are verified: the joins (`heldJoins`, a Skjult group they hold a link to included), the launch page's groups (`heldGroupCreations`) and the group conversations whose invite link they followed (`heldConversationJoins`, OSO-1713).",
         "x-theta-visibility": "authenticated",
         "x-theta-tier": "stable",
         "responses": {
@@ -30905,6 +31122,1108 @@
       "post": {
         "summary": "Opret konto via et personligt invitationslink.",
         "description": "`POST /invite-links/token/{token}/registrations`, through a personal link: 202 AND AN EMPTY BODY for a new address and a taken one alike, the same rate limit, no password taken. The account is created INACTIVE and in NO group, remembering who invited it; the activation mail sets the password, and only then is the inviter notified. A dead link is `404`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupInviteLinkRegistrationBodyInput"
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "public",
+        "x-theta-tier": "stable",
+        "x-theta-unverified": "allowed",
+        "responses": {
+          "202": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "null"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{id}/invite-link": {
+      "get": {
+        "summary": "Samtalens invitationslink.",
+        "description": "OSO-1713. For whoever `can.inviteLink` (403 otherwise; a non-participant gets the conversation's 404). `data` is `null` when there is no live link: none was made, it was revoked, or its creator has left the conversation, which stops it. No URL and no token in the payload: `POST /conversations/{id}/invite-link/link` mints it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "anyOf": [
+                        {
+                          "$ref": "#/components/schemas/ConversationInviteLink"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Lav samtalens invitationslink, eller et nyt.",
+        "description": "OSO-1713. At most one live link per conversation. Without a body the live link is answered if there is one (a double tap makes one link), else one is made. `{replace: true}` is \"Lav nyt link\": the link there is stops working and a new one is made, in one step. The new link is the caller's and carries THEIR standing: it works while they hold an accepted seat. NO `Idempotency-Key`: the conversation is locked for the write. The URL is not in the response.",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateConversationInviteLinkInput"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "201": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ConversationInviteLink"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Slå invitationslinket fra.",
+        "description": "204. A stamp, not a delete, and the people the link seated stay where they are: revoking closes the door. Anybody who `can.inviteLink` may, not only who made it. `404` when there is no link to revoke.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{id}/invite-link/link": {
+      "post": {
+        "summary": "Hent linkets URL.",
+        "description": "The one place this token leaves the server, for the reason `POST /invite-links/{id}/link` gives: a standing way into the conversation is never in a document that is listed, cached and logged as a read. The link and its QR code are both drawn from `url`. `404` when there is no live link.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/InviteLink"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversation-invite-links/token/{token}": {
+      "get": {
+        "summary": "Se hvilken samtale et invitationslink fører til.",
+        "description": "OSO-1713. Public: following the link before you have an account is the feature. The conversation's name (`null` unnamed), who made the link (name and avatar), and how many are in it. NO messages and no participants. A link that does not work is ONE `404`, whatever the reason: unknown, revoked, its creator left the conversation or may not write to strangers, the caller was removed from it, or somebody in it has blocked the caller or the link's creator. Somebody already in the conversation gets `alreadyParticipant` and its id.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "viewerScoped",
+        "x-theta-tier": "stable",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/PublicConversationInviteLink"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversation-invite-links/token/{token}/join": {
+      "post": {
+        "summary": "Gå med i samtalen via invitationslinket.",
+        "description": "OSO-1713. For somebody who already has an account. Seats the caller `accepted` (they chose to join, so it is not a request), brought in by the link's creator, and writes \"… kom med via invitationslinket\" in the thread; nobody is pushed. IDEMPOTENT: somebody already in gets the conversation back. Somebody who LEFT may come back this way; somebody who was REMOVED may not. A link that does not work is the same `404` as on the token read, never a reason. `422` when the conversation is full. An UNVERIFIED caller's join is kept and answered `403 joinHeld`; it runs when they are verified (`GET /me/verification`'s `heldConversationJoins`).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "in": "path",
+            "name": "token",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "x-theta-unverified": "allowed",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ConversationInviteJoined"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversation-invite-links/token/{token}/registrations": {
+      "post": {
+        "summary": "Opret konto via en samtales invitationslink.",
+        "description": "202 AND AN EMPTY BODY, always, as `POST /invite-links/token/{token}/registrations` and by the same code: a new address and a taken one are answered alike, and the difference is mailed. The account is created INACTIVE and seated nowhere; the join is kept, and runs once the address is proven and the person is verified. Both mails name the conversation.",
         "requestBody": {
           "required": true,
           "content": {
@@ -53339,7 +54658,7 @@
       },
       "post": {
         "summary": "Start en samtale med en eller flere personer.",
-        "description": "`recipientUserIds`, not usernames (D8). Requires an `Idempotency-Key` (D13). `recipientUserIds` naming ONLY YOURSELF starts a note-to-self conversation (`isSelfConversation`); it is not de-duplicated here, as a 1:1 is not — `GET /users/{id}/messaging` finds the existing one. RATE LIMITED at 30 a day (quirk D6) — the cap the old system had and this backend replaced with nothing. NO SHARED GROUP is needed — for a 1:1 since OSO-1341, for two or more recipients since OSO-1576 (the OSO-361 rule that everyone share ONE group is gone). Every recipient is decided as `GET /users/{id}/messaging` decides them: one without prior contact is seated `pending` (a request), and the create is refused (403, naming them when there are several) when any of them takes messages only from people in a shared group (`recipient_setting`) or the sender may not write to strangers (`no_shared_group`). The roster is capped at 100 (422). A RECIPIENT WHO HAS BLOCKED YOU STILL GETS A 201 and is seated `declined`: a 403 would confirm to a spammer that the target is a live account.",
+        "description": "`recipientUserIds`, not usernames (D8). Requires an `Idempotency-Key` (D13). `recipientUserIds` naming ONLY YOURSELF starts a note-to-self conversation (`isSelfConversation`); it is not de-duplicated here, as a 1:1 is not — `GET /users/{id}/messaging` finds the existing one. WITH `name` (OSO-1713) it is a GROUP conversation from the start (`isGroup`), and then, and only then, `recipientUserIds` may be empty and `bodyMarkdown` left out: a chat with nobody in it yet and nothing said, made for its invite link to fill. It is never a note to yourself. RATE LIMITED at 30 a day (quirk D6) — the cap the old system had and this backend replaced with nothing. NO SHARED GROUP is needed — for a 1:1 since OSO-1341, for two or more recipients since OSO-1576 (the OSO-361 rule that everyone share ONE group is gone). Every recipient is decided as `GET /users/{id}/messaging` decides them: one without prior contact is seated `pending` (a request), and the create is refused (403, naming them when there are several) when any of them takes messages only from people in a shared group (`recipient_setting`) or the sender may not write to strangers (`no_shared_group`). The roster is capped at 100 (422). A RECIPIENT WHO HAS BLOCKED YOU STILL GETS A 201 and is seated `declined`: a 403 would confirm to a spammer that the target is a live account.",
         "requestBody": {
           "required": true,
           "content": {
@@ -53826,7 +55145,7 @@
       },
       "patch": {
         "summary": "Giv gruppesamtalen et navn — eller fjern det igen.",
-        "description": "`{name}` is the ONLY writable field on a conversation, and the only title on this surface a screen may render: the private-message topic this resource replaced carried a generated UUID, which is why every client labels a thread with its participants instead. That fallback stays — `null` clears the name and puts it back (§1.7), a value that trims to empty is STORED as `null` rather than as an empty string, and nothing is ever auto-named. A GROUP THREAD — OR ANY THREAD THAT ALREADY HAS A NAME — and then any live seat rather than the creator alone: a name reaches nobody who is not already in the room, so it carries no request with it, unlike `POST /conversations/{id}/participants`. A conversation is renameable as long as it HAS a name, so a group that shrinks to two seats can still change or clear the label its members are looking at; only a thread that never had one is refused. `can.rename` is the same predicate, published. A non-participant gets 404, never 403, and platform staff are not exempt.",
+        "description": "`{name}` is the ONLY writable field on a conversation, and the only title on this surface a screen may render: the private-message topic this resource replaced carried a generated UUID, which is why every client labels a thread with its participants instead. That fallback stays — `null` clears the name and puts it back (§1.7), a value that trims to empty is STORED as `null` rather than as an empty string, and nothing is ever auto-named. A GROUP THREAD — OR ANY THREAD THAT ALREADY HAS A NAME — and then any live seat rather than the creator alone: a name reaches nobody who is not already in the room, so it carries no request with it, unlike `POST /conversations/{id}/participants`. A GROUP IS A STORED FACT (`isGroup`, OSO-1713): one that shrinks to two seats, or has its name cleared, is a group still and stays renameable; only a 1:1 is refused. `can.rename` is the same predicate, published. A non-participant gets 404, never 403, and platform staff are not exempt.",
         "requestBody": {
           "required": true,
           "content": {
@@ -54905,6 +56224,171 @@
             },
             "in": "path",
             "name": "id",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Conversation"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/conversations/{id}/participants/{userId}": {
+      "delete": {
+        "summary": "Fjern en deltager fra samtalen.",
+        "description": "OSO-1713. ANY participant whose seat is accepted may remove anybody else from a GROUP conversation (`can.removeParticipants`, the same predicate; 403 otherwise): a group DM has no admin. Not from a 1:1 or a group's own chat, and not yourself (422: that is `leave`). 404 for somebody who holds no live seat here. The seat ends as a leave does (kept, `left`), and it is NEVER SILENT: the thread gets a system line, `actionCode: \"removed_user\"`, authored by whoever removed and with the removed person's name as `actionText` (\"Anna fjernede Bo fra samtalen\"), which everybody in the conversation sees, later joiners too, and nobody can delete. It raises the others' `hasUnseenActivity` and lifts the thread, as a rename does. Nobody is pushed. A removed person cannot come back through the invite link or `rejoin`; anybody may add them again by hand. An invite link they made stops working. Answers the conversation.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "userId",
             "required": true
           }
         ],

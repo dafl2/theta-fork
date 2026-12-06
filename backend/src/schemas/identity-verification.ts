@@ -38,6 +38,15 @@ export const HeldJoinSchema = z
   })
   .meta({ id: "HeldJoin" });
 
+/**
+ * A kept join of a GROUP CONVERSATION, through its invite link (OSO-1713).
+ * `name` is `null` for a conversation nobody has named ("en gruppesamtale").
+ */
+const HeldConversationSchema = z.object({
+  id: entityId("conversation"),
+  name: z.string().nullable(),
+});
+
 /** What being verified set in motion: the joins and the launch-page groups that were kept. */
 export const VerificationCompletedSchema = z
   .object({
@@ -49,6 +58,11 @@ export const VerificationCompletedSchema = z
       }),
     ),
     createdGroups: z.array(GroupSummarySchema),
+    /**
+     * OSO-1713: the group conversations a kept invite link seated them in. A
+     * client goes into the chat, as it goes into a group.
+     */
+    conversationJoins: z.array(z.object({ conversation: HeldConversationSchema })),
   })
   .meta({ id: "VerificationCompleted" });
 
@@ -65,6 +79,10 @@ export const MyIdentityVerificationSchema = z
     request: VerificationRequestSchema.nullable(),
     /** "Du bliver medlem, når du er verificeret." */
     heldJoins: z.array(HeldJoinSchema),
+    /** OSO-1713: "Du kommer med i samtalen, når du er verificeret." */
+    heldConversationJoins: z.array(
+      z.object({ conversation: HeldConversationSchema, createdAt: timestamp() }),
+    ),
     /** The launch page's groups that are made once the person is verified. */
     heldGroupCreations: z.array(
       z.object({

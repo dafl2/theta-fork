@@ -414,6 +414,61 @@ export const GroupInviteLinkRegistrationBodySchema = z
  * shows a stranger with its link — name, cover, and whether it is open (so the
  * button can say Bliv medlem or Ansøg). Nothing about its members or content.
  */
+/**
+ * A GROUP CONVERSATION'S INVITE LINK, as its participants see it (OSO-1713).
+ * No URL and no token, for the reason `GroupInviteLink` has none: `POST
+ * /conversations/{id}/invite-link/link` mints it. `joinCount` is the people
+ * the link has seated.
+ */
+export const ConversationInviteLinkSchema = z
+  .object({
+    id: entityId("conversationInviteLink"),
+    conversationId: entityId("conversation"),
+    /** Who made it, and whose standing it carries: it stops when they leave. */
+    createdBy: UserSummarySchema.nullable(),
+    createdAt: timestamp(),
+    joinCount: z.number().int().nonnegative(),
+  })
+  .meta({ id: "ConversationInviteLink" });
+
+export const CreateConversationInviteLinkBodySchema = z
+  .strictObject({
+    /**
+     * "Lav nyt link": revoke the link there is and make a new one, in one
+     * step. Without it the live link is answered as it is.
+     */
+    replace: z.boolean().optional(),
+  })
+  .meta({ id: "CreateConversationInviteLink" });
+
+/**
+ * WHAT THE HOLDER OF A CONVERSATION'S LINK MAY SEE, signed in or not: the
+ * chat's name, who invites, and how many are in it. NO MESSAGES, NO
+ * PARTICIPANT NAMES AND NO FACES but the inviter's. A dead link is `404`,
+ * whatever made it dead.
+ */
+export const PublicConversationInviteLinkSchema = z
+  .object({
+    /** `null`: nobody has named it. A client says "en gruppesamtale". */
+    conversationName: z.string().nullable(),
+    /** Who made the link. */
+    inviter: InviterSchema.nullable(),
+    participantCount: z.number().int().nonnegative(),
+    /**
+     * The viewer already holds a seat: the client goes straight to
+     * `conversationId` instead of offering to join. `null` for everybody
+     * else, who are not told which conversation this is.
+     */
+    alreadyParticipant: z.boolean(),
+    conversationId: entityId("conversation").nullable(),
+  })
+  .meta({ id: "PublicConversationInviteLink" });
+
+/** `POST /conversation-invite-links/token/{token}/join`: where to go. */
+export const ConversationInviteJoinedSchema = z
+  .object({ conversationId: entityId("conversation") })
+  .meta({ id: "ConversationInviteJoined" });
+
 export const RecommendedGroupSchema = z
   .object({
     id: entityId("group"),

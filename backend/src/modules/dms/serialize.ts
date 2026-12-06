@@ -33,7 +33,6 @@ import type {
 } from "../../schemas/dms.ts";
 import {
   conversationCapabilities,
-  isGroupConversation,
   type ConversationViewer,
 } from "./capabilities.ts";
 
@@ -142,24 +141,28 @@ export function viewerOf(
     isGroupChat: view.groupId != null,
     suspendedInGroup: view.viewer.suspendedUntil != null,
     isSelfConversation: isSelfConversation(view, viewerId),
+    isGroup: view.isGroup,
+    strangersRevoked: view.viewer.strangersRevoked,
     callsEnabledForViewer: view.viewer.callsEnabled,
     callableOthers: view.callableOthers,
   };
 }
 
 /**
- * A NOTE-TO-SELF CONVERSATION: no group's chat, and every seat it has ever
- * had — the left ones too — is the viewer's own. Counting `formerSeats` is what
+ * A NOTE-TO-SELF CONVERSATION: no group's chat, not a group conversation (one
+ * started for its invite link holds only its creator at first, OSO-1713), and
+ * every seat it has ever had — the left ones too — is the viewer's own. Counting `formerSeats` is what
  * keeps a 1:1 whose other half walked out from being called one: that thread
  * is still WITH the person who left (`titleUsers`). `dmsRepo`'s
  * `findSelfConversationId` draws the same line in SQL.
  */
 export function isSelfConversation(
-  view: Pick<ConversationV1View, "seats" | "formerSeats" | "deletedSeatCount" | "groupId">,
+  view: Pick<ConversationV1View, "seats" | "formerSeats" | "deletedSeatCount" | "groupId" | "isGroup">,
   viewerId: number,
 ): boolean {
   return (
     view.groupId == null &&
+    !view.isGroup &&
     view.formerSeats.length === 0 &&
     view.deletedSeatCount === 0 &&
     view.seats.length === 1 &&
@@ -231,7 +234,7 @@ function titleUsers(
  * inbox row show the same face.
  */
 export function conversationAvatar(
-  view: Pick<ConversationV1View, "seats" | "formerSeats" | "participantCount"> &
+  view: Pick<ConversationV1View, "seats" | "formerSeats" | "isGroup"> &
     Partial<Pick<ConversationV1View, "group" | "deletedSeatCount">>,
   viewerId: number,
 ): { small: string; medium: string; large: string } {
@@ -254,7 +257,7 @@ export function conversationAvatar(
     name: displayName(u),
     avatarUploadId: u.avatarUploadId,
   }));
-  if (isGroupConversation(view.participantCount) && first && second) {
+  if (view.isGroup && first && second) {
     return groupAvatarObject(first, second);
   }
   return avatarObject(first ?? { name: "", avatarUploadId: null });
@@ -277,7 +280,7 @@ export function serializeConversation(
     // follows a rename of it: it has no name of its own (`can.rename` is off).
     name: view.name ?? view.group?.name ?? null,
     avatar: conversationAvatar(view, viewerId),
-    isGroup: isGroupConversation(view.participantCount) || view.groupId != null,
+    isGroup: view.isGroup || view.groupId != null,
     isSelfConversation: isSelfConversation(view, viewerId),
     group: view.group ? groupSummary(view.group) : null,
     createdBy: view.createdBy ? userSummary(view.createdBy) : null,

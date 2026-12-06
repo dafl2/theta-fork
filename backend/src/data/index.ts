@@ -21,6 +21,7 @@ export * as userFeaturesRepo from "./user-features.ts";
 export * as contentRepo from "./content.ts";
 export * as postReadsRepo from "./post-reads.ts";
 export * as dmsRepo from "./dms.ts";
+export * as conversationInvitesRepo from "./conversation-invites.ts";
 export * as callsRepo from "./calls.ts";
 export * as contentReportsRepo from "./content-reports.ts";
 export * as groupReportsRepo from "./group-reports.ts";

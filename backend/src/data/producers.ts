@@ -1,6 +1,7 @@
 import { and, eq, inArray, isNotNull, isNull, ne, not, sql } from "drizzle-orm";
 import {
   conversationParticipants,
+  conversations,
   dmBlocks,
   dmReports,
   eventGroups,
@@ -745,6 +746,16 @@ export async function reactedMessageBody(
     "",
   );
   return opened === "" ? null : opened;
+}
+
+/** `conversations.is_group`: a DM that is a group conversation however few are seated now (OSO-1713). */
+export async function dmIsGroup(ctx: DataContext, conversationId: number): Promise<boolean> {
+  const rows = await ctx.tx
+    .select({ isGroup: conversations.isGroup })
+    .from(conversations)
+    .where(eq(conversations.id, conversationId))
+    .limit(1);
+  return rows[0]?.isGroup ?? false;
 }
 
 /** Everyone still seated, including the author — the `participant_count`. */

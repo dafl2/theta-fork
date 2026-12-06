@@ -53,6 +53,14 @@ export function personalInviteLinkUrl(token: string): string {
   return appUrl(`/invitationer/personlig/${token}`);
 }
 
+/**
+ * Where a group conversation's invite link points (OSO-1713): the chat's
+ * name, who invites, and "Gå med i samtalen" or the signup form.
+ */
+export function conversationInviteLinkUrl(token: string): string {
+  return appUrl(`/invitationer/samtale/${token}`);
+}
+
 /** A Messenger import's claim link for one name (OSO-1021). */
 export function messengerClaimUrl(token: string): string {
   return appUrl(`/invitationer/messenger/${token}`);

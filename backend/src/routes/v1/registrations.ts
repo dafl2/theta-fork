@@ -9,7 +9,11 @@ import { hashToken } from "../../auth/tokens.ts";
 import { expandInviteToken } from "../../modules/auth/tokens.ts";
 import { ANONYMOUS, authRepo, identityVerificationRepo, personalInvitesRepo, usersRepo, withData } from "../../data/index.ts";
 import { activateOrHoldLinkJoins } from "../../modules/verification/held.ts";
-import { completeHeld, type CompletedHeld } from "./verification-completion.ts";
+import {
+  completeHeld,
+  completeHeldConversationJoins,
+  type CompletedHeld,
+} from "./verification-completion.ts";
 import { isHeldBack } from "../../modules/verification/policy.ts";
 import { notifyInviteeJoined } from "../../modules/notifications/producers.ts";
 import { AUTHENTICATED, defineRoute, PUBLIC } from "../../http/define-route.ts";
@@ -510,6 +514,15 @@ export async function registrationRoutes(app: FastifyInstance): Promise<void> {
 
       if (minted.firstActivation) await tellInviterOfActivation(request, minted.user.id);
       await announceAfterSignup(request.log, minted.parentJoins);
+      /**
+       * OSO-1713: an account made through a group conversation's invite link
+       * kept that join from the signup form on. Held back, it waits for the
+       * verification (`completeHeld`); otherwise the proven address was all
+       * that was missing, and it runs now. It never fails the activation.
+       */
+      if (!(await request.data((ctx) => isHeldBack(ctx, minted.user.id)))) {
+        await completeHeldConversationJoins(minted.user.id, request.log);
+      }
 
       return ok(session);
     },

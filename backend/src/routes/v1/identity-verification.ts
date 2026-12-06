@@ -144,18 +144,21 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
       "`theta`), the rule (`requiredFrom`, `enforced`, as on `Me.verification`), " +
       "their open request for the meeting, and what is kept until they are " +
       "verified: the joins (`heldJoins`, a Skjult group they hold a link to " +
-      "included) and the launch page's groups (`heldGroupCreations`).",
+      "included), the launch page's groups (`heldGroupCreations`) and the " +
+      "group conversations whose invite link they followed " +
+      "(`heldConversationJoins`, OSO-1713).",
     response: { data: MyIdentityVerificationSchema },
     handler: async (request) => {
       const viewer = request.requireUser();
       const result = await request.data(async (ctx) => {
-        const [method, mitIdVerifiedAt, grant, open, joins, creations] = await Promise.all([
+        const [method, mitIdVerifiedAt, grant, open, joins, creations, conversationJoins] = await Promise.all([
           identityVerificationRepo.methodOf(ctx, viewer.id),
           identityVerificationRepo.mitIdVerifiedAt(ctx, viewer.id),
           identityVerificationRepo.findLiveGrant(ctx, viewer.id),
           identityVerificationRepo.findOpenRequest(ctx, viewer.id),
           identityVerificationRepo.listOwnHeldJoins(ctx),
           identityVerificationRepo.listHeldGroupCreations(ctx, viewer.id),
+          identityVerificationRepo.listOwnHeldConversationJoins(ctx),
         ]);
         return {
           isVerified: method !== null,
@@ -169,6 +172,10 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
             createdAt: h.createdAt.toISOString(),
           })),
           heldGroupCreations: creations.map((c) => ({ id: c.id, groupName: c.groupName })),
+          heldConversationJoins: conversationJoins.map((h) => ({
+            conversation: { id: h.conversationId, name: h.name },
+            createdAt: h.createdAt.toISOString(),
+          })),
         };
       });
       return ok(result);

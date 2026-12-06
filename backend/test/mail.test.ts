@@ -8,6 +8,8 @@ import {
   buildExistingUserInviteEmail,
   buildFeedbackReceivedEmail,
   buildFeedbackReplyEmail,
+  buildConversationLinkActivationEmail,
+  buildConversationLinkExistingUserEmail,
   buildGroupLinkActivationEmail,
   buildGroupLinkExistingUserEmail,
   buildInviteEmail,
@@ -811,6 +813,9 @@ describe("templates", () => {
       // design pass it was never in.
       buildGroupLinkActivationEmail({ to: "a@x.test", groupName: "G", url: "https://x/8" }),
       buildGroupLinkExistingUserEmail({ to: "a@x.test", groupName: "G", url: "https://x/9" }),
+      // A group conversation's link (OSO-1713), named and not.
+      buildConversationLinkActivationEmail({ to: "a@x.test", conversationName: "G", url: "https://x/8" }),
+      buildConversationLinkExistingUserEmail({ to: "a@x.test", conversationName: null, url: "https://x/9" }),
       // The launch page's (OSO-1499).
       buildGroupCreationConfirmEmail({ to: "a@x.test", url: "https://x/c", code: "123456", groupName: "G" }),
       // Open sign-up's code (2026-11-27).

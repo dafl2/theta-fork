@@ -9,7 +9,7 @@ import { once, optionalIdempotencyKey, requestFingerprint } from "../../http/ide
 import { Problem } from "../../http/problems.ts";
 import { requireSiteAdmin } from "../../http/site-admin.ts";
 import { stateHit, stateOfPayload } from "../../http/state.ts";
-import { canCall, isGroupConversation } from "../../modules/dms/capabilities.ts";
+import { canCall } from "../../modules/dms/capabilities.ts";
 import { viewerOf } from "../../modules/dms/serialize.ts";
 import { cancelRing, failCallForRoomError, notifyCallStartedForJob, planRing } from "../../modules/notifications/call-ring.ts";
 import { writeCallItem } from "../../modules/notifications/call-items.ts";
@@ -283,7 +283,7 @@ export async function callRoutes(app: FastifyInstance): Promise<void> {
           // so the ring threshold and `callFull` count who can take part.
           const accepted = await callsRepo.callSeats(ctx, conversationId);
           if (accepted.length > CALL_MAX_PARTICIPANTS) throw new Problem("callFull");
-          const kind: CallKind = isGroupConversation(view.participantCount) ? "group" : "direct";
+          const kind: CallKind = view.isGroup ? "group" : "direct";
           const ringMode: CallRingMode =
             kind === "group" && (request.body.ring === false || accepted.length > GROUP_RING_MAX_MEMBERS)
               ? "notify"
