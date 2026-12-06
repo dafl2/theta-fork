@@ -1,6 +1,8 @@
 import type { DataContext } from "../../data/context.ts";
 import { eventsRepo, groupsRepo } from "../../data/index.ts";
 import { Problem } from "../../http/problems.ts";
+import { t } from "../../lib/i18n.ts";
+import eventMessages from "../../messages/events.ts";
 import type { RsvpStatus } from "../../schemas/events.ts";
 import { joinGroup } from "../groups/join.ts";
 import { notifyEventRsvp, withdrawEventAttendanceRequested } from "../notifications/producers.ts";
@@ -43,6 +45,10 @@ export async function answerEvent(
    */
   const before = await eventsRepo.lockEventForRsvp(ctx, eventId, userId);
   if (!before) throw new Problem("notFound");
+  // OSO-1643 (D8): the organizers took them off; every way in ends here.
+  if (status !== "not_going" && (await eventsRepo.isRemovedFromEvent(ctx, eventId, userId))) {
+    throw new Problem("forbidden", { message: t(eventMessages).removedFromEvent });
+  }
   // Saying `not_going` withdraws: it reaches nobody new.
   if (status !== "not_going") await refuseReviewAccountOutsideEvent(ctx, userId, eventId);
 

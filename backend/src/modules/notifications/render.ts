@@ -584,6 +584,11 @@ export function renderNotification(input: RenderInput): RenderedNotification {
       set("eventTitle", eventTitle);
       text = m.eventMention(actorName, eventTitle ?? "");
       break;
+    case "eventPost":
+      set("actorName", actorName);
+      set("eventTitle", eventTitle);
+      text = m.eventPost(actorName, eventTitle ?? "");
+      break;
     case "eventReminder":
       set("eventTitle", eventTitle);
       text = m.eventReminder(eventTitle ?? "");

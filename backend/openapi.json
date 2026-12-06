@@ -142,6 +142,38 @@
               "type"
             ],
             "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "event"
+              },
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "event_cover"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
           }
         ]
       },
@@ -2363,7 +2395,6 @@
             ]
           },
           "groupIds": {
-            "minItems": 1,
             "maxItems": 20,
             "type": "array",
             "items": {
@@ -2372,6 +2403,12 @@
               "maximum": 9007199254740991,
               "x-theta-entity": "group"
             }
+          },
+          "groupless": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean"
           },
           "repeat": {
             "anyOf": [
@@ -2407,8 +2444,7 @@
         },
         "required": [
           "title",
-          "startsAt",
-          "groupIds"
+          "startsAt"
         ],
         "additionalProperties": false
       },
@@ -2582,6 +2618,9 @@
               "x-theta-entity": "group"
             }
           },
+          "listed": {
+            "type": "boolean"
+          },
           "id": {},
           "isPubliclyVisible": {},
           "createdAt": {},
@@ -2608,7 +2647,9 @@
           "myAttendanceRequest": {},
           "pendingRequestCount": {},
           "can": {},
-          "series": {}
+          "series": {},
+          "groupless": {},
+          "viewerRemoved": {}
         },
         "additionalProperties": false
       },
@@ -4463,6 +4504,38 @@
               "type": {
                 "type": "string",
                 "const": "profile_cover"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "event"
+              },
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "type",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "event_cover"
               }
             },
             "required": [
@@ -9022,6 +9095,25 @@
         ],
         "additionalProperties": false
       },
+      "DiscussionEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "x-theta-entity": "event"
+          },
+          "groupless": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "groupless"
+        ],
+        "additionalProperties": false
+      },
       "PostCard": {
         "type": "object",
         "properties": {
@@ -9033,6 +9125,9 @@
           },
           "group": {
             "$ref": "#/components/schemas/GroupSummary"
+          },
+          "discussionEvent": {
+            "$ref": "#/components/schemas/DiscussionEvent"
           },
           "author": {
             "anyOf": [
@@ -9381,6 +9476,9 @@
           },
           "group": {
             "$ref": "#/components/schemas/GroupSummary"
+          },
+          "discussionEvent": {
+            "$ref": "#/components/schemas/DiscussionEvent"
           },
           "author": {
             "anyOf": [
@@ -12069,7 +12167,8 @@
           "event_attendance_approved",
           "event_attendance_declined",
           "joined_via_sub_group",
-          "group_report_resolved"
+          "group_report_resolved",
+          "event_post"
         ],
         "x-theta-open-enum": true
       },
@@ -13250,6 +13349,9 @@
           },
           "manageAttendance": {
             "type": "boolean"
+          },
+          "removeAttendees": {
+            "type": "boolean"
           }
         },
         "required": [
@@ -13262,7 +13364,8 @@
           "commentWithAttachment",
           "readDiscussion",
           "requestAttendance",
-          "manageAttendance"
+          "manageAttendance",
+          "removeAttendees"
         ],
         "additionalProperties": false
       },
@@ -13750,6 +13853,15 @@
               }
             ]
           },
+          "groupless": {
+            "type": "boolean"
+          },
+          "listed": {
+            "type": "boolean"
+          },
+          "viewerRemoved": {
+            "type": "boolean"
+          },
           "can": {
             "$ref": "#/components/schemas/EventCapabilities"
           }
@@ -13794,7 +13906,28 @@
           "commentCount",
           "postCount",
           "series",
+          "groupless",
+          "listed",
+          "viewerRemoved",
           "can"
+        ],
+        "additionalProperties": false
+      },
+      "EventRemoval": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/UserSummary"
+          },
+          "removedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "user",
+          "removedAt"
         ],
         "additionalProperties": false
       },
@@ -14181,6 +14314,9 @@
           },
           "group": {
             "$ref": "#/components/schemas/GroupSummary"
+          },
+          "discussionEvent": {
+            "$ref": "#/components/schemas/DiscussionEvent"
           },
           "author": {
             "anyOf": [
@@ -62787,10 +62923,624 @@
         }
       }
     },
+    "/events/{id}/removals/{userId}": {
+      "put": {
+        "summary": "Fjern en person fra begivenheden.",
+        "description": "OSO-1643, a GROUPLESS event only, `can.removeAttendees` (`403` otherwise). Their answer (or request) and any co-organizer grant go; until the `DELETE` they cannot answer or ask again (`403`) and do not read the discussion, while the event's page still opens for them. The author cannot be removed (`422`). Idempotent: `204` also when they already were.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Fortryd at en person blev fjernet fra begivenheden.",
+        "description": "OSO-1643. `can.removeAttendees`, as the `PUT`. They may answer again; their old answer does not come back. `204` also when they were not removed.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "userId",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "204": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{id}/removals": {
+      "get": {
+        "summary": "De personer, arrangørerne har fjernet fra begivenheden.",
+        "description": "OSO-1643. `can.removeAttendees`, as the `PUT`; newest first. For the undo.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/EventRemoval"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/events/{id}/mention-candidates": {
+      "get": {
+        "summary": "Dem, man kan nævne i en begivenheds diskussion.",
+        "description": "OSO-1643 (D10), a GROUPLESS event: its organizers and the people going or interested, not the caller, ordered by name. `404` for a group event (its composer names the discussion group's members) and for a caller who does not read the discussion (`can.readDiscussion`).",
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "x-theta-visibility": "authenticated",
+        "x-theta-tier": "stable",
+        "responses": {
+          "200": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UserSummary"
+                      }
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/ResponseMeta"
+                    }
+                  },
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/events/{id}/editors/{userId}": {
       "put": {
         "summary": "Gør et medlem til redaktør af begivenheden.",
-        "description": "OSO-1228. `can.manageEditors`: while a group organizes the event, an active admin of THAT group; otherwise the creator or an active admin of one of its groups — never an editor. The person must be an ACTIVE member of one of the event's groups (`422`); their rights lapse while they are not, and come back if they rejoin; an id that is nobody's is the same `422`. Naming the creator is a no-op. A new editor is notified.",
+        "description": "OSO-1228. `can.manageEditors`: while a group organizes the event, an active admin of THAT group; otherwise the creator or an active admin of one of its groups — never an editor. The person must be an ACTIVE member of one of the event's groups (`422`); their rights lapse while they are not, and come back if they rejoin; an id that is nobody's is the same `422`. Naming the creator is a no-op. OSO-1643: on a groupless event the person must instead be GOING or INTERESTED and not removed (`422`). A new editor is notified.",
         "parameters": [
           {
             "schema": {

@@ -64,7 +64,7 @@ function groupDoc(ref: string): Group | null {
 
 // --- events -----------------------------------------------------------------------
 const text = (s: string): Block => ({ type: "paragraph", content: [{ type: "text", text: s }] });
-const can = { edit: false, delete: false, manageEditors: false, rsvp: true, rsvpGoing: true, comment: true, commentWithAttachment: true, readDiscussion: true, requestAttendance: false, manageAttendance: false };
+const can = { edit: false, delete: false, manageEditors: false, rsvp: true, rsvpGoing: true, comment: true, commentWithAttachment: true, readDiscussion: true, requestAttendance: false, manageAttendance: false, removeAttendees: false };
 
 function event(id: number, e: Partial<EventDoc> & Pick<EventDoc, "title" | "startsAt" | "groups">): EventDoc {
   return {
@@ -84,6 +84,9 @@ function event(id: number, e: Partial<EventDoc> & Pick<EventDoc, "title" | "star
     openSignup: false,
     inviteOnly: false,
     series: null,
+    groupless: false,
+    listed: false,
+    viewerRemoved: false,
     requestQuestion: null,
     myAttendanceRequest: null,
     pendingRequestCount: null,

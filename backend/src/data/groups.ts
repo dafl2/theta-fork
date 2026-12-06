@@ -609,7 +609,8 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
   //
   // THE PREDICATES ARE WRITTEN OUT, for a signed-in viewer: `ownPostExcluded`,
   // `postContainerVisible` (with `eventListed`, `groupVisible`,
-  // `effectiveMembership`, `eventAttendee`, `eventInvited`) and `publishedSql`,
+  // `effectiveMembership`, `eventAttendee`, `eventInvited`, and OSO-1643's
+  // `grouplessEvent`, `grouplessOrganizer`, `removedFromEvent`) and `publishedSql`,
   // as src/db/visibility.ts renders them today. test/hot-statements-raw.test.ts
   // keeps the Drizzle version, built from those live helpers, and fails when
   // this text and theirs part (it compares the two statements' SQL text, and
@@ -668,7 +669,7 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                          WHERE ear.event_id = pcv.id
                            AND ear.user_id = ${viewerId}
                            AND ear.status IN ('going', 'interested')
-                           AND (
+                           AND ((
                              eae.is_public
                              AND NOT eae.is_private
                              AND EXISTS (
@@ -679,10 +680,12 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                                   AND epgg.allow_public_posts
                                   AND (epgg.parent_id IS NULL OR epgg.audience = 'open')
                              )
-                           )
+                           ) OR EXISTS (SELECT 1 FROM events evg WHERE evg.id = eae.id AND evg.groupless))
+                           AND NOT EXISTS (SELECT 1 FROM event_removals evr
+                                            WHERE evr.event_id = eae.id AND evr.user_id = ${viewerId})
                       ))
                     END
-                    OR EXISTS (
+                    OR (EXISTS (
                       SELECT 1 FROM event_invitees evi
                         JOIN events evie ON evie.id = evi.event_id AND evie.invite_only
                         JOIN users eviu ON eviu.id = ${viewerId}
@@ -691,6 +694,16 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                          AND eviu.active
                          AND NOT eviu.staged
                          AND eviu.deleted_at IS NULL
+                    ) AND NOT EXISTS (SELECT 1 FROM events evg WHERE evg.id = pcv.id AND evg.groupless))
+                    OR EXISTS (
+                      SELECT 1 FROM events evo
+                       WHERE evo.id = pcv.id
+                         AND evo.groupless
+                         AND (evo.author_id = ${viewerId}
+                              OR (EXISTS (SELECT 1 FROM event_editors evoe
+                                           WHERE evoe.event_id = evo.id AND evoe.user_id = ${viewerId})
+                                  AND NOT EXISTS (SELECT 1 FROM event_removals evr
+                                                   WHERE evr.event_id = evo.id AND evr.user_id = ${viewerId})))
                     )
                   )
              )

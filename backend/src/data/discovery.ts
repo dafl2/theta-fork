@@ -11,7 +11,7 @@ import {
   users,
 } from "../db/schema/index.ts";
 import {
-  eventListed,
+  eventFindable,
   groupListed,
   groupVisible,
   inEffectiveMemberships,
@@ -1534,7 +1534,8 @@ export async function searchRanked(
        WHERE ${gate}
          AND e.deleted_at IS NULL
          AND ${match}
-         AND ${eventListed(sql`e.id`, sql`e.is_private`, viewer)}
+         -- OSO-1643: plus a groupless event its organizer shows on Theta.
+         AND ${eventFindable(sql`e.id`, sql`e.is_private`, viewer)}
          AND ${inGroupEvents}
          AND ${keyset("event", rank, null, sql`e.id`)}`);
 

@@ -288,6 +288,9 @@ export async function moderationRoutes(app: FastifyInstance): Promise<void> {
                   message: t(postMessages).cannotReportOwn,
                 });
               }
+              // OSO-1643 (D7): a groupless discussion has no group queue;
+              // a report goes to Theta (`POST /posts/{id}/reports`).
+              if (viewer.groupless) throw new Problem("forbidden");
               if (viewer.canModerate) {
                 /**
                  * A BEHAVIOUR CHANGE, and it is deliberate. The legacy handler

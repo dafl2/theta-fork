@@ -91,6 +91,8 @@ export async function confirmEventSignup(
       // cannot say.
       const own = await eventsRepo.lockEventForRsvp(ctx, event.id, intent.userId);
       if (own?.viewerStatus === "declined" && !facts?.canEdit) return landing("closed");
+      // OSO-1643 (D8): removed by the organizers.
+      if (await eventsRepo.isRemovedFromEvent(ctx, event.id, intent.userId)) return landing("closed");
       if (event.inviteOnly && !facts?.isInvited) {
         if (own?.viewerStatus === "going" || own?.viewerStatus === "interested") {
           return landing(own.viewerStatus);

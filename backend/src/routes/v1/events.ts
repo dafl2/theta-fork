@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { contentRepo, eventsRepo, groupsRepo } from "../../data/index.ts";
 import type { DataContext } from "../../data/context.ts";
@@ -56,6 +56,7 @@ import {
   notifyEventCards,
   notifyEventCreated,
   notifyEventMentions,
+  notifyGrouplessEventPost,
   notifyEventUpdated,
   notifyModerationVerdict,
 } from "../../modules/notifications/producers.ts";
@@ -369,19 +370,25 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
 
       const key = requireIdempotencyKey(request);
       const requestHash = requestFingerprint(request);
+      if (body.groupless === true) requireVerifiedAccount(request);
 
       const created = await request.data(async (ctx) =>
         once(
           ctx,
           { userId: user.id, key, requestHash, status: 201 },
           async () => {
-            const groupIds = await assertGroupsWritable(ctx, body.groupIds);
+            // OSO-1643: an event in no group, or one in at least one.
+            const groupless = body.groupless === true;
+            if (groupless) refuseGrouplessShape(body);
+            else if (!body.groupIds?.length) throw fieldProblem("groupIds", t(eventMessages).groupsRequired);
+            else if (body.listed === true) throw fieldProblem("listed", t(eventMessages).listedNeedsGroupless);
+            const groupIds = groupless ? [] : await assertGroupsWritable(ctx, body.groupIds ?? []);
             await refuseSuspendedHosts(ctx, groupIds);
             // Strangers sign up for a public event, and join its group.
-            if (body.isPublic === true || body.openSignup === true) {
+            if (groupless || body.isPublic === true || body.openSignup === true) {
               await refuseReviewAccount(ctx, user.id);
             }
-            const coverId = await resolveCover(ctx, body.coverUploadId, groupIds);
+            const coverId = await resolveCover(ctx, body.coverUploadId, groupIds, groupless);
             // OSO-1228: a group the creator administers may organize it from the start.
             const hostGroupId = await settleHost(ctx, { current: null, next: body.hostGroupId ?? null, groupIds });
 
@@ -407,14 +414,17 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
                 endsAt: body.endsAt ? shiftDays(body.endsAt, days) : null,
                 coverImageId: coverId,
                 capacity: body.capacity ?? null,
-                isPrivate: pub.isPrivate ?? false,
-                isPublic: pub.isPublic ?? false,
-                openSignup: body.openSignup ?? false,
+                // A groupless event is open by its link and takes sign-ups (D2).
+                isPrivate: groupless ? false : (pub.isPrivate ?? false),
+                isPublic: groupless ? true : (pub.isPublic ?? false),
+                openSignup: groupless ? true : (body.openSignup ?? false),
                 signupGroupId: body.signupGroupId ?? null,
                 hostGroupId: hostGroupId ?? null,
                 inviteOnly: body.inviteOnly ?? false,
                 requestQuestion: body.requestQuestion ?? null,
                 groupIds,
+                groupless,
+                listed: groupless && body.listed === true,
               });
               await settleSignup(ctx, id, body, true);
               ids.push(id);
@@ -426,16 +436,23 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
             // the notification is the line below, and it stays the only one.
             // A series has ONE card and ONE notification, its first date's;
             // the other dates are silent (OSO-1283).
-            const chatCards = await syncAnnouncements(
-              ctx,
-              { id, title: body.title, startsAt: body.startsAt, series: series ?? null },
-              true,
-              { shareInChats: true },
-            );
+            //
+            // OSO-1643 (D12): a groupless event has no group to announce it
+            // in or to tell: no card, no "new event" notification.
+            const chatCards = groupless
+              ? []
+              : await syncAnnouncements(
+                  ctx,
+                  { id, title: body.title, startsAt: body.startsAt, series: series ?? null },
+                  true,
+                  { shareInChats: true },
+                );
 
             // Inside the transaction, as on /theta: the notification and the
             // event are one act or neither happened.
-            await notifyEventCreated(ctx, { eventId: id, actorId: user.id, ...(series ? { series } : {}) });
+            if (!groupless) {
+              await notifyEventCreated(ctx, { eventId: id, actorId: user.id, ...(series ? { series } : {}) });
+            }
             // Everyone the description names is new on a new event. A person
             // in the audience gets BOTH rows: "new event" and "named in it".
             await notifyEventMentions(ctx, {
@@ -530,6 +547,18 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
           throw new Problem("readOnlyField", { fields: readOnly });
         }
 
+        // OSO-1643: groupless is fixed at creation, and so is its shape;
+        // "Vis på Theta" is the one thing about it an organizer switches.
+        if (before.groupless) {
+          if (body.groupIds !== undefined) {
+            throw fieldProblem("groupIds", t(eventMessages).grouplessStaysGroupless);
+          }
+          refuseGrouplessShape(body);
+          if (body.listed === true && !before.listed) requireVerifiedAccount(request);
+        } else if (body.listed === true) {
+          throw fieldProblem("listed", t(eventMessages).listedNeedsGroupless);
+        }
+
         /**
          * THE GROUP SET IS SETTLED BEFORE THE COVER, because the cover's scope
          * is checked against the groups the event WILL be in. Attaching a
@@ -583,6 +612,8 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
         if (body.signupGroupId !== undefined) patch.signupGroupId = body.signupGroupId;
         if (body.inviteOnly !== undefined) patch.inviteOnly = body.inviteOnly;
         if (body.requestQuestion !== undefined) patch.requestQuestion = body.requestQuestion;
+        // `listed: false` on a group event is the value it has: a no-op echo.
+        if (body.listed !== undefined && before.groupless) patch.listed = body.listed;
         // OSO-1228: the organizer, held to the groups the event will be in.
         if (body.hostGroupId !== undefined || groupIds) {
           const host = await settleHost(ctx, {
@@ -597,6 +628,7 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
             ctx,
             body.coverUploadId,
             groupIds ?? (await currentGroupIds(ctx, id)),
+            before.groupless,
           );
         }
 
@@ -869,6 +901,8 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
           (await eventsRepo.eventViewerFactsFor(ctx, [id])).get(id) ??
           eventsRepo.NO_EVENT_VIEWER_FACTS;
         const can = eventCapabilities(eventSubject(event), facts, user.id);
+        // OSO-1643 (D8): the organizers took them off the event.
+        if (facts.isRemoved) throw new Problem("forbidden", { message: t(eventMessages).removedFromEvent });
         if (!can.rsvp) {
           /**
            * INVITE-ONLY: not on the list, no seat already, or declined — the
@@ -1398,7 +1432,10 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
                * — the same `{scope: "group"}` a post in that group declares —
                * because that is where the file becomes readable from.
                */
-              attachmentScope: { scope: "group", target: groupId },
+              attachmentScope: facts.groupless
+                ? // OSO-1643: nobody may upload into the host group.
+                  { scope: "event", target: eventId }
+                : { scope: "group", target: groupId },
               /**
                * `"rows"`, AND THERE ARE NO ROWS — §1.12, AND THE SILENT DATA
                * LOSS THIS CLOSES
@@ -1583,7 +1620,14 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
              * post already notify through `POST /posts/{id}/comments` like
              * any other. Notifying on the post itself — mentions, the group's
              * "new post" fan-out — is a product decision, not a missing link.
+             *
+             * OSO-1643 (D9) made that decision for a GROUPLESS event: its
+             * organizers and attendees hear of a new post, not the author.
+             * Not a held one, as for every fan-out (NP5).
              */
+            if (facts.groupless && !verdict?.hold) {
+              await notifyGrouplessEventPost(ctx, { eventId, postId: post.id, actorId: user.id });
+            }
 
             const writer = await eventPostViewer(ctx, eventId);
             const row = await eventsRepo.findEventPostAsAuthor(ctx, eventId, post.id);
@@ -1837,6 +1881,7 @@ async function resolveCover(
   ctx: DataContext,
   uploadId: number | null | undefined,
   groupIds: number[],
+  groupless = false,
 ): Promise<number | null> {
   if (uploadId == null) return null;
 
@@ -1854,11 +1899,53 @@ async function resolveCover(
 
   const upload = await eventsRepo.findOwnedUpload(ctx, uploadId);
   if (!upload) return refuse();
-  const admitted = groupIds.some((groupId) =>
-    scopeAdmits(upload, { scope: "cover", target: groupId }),
-  );
+  // OSO-1643: a groupless event's cover names no group (`event_cover`).
+  const admitted = groupless
+    ? scopeAdmits(upload, { scope: "event_cover", target: null })
+    : groupIds.some((groupId) => scopeAdmits(upload, { scope: "cover", target: groupId }));
   if (!admitted) return refuse();
   return upload.id;
+}
+
+/** A 422 naming one field. */
+function fieldProblem(path: string, message: string): Problem {
+  return new Problem("validationFailed", { fields: [{ path, code: "validationFailed", message }] });
+}
+
+/**
+ * OSO-1643 (D1): only a VERIFIED account puts an event in no group on Theta
+ * (creates one, or switches "Vis på Theta" on), whether or not
+ * `THETA_VERIFICATION_REQUIRED_FROM` makes verification mandatory for every
+ * write. The same 403 the general gate answers, so a client opens its
+ * verification sheet on it.
+ */
+function requireVerifiedAccount(request: FastifyRequest): void {
+  if (request.authVerification === null) throw new Problem("identityVerificationRequired");
+}
+
+/**
+ * OSO-1643: what a groupless event cannot have (the builder calls, and the
+ * `events_groupless_shape` CHECK): a group, an organizing or sign-up group,
+ * members-only, being closed or without sign-up, a series. Refused by name
+ * rather than ignored, as §1.7 asks of every field.
+ */
+function refuseGrouplessShape(body: {
+  groupIds?: number[] | undefined;
+  hostGroupId?: number | null | undefined;
+  signupGroupId?: number | null | undefined;
+  isPrivate?: boolean | null | undefined;
+  isPublic?: boolean | null | undefined;
+  openSignup?: boolean | null | undefined;
+  repeat?: unknown;
+}): void {
+  const message = t(eventMessages).grouplessShape;
+  if (body.groupIds?.length) throw fieldProblem("groupIds", message);
+  if (body.hostGroupId != null) throw fieldProblem("hostGroupId", message);
+  if (body.signupGroupId != null) throw fieldProblem("signupGroupId", message);
+  if (body.isPrivate === true) throw fieldProblem("isPrivate", message);
+  if (body.isPublic === false) throw fieldProblem("isPublic", message);
+  if (body.openSignup === false) throw fieldProblem("openSignup", message);
+  if (body.repeat != null) throw fieldProblem("repeat", message);
 }
 
 /** OSO-1343: a pin must be in Denmark (the same code as a group's). */

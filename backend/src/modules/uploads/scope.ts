@@ -85,6 +85,10 @@ export const UploadScopeSchema = z
      * review found the hole.
      */
     z.strictObject({ type: z.literal("profile_cover") }),
+    /** OSO-1643: a post or comment in this GROUPLESS event's discussion. */
+    z.strictObject({ type: z.literal("event"), id: z.number().int().positive() }),
+    /** OSO-1643: a groupless event's cover. Names no subject. */
+    z.strictObject({ type: z.literal("event_cover") }),
   ])
   .meta({ id: "UploadScope" });
 
@@ -104,6 +108,7 @@ export function storedScope(input: UploadScopeInput): {
     case "avatar":
     case "feedback":
     case "profile_cover":
+    case "event_cover":
       return { scopeType: input.type, scopeId: null };
     case "document":
       return { scopeType: "document", scopeId: input.groupId };
@@ -111,6 +116,7 @@ export function storedScope(input: UploadScopeInput): {
     case "conversation":
     case "emoji":
     case "cover":
+    case "event":
       return { scopeType: input.type, scopeId: input.id };
   }
 }
@@ -128,6 +134,7 @@ export function wireScope(row: {
     case "avatar":
     case "feedback":
     case "profile_cover":
+    case "event_cover":
       return { type: row.scopeType };
     case "document":
       return row.scopeId == null
@@ -137,6 +144,7 @@ export function wireScope(row: {
     case "conversation":
     case "emoji":
     case "cover":
+    case "event":
       return row.scopeId == null
         ? null
         : { type: row.scopeType, id: row.scopeId };

@@ -584,6 +584,9 @@ const EVENT: ThetaEvent = {
   openSignup: false,
   inviteOnly: false,
   series: null,
+  groupless: false,
+  listed: false,
+  viewerRemoved: false,
   requestQuestion: null,
   myAttendanceRequest: null,
   pendingRequestCount: null,
@@ -606,7 +609,7 @@ const EVENT: ThetaEvent = {
   goingAvatars: [ANNA, JONAS],
   commentCount: 2,
   postCount: 2,
-  can: { edit: false, delete: false, manageEditors: false, rsvp: true, rsvpGoing: true, comment: true, commentWithAttachment: true, readDiscussion: true, requestAttendance: false, manageAttendance: false },
+  can: { edit: false, delete: false, manageEditors: false, rsvp: true, rsvpGoing: true, comment: true, commentWithAttachment: true, readDiscussion: true, requestAttendance: false, manageAttendance: false, removeAttendees: false },
 };
 
 // OSO-1610: what Fælleshaven's chat shows as cards (src/dm/fixtures.ts) — a post with a picture, one with unread
