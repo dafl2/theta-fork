@@ -128,11 +128,11 @@ export default defineMessages({
     signupCodeInvalid: "Koden er forkert eller udløbet. Bed om en ny kode.",
     creatingAccount: "Opretter konto...",
     /** OSO-1390: under every Opret konto (`SignupPrivacyNote`). Information, not a consent: no checkbox. */
-    privacyNote: (policy: LinkFn): ReactNode => (
+    /** The terms of use link first, then the privacy policy (OSO-1390). */
+    privacyNote: (policy: LinkFn, terms: LinkFn): ReactNode => (
       <>
-        Når du opretter en konto, behandler vi dine oplysninger som beskrevet i vores{" "}
-        {policy("privatlivspolitik")}
-        .
+        Når du opretter en konto, accepterer du vores {terms("vilkår for brug")}, og vi
+        behandler dine oplysninger som beskrevet i vores {policy("privatlivspolitik")}.
       </>
     ),
     haveAccount: "Har du allerede en konto?",
@@ -273,11 +273,10 @@ export default defineMessages({
     signupCodeSent: (email) => <>We&apos;ve sent an email to {email} with a six-digit code. Enter it here to finish your account.</>,
     signupCodeInvalid: "The code is wrong or has expired. Ask for a new one.",
     creatingAccount: "Creating account…",
-    privacyNote: (policy) => (
+    privacyNote: (policy, terms) => (
       <>
-        When you create an account, we process your information as described in our{" "}
-        {policy("privacy policy")}
-        .
+        When you create an account, you accept our {terms("terms of use")}, and we process
+        your information as described in our {policy("privacy policy")}.
       </>
     ),
     haveAccount: "Already have an account?",
@@ -394,10 +393,10 @@ export default defineMessages({
     signupCodeSent: (email) => <>{email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut. Kontot naammassiniarlugu maani allaguk.</>,
     signupCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. Kodimik nutaamik qinnuteqarit.",
     creatingAccount: "Konto pilersinneqarpoq…",
-    privacyNote: (policy) => (
+    privacyNote: (policy, terms) => (
       <>
-        Kontomik pilersitsiguit, paasissutissatit{" "}
-        {policy("namminermut paasissutissat pillugit politikkitsinni")}
+        Kontomik pilersitsiguit {terms("atuinermut piumasaqaatitsinnut")} akuersivutit,
+        paasissutissatillu {policy("namminermut paasissutissat pillugit politikkitsinni")}
         {" "}allaqqasut malillugit suliarissavavut.
       </>
     ),

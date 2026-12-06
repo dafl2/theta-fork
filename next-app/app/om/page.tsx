@@ -7,6 +7,7 @@ import { thetaServerApi } from "@/lib/api/theta-server";
 import {
   ACCESSIBILITY_STATEMENT_PATH,
   PRIVACY_POLICY_PATH,
+  TERMS_PATH,
 } from "@/lib/privacy";
 import { INTL_TAG, type Locale } from "@/lib/i18n/core";
 import { getLocale } from "@/lib/i18n/server";
@@ -195,6 +196,7 @@ function Platform({ t }: { t: T }) {
         links={[
           [t.guideLink, USER_GUIDE_PATH],
           [t.privacyLink, PRIVACY_POLICY_PATH],
+          [t.termsLink, TERMS_PATH],
           [t.accessibilityLink, ACCESSIBILITY_STATEMENT_PATH],
           [t.linkInterop, `${PROJECT_SITE}/interoperabilitet/`],
         ]}

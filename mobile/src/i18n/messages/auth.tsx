@@ -41,8 +41,8 @@ export default defineMessages({
     newPasswordLabel: "Adgangskode (mindst 10 tegn)",
     passwordTooShort: "Adgangskoden skal være mindst 10 tegn.",
     creatingAccount: "Opretter konto...",
-    privacyNote: (policy: (text: string) => ReactNode): ReactNode => (
-      <>Når du opretter en konto, behandler vi dine oplysninger som beskrevet i vores {policy("privatlivspolitik")}.</>
+    privacyNote: (policy: (text: string) => ReactNode, terms: (text: string) => ReactNode): ReactNode => (
+      <>Når du opretter en konto, accepterer du vores {terms("vilkår for brug")}, og vi behandler dine oplysninger som beskrevet i vores {policy("privatlivspolitik")}.</>
     ),
     signupCodeSent: (email: ReactNode): ReactNode => (
       <>Vi har sendt en mail til {email} med en seks-cifret kode. Skriv den her for at gøre din konto færdig.</>
@@ -123,7 +123,7 @@ export default defineMessages({
     newPasswordLabel: "Password (at least 10 characters)",
     passwordTooShort: "The password must be at least 10 characters.",
     creatingAccount: "Creating account…",
-    privacyNote: (policy) => <>When you create an account, we process your information as described in our {policy("privacy policy")}.</>,
+    privacyNote: (policy, terms) => <>When you create an account, you accept our {terms("terms of use")}, and we process your information as described in our {policy("privacy policy")}.</>,
     signupCodeSent: (email) => <>We've sent an email to {email} with a six-digit code. Enter it here to finish your account.</>,
     resetHeading: "Reset password",
     resetIntro: "Enter your email and we'll send you a link to reset your password.",
@@ -216,7 +216,7 @@ export default defineMessages({
     newPasswordLabel: "Isissutissaq (minnerpaamik naqinnerit 10)",
     passwordTooShort: "Isissutissaq minnerpaamik naqinnernik 10-inik imaqassaaq.",
     creatingAccount: "Kontomik pilersitsisoqarpoq…",
-    privacyNote: (policy) => <>Kontomik pilersitsiguit paasissutissatit {policy("namminermut paasissutissat pillugit politikkimi")} allaqqasutut suliarissavavut.</>,
+    privacyNote: (policy, terms) => <>Kontomik pilersitsiguit {terms("atuinermut piumasaqaatitsinnut")} akuersivutit, paasissutissatillu {policy("namminermut paasissutissat pillugit politikkimi")} allaqqasutut suliarissavavut.</>,
     signupCodeSent: (email) => <>{email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut. Kontot naammassiniarlugu maani allaguk.</>,
     resetHeading: "Isissutissaq peeruk",
     resetIntro: "E-mailit allaguk, taava isissutissappit nutarternissaanut linkimik nassitsissaagut.",
