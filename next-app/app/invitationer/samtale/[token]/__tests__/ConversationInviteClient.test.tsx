@@ -5,7 +5,6 @@ import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import type { ReactNode } from "react";
 import ConversationInviteClient from "../ConversationInviteClient";
-import { setVerificationRule } from "@/lib/verificationSheet";
 
 /**
  * A group conversation's invitation link — OSO-1713. What a holder of the
@@ -26,11 +25,7 @@ beforeEach(() => {
   router.push.mockClear();
   router.replace.mockClear();
 });
-afterEach(() => {
-  server.resetHandlers();
-  localStorage.clear();
-  setVerificationRule(null);
-});
+afterEach(() => server.resetHandlers());
 afterAll(() => server.close());
 
 const meta = { requestId: "req_test" };
@@ -52,8 +47,8 @@ function linkRoute(link: Partial<typeof LINK> | null = {}) {
   );
 }
 
-function meRoute(signedIn: boolean, verification?: object) {
-  return http.get("/api/v1/me", () => HttpResponse.json({ data: signedIn ? { id: 7, name: "Bo", verification } : null, meta }));
+function meRoute(signedIn: boolean) {
+  return http.get("/api/v1/me", () => HttpResponse.json({ data: signedIn ? { id: 7, name: "Bo" } : null, meta }));
 }
 
 function joinRoute(answer: () => Response) {
@@ -132,46 +127,6 @@ describe("a group conversation's invitation link", () => {
     expect(mitid?.getAttribute("href")).toBe("/verificer?return=%2Finvitationer%2Fsamtale%2Ftok");
     expect(screen.queryByRole("button", { name: "Gå med i samtalen" })).toBeNull();
     expect(router.push).not.toHaveBeenCalled();
-  });
-
-  /** `GET /me/verification`, holding these seats. */
-  const verificationRoute = (chats: { id: number; name: string | null }[]) =>
-    http.get("/api/v1/me/verification", () =>
-      HttpResponse.json({
-        data: {
-          isVerified: false,
-          heldJoins: [],
-          heldGroupCreations: [],
-          heldConversationJoins: chats.map((conversation) => ({ conversation, createdAt: "2026-12-06T10:00:00Z" })),
-        },
-        meta,
-      }),
-    );
-  const UNVERIFIED = { isVerified: false, method: null, requiredFrom: "2026-01-01", enforced: true } as const;
-
-  it("still says the seat is kept after a reload, instead of offering the join again", async () => {
-    server.use(linkRoute(), meRoute(true, UNVERIFIED), joinRoute(() => problem("joinHeld", 403)), verificationRoute([{ id: 45, name: "Fredagsholdet" }]));
-    const first = renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Gå med i samtalen" }));
-    expect(await screen.findByText("Din plads i samtalen er gemt")).toBeTruthy();
-    first.unmount();
-
-    // The reload: nothing in memory, the link's read says nothing about the reader.
-    renderPage();
-    expect(await screen.findByText("Din plads i samtalen er gemt")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Gå med i samtalen" })).toBeNull();
-  });
-
-  it("offers the join again once the kept seat was taken back", async () => {
-    server.use(linkRoute(), meRoute(true, UNVERIFIED), joinRoute(() => problem("joinHeld", 403)), verificationRoute([]));
-    const first = renderPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Gå med i samtalen" }));
-    await screen.findByText("Din plads i samtalen er gemt");
-    first.unmount();
-
-    renderPage();
-    expect(await screen.findByRole("button", { name: "Gå med i samtalen" })).toBeTruthy();
-    expect(screen.queryByText("Din plads i samtalen er gemt")).toBeNull();
   });
 
   it("does not say a mail was sent when the link died before the form was sent", async () => {

@@ -9,7 +9,7 @@ import {
   useRegisterViaConversationInviteLink,
 } from "@/lib/hooks/useConversationInvite";
 import { useMe } from "@/lib/hooks/useCurrentUser";
-import { isJoinHeld, useMyVerification, useVerificationGate } from "@/lib/hooks/useVerification";
+import { isJoinHeld } from "@/lib/hooks/useVerification";
 import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { CenteredCard } from "@/components/CenteredCard";
 import { GetTheApp } from "@/components/GetTheApp";
@@ -42,21 +42,6 @@ import auth from "@/lib/i18n/messages/auth";
  * gone, the reader removed or blocked.
  */
 
-/**
- * "THIS BROWSER WAS TOLD THE SEAT IS KEPT", so a reload says so again instead
- * of offering the join a second time. Remembered here because the link's read
- * does not say which conversation it is to somebody outside it, so what
- * `GET /me/verification` holds cannot be matched to this link. It only counts
- * while the server still holds a seat for the reader (`keptOnServer`). Keyed
- * by a digest: the token is a way in, and is not written to storage.
- */
-const heldKey = (token: string) => {
-  let h = 5381;
-  for (let i = 0; i < token.length; i++) h = ((h * 33) ^ token.charCodeAt(i)) >>> 0;
-  return `theta:held-chat:${h.toString(36)}`;
-};
-const storage = () => (typeof window === "undefined" ? null : window.localStorage);
-
 export default function ConversationInviteClient() {
   const token = useParams().token as string;
   const t = useT(m);
@@ -76,13 +61,8 @@ export default function ConversationInviteClient() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
-  /** Kept by this press, or (`remembered`) by one before a reload. */
-  const [justHeld, setJustHeld] = useState(false);
-  const [remembered] = useState(() => storage()?.getItem(heldKey(token)) === "1");
-  const { readOnly: mustVerify } = useVerificationGate();
-  const { data: mine } = useMyVerification(!!me && mustVerify && remembered);
-  const keptOnServer = mustVerify && (mine?.heldConversationJoins?.length ?? 0) > 0;
-  const held = justHeld || (remembered && keptOnServer);
+  /** Kept by this press. After a reload the button is back, and pressing it answers "kept" again. */
+  const [held, setHeld] = useState(false);
   /** The link died between the read and the press. */
   const [dead, setDead] = useState(false);
 
@@ -144,15 +124,9 @@ export default function ConversationInviteClient() {
               setError(null);
               lock(() =>
                 join.mutateAsync(undefined, {
-                  onSuccess: ({ conversationId }) => {
-                    storage()?.removeItem(heldKey(token));
-                    router.push(`/beskeder/${conversationId}`);
-                  },
+                  onSuccess: ({ conversationId }) => router.push(`/beskeder/${conversationId}`),
                   onError: (err) => {
-                    if (isJoinHeld(err)) {
-                      storage()?.setItem(heldKey(token), "1");
-                      setJustHeld(true);
-                    }
+                    if (isJoinHeld(err)) setHeld(true);
                     else if (isThetaError(err, "notFound")) setDead(true);
                     // The one refusal with a reason: it names nobody.
                     else if (isThetaError(err, "validationFailed")) setError(t.full);
