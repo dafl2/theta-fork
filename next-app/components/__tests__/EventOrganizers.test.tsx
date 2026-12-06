@@ -29,8 +29,8 @@ vi.mock("@/lib/hooks/useGroups", async (orig) => ({
   useCreateGroup: () => ({ mutateAsync: createGroup, isPending: false, isError: false }),
 }));
 vi.mock("@/lib/hooks/useUserSearch", () => ({
-  useUserSearch: (term: string, groupId: number | undefined) => {
-    searchedIn(groupId);
+  useUserSearch: (term: string, groupId: number | undefined, _engaged: boolean, eventId?: number | null) => {
+    searchedIn(groupId, eventId ?? null);
     return term ? [{ id: 7, name: "Bo Bendtsen", avatar: { small: "", medium: "", large: "" } }, person(2, "Ada")] : [];
   },
 }));
@@ -319,9 +319,30 @@ describe("Redaktører", () => {
     } as unknown as ThetaEvent;
     render(<EventEditorsField event={event} myGroups={[group(20, "Haven", "admin")]} />);
     expect((screen.getByLabelText("Søg blandt medlemmer af") as HTMLSelectElement).value).toBe("20");
-    expect(searchedIn).toHaveBeenLastCalledWith(20);
+    expect(searchedIn).toHaveBeenLastCalledWith(20, null);
     fireEvent.change(screen.getByLabelText("Søg blandt medlemmer af"), { target: { value: "30" } });
-    expect(searchedIn).toHaveBeenLastCalledWith(30);
+    expect(searchedIn).toHaveBeenLastCalledWith(30, null);
+  });
+
+  // OSO-1643: an event with no group has no members, only the people coming.
+  it("finds a co-organizer of an event with no group among who is coming, and says why another was refused", () => {
+    const event = { ...base, groups: [], discussionGroupId: null, groupless: true } as unknown as ThetaEvent;
+    editorState = {
+      isError: true,
+      error: new ThetaError({
+        code: "validationFailed",
+        message: "x",
+        status: 422,
+        fields: [{ path: "userId", code: "validationFailed", message: "En medarrangør skal have svaret, at de deltager eller er interesserede." }],
+      }),
+    };
+    render(<EventEditorsField event={event} myGroups={[]} />);
+    expect(screen.queryByLabelText("Find et medlem")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Find en deltager"), { target: { value: "bo" } });
+    expect(searchedIn).toHaveBeenLastCalledWith(undefined, 8);
+    expect(screen.getByRole("alert").textContent).toBe(
+      "En medarrangør skal have svaret, at de deltager eller er interesserede.",
+    );
   });
 
   // L2: the server's reason, where it gave one.

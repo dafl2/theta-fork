@@ -8,6 +8,7 @@ import {
   uploads,
   users,
 } from "../db/schema/index.ts";
+import { eventAttendee, grouplessOrganizer } from "../db/visibility.ts";
 import type { AttachmentKind } from "../lib/mime.ts";
 import type { DataContext } from "./context.ts";
 
@@ -671,7 +672,18 @@ export type UploadScope =
    * personal cover is the uploader's own property in the same way their avatar
    * is, so it authorizes the same way — owner only, no group.
    */
-  | "profile_cover";
+  | "profile_cover"
+  /**
+   * OSO-1643: a file for a post or comment in a GROUPLESS event's discussion,
+   * in that event. Its people are no group's members, so `group` (an active
+   * membership) has nothing to ask; this asks what the discussion does.
+   */
+  | "event"
+  /**
+   * OSO-1643: a groupless event's cover. Names no subject, like
+   * `profile_cover`: the event may not exist yet, and no group is its host.
+   */
+  | "event_cover";
 
 /**
  * MAY THIS VIEWER UPLOAD INTO THIS SCOPE?
@@ -708,6 +720,7 @@ export async function canWriteToScope(
     case "avatar":
     case "feedback":
     case "profile_cover":
+    case "event_cover":
       /**
        * Names no subject, so the only authorization is "is there a viewer" —
        * these three are the uploader's own property and nobody else's.
@@ -737,6 +750,17 @@ export async function canWriteToScope(
         )
         .limit(1);
       return rows.length > 0;
+    }
+
+    case "event": {
+      // OSO-1643: whoever may write in the groupless event's discussion (D6).
+      if (target == null) return false;
+      const rows = await ctx.tx.execute<{ ok: boolean }>(sql`
+        SELECT (EXISTS (SELECT 1 FROM events uev
+                         WHERE uev.id = ${target} AND uev.groupless AND uev.deleted_at IS NULL)
+                AND (${eventAttendee(sql`${target}::bigint`, viewer)}
+                     OR ${grouplessOrganizer(sql`${target}::bigint`, viewer)})) AS ok`);
+      return rows[0]?.ok === true;
     }
 
     case "conversation": {

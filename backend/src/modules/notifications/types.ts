@@ -200,6 +200,16 @@ export const NOTIFICATION_TYPES = {
    * (`bellOnly`). No actor. The group's admins never hear of a report.
    */
   groupReportResolved: 1033,
+  /**
+   * A NEW POST IN A GROUPLESS EVENT'S DISCUSSION — OSO-1643 (D9). To its
+   * organizers and the people going or interested, not the author. Not
+   * `postCreated`, which is a group's opt-in fan-out on the `posts` switch
+   * (off by default): this is the event's own news to the people in it, on
+   * the `events` switch like the other event types, and an event mute
+   * silences it. Links to the post (`/begivenheder/{id}/opslag/{postId}`,
+   * the generic post arm with `data.event_id`). Group events keep NP7.
+   */
+  eventPost: 1034,
 } as const satisfies Record<string, number>;
 
 export type NotificationTypeName = keyof typeof NOTIFICATION_TYPES;
@@ -297,6 +307,7 @@ export const WIRE_NAMES: Record<NotificationTypeName, string> = {
   eventAttendanceDeclined: "event_attendance_declined",
   joinedViaSubGroup: "joined_via_sub_group",
   groupReportResolved: "group_report_resolved",
+  eventPost: "event_post",
 };
 
 /**
@@ -416,6 +427,8 @@ export const BELL_TYPES: readonly NotificationTypeName[] = [
   "joinedViaSubGroup",
   // OSO-1527: bell only, the reporter's one surface for it.
   "groupReportResolved",
+  // OSO-1643: the news of a groupless event's discussion.
+  "eventPost",
   // OSO-991: pushed, so findable again. Sign-ups collapse by event
   // (GROUPABLE_BY_EVENT_TYPES).
   ...RSVP_FOLLOWING_EVENT_TYPES,
@@ -647,6 +660,7 @@ export const PREFERENCE_GROUP: Partial<
   eventAttendanceRequested: "events",
   eventAttendanceApproved: "events",
   eventAttendanceDeclined: "events",
+  eventPost: "events",
   contentFlagged: "moderation",
   // ONE switch for both halves of the queue. Somebody who wants to hear about
   // reports wants to hear about holds; splitting the preference would offer a

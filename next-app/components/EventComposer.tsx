@@ -51,6 +51,8 @@ import { formatCount } from "@/lib/counts";
 import common from "@/lib/i18n/messages/common";
 import m from "@/lib/i18n/messages/cEvents";
 import shareMessages from "@/lib/i18n/messages/cShare";
+import grouplessMessages from "@/lib/i18n/messages/grouplessEvents";
+import { Segmented } from "./ui/Segmented";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 import { eventSignupPagePath } from "@/lib/standalonePages";
 import {
@@ -113,6 +115,14 @@ interface FormValues extends EndFields {
   signupGroupId: Group["id"] | null;
   /** "Arrangør" (OSO-1228): the organizing group, or `null` for the creator. */
   hostGroupId: Group["id"] | null;
+  /**
+   * OSO-1643 "Ingen gruppe": an event in no group, open to anybody with its
+   * link. Chosen for a new event only, and never undone. It has no groups,
+   * no organizing or sign-up group, is never members-only and never repeats.
+   */
+  groupless: boolean;
+  /** "Vis på Theta": a groupless event listed where public events are. */
+  listed: boolean;
   coverUrl: string;
   /** "Kun efter invitation" (invite-only events), under "Avanceret". */
   inviteOnly: boolean;
@@ -256,6 +266,8 @@ export function EventComposer({
     openSignup: editEvent?.openSignup ?? false,
     signupGroupId: editEvent?.signupGroup?.id ?? null,
     hostGroupId: editEvent?.hostGroup?.id ?? null,
+    groupless: editEvent?.groupless ?? false,
+    listed: editEvent?.listed ?? false,
     coverUrl: editEvent?.coverUrl ?? "",
     inviteOnly: editEvent?.inviteOnly ?? false,
     requestQuestion: editEvent?.requestQuestion ?? "",
@@ -281,8 +293,8 @@ export function EventComposer({
   const [coverFile, setCoverFile] = useState<File | null>(null);
   /** Where the held cover's square sits (OSO-1429); a ref, because "Skift cover" saves in the same tick. */
   const coverSquareAt = useRef<number | undefined>(undefined);
-  /** Which group's `cover` scope the held upload was minted against. */
-  const [coverScopeGroupId, setCoverScopeGroupId] = useState<Group["id"] | undefined>(undefined);
+  /** Which group's `cover` scope the held upload was minted against, or a groupless event's `event_cover`. */
+  const [coverScopeGroupId, setCoverScopeGroupId] = useState<Group["id"] | "event_cover" | undefined>(undefined);
   const previewUrl = useRef<string | null>(null);
   /** Forgets the krearum karton the held cover was made from (`CoverFlow`); run once the event is saved. */
   const forgetKarton = useRef<(() => void) | null>(null);
@@ -436,10 +448,14 @@ export function EventComposer({
     advancedChoice ??
     (baseline.inviteOnly ||
       (!!editEvent &&
-        (editEvent.isPublic ||
-          !!editEvent.openSignup ||
-          editEvent.capacity != null ||
-          (!section && editEvent.groups.length > 1))));
+        // A groupless event is always public with open sign-up (OSO-1643):
+        // only what its own form sets there opens it.
+        (editEvent.groupless
+          ? editEvent.listed || editEvent.capacity != null
+          : editEvent.isPublic ||
+            !!editEvent.openSignup ||
+            editEvent.capacity != null ||
+            (!section && editEvent.groups.length > 1))));
 
   /**
    * A NEW EVENT BY A MEMBER OF EXACTLY ONE GROUP IS THAT GROUP'S (OSO-995:
@@ -452,7 +468,7 @@ export function EventComposer({
    * rather than in an effect; `seedForm` resets the decision.
    */
   if (open && soleGroup === "undecided" && !isEdit && myGroups.length > 0) {
-    const sole = myGroups.length === 1 && form.groupIds.length === 0 ? myGroups[0]!.id : null;
+    const sole = myGroups.length === 1 && form.groupIds.length === 0 && !form.groupless ? myGroups[0]!.id : null;
     setSoleGroup(sole === null ? "none" : "written");
     if (sole !== null) {
       setForm((f) => ({ ...f, groupIds: [sole] }));
@@ -464,6 +480,14 @@ export function EventComposer({
     if (pinned && form.point === null && !draftUsed) {
       setForm((f) => ({ ...f, point: pinned }));
       setBaseline((b) => ({ ...b, point: pinned }));
+    }
+  }
+  // In no group at all, "Ingen gruppe" is the only choice (OSO-1643): made, as above.
+  if (open && soleGroup === "undecided" && !isEdit && !myGroupsPending && !myGroupsUnread && myGroups.length === 0) {
+    setSoleGroup("written");
+    if (form.groupIds.length === 0 && !form.groupless) {
+      setForm((f) => ({ ...f, groupless: true }));
+      setBaseline((b) => ({ ...b, groupless: true }));
     }
   }
 
@@ -619,8 +643,8 @@ export function EventComposer({
   const missing = {
     title: !form.title.trim(),
     start: !form.startsAt,
-    group: form.groupIds.length === 0,
-    repeatUntil: !isEdit && form.repeat !== "" ? repeatUntilProblem(form.startsAt, form.repeat, form.repeatUntil) : null,
+    group: form.groupIds.length === 0 && !form.groupless,
+    repeatUntil: !isEdit && form.repeat !== "" && !form.groupless ? repeatUntilProblem(form.startsAt, form.repeat, form.repeatUntil) : null,
   };
   const missingNote = (id: string, text: string) => (
     <p id={id} className="mt-1 text-xs text-destructive">
@@ -706,7 +730,9 @@ export function EventComposer({
 
     let coverId = coverUploadId;
     if (cover) {
-      if (scopeGroupId === undefined) {
+      // A groupless event's cover names no group (OSO-1643).
+      const coverScope = form.groupless ? "event_cover" : scopeGroupId;
+      if (coverScope === undefined) {
         setError(t.chooseGroupBeforeCover);
         return;
       }
@@ -719,18 +745,19 @@ export function EventComposer({
        */
       const scopeStillAdmitted =
         coverId !== undefined &&
-        coverScopeGroupId !== undefined &&
-        form.groupIds.includes(coverScopeGroupId);
+        (coverScope === "event_cover"
+          ? coverScopeGroupId === "event_cover"
+          : coverScopeGroupId !== undefined && coverScopeGroupId !== "event_cover" && form.groupIds.includes(coverScopeGroupId));
       if (!scopeStillAdmitted) {
         try {
           const uploaded = await upload.mutateAsync({
             file: cover,
-            scope: { type: "cover", id: scopeGroupId },
+            scope: coverScope === "event_cover" ? { type: "event_cover" } : { type: "cover", id: coverScope },
             squareAt: coverSquareAt.current,
           });
           coverId = uploaded.id;
           setCoverUploadId(uploaded.id);
-          setCoverScopeGroupId(scopeGroupId);
+          setCoverScopeGroupId(coverScope);
         } catch (err) {
           // `uploadFile` already re-throws the SERVER's message when it sent one
           // (`fileTooLarge`, `unsupportedFileType`), as a plain Error.
@@ -775,13 +802,6 @@ export function EventComposer({
       endsAt: endsAt ? endsAt.toISOString() : null,
       capacity: form.capacity ? Number.parseInt(form.capacity, 10) : null,
       ...(coverId !== undefined ? { coverUploadId: coverId } : {}),
-      isPublic: storesPublic(publicOn, signupOn),
-      isPrivate: !publicOn,
-      openSignup: signupOn,
-      signupGroupId: signupGroupId,
-      // Only a group the event is in: one unticked since is no choice.
-      hostGroupId: form.hostGroupId != null && form.groupIds.includes(form.hostGroupId) ? form.hostGroupId : null,
-      groupIds: form.groupIds,
       inviteOnly: form.inviteOnly,
       /**
        * Only when it is asked: an invite-only event with a question. Absent
@@ -790,8 +810,21 @@ export function EventComposer({
        * strict, OSO-1340).
        */
       ...(form.inviteOnly && question ? { requestQuestion: question } : {}),
-      // OSO-1283: one event per date, made by the server.
-      ...(form.repeat ? { repeat: { every: form.repeat, until: form.repeatUntil } } : {}),
+      ...(form.groupless
+        ? /* OSO-1643: what a groupless event cannot have is not sent at all
+             (the server answers 422 to it); it is public with open sign-up. */
+          { groupless: true, listed: form.listed }
+        : {
+            isPublic: storesPublic(publicOn, signupOn),
+            isPrivate: !publicOn,
+            openSignup: signupOn,
+            signupGroupId: signupGroupId,
+            // Only a group the event is in: one unticked since is no choice.
+            hostGroupId: form.hostGroupId != null && form.groupIds.includes(form.hostGroupId) ? form.hostGroupId : null,
+            groupIds: form.groupIds,
+            // OSO-1283: one event per date, made by the server.
+            ...(form.repeat ? { repeat: { every: form.repeat, until: form.repeatUntil } } : {}),
+          }),
     } satisfies CreateEventInput;
 
     /**
@@ -837,11 +870,16 @@ export function EventComposer({
     if (fields.endsAt !== editEvent.endsAt) patch.endsAt = fields.endsAt;
     if (fields.capacity !== editEvent.capacity) patch.capacity = fields.capacity;
     if (coverId !== undefined) patch.coverUploadId = coverId;
-    if (form.hostGroupId !== (editEvent.hostGroup?.id ?? null)) patch.hostGroupId = form.hostGroupId;
+    // OSO-1643: a groupless event's only say over where it shows is "Vis på
+    // Theta"; its groups, organizing group, publicity and sign-up are fixed,
+    // and the server answers 422 to any of them, so none is named.
+    if (editEvent.groupless && form.listed !== editEvent.listed) patch.listed = form.listed;
+    const placed = !editEvent.groupless;
+    if (placed && form.hostGroupId !== (editEvent.hostGroup?.id ?? null)) patch.hostGroupId = form.hostGroupId;
     const before = editEvent.groups.map((g) => g.id);
     if (
-      before.length !== form.groupIds.length ||
-      before.some((id) => !form.groupIds.includes(id))
+      placed &&
+      (before.length !== form.groupIds.length || before.some((id) => !form.groupIds.includes(id)))
     ) {
       patch.groupIds = form.groupIds;
     }
@@ -857,6 +895,7 @@ export function EventComposer({
      * are unknown: the switch is locked then, and its OFF is no answer.
      */
     if (
+      placed &&
       !publicSwitchIsLocked &&
       (form.isPublic !== null || patch.groupIds !== undefined) &&
       (publicOn !== wasPublic || (publicOn && !editEvent.isPublic && !current.somePublicGroup))
@@ -864,7 +903,7 @@ export function EventComposer({
       patch.isPublic = storesPublic(publicOn, signupOn);
       patch.isPrivate = !publicOn;
     }
-    if (!publicSwitchIsLocked) {
+    if (placed && !publicSwitchIsLocked) {
       /**
        * Open sign-up needs the FLAG, not just a public-looking event: a public
        * group's event is visible to all with `isPublic` false, and the server
@@ -919,9 +958,12 @@ export function EventComposer({
     formDraft.forget();
     seedForm(initialRef.current);
     setShowMissing(false);
-    onClose();
     // A new event is opened, not left behind on the page the composer was on.
-    if (!isEdit && eventId !== undefined) router.push(`/begivenheder/${eventId}`);
+    // It REPLACES that page and does not close the composer as well: on
+    // /begivenheder/opret closing is `router.back()`, which lands after the
+    // push and took the person back to where they came from.
+    if (!isEdit && eventId !== undefined) router.replace(`/begivenheder/${eventId}`);
+    else onClose();
   }
 
   /** The typed list, after its event was saved; a failure leaves the event saved and the list to retry. */
@@ -1079,7 +1121,13 @@ export function EventComposer({
   function setArranger(id: Group["id"]) {
     setGroups([id, ...form.groupIds.slice(1).filter((g) => g !== id)], {
       hostGroupId: form.hostGroupId != null && administers(myGroups, id) ? id : null,
+      groupless: false,
     });
+  }
+
+  /** "Ingen gruppe" (OSO-1643): a new event in no group, the author its organiser. */
+  function chooseNoGroup() {
+    setGroups([], { groupless: true, hostGroupId: null });
   }
 
   // `defaultGroupId` has already filled `groupIds`, so without this the form is
@@ -1280,7 +1328,8 @@ export function EventComposer({
   );
   /** OSO-1283 "Gentag … Indtil": a new event only. Its "indtil" is at most a year after the start. */
   const startDay = form.startsAt.slice(0, 10);
-  const repeatField = isEdit ? null : (
+  // A groupless event never repeats (OSO-1643).
+  const repeatField = isEdit || form.groupless ? null : (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
       <div className="min-w-0">
         <label htmlFor="event-repeat" className="block text-xs font-medium text-muted-foreground mb-1">
@@ -1596,16 +1645,28 @@ export function EventComposer({
    * list is the server's, diffed and saved on its own button; otherwise it is
    * typed into the form and sent once the event is saved.
    */
+  /** OSO-1643: who can find an event with no group, its one say over that. */
+  const listedField = form.groupless && (
+    <GrouplessVisibility listed={form.listed} onChange={(listed) => set({ listed })} />
+  );
   const advancedField = (
     <AdvancedSection open={advancedOpen} onToggle={() => setAdvancedChoice(!advancedOpen)} heading={!section}>
+      {form.groupless ? (
+        // Public with open sign-up, always; in the whole form "Vis på Theta" is under the Arrangør.
+        <div className="space-y-3">
+          {section && listedField}
+          {capacityField}
+        </div>
+      ) : (
       <div className="space-y-3">
         {subHeading(t.openLinkHeading)}
         {publicField}
         {openSignupField}
         {capacityField}
       </div>
+      )}
       {/* In the whole form its parts are spaced apart, in a band of their own. */}
-      {!section && (
+      {!section && !form.groupless && (
         <div className="space-y-2">
           {subHeading(t.coGroupsHeading)}
           {coGroupsField}
@@ -1686,6 +1747,8 @@ export function EventComposer({
       missingText={showMissing && missing.group ? t.organizerMissing : undefined}
       // "+ Ny gruppe" (OSO-1385), once the reader's groups are read.
       canCreateGroup={groupsMessage === null}
+      groupless={form.groupless}
+      onNoGroup={isEdit ? undefined : chooseNoGroup}
     />
   );
   const footer = (
@@ -1765,6 +1828,7 @@ export function EventComposer({
             </div>
             {coverField}
             {organizerField}
+            {listedField}
           </FormSection>
           <FormSection title={t.timeHeading}>
             {datesField}
@@ -1868,14 +1932,44 @@ export function EventComposer({
  * names only its own fields.
  */
 const SECTION_FIELDS: Record<NonNullable<EventComposerSection>, (keyof UpdateEventInput)[]> = {
-  info: ["title", "startsAt", "endsAt", "location", "locationUrl", "point", "address", "capacity", "isPrivate", "isPublic", "openSignup", "signupGroupId", "inviteOnly", "requestQuestion"],
+  info: ["title", "startsAt", "endsAt", "location", "locationUrl", "point", "address", "capacity", "isPrivate", "isPublic", "openSignup", "signupGroupId", "inviteOnly", "requestQuestion", "listed"],
   details: ["description", "faq"],
   groups: ["groupIds", "hostGroupId", "isPrivate", "isPublic"],
   cover: ["coverUploadId"],
 };
 
 /** A save refused on one of these opens "Avanceret", where they are. */
-const ADVANCED_FIELDS = new Set(["capacity", "isPublic", "isPrivate", "openSignup", "signupGroupId", "groupIds", "inviteOnly", "requestQuestion"]);
+const ADVANCED_FIELDS = new Set(["capacity", "isPublic", "isPrivate", "openSignup", "signupGroupId", "groupIds", "inviteOnly", "requestQuestion", "listed"]);
+
+/**
+ * OSO-1643: who can find an event with no group. By its link alone unless
+ * the organiser shows it on Theta, where public events are listed.
+ */
+function GrouplessVisibility({ listed, onChange }: { listed: boolean; onChange: (listed: boolean) => void }) {
+  const t = useT(grouplessMessages);
+  const noteId = useId();
+  return (
+    <div>
+      <p className="block text-xs font-medium text-muted-foreground mb-1">{t.visibility}</p>
+      <Segmented
+        radio
+        wrap
+        // A narrow screen at a large text size: the words break, not off the edge.
+        optionClassName="whitespace-normal"
+        label={t.visibility}
+        value={listed ? "listed" : "link"}
+        onChange={(value) => onChange(value === "listed")}
+        options={[
+          { value: "link", label: t.linkOnly, describedBy: noteId },
+          { value: "listed", label: t.showOnTheta, describedBy: noteId },
+        ]}
+      />
+      <p id={noteId} className="mt-1 text-xs text-subtle-foreground">
+        {t.visibilityNote}
+      </p>
+    </div>
+  );
+}
 
 /** A part of the whole form (OSO-1488): a band across the card, as in the mockup. */
 const BAND = "p-4 sm:p-6";

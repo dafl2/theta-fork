@@ -1,6 +1,6 @@
 {
   "id": "ae217c5a-8924-4389-a776-1ce82a73477b",
-  "prevId": "6550ad56-584c-41d7-b000-f7d6afcad215",
+  "prevId": "aeb97d70-d23d-401c-8dcb-2f9a2ab7367f",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3964,6 +3964,121 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.event_removals": {
+      "name": "event_removals",
+      "schema": "",
+      "columns": {
+        "event_id": {
+          "name": "event_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "removed_by_id": {
+          "name": "removed_by_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "event_removals_event_id_user_id_key": {
+          "name": "event_removals_event_id_user_id_key",
+          "columns": [
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "event_removals_user_id_idx": {
+          "name": "event_removals_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "event_removals_event_id_events_id_fk": {
+          "name": "event_removals_event_id_events_id_fk",
+          "tableFrom": "event_removals",
+          "tableTo": "events",
+          "columnsFrom": [
+            "event_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "event_removals_user_id_users_id_fk": {
+          "name": "event_removals_user_id_users_id_fk",
+          "tableFrom": "event_removals",
+          "tableTo": "users",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "event_removals_removed_by_id_users_id_fk": {
+          "name": "event_removals_removed_by_id_users_id_fk",
+          "tableFrom": "event_removals",
+          "tableTo": "users",
+          "columnsFrom": [
+            "removed_by_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.event_rsvps": {
       "name": "event_rsvps",
       "schema": "",
@@ -4347,6 +4462,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "groupless": {
+          "name": "groupless",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "listed": {
+          "name": "listed",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -4507,6 +4636,14 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {
+        "events_listed_groupless": {
+          "name": "events_listed_groupless",
+          "value": "NOT \"events\".\"listed\" OR \"events\".\"groupless\""
+        },
+        "events_groupless_shape": {
+          "name": "events_groupless_shape",
+          "value": "NOT \"events\".\"groupless\" OR (\"events\".\"is_public\" AND \"events\".\"open_signup\" AND NOT \"events\".\"is_private\" AND \"events\".\"series_id\" IS NULL AND \"events\".\"host_group_id\" IS NULL AND \"events\".\"signup_group_id\" IS NULL)"
+        },
         "events_series_repeat": {
           "name": "events_series_repeat",
           "value": "(\"events\".\"series_id\" IS NULL) = (\"events\".\"series_repeat\" IS NULL) AND (\"events\".\"series_repeat\" IS NULL OR \"events\".\"series_repeat\" IN ('weekly', 'biweekly', 'triweekly', 'monthly'))"
@@ -7005,6 +7142,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "system_role": {
+          "name": "system_role",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
@@ -7141,6 +7284,22 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "groups_system_role_key": {
+          "name": "groups_system_role_key",
+          "columns": [
+            {
+              "expression": "system_role",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"groups\".\"system_role\" IS NOT NULL",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -7182,6 +7341,10 @@
         "groups_parent_not_self": {
           "name": "groups_parent_not_self",
           "value": "\"groups\".\"parent_id\" IS DISTINCT FROM \"groups\".\"id\""
+        },
+        "groups_system_role": {
+          "name": "groups_system_role",
+          "value": "\"groups\".\"system_role\" IS NULL OR \"groups\".\"system_role\" = 'event_host'"
         },
         "groups_audience_valid": {
           "name": "groups_audience_valid",

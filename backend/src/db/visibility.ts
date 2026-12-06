@@ -449,13 +449,73 @@ export function eventListed(
       AND ${effectiveMembership(sql`eg.group_id`, viewerId)}
   )`;
 
+  // OSO-1643: a GROUPLESS event has no groups, so its group arms are false;
+  // its inside is its organizers' and its attendees' (`eventAttendee`, which
+  // reads the public arm a groupless event always holds). An invitation opens
+  // nothing until the person answers (D6). RLS twin: `app_can_see_event`
+  // (drizzle/0178), which branches the same way.
   return sql`(
     CASE WHEN ${isPrivateColumn}
       THEN ${throughMembership}
       ELSE (${throughAnyGroup} OR ${eventAttendee(eventIdColumn, viewerId)})
     END
-    OR ${eventInvited(eventIdColumn, viewerId)}
+    OR (${eventInvited(eventIdColumn, viewerId)} AND NOT ${grouplessEvent(eventIdColumn)})
+    OR ${grouplessOrganizer(eventIdColumn, viewerId)}
   )`;
+}
+
+/**
+ * OSO-1643: TRUE when the event may be HANDED OUT in a listing — "Alle", the
+ * map, search, a group's tab, "Mine begivenheder". `eventListed`, plus the
+ * one arm a listing has that the inside does not: a groupless event its
+ * organizer put on Theta ("Vis på Theta", `events.listed`) is listed to
+ * everybody but a person they removed — while its discussion and attendees
+ * stay `eventListed`'s. `listed` implies `groupless` (a CHECK), so a group
+ * event's listing is exactly `eventListed`.
+ */
+export function eventFindable(
+  eventIdColumn: PgColumn | SQL,
+  isPrivateColumn: PgColumn | SQL,
+  viewerId: ViewerId,
+): SQL {
+  const shown = sql`EXISTS (SELECT 1 FROM events evf WHERE evf.id = ${eventIdColumn} AND evf.listed)`;
+  const onTheta =
+    viewerId == null ? shown : sql`(${shown} AND NOT ${removedFromEvent(eventIdColumn, viewerId)})`;
+  return sql`(${eventListed(eventIdColumn, isPrivateColumn, viewerId)} OR ${onTheta})`;
+}
+
+/** OSO-1643: the event has no groups (`events.groupless`). Self-contained, viewer-free. */
+export function grouplessEvent(eventIdColumn: PgColumn | SQL): SQL {
+  return sql`EXISTS (SELECT 1 FROM events evg WHERE evg.id = ${eventIdColumn} AND evg.groupless)`;
+}
+
+/**
+ * OSO-1643: the viewer ORGANIZES this groupless event — its author, or a
+ * co-organizer (`event_editors`) the organizers have not removed. They read
+ * and write its discussion and moderate it (D6, D7). False for a group
+ * event, whose organizers are its groups' business. The SQL twins are the
+ * author and editor arms of `app_can_see_event` and `app_event_editor_ids`.
+ */
+export function grouplessOrganizer(eventIdColumn: PgColumn | SQL, viewerId: ViewerId): SQL {
+  if (viewerId == null) return sql`false`;
+  return sql`EXISTS (
+    SELECT 1 FROM events evo
+     WHERE evo.id = ${eventIdColumn}
+       AND evo.groupless
+       AND (evo.author_id = ${viewerId}
+            OR (EXISTS (SELECT 1 FROM event_editors evoe
+                         WHERE evoe.event_id = evo.id AND evoe.user_id = ${viewerId})
+                AND NOT ${removedFromEvent(sql`evo.id`, viewerId)}))
+  )`;
+}
+
+/**
+ * OSO-1643 (D8): the organizers took this viewer off the event. Read under
+ * the viewer's own RLS, whose `event_removals` policy admits their own row.
+ */
+export function removedFromEvent(eventIdColumn: PgColumn | SQL, viewerId: number): SQL {
+  return sql`EXISTS (SELECT 1 FROM event_removals evr
+                      WHERE evr.event_id = ${eventIdColumn} AND evr.user_id = ${viewerId})`;
 }
 
 /**
@@ -508,6 +568,7 @@ export function eventAttendee(eventIdColumn: PgColumn | SQL, viewerId: ViewerId)
       AND ear.user_id = ${viewerId}
       AND ear.status IN ('going', 'interested')
       AND ${eventPublic(sql`eae.id`, sql`eae.is_public`, sql`eae.is_private`)}
+      AND NOT ${removedFromEvent(sql`eae.id`, viewerId)}
   )`;
 }
 
@@ -523,13 +584,16 @@ export function eventAttendee(eventIdColumn: PgColumn | SQL, viewerId: ViewerId)
  *   · a live hosting group with `allow_public_posts` — the group's kill switch
  *     for public posts is the kill switch for public events: turning it off in
  *     every hosting group makes the event members-only again at once.
+ *   · OR the event is GROUPLESS (OSO-1643, D2): anybody with the link opens
+ *     it. The explicit flag, never "no live group": an event whose groups were
+ *     all deleted has none either and must stay invisible.
  */
 export function eventPublic(
   eventIdColumn: PgColumn | SQL,
   isPublicColumn: PgColumn | SQL,
   isPrivateColumn: PgColumn | SQL,
 ): SQL {
-  return sql`(
+  return sql`((
     ${isPublicColumn}
     AND NOT ${isPrivateColumn}
     AND EXISTS (
@@ -540,7 +604,7 @@ export function eventPublic(
          AND epgg.allow_public_posts
          AND (epgg.parent_id IS NULL OR epgg.audience = 'open')
     )
-  )`;
+  ) OR ${grouplessEvent(eventIdColumn)})`;
 }
 
 /**
@@ -654,7 +718,9 @@ export function postContainerVisible(
  * AN ATTENDEE STANDS IN FOR THE GROUP HALF (OSO-785): somebody going to a
  * PUBLIC event without being a member — "Åben tilmelding" — reads its
  * discussion though its group is private (`eventAttendee` asks the public
- * arm itself). The container half still applies,
+ * arm itself). So does the organizer of a GROUPLESS event (OSO-1643), whose
+ * discussion is filed under a host group nobody is a member of — and which
+ * `postVisible` therefore admits to nobody. The container half still applies,
  * so the arm opens nothing `eventListed` refuses (a private event, a deleted
  * one). RLS agrees: `posts_all` asks `app_can_see_event` for an event post.
  */
@@ -668,7 +734,8 @@ export function postReadable(
     viewerId == null
       ? postVisible(groupIdColumn, viewerId)
       : sql`(${postVisible(groupIdColumn, viewerId)}
-          OR (${containerTypeColumn} = 'event' AND ${eventAttendee(containerIdColumn, viewerId)}))`;
+          OR (${containerTypeColumn} = 'event' AND (${eventAttendee(containerIdColumn, viewerId)}
+              OR ${grouplessOrganizer(containerIdColumn, viewerId)})))`;
   return sql`(${groupHalf} AND ${postContainerVisible(
     containerTypeColumn,
     containerIdColumn,
@@ -805,19 +872,22 @@ export function heldPostVisible(
     OR ${moderatesGroup(groupIdColumn, viewer)}${eventModerator})`;
 }
 
-/** A moderator or admin of ANY group the event is shared in. */
+/**
+ * A moderator or admin of ANY group the event is shared in — or, for a
+ * GROUPLESS event, one of its organizers (OSO-1643, D7).
+ */
 export function moderatesEvent(
   eventIdColumn: PgColumn | SQL,
   viewer: { id: ViewerId },
 ): SQL {
   if (viewer.id == null) return sql`false`;
 
-  return sql`EXISTS (
+  return sql`(EXISTS (
     SELECT 1 FROM app_event_group_rules(${eventIdColumn}) eg
       JOIN effective_memberships em ON em.group_id = eg.group_id
      WHERE em.user_id = ${viewer.id}
        AND em.effective_role IN ('admin', 'moderator')
-  )`;
+  ) OR ${grouplessOrganizer(eventIdColumn, viewer.id)})`;
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   uploads,
   users,
 } from "../db/schema/index.ts";
+import { discussionEventSql } from "../db/discussion-event.ts";
 import {
   groupListed,
   groupVisible,
@@ -172,6 +173,12 @@ export interface FeedPostRow {
    * from any other reader is never a card.
    */
   eventId?: number | null;
+  /**
+   * OSO-1643: the event whose discussion this post is in, and whether it is
+   * a groupless one; `null` (or absent, from a reader that never serves an
+   * event post) for a post in a group. See `discussionEventSql`.
+   */
+  discussionEvent?: { id: number; groupless: boolean } | null;
   viewerRole: "member" | "moderator" | "admin" | null;
   viewerBookmarked: boolean;
   /** OSO-1640: the viewer switched this post's notifications off (`post_mutes`). */
@@ -3723,6 +3730,7 @@ export async function hydrateFlaggedContent(
       groupId: sql<number>`${posts.groupId}`.mapWith(Number),
       groupName: groups.name,
       allowAnonymousPosts: groups.allowAnonymousPosts,
+      discussionEvent: discussionEventSql(),
       title: posts.title,
       bodyHtml: posts.bodyHtml,
       bodyBlocks: posts.bodyBlocks,

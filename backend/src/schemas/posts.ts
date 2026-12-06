@@ -617,6 +617,24 @@ export const PostCommentSchema = z
   .meta({ id: "PostComment" });
 
 /**
+ * OSO-1643: the event a post's discussion belongs to. On every post whose
+ * container is an event, absent on a group post.
+ *
+ * WHEN `groupless` IS TRUE, the post's `group` is the platform's hidden host group:
+ * every group address answers 404 for it and nobody is its member. A client
+ * must then key nothing on `group.id`: comment and post files take the
+ * `{"type":"event","id":<id>}` upload scope, mention suggestions come from
+ * `GET /events/{id}/mention-candidates`, and group-keyed lookups (custom
+ * emoji, group rules, the group's hover card, its page) are skipped.
+ */
+export const DiscussionEventSchema = z
+  .object({
+    id: entityId("event"),
+    groupless: z.boolean(),
+  })
+  .meta({ id: "DiscussionEvent" });
+
+/**
  * One row of a feed.
  *
  * IT EMBEDS A BOUNDED PREVIEW OF ITS COMMENTS — at most `FEED_COMMENT_LIMIT`,
@@ -641,6 +659,8 @@ export const PostCardSchema = z
   .object({
     id: entityId("post"),
     group: GroupSummarySchema,
+    /** OSO-1643: see `DiscussionEvent`. Absent on a group post. */
+    discussionEvent: DiscussionEventSchema.optional(),
     author: UserSummarySchema.nullable(),
     /** The parent-group chip under the author's name, when they have one. */
     authorAffiliation: GroupSummarySchema.nullable(),

@@ -9,6 +9,7 @@ import { Dialog, DialogHeader, DialogTitle } from "./ui/Dialog";
 import { updatePost } from "@/lib/api/posts";
 import { showNotice } from "@/lib/notice";
 import { useAttachments } from "@/lib/hooks/useAttachments";
+import { useContentUploadScope } from "@/lib/hooks/useGrouplessEvent";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
 import type { Attachment } from "@theta/api-client";
 import { useT } from "@/lib/i18n/client";
@@ -64,7 +65,7 @@ export function PostEditor({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const mentionRef = useRef<RichTextInputHandle>(null);
-  const files = useAttachments({ type: "group", id: groupId }, initialAttachments);
+  const files = useAttachments(useContentUploadScope(groupId), initialAttachments);
 
   useBodyScrollLock(!page);
 

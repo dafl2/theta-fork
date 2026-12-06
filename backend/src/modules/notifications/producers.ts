@@ -1804,6 +1804,48 @@ export async function notifyEventAttendanceDecided(
   });
 }
 
+/**
+ * A NEW POST IN A GROUPLESS EVENT'S DISCUSSION — OSO-1643 (D9). Its people
+ * (`grouplessPeopleIds`: the organizers and everybody going or interested,
+ * nobody removed) hear of it, not its author. `notifyBatch` weighs each by
+ * their own `events` switches, and an event mute keeps the row away
+ * (`withEventIds`). The caller does not call it for a held post (NP5).
+ *
+ * No group anywhere in the row: the discussion is filed under the host group,
+ * which is nobody's to see, so the row names the event alone.
+ */
+export async function notifyGrouplessEventPost(
+  ctx: DataContext,
+  input: { eventId: number; postId: number; actorId: number },
+): Promise<void> {
+  const [event, actor, post] = await Promise.all([
+    producersRepo.eventNotificationContext(ctx, input.eventId),
+    producersRepo.actorRef(ctx, input.actorId),
+    producersRepo.postNotificationContext(ctx, input.postId),
+  ]);
+  if (!event || !actor || !post) return;
+  const recipients = (await eventsRepo.grouplessPeopleIds(ctx, input.eventId)).filter(
+    (id) => id !== input.actorId,
+  );
+  if (recipients.length === 0) return;
+  await notifyBatch(
+    ctx,
+    recipients.map((userId) => ({
+      userId,
+      notificationType: NOTIFICATION_TYPES.eventPost,
+      actorId: actor.id,
+      rootPostId: input.postId,
+      postId: input.postId,
+      data: {
+        display_name: display(actor),
+        excerpt: excerpt(post.bodyRaw, EXCERPT_LENGTH),
+        event_title: event.title,
+        event_id: event.id,
+      },
+    })),
+  );
+}
+
 function eventPayload(event: {
   id: number;
   title: string;

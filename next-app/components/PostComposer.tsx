@@ -18,6 +18,7 @@ import { AttachmentTray, AddAttachmentButton } from "./AttachmentTray";
 import { ComposerLinkPreview } from "./ComposerLinkPreview";
 import { YouTubeEmbed } from "./YouTubeEmbed";
 import { useAttachments } from "@/lib/hooks/useAttachments";
+import { useContentUploadScope } from "@/lib/hooks/useGrouplessEvent";
 import { useBodyScrollLock } from "@/lib/hooks/useBodyScrollLock";
 import { useDraft } from "@/lib/hooks/useDraft";
 import { useV1Group } from "@/lib/hooks/useGroupPage";
@@ -84,7 +85,8 @@ const CONFIRM_COPY: Record<
  * attachments, no title, no poll, no link-preview dismissal), so those tools
  * are not offered rather than offered and refused. `groupId` is then the
  * server's `discussionGroupId`, the group the post and its files are filed
- * under; `attachments` is `can.commentWithAttachment`, which a private event
+ * under, or none for a groupless event (OSO-1643), whose files go under the
+ * event; `attachments` is `can.commentWithAttachment`, which a private event
  * in a public group answers false.
  */
 type ComposerTarget =
@@ -104,7 +106,7 @@ export function PostComposer({
   renderTrigger,
   prefillPath,
 }: ComposerTarget & {
-  groupId: number;
+  groupId: number | undefined;
   allowAnonymous?: boolean;
   /**
    * The form as a whole page (`/grupper/{slug}/skriv`) instead of a trigger
@@ -174,7 +176,7 @@ export function PostComposer({
    * a dismissal that never leaves the composer is a button that does nothing.
    */
   const [dismissedLink, setDismissedLink] = useState<string | null>(null);
-  const files = useAttachments({ type: "group", id: groupId });
+  const files = useAttachments(useContentUploadScope(groupId));
   const [pollConfig, setPollConfig] = useState<PollConfig | null>(null);
   const [showPollBuilder, setShowPollBuilder] = useState(false);
   const { data: currentUser } = useCurrentUser();
@@ -187,7 +189,7 @@ export function PostComposer({
   const { data: group } = useV1Group(
     // An event knows its discussion group only by id, and an attendee need not
     // be a member of it: asked once the dialog opens, not by every event page.
-    groupSlug ?? (open ? String(groupId) : ""),
+    groupSlug ?? (open && groupId != null ? String(groupId) : ""),
   );
   const canAttach = event?.attachments ?? true;
   const isGroupAdmin =

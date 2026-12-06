@@ -93,7 +93,12 @@ export async function createReport(
       ...rest,
       reportedById: userId,
       // Written down now: the report must still say which group once it is gone.
-      groupName: sql<string>`COALESCE((SELECT ${groups.name} FROM ${groups} WHERE ${groups.id} = ${input.groupId}), '')`,
+      // OSO-1643: a groupless event's discussion is in no group the reporter
+      // can see (the host group is hidden), so it says which event instead.
+      groupName: sql<string>`COALESCE(
+        (SELECT ${groups.name} FROM ${groups} WHERE ${groups.id} = ${input.groupId}),
+        (SELECT crv.title FROM events crv WHERE crv.id = ${input.eventId} AND crv.groupless),
+        '')`,
     })
     .onConflictDoNothing()
     .returning(columns);

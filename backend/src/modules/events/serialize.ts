@@ -213,7 +213,9 @@ export function serializeEvent(
      * answer a member of only the second of two PRIVATE co-hosts gets. Pinned
      * in test/api-v1-events.test.ts.
      */
-    discussionGroupId: extras.facts.discussionGroupId,
+    // OSO-1643: never the host group a groupless discussion is filed under;
+    // a client reaches that discussion through the event.
+    discussionGroupId: row.groupless ? null : extras.facts.discussionGroupId,
     rsvpSummary: {
       goingCount: row.goingCount,
       interestedCount: row.interestedCount,
@@ -232,6 +234,9 @@ export function serializeEvent(
     commentCount: row.commentCount,
     postCount: row.postCount,
     series: row.series && { ...row.series, lastStartsAt: row.series.lastStartsAt.toISOString() },
+    groupless: row.groupless,
+    listed: row.listed,
+    viewerRemoved: row.groupless && extras.facts.isRemoved,
     can,
   };
 }
