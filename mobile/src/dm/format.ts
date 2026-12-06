@@ -183,10 +183,15 @@ export function conversationTitle(c: Conversation, locale: Locale): string {
     const me = c.participants.find((p) => p.isSelf)?.user;
     return translate(dm, locale).yourselfTitle(me?.name ?? translate(common, locale).unknown);
   }
+  // An unnamed group conversation still filling up (OSO-1713): "Ny gruppesamtale" until it has had two
+  // others in it, here now or gone since. One other person's name alone would read as a 1:1 with them.
+  if (c.isGroup) {
+    const former = (c.formerParticipants ?? []).filter((p) => !p.isSelf).length + (c.deletedParticipantCount ?? 0);
+    if (otherUsers(c).length + former < 2) return translate(dm, locale).newGroupChat;
+  }
   const { users: others, deleted } = titleUsers(c);
   if (deleted) return translate(dm, locale).deletedPerson;
-  // A group conversation just started, unnamed and with nobody else in it yet (OSO-1713): "Ny gruppesamtale" until someone joins.
-  if (others.length === 0) return c.isGroup ? translate(dm, locale).newGroupChat : translate(dm, locale).onlyYou;
+  if (others.length === 0) return translate(dm, locale).onlyYou;
   if (others.length === 1) return others[0].name ?? translate(common, locale).unknown;
   const names = others.slice(0, 3).map((u) => firstName(u, locale));
   return others.length > 3 ? `${names.join(", ")} +${others.length - 3}` : names.join(", ");

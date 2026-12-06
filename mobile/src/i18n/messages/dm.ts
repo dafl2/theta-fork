@@ -285,7 +285,7 @@ export default defineMessages({
     removeFailed: "Personen blev ikke fjernet.",
     systemJoinedViaLink: (name: string) => `${name} kom med via invitationslinket`,
     systemRemovedBy: (name: string, removed: string) => `${name} fjernede ${removed} fra samtalen`,
-    /** Ny besked with nobody picked: a group conversation that its link fills. Also the title of one with no name and nobody else in it yet. */
+    /** Ny besked with nobody picked: a group conversation that its link fills. Also the title of one with no name that has not had two others in it yet. */
     newGroupChat: "Ny gruppesamtale",
     newGroupChatHint: "Opret en samtale, og inviter med et link",
     newGroupChatBody: "Giv samtalen et navn, hvis du vil. Bagefter får du et link, du kan sende til dem, der skal med.",

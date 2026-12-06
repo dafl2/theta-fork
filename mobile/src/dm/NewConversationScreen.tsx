@@ -428,9 +428,8 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
     try {
       const id = (await api.createGroupConversation(name)).data.id;
       qc.invalidateQueries({ queryKey: conversationsKey });
-      // The thread in this page's place, and over it "Tilføj deltagere" with the link: back is the thread.
-      goTo(id);
-      router.push(`/beskeder/tilfoej?id=${id}&link=1`);
+      // The thread in this page's place, which opens "Tilføj deltagere" with the link over itself: back is the thread.
+      goTo(id, "?tilfoej=1");
     } catch {
       setError(tm.createFailed);
       creatingNow.current = false;

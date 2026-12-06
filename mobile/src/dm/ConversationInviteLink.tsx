@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { StyleSheet } from "react-native";
 
 import { share } from "../group/share";
@@ -51,7 +51,7 @@ export function ConversationInviteLink({ id, name, create = false }: { id: numbe
   const makingNow = useRef(false);
   const link = useQuery({
     queryKey: linkKey(id),
-    queryFn: async () => (await api.conversationInviteLink(id)).data ?? (create ? (await api.createConversationInviteLink(id)).data : null),
+    queryFn: async () => (await api.conversationInviteLink(id)).data,
   });
   const url = useQuery({
     queryKey: [...linkKey(id), link.data?.id],
@@ -75,6 +75,17 @@ export function ConversationInviteLink({ id, name, create = false }: { id: numbe
     makingNow.current = false;
     setMaking(false);
   };
+  // `create`: once, after the first read found none. Not part of the read: a later one (the app back in
+  // front, the network back) must never make a link in place of one that was stopped meanwhile.
+  const read = link.isSuccess && !link.isFetching;
+  const created = useRef(false);
+  useEffect(() => {
+    if (!create || !read || created.current) return;
+    created.current = true;
+    if (!link.data) void make(false);
+    // `make` closes over nothing that changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [create, read]);
   const copy = () =>
     void Clipboard.setStringAsync(url.data!).then(
       () => SYSTEM_SAYS_COPIED || toast(ta.copiedBang),

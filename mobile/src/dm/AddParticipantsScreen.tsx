@@ -13,6 +13,8 @@ import { useTheme } from "../ui/theme";
 import type { Conversation, GroupSummary, UserSummary } from "./types";
 import { Text, TextInput } from "../ui/Text";
 import { ButtonRow, Section } from "../ui/List";
+import { serverMessage } from "../comments/hooks";
+import { ApiError } from "./transport";
 import { useLocale } from "../i18n";
 import { Loader, LoadingScreen } from "../ui/Loading";
 import { useT } from "../i18n";
@@ -62,7 +64,7 @@ export function AddParticipantsScreen({ id, createLink = false }: { id: number; 
 /**
  * A 1:1's "Del et link": a new group conversation with the other person, no name and nothing
  * said, then that conversation's own "Tilføj deltagere" with its link made, as after "Ny
- * gruppesamtale". The new thread takes the place of the page under this one.
+ * gruppesamtale". The new thread takes this page's place.
  */
 function DirectLink({ other }: { other: UserSummary }) {
   const router = useRouter();
@@ -74,20 +76,21 @@ function DirectLink({ other }: { other: UserSummary }) {
   const [starting, setStarting] = useState(false);
   // `starting` lands a render late: two taps in one frame would start two conversations.
   const startingNow = useRef(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const start = async () => {
     if (startingNow.current) return;
     startingNow.current = true;
     setStarting(true);
-    setFailed(false);
+    setFailed(null);
     try {
       const made = (await api.createGroupConversation(null, [other.id])).data.id;
       qc.invalidateQueries({ queryKey: conversationsKey });
-      router.back();
-      router.replace(`/beskeder/${made}`);
-      router.push(`/beskeder/tilfoej?id=${made}&link=1`);
-    } catch {
-      setFailed(true);
+      // One step: the new thread in this page's place, which opens its own "Tilføj deltagere" (`?tilfoej=1`).
+      router.replace(`/beskeder/${made}?tilfoej=1`);
+    } catch (e) {
+      // The server said no (the other person takes no messages from you, say): its words, since
+      // trying again would not help. Anything else is "try again".
+      setFailed(e instanceof ApiError && e.status >= 400 && e.status < 500 ? serverMessage(e, tm.createFailed) : tm.createFailed);
       startingNow.current = false;
       setStarting(false);
     }
@@ -95,7 +98,7 @@ function DirectLink({ other }: { other: UserSummary }) {
   return (
     <Section title={tm.shareALink} footer={tm.directLinkHelp(firstName(other, locale))}>
       <ButtonRow icon="link-outline" label={tm.shareALink} busy={starting} onPress={() => void start()} />
-      {failed && <Text accessibilityRole="alert" style={[styles.failed, { color: t.danger }]}>{tm.createFailed}</Text>}
+      {failed && <Text accessibilityRole="alert" style={[styles.failed, { color: t.danger }]}>{failed}</Text>}
     </Section>
   );
 }
