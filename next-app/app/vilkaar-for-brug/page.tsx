@@ -10,8 +10,9 @@ import { Section } from "../privatlivspolitik/parts";
  * (numbered sections of a few sentences each), in plain Danish.
  *
  * Like /privatlivspolitik and /boernesikkerhed, a sentence here that says what
- * Theta does must stay true: 18+ (as /boernesikkerhed), "Anmeld" reaching the
- * group's administrators, self-service deletion under Indstillinger → Konto,
+ * Theta does must stay true: 18+ (as /boernesikkerhed), "Anmeld" with its two
+ * routes (the group's rules to its admins, illegal content to Theta, OSO-1594),
+ * self-service deletion under Indstillinger → Konto (not as a group's last admin),
  * and (section 8, the DSA's art. 14/17/20 in short) that a member whose
  * content or account we act on is told why and can complain to admin@theta.dk.
  * Change one of those and this page in the same PR, and move UPDATED.
@@ -24,6 +25,9 @@ export const metadata: Metadata = {
   title: "Vilkår for brug",
   description: "Vilkårene for at bruge Theta.",
 };
+
+/** Theta's source, offered to everyone who uses it over the network (AGPL § 13). */
+const SOURCE_URL = "https://github.com/osogdata/theta";
 
 /** Underlined: a link inside running text is not told apart by its colour alone (WCAG 1.4.1). */
 const LINK = "text-primary underline underline-offset-2";
@@ -55,7 +59,7 @@ export default function VilkaarForBrugPage() {
           <p>
             Theta er et socialt netværk for fællesskaber. Man mødes i grupper, hvor man kan
             skrive opslag og kommentarer, dele billeder, videoer og filer, lave begivenheder og
-            skrive beskeder til hinanden. Hver gruppe bestemmer selv, om alle kan læse med,
+            skrive beskeder til hinanden. Hver gruppe bestemmer selv, om alle kan læse med
             eller kun dens medlemmer.
           </p>
           <p>
@@ -71,20 +75,22 @@ export default function VilkaarForBrugPage() {
           </p>
           <p>
             Vi kan bede dig om at verificere dig, for eksempel med MitID, før du kan skrive,
-            reagere og blive medlem af grupper. Du har selv ansvaret for, at ingen andre logger
+            reagere, sende beskeder og blive medlem af grupper. Du har selv ansvaret for, at ingen andre logger
             ind på din konto.
           </p>
         </Section>
 
         <Section title="4. Grupper og deres administratorer">
           <p>
-            Hver gruppe har administratorer, der kan godkende nye medlemmer, fjerne opslag og
-            kommentarer og fjerne medlemmer fra gruppen. En gruppe kan have sine egne regler,
+            Hver gruppe har administratorer, og ofte også moderatorer, der kan godkende nye
+            medlemmer, fjerne opslag og kommentarer og fjerne medlemmer fra gruppen. En gruppe kan have sine egne regler,
             men de gælder altid ud over disse vilkår, ikke i stedet for dem.
           </p>
           <p>
-            Når du anmelder et opslag, en kommentar eller en besked med &quot;Anmeld&quot;, går
-            anmeldelsen til gruppens administratorer.
+            Med &quot;Anmeld&quot; kan du anmelde et opslag, en kommentar eller en besked.
+            Bryder det gruppens regler, går anmeldelsen til gruppens administratorer og
+            moderatorer. Er det ulovligt, går den til Theta, og gruppens administratorer får det
+            ikke at vide. En hel gruppe kan du anmelde til Theta.
           </p>
         </Section>
 
@@ -96,7 +102,7 @@ export default function VilkaarForBrugPage() {
               som opfordrer til vold eller andet ulovligt,
             </li>
             <li>chikanere, forfølge eller true andre,</li>
-            <li>dele andres personlige oplysninger, billeder eller beskeder uden lov,</li>
+            <li>dele andres personlige oplysninger, billeder eller beskeder uden tilladelse,</li>
             <li>dele noget, du ikke har rettighederne til,</li>
             <li>sende spam eller reklame, som ingen har bedt om,</li>
             <li>
@@ -115,9 +121,10 @@ export default function VilkaarForBrugPage() {
         <Section title="6. Dit indhold">
           <p>
             Det, du skriver og deler på Theta, er stadig dit. Du giver os en ikke-eksklusiv og
-            gratis ret til at gemme, vise og kopiere det på Theta, så dem, du deler det med, kan
-            se det. Retten gælder, så længe indholdet ligger på Theta. Sletter du det, fjerner
-            vi det, som beskrevet i privatlivspolitikken.
+            gratis ret til at gemme, vise, kopiere og sende det videre, så dem, du deler det
+            med, kan se det på Theta og i de mails og notifikationer, vi sender. Sletter du det,
+            fjerner vi det. Hvad vi gemmer længere, for eksempel i sikkerhedskopier, står i
+            privatlivspolitikken.
           </p>
           <p>
             Du har selv ansvaret for det, du deler, og for at du har lov til at dele det.
@@ -131,11 +138,11 @@ export default function VilkaarForBrugPage() {
             varsel, og er det strafbart, kan vi anmelde det til politiet.
           </p>
           <p>
-            Du kan selv slette din konto, når du vil, under{" "}
+            Du kan selv slette din konto under{" "}
             <Link href="/indstillinger/konto" className={LINK}>
               Indstillinger → Konto
             </Link>
-            .
+            . Er du den eneste administrator i en gruppe, skal du først give den videre.
           </p>
         </Section>
 
@@ -152,7 +159,7 @@ export default function VilkaarForBrugPage() {
             Danmark, eller til Datatilsynet, hvis det handler om dine personoplysninger.
           </p>
           <p>
-            Er det en gruppes administratorer, der har fjernet dit indhold eller fjernet dig fra
+            Er det en gruppes administratorer eller moderatorer, der har fjernet dit indhold eller fjernet dig fra
             gruppen, så tag det først op med dem. Mener du, at de har brudt disse vilkår, kan du
             skrive til os.
           </p>
@@ -170,8 +177,13 @@ export default function VilkaarForBrugPage() {
 
         <Section title="10. Navn og kildekode">
           <p>
-            Thetas kildekode er fri software under licensen AGPL. Navnet Theta og Thetas logo
-            tilhører Os &amp; Data FMBA og må ikke bruges uden vores tilladelse.
+            Thetas kildekode er fri software under licensen AGPL-3.0 eller nyere, og du kan
+            finde den på{" "}
+            <a href={SOURCE_URL} rel="noopener noreferrer" className={LINK}>
+              github.com/osogdata/theta
+            </a>
+            . Navnet Theta og Thetas logo tilhører Os &amp; Data FMBA og må ikke bruges uden
+            vores tilladelse.
           </p>
         </Section>
 
@@ -199,7 +211,8 @@ export default function VilkaarForBrugPage() {
         <Section title="13. Lovvalg og domstole">
           <p>
             Disse vilkår følger dansk ret. Kan vi ikke blive enige, afgøres sagen ved de
-            danske domstole.
+            danske domstole. Det begrænser ikke de rettigheder, du har efter ufravigelig
+            lovgivning, for eksempel til at anlægge sag, der hvor du bor.
           </p>
         </Section>
 

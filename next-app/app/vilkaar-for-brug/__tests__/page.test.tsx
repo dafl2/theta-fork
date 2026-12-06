@@ -12,7 +12,7 @@ describe("/vilkaar-for-brug", () => {
   it("says where to complain about a decision", () => {
     render(<VilkaarForBrugPage />);
     expect(
-      screen.getByRole("heading", { name: "8. Hvis du er uenig i en afgørelse" }),
+      screen.getByRole("heading", { name: /Hvis du er uenig i en afgørelse/ }),
     ).toBeInTheDocument();
   });
 
@@ -35,6 +35,14 @@ describe("/vilkaar-for-brug", () => {
     expect(screen.getByRole("link", { name: "Indstillinger → Konto" })).toHaveAttribute(
       "href",
       "/indstillinger/konto",
+    );
+  });
+
+  it("offers the source code (AGPL § 13)", () => {
+    render(<VilkaarForBrugPage />);
+    expect(screen.getByRole("link", { name: "github.com/osogdata/theta" })).toHaveAttribute(
+      "href",
+      "https://github.com/osogdata/theta",
     );
   });
 });
