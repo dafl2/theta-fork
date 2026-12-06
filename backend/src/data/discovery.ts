@@ -419,7 +419,7 @@ export interface AdminTotals {
   comments: number;
   events: number;
   memberships: number;
-  /** Direct messages sent, 1:1 and group DMs; not a group's own chat (drizzle/0182). */
+  /** Direct messages sent, 1:1 and group DMs; not a group's own chat (drizzle/0180). */
   dmMessages: number;
 }
 
@@ -433,7 +433,7 @@ export async function adminTotals(ctx: DataContext): Promise<AdminTotals> {
     membership_count: string;
   }>(sql`SELECT * FROM app_admin_stat_totals()`);
   // Its own function, not a column on the one above: that one's row type stays
-  // as the previous build prepared it (drizzle/0182).
+  // as the previous build prepared it (drizzle/0180).
   const dm = await ctx.tx.execute<{ n: string }>(
     sql`SELECT app_admin_stat_dm_message_count() AS n`,
   );

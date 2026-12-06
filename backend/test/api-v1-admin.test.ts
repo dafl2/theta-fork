@@ -668,8 +668,9 @@ describe("POST /api/v1/feedback — the operator alert", () => {
 
 describe("GET /api/v1/admin/stats", () => {
   /**
-   * DMs SENT (drizzle/0182): regular, published messages in a 1:1 or group DM.
-   * Not a group's own chat, a system line, a deleted message or a bot's.
+   * DMs SENT (drizzle/0180): regular, published messages in a 1:1 or group DM.
+   * Not a group's own chat, a system line, a deleted, unpublished, bot's or
+   * imported message.
    */
   it("counts the direct messages people have sent", async () => {
     const dmCount = async () =>
@@ -695,6 +696,16 @@ describe("GET /api/v1/admin/stats", () => {
     await insertSealedMessages(Number(chat!.id), [
       { seq: 1, authorId: alice.id, bodyRaw: "I gruppens chat", bodyHtml: "<p>I gruppens chat</p>" },
     ]);
+
+    // A message a Messenger import brought into the DM is not one sent on Theta.
+    const [imp] = await admin<{ id: string }[]>`
+      INSERT INTO messenger_imports (group_id, conversation_id, created_by_id, source, thread_key, title)
+      VALUES (${chatGroup.id}, ${Number(dm!.id)}, ${alice.id}, 'facebook', ${uniq("tråd")}, 'Importeret')
+      RETURNING id`;
+    const [imported] = await insertSealedMessages(Number(dm!.id), [
+      { seq: 7, authorId: alice.id, bodyRaw: "Fra Messenger", bodyHtml: "<p>Fra Messenger</p>" },
+    ]);
+    await admin`UPDATE messages SET import_id = ${Number(imp!.id)} WHERE id = ${imported!}`;
 
     expect((await dmCount()) - before).toBe(2);
   });

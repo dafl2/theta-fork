@@ -119,8 +119,14 @@ export function AdminCard({ title, subtitle, children }: { title: string; subtit
   );
 }
 
-/** The dashboard's seven figures: two, four, and seven in a row as the room allows. */
-export const ADMIN_FIGURES_GRID = "grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-4";
+/**
+ * The dashboard's seven figures. Two to a row on a phone, the seventh across
+ * both; from `sm` as many as fit at 10.5rem each, which is room for
+ * "1.234.567" in the big type (seven in a row at 2xl left "100.963" 100px
+ * where it needs 105).
+ */
+export const ADMIN_FIGURES_GRID =
+  "grid grid-cols-2 [&>*:last-child]:col-span-2 sm:grid-cols-[repeat(auto-fill,minmax(10.5rem,1fr))] sm:[&>*:last-child]:col-span-1 gap-4";
 
 /**
  * The dashboard before its figures (2026-10-23): its heading, and the loader

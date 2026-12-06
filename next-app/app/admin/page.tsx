@@ -85,12 +85,14 @@ function StatsCards({ totals }: { totals: AdminTotals }) {
     { label: t.dmMessages, value: totals.dmMessageCount },
   ];
   return (
-    // Seven in a row only where seven fit: "100.963" in the big type overflowed
-    // its box beside the menu at six. The placeholder uses the same grid (`AdminSection`).
+    // As many in a row as fit at a width that holds "1.234.567" (`AdminSection`).
     <div className={ADMIN_FIGURES_GRID}>
       {cards.map((c) => (
         <Frame key={c.label} className="p-4 text-center">
-          <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">{c.value.toLocaleString(INTL_TAG[locale])}</p>
+          {/* A figure an older server does not send yet reads "–", not a crash. */}
+          <p className="text-xl sm:text-2xl font-bold text-foreground tabular-nums">
+            {typeof c.value === "number" ? c.value.toLocaleString(INTL_TAG[locale]) : "–"}
+          </p>
           <p className="text-xs text-muted-foreground mt-1">{c.label}</p>
         </Frame>
       ))}

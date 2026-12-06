@@ -15,9 +15,8 @@
 -- that one's row type breaks the statement the previous build has prepared
 -- ("cached plan must not change result type") while the deploy rolls.
 -- It reads counts only, never a body, so the sealed text (0092/0096) is
--- untouched. CREATE OR REPLACE so it can run again on a database a branch
--- preview put it on first: drizzle then skips any migration older than this
--- one, and the way back is to forget this row and let it run again later.
+-- untouched. CREATE OR REPLACE, so a preview database that ran it early can
+-- forget its row and run it again.
 -- ===========================================================================
 
 CREATE OR REPLACE FUNCTION app_admin_stat_dm_message_count()
