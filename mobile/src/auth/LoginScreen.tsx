@@ -84,6 +84,7 @@ const DARK: typeof LIGHT = {
 };
 
 const PRIVACY_URL = `${THETA_URL}/privatlivspolitik`;
+const TERMS_URL = `${THETA_URL}/vilkaar-for-brug`;
 /** How long a saved login's filling may pause before it signs in by itself. */
 const FILL_SETTLE_MS = 150;
 /** The least a new password is (the server's rule, said before the first try). */
@@ -578,11 +579,18 @@ export function LoginScreen() {
             disabled={!firstName.trim() || !lastName.trim() || !email.trim() || !newPassword}
           />
           <Text style={[styles.privacyNote, { color: t.text }]}>
-            {tr.privacyNote((text) => (
-              <Text onPress={() => open(PRIVACY_URL)} accessibilityRole="link" style={{ color: t.link }}>
-                {text}
-              </Text>
-            ))}
+            {tr.privacyNote(
+              (text) => (
+                <Text onPress={() => open(PRIVACY_URL)} accessibilityRole="link" style={{ color: t.link }}>
+                  {text}
+                </Text>
+              ),
+              (text) => (
+                <Text onPress={() => open(TERMS_URL)} accessibilityRole="link" style={{ color: t.link }}>
+                  {text}
+                </Text>
+              ),
+            )}
           </Text>
         </View>
       </>

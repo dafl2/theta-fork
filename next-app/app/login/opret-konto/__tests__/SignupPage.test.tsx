@@ -99,7 +99,8 @@ describe("sign-up", () => {
     // OSO-1390: how the information is handled, said where the account is made.
     const policy = screen.getByRole("link", { name: "privatlivspolitik" });
     expect(policy.getAttribute("href")).toBe("/privatlivspolitik");
-    expect(policy.parentElement!.textContent).toBe("Når du opretter en konto, behandler vi dine oplysninger som beskrevet i vores privatlivspolitik.");
+    expect(policy.parentElement!.textContent).toBe("Når du opretter en konto, accepterer du vores vilkår for brug, og vi behandler dine oplysninger som beskrevet i vores privatlivspolitik.");
+    expect(screen.getByRole("link", { name: "vilkår for brug" })).toHaveAttribute("href", "/vilkaar-for-brug");
   });
 
   it("says a too-short password under the password field", async () => {
