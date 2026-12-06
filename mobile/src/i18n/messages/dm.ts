@@ -261,9 +261,9 @@ export default defineMessages({
     addSeesHistory: (names: string[]) => `${joinList(names, "og")} kan se alle tidligere beskeder i samtalen.`,
     addAnyway: "Tilføj alligevel",
     newGroupChatInstead: "Opret ny gruppechat i stedet",
-    /** OSO-1713: a group conversation's invite link, in Om samtalen and after "Ny gruppesamtale". */
-    inviteWithLink: "Inviter med link",
-    inviteLinkHelp: "Alle, der har linket, kan komme med i samtalen og læse det, der er skrevet. Er de ikke på Theta endnu, opretter de først en konto.",
+    /** OSO-1713: a group conversation's invite link, at the top of "Tilføj deltagere". */
+    shareALink: "Del et link",
+    inviteLinkHelp: "Alle, der har linket, kan komme med i samtalen og læse det, der er skrevet. Det gælder også personer, der ikke er på Theta endnu.",
     inviteLinkFailed: "Linket kunne ikke hentes.",
     inviteJoinCount: (n: number) => (n === 1 ? "1 person er kommet med via linket." : `${n} personer er kommet med via linket.`),
     /** The share sheet's heading and a mail's subject. */
@@ -516,8 +516,8 @@ export default defineMessages({
     addSeesHistory: (names) => `${joinList(names, "and")} can see every earlier message in the conversation.`,
     addAnyway: "Add anyway",
     newGroupChatInstead: "Start a new group chat instead",
-    inviteWithLink: "Invite with a link",
-    inviteLinkHelp: "Anyone with the link can join the conversation and read what has been written. If they're not on Theta yet, they create an account first.",
+    shareALink: "Share a link",
+    inviteLinkHelp: "Anyone with the link can join the conversation and read what has been written. That includes people who aren't on Theta yet.",
     inviteLinkFailed: "Couldn't load the link.",
     inviteJoinCount: (n) => (n === 1 ? "1 person has joined through the link." : `${n} people have joined through the link.`),
     inviteShareTitle: (name) => (name ? `Join ${name} on Theta` : "Join a group conversation on Theta"),
@@ -803,8 +803,8 @@ export default defineMessages({
     addAnyway: "Taamaattoq ilanngussigit",
     newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
     // OSO-1713: not yet translated. Danish is shown (klPending); English stands here until the review round.
-    inviteWithLink: "Invite with a link",
-    inviteLinkHelp: "Anyone with the link can join the conversation and read what has been written. If they're not on Theta yet, they create an account first.",
+    shareALink: "Share a link",
+    inviteLinkHelp: "Anyone with the link can join the conversation and read what has been written. That includes people who aren't on Theta yet.",
     inviteLinkFailed: "Couldn't load the link.",
     inviteJoinCount: (n) => (n === 1 ? "1 person has joined through the link." : `${n} people have joined through the link.`),
     inviteShareTitle: (name) => (name ? `Join ${name} on Theta` : "Join a group conversation on Theta"),
@@ -865,7 +865,7 @@ export default defineMessages({
     "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
     "repliedGoneYou", "repliedGone", "quoteGone", "quoteNoWords", "quoteLabel", "quoteLabelYou",
     // OSO-1713: group conversation invite links and removal.
-    "inviteWithLink", "inviteLinkHelp", "inviteLinkFailed", "inviteJoinCount", "inviteShareTitle",
+    "shareALink", "inviteLinkHelp", "inviteLinkFailed", "inviteJoinCount", "inviteShareTitle",
     "newLink", "newLinkTitle", "newLinkBody", "removeFromConversation", "removeNamed",
     "removeTitle", "removeBody", "removeFailed", "systemJoinedViaLink", "systemRemovedBy",
     "newGroupChat", "newGroupChatHint", "newGroupChatBody", "createConversation", "createFailed",

@@ -3,8 +3,9 @@ import * as Haptics from "../ui/haptics";
 import { useNavigation, useRouter } from "expo-router";
 import type { NativeStackNavigationOptions } from "expo-router/native-stack";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
+import { ConversationInviteLink } from "./ConversationInviteLink";
 import { otherUsers } from "./format";
 import { conversationsKey, useApi, useConversation, usePatchConversation } from "./hooks";
 import { MAX_PARTICIPANTS, PersonRow, RecipientField, useGroupRecipients, useRecipientSearch, useRequestedOf } from "./PeoplePicker";
@@ -28,8 +29,14 @@ import { usePageColor } from "../shell/sides";
  * the route decides each newcomer as a recipient of the adder). Anyone whose
  * seat is accepted gets here (`can.addParticipants`, OSO-1630), and the
  * request question below is theirs: `useRequestedOf` asks about the reader.
+ *
+ * ONE PAGE FOR BOTH WAYS IN (OSO-1713). A group conversation's invite link
+ * ("Del et link", `can.inviteLink`) is on top, the search under it. Either
+ * right is enough to get here: a conversation that is full has the link part
+ * only if the server still allows it, a 1:1 the search only. `createLink`:
+ * see ConversationInviteLink.
  */
-export function AddParticipantsScreen({ id }: { id: number }) {
+export function AddParticipantsScreen({ id, createLink = false }: { id: number; createLink?: boolean }) {
   const router = useRouter();
   const { data: c, isError } = useConversation(id);
   // Reached without the right (a link, a stale sheet) or a conversation that
@@ -37,15 +44,27 @@ export function AddParticipantsScreen({ id }: { id: number }) {
   // from the sheet, the inbox from a link — rather than a picker whose every
   // submit the server refuses, or a spinner with no end.
   // A failed read backs out too: `c` may be the inbox's row (useConversation), not the server's answer.
-  const refused = isError || (!!c && !c.can.addParticipants);
+  const refused = isError || (!!c && !c.can.addParticipants && !c.can.inviteLink);
   useEffect(() => {
     if (refused) router.canGoBack() ? router.back() : router.replace(`/beskeder/${id}`);
   }, [refused, router, id]);
   if (!c || refused) return <LoadingScreen />;
-  return <AddForm c={c} />;
+  const link = c.can.inviteLink ? <ConversationInviteLink id={id} name={c.name} create={createLink} /> : null;
+  return c.can.addParticipants ? <AddForm c={c} link={link} /> : <LinkOnly>{link}</LinkOnly>;
 }
 
-function AddForm({ c }: { c: Conversation }) {
+/** No right to add by hand: the link is the page. */
+function LinkOnly({ children }: { children: React.ReactNode }) {
+  const t = useTheme();
+  usePageColor(t.bg);
+  return (
+    <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.bg }} contentContainerStyle={styles.linkOnly}>
+      {children}
+    </ScrollView>
+  );
+}
+
+function AddForm({ c, link }: { c: Conversation; link: React.ReactNode }) {
   const id = c.id;
   const router = useRouter();
   const navigation = useNavigation<{ setOptions: (o: Partial<NativeStackNavigationOptions>) => void; isFocused: () => boolean }>();
@@ -147,26 +166,34 @@ function AddForm({ c }: { c: Conversation }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [navigation, adding, picked, c, requestedKey, t, tm, tc]);
 
+  // The link is on top until somebody is searched for or picked: then the page is the search's,
+  // and its answers are not under the keyboard.
+  const searching = !!query.trim() || picked.length > 0;
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]}>
-      <RecipientField picked={picked} onUnpick={unpick} query={query} onQuery={setQuery} inputRef={input} autoFocus />
-      {error && <Text style={[styles.error, { color: t.danger }]} accessibilityRole="alert">{error}</Text>}
       <FlatList
         data={list}
         keyExtractor={(u) => String(u.id)}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={
-          debounced ? (
-            <Text accessibilityRole="header" style={[styles.section, { color: t.muted }]}>{tm.peopleHeader}</Text>
-          ) : (
-            <View style={styles.groups}>
-              {c.sharedGroups
-                .filter((g) => g.members.length === others.length)
-                .map(({ group }) => (
-                  <PickGroup key={group.id} group={group} excluded={excluded} room={room} onPick={(users) => setPicked((p) => [...p, ...users])} />
-                ))}
-            </View>
-          )
+          // One list, so the link, the field and the answers scroll together. The keyboard waits
+          // for a tap on the field when the link is there: the page opens on both.
+          <>
+            <View style={searching ? styles.away : styles.link}>{link}</View>
+            <RecipientField picked={picked} onUnpick={unpick} query={query} onQuery={setQuery} inputRef={input} autoFocus={!link} />
+            {error && <Text style={[styles.error, { color: t.danger }]} accessibilityRole="alert">{error}</Text>}
+            {debounced ? (
+              <Text accessibilityRole="header" style={[styles.section, { color: t.muted }]}>{tm.peopleHeader}</Text>
+            ) : (
+              <View style={styles.groups}>
+                {c.sharedGroups
+                  .filter((g) => g.members.length === others.length)
+                  .map(({ group }) => (
+                    <PickGroup key={group.id} group={group} excluded={excluded} room={room} onPick={(users) => setPicked((p) => [...p, ...users])} />
+                  ))}
+              </View>
+            )}
+          </>
         }
         ListEmptyComponent={
           debounced && !isFetching ? (
@@ -208,6 +235,10 @@ function PickGroup({ group, excluded, room, onPick }: { group: GroupSummary; exc
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  linkOnly: { paddingTop: 12, paddingBottom: 32 },
+  link: { paddingTop: 12, paddingBottom: 8 },
+  // Kept mounted while searching (its QR drawer and what it has read stay), out of sight and of a screen reader's way.
+  away: { display: "none" },
   groups: { flexDirection: "row", flexWrap: "wrap", gap: 8, paddingHorizontal: 16, paddingTop: 14 },
   pickGroup: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18 },
   section: { fontSize: 13, fontWeight: "600", paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6 },

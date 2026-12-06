@@ -88,8 +88,9 @@ const MAX_OTHERS = MAX_PARTICIPANTS - 1;
  *
  * "Ny gruppesamtale" (OSO-1713), offered over the list while nobody is picked
  * and the screen came bare: a conversation with a name, nobody in it and
- * nothing said, which opens with its invite link up. The way to move a chat
- * here from somewhere else, for friends who are not on Theta yet.
+ * nothing said. It opens with "Tilføj deltagere" over it, its invite link made
+ * and ready to share. The way to move a chat here from somewhere else, for
+ * friends who are not on Theta yet.
  */
 /**
  * Ny besked's way out, top left: the app's "‹" (as every back button), which
@@ -426,7 +427,9 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
     try {
       const id = (await api.createGroupConversation(name)).data.id;
       qc.invalidateQueries({ queryKey: conversationsKey });
-      goTo(id, "?inviter=1");
+      // The thread in this page's place, and over it "Tilføj deltagere" with the link: back is the thread.
+      goTo(id);
+      router.push(`/beskeder/tilfoej?id=${id}&link=1`);
     } catch {
       setError(tm.createFailed);
       creatingNow.current = false;

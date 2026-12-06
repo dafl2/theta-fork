@@ -6,7 +6,6 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Avatar, ConversationAvatar } from "../ui/Avatar";
 import { conversationTitle, isMuted, muteEnd, otherUsers } from "./format";
 import { useMuteConversation } from "./mute";
-import { ConversationInviteSheet } from "./ConversationInviteSheet";
 import { useTheme, type Theme } from "../ui/theme";
 import { TextField } from "../ui/TextField";
 import { Button } from "../ui/Button";
@@ -33,9 +32,10 @@ import { useMinute } from "../ui/useMinute";
  * edited in place (Signal's "Redigér gruppe", without the extra screen). A
  * page, not a drawer: it is a place to go on from (OSO-1311).
  *
- * A group conversation (never a group's own chat) also has "Inviter med link"
- * and, on each of the others, "Fjern fra samtalen" (OSO-1713): `can.inviteLink`
- * and `can.removeParticipants`, open to everyone in it.
+ * In a group conversation (never a group's own chat) "Tilføj deltagere" is
+ * also where its invite link is (OSO-1713, `can.inviteLink`), and each of the
+ * others has "Fjern fra samtalen" (`can.removeParticipants`): open to everyone
+ * in it.
  */
 export function ConversationInfoScreen({ id }: { id: number }) {
   const { data: c } = useConversation(id);
@@ -81,7 +81,6 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
     patchConversation(id, res.data);
   };
   const onAddParticipants = () => router.push(`/beskeder/tilfoej?id=${id}`);
-  const [inviting, setInviting] = useState(false);
   const toast = useToast();
   // Where the link cannot be shown (a full conversation: no `can.inviteLink`), whoever may remove may
   // still stop it. Whether there is one cannot be read here, so "none" (404) is the same as done.
@@ -142,7 +141,6 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
     }
   };
   return (
-    <>
     <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingTop: 12, paddingBottom: dockSpace + 32 }}>
         <View style={styles.head}>
           <ConversationAvatar c={c} size={76} />
@@ -229,15 +227,8 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
 
         {c.isGroup && (
           <Section t={t} title={tm.peopleSection(c.participantCount)}>
-            {c.can.addParticipants && <AddRow t={t} onPress={onAddParticipants} />}
-            {c.can.inviteLink && (
-              <Row t={t} onPress={() => setInviting(true)}>
-                <View style={[styles.groupIcon, { backgroundColor: t.primaryMuted }]}>
-                  <Ionicons name="link" size={18} color={t.primary} />
-                </View>
-                <Text style={[styles.rowText, { color: t.primary }]}>{tm.inviteWithLink}</Text>
-              </Row>
-            )}
+            {/* One way in for both: the people search and the invite link are on the same page. */}
+            {(c.can.addParticipants || c.can.inviteLink) && <AddRow t={t} onPress={onAddParticipants} />}
             {!c.can.inviteLink && c.can.removeParticipants && (
               <Row t={t} onPress={onDisableLink}>
                 <View style={[styles.groupIcon, { backgroundColor: t.surface2 }]}>
@@ -316,8 +307,6 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
           )}
         </Section>
     </ScrollView>
-    <ConversationInviteSheet id={id} name={c.name} open={inviting && c.can.inviteLink} onClose={() => setInviting(false)} />
-    </>
   );
 }
 
