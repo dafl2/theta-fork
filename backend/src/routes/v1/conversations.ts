@@ -689,7 +689,10 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
       "yourself. WITH `startAsGroup` it is a group conversation whatever " +
       "else is sent: no name needed, any number of recipients from none, " +
       "and no first message needed (then nothing is written and nobody is " +
-      "pushed; a recipient without prior contact still gets a request). " +
+      "pushed). WITHOUT a first message every recipient must be somebody " +
+      "the caller already has contact with: `403` otherwise, naming them, " +
+      "because a request carries a message. With one, a recipient without " +
+      "prior contact gets a request as always. " +
       "With one recipient it is a NEW group beside the pair's 1:1, which is " +
       "how a link is shared from a 1:1 without opening its history. " +
       "RATE LIMITED at 30 a day (quirk D6) — the cap the old system " +
@@ -781,6 +784,32 @@ export async function conversationRoutes(app: FastifyInstance): Promise<void> {
             await refuseUnwritable(ctx, recipients);
 
             const blocked = await dmsRepo.blockedByIds(ctx, user.id, recipientIds);
+
+            /**
+             * A REQUEST CARRIES A MESSAGE. A silent `startAsGroup` chat may
+             * hold people the creator already writes with; anybody else would
+             * get a request with nothing in it but an optional name, from
+             * anyone, to up to a full room of strangers at once. Refused, by
+             * name, and with a first message it is today's request.
+             *
+             * ASKED OF PRIOR CONTACT ALONE, NEVER OF A BLOCK. A stranger is
+             * refused whether or not they have blocked the creator, and
+             * somebody the creator writes with is let through whether or not
+             * they have (their seat is the silent `declined` below). Had a
+             * blocker counted as "not a request", a silent create to one
+             * stranger would succeed exactly when they had blocked.
+             */
+            if (asGroup && raw === "" && recipientIds.length > 0) {
+              const known = await dmsRepo.usersWithPriorContact(ctx, user.id, recipientIds);
+              const strangers = recipients.filter((r) => !known.has(r.id));
+              if (strangers.length > 0) {
+                throw new Problem("forbidden", {
+                  message: t(conversationMessages).silentGroupNeedsMessage(
+                    strangers.map((r) => displayName(r)).join(", "),
+                  ),
+                });
+              }
+            }
 
             const { conversationId, messageId } = await dmsRepo.createConversation(
               ctx,

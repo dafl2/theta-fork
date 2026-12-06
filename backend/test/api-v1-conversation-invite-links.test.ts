@@ -241,9 +241,46 @@ describe("a group conversation is a stored fact", () => {
     expect(data<Conv>(await req("GET", `/conversations/${one.id}`, anna!)).isGroup).toBe(false);
     expect((await thread(one.id, bo!)).length).toBe(1);
 
-    // A stranger is seated as a request, as in any group conversation.
+    // A stranger gets no silent request: refused, by name, and nothing is made.
+    const made = async () =>
+      (await admin<{ n: number }[]>`SELECT count(*)::int AS n FROM conversations`)[0]!.n;
+    const count = await made();
+    const silent = await req("POST", "/conversations", anna!, {
+      recipientUserIds: [bo!.id, eva!.id],
+      startAsGroup: true,
+      name: "Kom og vær med",
+    });
+    expect(silent.statusCode).toBe(403);
+    const sentence = silent.json<{ error: { message: string } }>().error.message;
+    expect(sentence).toContain("Eva E");
+    expect(sentence).not.toContain("Bo B");
+    expect(sentence).not.toContain("—");
+    expect(await made()).toBe(count);
+
+    // A block is not what decides it, either way. A stranger who has blocked
+    // Anna is refused exactly as one who has not...
+    const fay = await person("Fay F");
+    expect((await req("PUT", `/me/blocks/${anna!.id}`, fay)).statusCode).toBeLessThan(300);
+    const refusal = async (who: SeededUser) => {
+      const res = await req("POST", "/conversations", anna!, { recipientUserIds: [who.id], startAsGroup: true });
+      return [res.statusCode, strip(res.body).replace(/Eva E|Fay F/g, "X")] as const;
+    };
+    expect(await refusal(fay)).toEqual(await refusal(eva!));
+    expect((await refusal(fay))[0]).toBe(403);
+    // ...and somebody Anna writes with is let in silently whether or not
+    // they have blocked her: their seat is the silent `declined`.
+    expect((await req("PUT", `/me/blocks/${anna!.id}`, bo!)).statusCode).toBeLessThan(300);
+    const blockedKnown = await req("POST", "/conversations", anna!, { recipientUserIds: [bo!.id], startAsGroup: true });
+    expect(blockedKnown.statusCode, blockedKnown.body).toBe(201);
+    expect((await seat(data<Conv>(blockedKnown).id, bo!.id))!.state).toBe("declined");
+
+    // With a first message a stranger is seated as a request, as in any group conversation.
     const withStranger = data<Conv>(
-      await req("POST", "/conversations", anna!, { recipientUserIds: [eva!.id], startAsGroup: true }),
+      await req("POST", "/conversations", anna!, {
+        recipientUserIds: [eva!.id],
+        startAsGroup: true,
+        bodyMarkdown: "Hej Eva, vil du være med?",
+      }),
     );
     expect((await seat(withStranger.id, eva!.id))!.state).toBe("pending");
     // And with no 1:1 between them there is still none: the group is not one.

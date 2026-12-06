@@ -32,6 +32,8 @@ export default defineMessages({
     cannotRemoveHere: "Du kan ikke fjerne deltagere fra denne samtale",
     cannotRemoveSelf: "Du kan ikke fjerne dig selv. Forlad samtalen i stedet.",
     unnamedGroupConversation: "en gruppesamtale",
+    silentGroupNeedsMessage: (names: string) =>
+      `Du har ikke skrevet med ${names} før. Skriv en første besked for at starte samtalen.`,
     reportNoTarget: "Vælg hvem du vil anmelde",
     reportSelf: "Du kan ikke anmelde dig selv",
     reportDuplicate: "Du har allerede anmeldt denne person i denne samtale",
@@ -90,6 +92,8 @@ export default defineMessages({
     cannotRemoveHere: "You can't remove participants from this conversation",
     cannotRemoveSelf: "You can't remove yourself. Leave the conversation instead.",
     unnamedGroupConversation: "a group conversation",
+    silentGroupNeedsMessage: (names) =>
+      `You haven't messaged with ${names} before. Write a first message to start the conversation.`,
     reportNoTarget: "Choose who you want to report",
     reportSelf: "You can't report yourself",
     reportDuplicate: "You've already reported this person in this conversation",
@@ -151,6 +155,8 @@ export default defineMessages({
     cannotRemoveHere: "Du kan ikke fjerne deltagere fra denne samtale",
     cannotRemoveSelf: "Du kan ikke fjerne dig selv. Forlad samtalen i stedet.",
     unnamedGroupConversation: "en gruppesamtale",
+    silentGroupNeedsMessage: (names) =>
+      `Du har ikke skrevet med ${names} før. Skriv en første besked for at starte samtalen.`,
     reportNoTarget: "Sorleq nalunaarutiginiarnerlugu toqqaruk",
     reportSelf: "Imminut nalunaarutigisinnaanngilatit",
     reportDuplicate: "Inuk una oqaloqatigiinnermi matumani nalunaarutigereerpat",
@@ -198,6 +204,6 @@ export default defineMessages({
     "recipientSharedGroupsOnly", "recipientsSharedGroupsOnly", "reportChooseGroup",
     "reportIllegalNoGroup", "reportIllegalOtherNeedsText", "selfCannotBeLeft",
     "cannotRemoveHere", "cannotRemoveSelf", "inviteLinkNotAllowed",
-    "inviteLinkOnlyGroups", "unnamedGroupConversation",
+    "inviteLinkOnlyGroups", "silentGroupNeedsMessage", "unnamedGroupConversation",
   ],
 });

@@ -668,7 +668,8 @@ export const CreateConversationBodySchema = z
      * not it has a name. `isGroup` from the start, so its invite link works
      * right away; `recipientUserIds` may be empty (a chat made for its link
      * to fill), `name` and `bodyMarkdown` are both optional. Recipients are
-     * seated by the usual rule (accepted with prior contact, else a request).
+     * seated by the usual rule (accepted with prior contact, else a request);
+     * WITHOUT a first message a recipient who would get a request is a `403`.
      * With ONE recipient it is a new group next to the pair's 1:1, never that
      * 1:1: "Del et link" from a 1:1 starts one, and the 1:1's history stays
      * the pair's. Absent or false: the rules above, unchanged.
