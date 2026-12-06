@@ -99,6 +99,7 @@ export function UserGuide() {
               <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
                 <Segmented
                   radio
+                  wrap
                   label={t.platformLabel}
                   options={[
                     { value: "web", label: t.platformWeb },
