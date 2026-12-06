@@ -97,8 +97,7 @@ export default function VilkaarForBrugPage() {
             <li>dele noget, du ikke har rettighederne til,</li>
             <li>sende spam eller reklame, som ingen har bedt om,</li>
             <li>
-              forsøge at forstyrre Theta, få adgang til noget, du ikke har adgang til, eller
-              samle andres oplysninger ind automatisk.
+              forsøge at forstyrre Theta eller få adgang til noget, du ikke har adgang til.
             </li>
           </ul>
           <p>
