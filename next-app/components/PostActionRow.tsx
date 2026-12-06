@@ -13,6 +13,7 @@ import { Drawer, useDrawerChoice } from "@/components/ui/Drawer";
 import { useCopyToClipboard } from "@/lib/hooks/useCopyToClipboard";
 import { useCurrentUser } from "@/lib/hooks/useCurrentUser";
 import { useV1Group } from "@/lib/hooks/useGroupPage";
+import { useGrouplessEventId } from "@/lib/hooks/useGrouplessEvent";
 import { useMyGroups } from "@/lib/hooks/useMyGroups";
 import { sendAsMessageHref } from "@/lib/shareMessage";
 import { usePageOrDialog } from "@/lib/hooks/usePageOrDialog";
@@ -167,7 +168,8 @@ function ShareEntries({
   const tEvents = useT(events);
   const { status, copy } = useCopyToClipboard();
   // The group page has this cached; on the feed it is one read when Del opens.
-  const { data: group } = useV1Group(groupSlug);
+  // Not the hidden host of a groupless event's discussion (OSO-1643): Del is the link there.
+  const { data: group } = useV1Group(useGrouplessEventId() == null ? groupSlug : "");
   // A signed-out reader of a public post has no group to post in.
   const { data: me } = useCurrentUser();
   const url = () => `${window.location.origin}${path}`;

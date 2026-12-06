@@ -7,6 +7,7 @@ import { SubmitTooltip } from "./SubmitShortcut";
 import { updatePost } from "@/lib/api/posts";
 import { showNotice } from "@/lib/notice";
 import { useAttachments } from "@/lib/hooks/useAttachments";
+import { useContentUploadScope } from "@/lib/hooks/useGrouplessEvent";
 import type { Attachment, Post } from "@theta/api-client";
 import { useT } from "@/lib/i18n/client";
 import common from "@/lib/i18n/messages/common";
@@ -52,10 +53,7 @@ export function CommentEditor({
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const mentionRef = useRef<RichTextInputHandle>(null);
-  const files = useAttachments(
-    groupId ? { type: "group", id: groupId } : { type: "avatar" },
-    initialAttachments
-  );
+  const files = useAttachments(useContentUploadScope(groupId), initialAttachments);
 
   const canSave =
     (body.trim().length > 0 || files.hasContent) && !files.isUploading && !saving;

@@ -19,6 +19,7 @@ import { EmojiSuggestionDropdown } from "./EmojiSuggestionDropdown";
 import { rankEmojiSuggestions, type EmojiSuggestion } from "@/lib/emoji/suggestions";
 import { emojiPermissions } from "@/lib/emoji/permissions";
 import { useUserSearch } from "@/lib/hooks/useUserSearch";
+import { useGrouplessEventId } from "@/lib/hooks/useGrouplessEvent";
 import { hasKeyboardPointer, recordSubmitShortcutUse } from "@/lib/hooks/useSubmitShortcut";
 import { getCustomEmojis } from "@/lib/api/emojis";
 import { useEmojiCatalog } from "@/lib/hooks/useEmojiCatalog";
@@ -303,8 +304,8 @@ export const RichTextInput = forwardRef<RichTextInputHandle, RichTextInputProps>
       onSubmit,
       submitOnEnter = false,
       onEscape,
-      groupId,
-      groupSlug,
+      groupId: groupIdProp,
+      groupSlug: groupSlugProp,
       hideMentionAll,
       mentionSourceHtml,
       onPasteFiles,
@@ -317,6 +318,14 @@ export const RichTextInput = forwardRef<RichTextInputHandle, RichTextInputProps>
     ref
   ) {
     const t = useT(m);
+    /**
+     * In a groupless event's discussion (OSO-1643) the group a card names is
+     * the hidden host, which answers nothing: its members, emoji and `@alle`
+     * are not asked for, and `@` names the event's people instead.
+     */
+    const grouplessEventId = useGrouplessEventId();
+    const groupId = grouplessEventId == null ? groupIdProp : undefined;
+    const groupSlug = grouplessEventId == null ? groupSlugProp : undefined;
     const editorRef = useRef<HTMLDivElement>(null);
     /** The last text representation we computed and emitted via onChange — used to detect external value changes. */
     const lastEmitted = useRef<string>("");
@@ -355,7 +364,7 @@ export const RichTextInput = forwardRef<RichTextInputHandle, RichTextInputProps>
     const [mentionStart, setMentionStart] = useState(-1);
     const [mentionIndex, setMentionIndex] = useState(0);
     const prevMentionQuery = useRef("");
-    const mentionUsers = useUserSearch(mentionQuery, groupId, engaged);
+    const mentionUsers = useUserSearch(mentionQuery, groupId, engaged, grouplessEventId);
 
     /**
      * The group document, for ONE bit: `can.moderate` gates the `@alle`
@@ -1136,7 +1145,7 @@ export const RichTextInput = forwardRef<RichTextInputHandle, RichTextInputProps>
           // open "@niels" must not swallow Enter for good); emoji are waiting
           // for the catalog.
           const mentionPending =
-            groupId !== undefined && mentionStart >= 0 && mentionQuery.length > 0 && mentionRows.length === 0;
+            (groupId !== undefined || grouplessEventId != null) && mentionStart >= 0 && mentionQuery.length > 0 && mentionRows.length === 0;
           const emojiPending = emojiLoading && (emojiQuery?.length ?? 0) >= 2;
           const queryOpen = mentionPending || emojiPending;
           if (
@@ -1208,6 +1217,7 @@ export const RichTextInput = forwardRef<RichTextInputHandle, RichTextInputProps>
         mentionStart,
         mentionQuery,
         groupId,
+        grouplessEventId,
         onEscape,
         handleInput,
         applyInlineToggle,

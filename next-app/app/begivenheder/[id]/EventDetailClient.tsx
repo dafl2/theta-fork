@@ -55,7 +55,9 @@ import { EventSignupForm, GuestSignupForm } from "@/components/EventSignupForm";
 import { EventAttendanceRequest } from "@/components/EventAttendanceRequest";
 import { EventInviteOnlyBadge } from "@/components/EventInviteOnlyBadge";
 import { EventAttendanceRequests, RemoveAttendeeButton } from "@/components/EventAttendanceRequests";
+import { EventRemovedList, RemoveFromEventButton } from "@/components/EventRemovals";
 import attendanceAdminMessages from "@/lib/i18n/messages/eventAttendanceAdmin";
+import grouplessMessages from "@/lib/i18n/messages/grouplessEvents";
 import attendanceMessages from "@/lib/i18n/messages/eventAttendance";
 import signupMessages from "@/lib/i18n/messages/eventSignup";
 import { Button } from "@/components/ui/Button";
@@ -110,8 +112,12 @@ export default function EventDetailClient({
   // The editors' "Anmodninger" tab on an invite-only event, beside the two
   // above; `?fane=anmodninger` opens on it (the request notifications link there).
   const fane = useSearchParams().get("fane");
-  const [requestsTab, setRequestsTab] = useState(fane === "anmodninger");
-  const showRequests = requestsTab && (event?.can.manageAttendance ?? false);
+  // Or the organisers' "Fjernet" on an event with no group (OSO-1643).
+  const [otherTab, setOtherTab] = useState<"requests" | "removed" | null>(fane === "anmodninger" ? "requests" : null);
+  const showRequests = otherTab === "requests" && (event?.can.manageAttendance ?? false);
+  const showRemoved = otherTab === "removed" && (event?.can.removeAttendees ?? false);
+  const otherShown = showRequests || showRemoved;
+  const tGroupless = useT(grouplessMessages);
   // Which part of the event is being edited in place, if any (one at a time).
   // `?rediger=info|details|groups` opens on that part: the app's own event
   // screen sends its edit buttons here, and when the part is saved or left
@@ -490,6 +496,10 @@ export default function EventDetailClient({
                 canRequest={event.can.requestAttendance}
                 question={event.requestQuestion}
               />
+            ) : event.groupless && !canRsvp ? (
+              // No group to join (OSO-1643): signed in and not able to answer
+              // here is somebody the organisers took off it.
+              <p className="text-sm text-muted-foreground">{tGroupless.youWereRemoved}</p>
             ) : canRsvp ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <EventRsvpButton
@@ -647,6 +657,8 @@ export default function EventDetailClient({
         </Card>
       )}
 
+      {/* An event with no group (OSO-1643) is in none: no card for them. */}
+      {!event.groupless && (
       <Card className="p-4 sm:p-6">
         <div className="flex items-center justify-between gap-3 mb-3 min-h-9">
           <h2 className="font-bold text-foreground">{t.groups}</h2>
@@ -679,6 +691,7 @@ export default function EventDetailClient({
         </div>
         )}
       </Card>
+      )}
 
       <Card className="p-4 sm:p-6">
         <h2 className="font-bold text-foreground mb-3">{t.attendees}</h2>
@@ -687,11 +700,11 @@ export default function EventDetailClient({
           <button
             onClick={() => {
               setActiveTab("going");
-              setRequestsTab(false);
+              setOtherTab(null);
             }}
-            aria-pressed={!showRequests && activeTab === "going"}
+            aria-pressed={!otherShown && activeTab === "going"}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              !showRequests && activeTab === "going"
+              !otherShown && activeTab === "going"
                 ? "border-violet-600 text-primary"
                 : `border-transparent ${UNCHOSEN_TAB} text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300`
             }`}
@@ -701,11 +714,11 @@ export default function EventDetailClient({
           <button
             onClick={() => {
               setActiveTab("interested");
-              setRequestsTab(false);
+              setOtherTab(null);
             }}
-            aria-pressed={!showRequests && activeTab === "interested"}
+            aria-pressed={!otherShown && activeTab === "interested"}
             className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
-              !showRequests && activeTab === "interested"
+              !otherShown && activeTab === "interested"
                 ? "border-violet-600 text-primary"
                 : `border-transparent ${UNCHOSEN_TAB} text-muted-foreground hover:text-gray-700 dark:hover:text-gray-300`
             }`}
@@ -714,7 +727,7 @@ export default function EventDetailClient({
           </button>
           {event.can.manageAttendance && (
             <button
-              onClick={() => setRequestsTab(true)}
+              onClick={() => setOtherTab("requests")}
               aria-pressed={showRequests}
               className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
                 showRequests
@@ -725,6 +738,19 @@ export default function EventDetailClient({
               {tad.requestsToJoinTab(event.pendingRequestCount ?? 0)}
             </button>
           )}
+          {event.can.removeAttendees && (
+            <button
+              onClick={() => setOtherTab("removed")}
+              aria-pressed={showRemoved}
+              className={`px-4 py-2 text-sm font-medium border-b-2 transition-colors ${
+                showRemoved
+                  ? "border-primary text-primary"
+                  : `border-transparent ${UNCHOSEN_TAB} text-muted-foreground hover:text-foreground`
+              }`}
+            >
+              {tGroupless.removedTab}
+            </button>
+          )}
         </div>
 
         {/* Signed out, the sheet is signed-in only (OSO-695): who is going is
@@ -733,6 +759,8 @@ export default function EventDetailClient({
             below it. */}
         {showRequests ? (
           <EventAttendanceRequests event={event} />
+        ) : showRemoved ? (
+          <EventRemovedList event={event} />
         ) : !canSeeInside ? (
           <p className="text-sm text-subtle-foreground py-4 text-center">
             {event.inviteOnly ? ta.attendeesForInvited : t.attendeesForParticipants}
@@ -764,10 +792,14 @@ export default function EventDetailClient({
                     </Link>
                   </ProfileHoverCard>
                 </div>
-                {/* An editor of an invite-only event takes somebody off the list by declining them. */}
-                {event.can.manageAttendance && a.user.id !== currentUser?.id && (
-                  <RemoveAttendeeButton event={event} user={a.user} />
-                )}
+                {/* An organiser of an event with no group takes somebody off it
+                    (OSO-1643); of an invite-only one, declines them. The author stays. */}
+                {a.user.id !== currentUser?.id &&
+                  (event.can.removeAttendees ? (
+                    a.user.id !== event.createdBy?.id && <RemoveFromEventButton event={event} user={a.user} />
+                  ) : (
+                    event.can.manageAttendance && <RemoveAttendeeButton event={event} user={a.user} />
+                  ))}
               </div>
             ))}
           </div>
@@ -777,7 +809,7 @@ export default function EventDetailClient({
           </p>
         )}
 
-        {!showRequests && rsvpsQuery.hasNextPage && (
+        {!otherShown && rsvpsQuery.hasNextPage && (
           <button
             type="button"
             onClick={() => rsvpsQuery.fetchNextPage()}
