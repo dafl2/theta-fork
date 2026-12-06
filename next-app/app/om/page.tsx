@@ -33,7 +33,7 @@ type T = (typeof m)["da"];
 /** om.theta.dk, the project's own site, for what this page only sums up. */
 const PROJECT_SITE = "https://om.theta.dk";
 /** The day this page's text last changed: move it with the text, as the privacy policy's. */
-const UPDATED = "2026-12-04";
+const UPDATED = "2026-12-06";
 
 /** "4. december 2026", "4 December 2026": the day in the reader's language. */
 function formatDay(iso: string, locale: Locale): string {
