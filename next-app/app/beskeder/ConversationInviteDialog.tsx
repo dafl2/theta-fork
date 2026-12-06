@@ -47,10 +47,12 @@ export function ConversationInviteDialog({
   const { status, copy } = useCopyToClipboard();
   const [step, setStep] = useState<"qr" | "replace" | null>(null);
 
-  // The link being replaced is on its way out: nothing to copy until the new one is here.
-  const url = replace.isPending ? null : (shown.data?.url ?? null);
+  // The link being replaced is on its way out: nothing to copy until the new one is here. A replace that
+  // failed may still have revoked it, so the URL from before is not shown again until a read has answered.
+  const unsure = replace.isPending || (replace.isError && (shown.isFetching || shown.isError));
+  const url = unsure ? null : (shown.data?.url ?? null);
   const joinCount = shown.data?.link.joinCount ?? 0;
-  const failed = shown.isError || replace.isError;
+  const failed = !shown.isFetching && !replace.isPending && (shown.isError || (replace.isError && !url));
 
   return (
     <Dialog open onClose={onClose} className="max-w-md">

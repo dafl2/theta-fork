@@ -61,7 +61,12 @@ export function useReplaceConversationInviteLink(conversationId: number) {
     mutationFn: () => linkWithUrl(conversationId, true),
     // A read still in flight would answer with the link this revokes, after the new one is shown.
     onMutate: () => queryClient.cancelQueries({ queryKey: shownLinkKey(conversationId) }),
-    onSuccess: (shown) => queryClient.setQueryData(shownLinkKey(conversationId), shown),
+    onSuccess: (shown) => {
+      // Only into a dialog that is still open: a closed one has dropped its entry, and this would bring the URL back to wait in the cache.
+      if (queryClient.getQueryState(shownLinkKey(conversationId))) queryClient.setQueryData(shownLinkKey(conversationId), shown);
+    },
+    // It may have failed half way: the old link revoked, the new one's URL not minted. What is live is read again.
+    onError: () => queryClient.invalidateQueries({ queryKey: shownLinkKey(conversationId) }),
   });
 }
 

@@ -112,6 +112,55 @@ describe("Inviter med link", () => {
     expect(screen.queryByText("3 er kommet med via linket.")).toBeNull();
   });
 
+  it("does not go on offering the old link when making a new one fails half way", async () => {
+    // The replace itself goes through (the old link is revoked); minting the new URL fails, twice.
+    let live = 1;
+    let mintFailures = 0;
+    server.use(
+      http.post("/api/v1/conversations/:id/invite-link", async ({ request }) => {
+        if (((await request.json()) as { replace?: boolean }).replace) live = 2;
+        return HttpResponse.json({ data: { id: live, conversationId: 1, createdBy: null, createdAt: "2026-12-06T10:00:00Z", joinCount: 0 }, meta }, { status: 201 });
+      }),
+      http.post("/api/v1/conversations/:id/invite-link/link", () => {
+        if (live === 2 && mintFailures < 2) {
+          mintFailures += 1;
+          return HttpResponse.json({ error: { code: "internalError", message: "Nej.", fields: null, retryAfter: null }, meta }, { status: 500 });
+        }
+        return HttpResponse.json({ data: { url: live === 1 ? URL_1 : URL_2 }, meta });
+      }),
+    );
+    renderWith(client(), <ConversationInviteDialog conversationId={1} name="Fredagsholdet" onClose={() => {}} />);
+    await waitFor(() => expect(link().value).toBe(URL_1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Lav nyt link" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Lav nyt link" })).at(-1)!);
+
+    // The replace failed and so did the read after it: the revoked URL is not there to copy, share or scan.
+    expect((await screen.findByRole("alert")).textContent).toBe("Linket kunne ikke hentes.");
+    expect(mintFailures).toBe(2);
+    expect(link().value).toBe("");
+    expect(screen.getByRole("button", { name: "Kopiér" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Vis QR-kode" })).toBeDisabled();
+    expect(screen.queryByText(/Der er lavet et nyt link/)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Prøv igen" }));
+    await waitFor(() => expect(link().value).toBe(URL_2));
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not bring the link back into the cache when the dialog closed while a new one was made", async () => {
+    linkRoutes();
+    const qc = client();
+    const view = renderWith(qc, <ConversationInviteDialog conversationId={1} name="Fredagsholdet" onClose={() => {}} />);
+    await waitFor(() => expect(link().value).toBe(URL_1));
+    fireEvent.click(screen.getByRole("button", { name: "Lav nyt link" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Lav nyt link" })).at(-1)!);
+    view.unmount();
+
+    await waitFor(() => expect(qc.isMutating()).toBe(0));
+    expect(qc.getQueryData(["v1", "conversation-invite-link", 1])).toBeUndefined();
+  });
+
   it("does not put the revoked link back when a read of the old one answers late", async () => {
     // The first read of the link's URL hangs until after the replace has answered.
     let release: () => void = () => {};
