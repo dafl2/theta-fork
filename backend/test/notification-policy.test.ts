@@ -86,6 +86,7 @@ describe("the type registry", () => {
       eventAttendanceDeclined: 1031,
       joinedViaSubGroup: 1032,
       groupReportResolved: 1033,
+      eventPost: 1034,
     });
   });
 

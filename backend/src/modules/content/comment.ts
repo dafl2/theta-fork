@@ -151,7 +151,10 @@ export async function createComment(
     // The group whose `:shortcode:` custom emoji resolve (OSO-431).
     groupId: parent.groupId,
     // §1.11: owned, unconsumed AND scope-compatible. See findUploads.
-    attachmentScope: { scope: "group", target: parent.groupId },
+    // OSO-1643: a groupless event's discussion takes files under `event`.
+    attachmentScope: viewer.groupless
+      ? { scope: "event", target: parent.containerId }
+      : { scope: "group", target: parent.groupId },
     /**
      * §1.12, and here it closes a SILENT DROP rather than a side
      * channel. `CreateCommentBody` has no `polls` field and this route

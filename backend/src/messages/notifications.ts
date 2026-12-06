@@ -179,6 +179,8 @@ export default defineMessages({
         ? `den ${nth}. ${weekday} i måneden kl. ${time}`
         : `hver ${repeat === "biweekly" ? "2. " : repeat === "triweekly" ? "3. " : ""}${weekday} kl. ${time}`,
     eventMention: (actor: string, title: string) => `${actor} nævnte dig i «${title}»`,
+    /** OSO-1643: a new post in a groupless event's discussion. */
+    eventPost: (actor: string, title: string) => `${actor} skrev et nyt opslag i «${title}»`,
     eventReminder: (title: string) => `«${title}» starter om 1 time`,
     eventUpdated: (title: string) => `«${title}» er blevet opdateret`,
     eventCancelled: (title: string) => `«${title}» er blevet aflyst`,
@@ -312,6 +314,7 @@ export default defineMessages({
         ? `on the ${["first", "second", "third", "fourth", "fifth"][nth - 1]} ${weekday} of the month at ${time}`
         : `every ${repeat === "biweekly" ? "second " : repeat === "triweekly" ? "third " : ""}${weekday} at ${time}`,
     eventMention: (actor, title) => `${actor} mentioned you in “${title}”`,
+    eventPost: (actor, title) => `${actor} wrote a new post in “${title}”`,
     eventReminder: (title) => `“${title}” starts in an hour`,
     eventUpdated: (title) => `“${title}” has been updated`,
     eventCancelled: (title) => `“${title}” has been cancelled`,
@@ -502,6 +505,8 @@ export default defineMessages({
         : `${repeat === "biweekly" ? "sapaatip akunnerini 2-ni ataasiarluni" : repeat === "triweekly" ? "sapaatip akunnerini 3-ni ataasiarluni" : "sapaatip akunnerani ataasiarluni"}, ${on} nal. ${time}`;
     },
     eventMention: (actor, title) => `${klOf(actor)} taavaatit ${klTitle(title, "-mi", "-imi")}`,
+    // Not yet translated: shown in Danish (klPending).
+    eventPost: (actor, title) => `${actor} skrev et nyt opslag i «${title}»`,
     eventReminder: (title) => `«${title}» akunneq ataaseq qaangiuppat aallartissaaq`,
     eventUpdated: (title) => `«${title}» nutarterneqarpoq`,
     eventCancelled: (title) => `«${title}» taamaatinneqarpoq`,
@@ -543,7 +548,7 @@ export default defineMessages({
     "dmLeft", "dmPushReaction",
     "dmPushReactionBy", "dmReaction", "dmRejoined",
     "eventAttendanceApproved", "eventAttendanceDeclined", "eventAttendanceDeclinedExcerpt",
-    "eventAttendanceRequested", "eventCancelledFrom", "eventEditorAdded", "eventSeriesCreated",
+    "eventAttendanceRequested", "eventCancelledFrom", "eventEditorAdded", "eventPost", "eventSeriesCreated",
     "groupReportResolved", "inviteeJoinedGrouped", "joinedViaSubGroup", "joinedViaSubGroupGrouped",
     "membershipSuspended", "membershipSuspensionEnded", "membershipSuspensionEndedRejoin",
     "muteOptionUnavailable", "postShared", "reaction", "seriesWhen", "sharedAttachments",

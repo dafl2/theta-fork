@@ -502,6 +502,7 @@ describe("GET /api/v1/events/{id}", () => {
       readDiscussion: true,
       requestAttendance: false,
       manageAttendance: false,
+      removeAttendees: false,
     });
   });
 
@@ -590,6 +591,7 @@ describe("GET /api/v1/events/{id}", () => {
       readDiscussion: true,
       requestAttendance: false,
       manageAttendance: false,
+      removeAttendees: false,
     });
     expect(
       (await send("PUT", `/api/v1/events/${ev.id}/rsvp`, siteAdmin, {
@@ -609,6 +611,7 @@ describe("GET /api/v1/events/{id}", () => {
       readDiscussion: true,
       requestAttendance: false,
       manageAttendance: false,
+      removeAttendees: false,
     });
 
     // …and the ROUTES agree, which is the half a `can` block cannot prove.
@@ -676,6 +679,7 @@ describe("GET /api/v1/events/{id}", () => {
       readDiscussion: true,
       requestAttendance: false,
       manageAttendance: false,
+      removeAttendees: false,
     });
   });
 });

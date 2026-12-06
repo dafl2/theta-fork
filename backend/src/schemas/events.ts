@@ -169,6 +169,12 @@ export const EventCapabilitiesSchema = z
      * and the approve/decline decisions (`/invitees`, `/attendance-requests`).
      */
     manageAttendance: z.boolean(),
+    /**
+     * OSO-1643 (D8): take a person off a GROUPLESS event and undo it
+     * (`PUT`/`DELETE /events/{id}/removals/{userId}`, `GET .../removals`).
+     * The author and the co-organizers; never on a group event.
+     */
+    removeAttendees: z.boolean(),
   })
   .meta({ id: "EventCapabilities" });
 
@@ -443,6 +449,20 @@ export const EventSchema = z
     postCount: z.number().int().nonnegative(),
     /** OSO-1283: the series this event is one date of; null for a lone event. */
     series: EventSeriesSchema.nullable(),
+    /**
+     * OSO-1643: in no group. Open to anybody with its link (signed out too),
+     * its discussion read and written by its organizers (author and
+     * `editors`) and the people going or interested. `groups` is empty,
+     * `discussionGroupId`, `hostGroup` and `signupGroup` are `null`, and it is
+     * always `isPublic` with `openSignup`. Fixed at creation.
+     */
+    groupless: z.boolean(),
+    /**
+     * OSO-1643 "Vis på Theta": a groupless event listed wherever public events
+     * are (the lists, the map, search). `false` is link only: listed to its
+     * organizers and the people who answered. Always `false` on a group event.
+     */
+    listed: z.boolean(),
     can: EventCapabilitiesSchema,
   })
   .meta({ id: "Event" });
@@ -456,6 +476,14 @@ export type Event = z.infer<typeof EventSchema>;
  * avatar_template}` stanza the old `EventAttendee` carried died with §1.11's
  * avatar object and ruling O-21.
  */
+/** OSO-1643 (D8): a person the organizers took off a groupless event. */
+export const EventRemovalSchema = z
+  .object({
+    user: UserSummarySchema,
+    removedAt: timestamp(),
+  })
+  .meta({ id: "EventRemoval" });
+
 export const RsvpSchema = z
   .object({
     user: UserSummarySchema,
@@ -533,7 +561,17 @@ export const CreateEventBodySchema = z
     inviteOnly: z.boolean().nullish(),
     /** OSO-1340. Blank is none. */
     requestQuestion: requestQuestionField.nullish(),
-    groupIds: z.array(entityId("group")).min(1).max(20),
+    /** At least one, unless `groupless`; none with `groupless` (422). */
+    groupIds: z.array(entityId("group")).max(20).optional(),
+    /**
+     * OSO-1643: an event in no group (D1). Needs `groupIds` absent or empty,
+     * and refuses `isPrivate: true`, `isPublic: false`, `openSignup: false`,
+     * `hostGroupId`, `signupGroupId` and `repeat` (422). Stored public with
+     * open sign-up.
+     */
+    groupless: z.boolean().optional(),
+    /** OSO-1643 "Vis på Theta". Only with `groupless` (422). Default `false`. */
+    listed: z.boolean().optional(),
     /**
      * OSO-1283 "Gentag": one event per date, `every` week / 2nd / 3rd week or
      * month (the same weekday position, e.g. 2nd Tuesday) from `startsAt` up to
@@ -593,6 +631,7 @@ export const READ_ONLY_EVENT_FIELDS = [
   "pendingRequestCount",
   "can",
   "series",
+  "groupless",
 ] as const;
 
 export const UpdateEventBodySchema = z
@@ -646,6 +685,12 @@ export const UpdateEventBodySchema = z
      * re-checked.
      */
     groupIds: z.array(entityId("group")).min(1).max(20).optional(),
+    /**
+     * OSO-1643 "Vis på Theta", on a GROUPLESS event only (422 elsewhere). A
+     * groupless event refuses `groupIds`, `isPrivate`, `isPublic`,
+     * `openSignup`, `hostGroupId` and `signupGroupId` (422): omit them.
+     */
+    listed: z.boolean().optional(),
 
     /** Declared so they can be REFUSED by name (§1.7). Never applied. */
     id: z.unknown().optional(),
@@ -675,6 +720,7 @@ export const UpdateEventBodySchema = z
     pendingRequestCount: z.unknown().optional(),
     can: z.unknown().optional(),
     series: z.unknown().optional(),
+    groupless: z.unknown().optional(),
   })
   .meta({ id: "UpdateEventBody" });
 

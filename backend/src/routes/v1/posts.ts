@@ -952,7 +952,10 @@ export async function postRoutes(app: FastifyInstance): Promise<void> {
             // The group whose `:shortcode:` custom emoji resolve (OSO-431).
             groupId: subject.groupId,
             // §1.11: owned, unconsumed AND scope-compatible. See findUploads.
-            attachmentScope: { scope: "group", target: subject.groupId },
+            // OSO-1643: a groupless event's discussion takes files under `event`.
+            attachmentScope: viewer.groupless
+              ? { scope: "event", target: subject.containerId }
+              : { scope: "group", target: subject.groupId },
             // §1.12: rows, never bbcode. See the `polls` block below.
             pollSource: "rows",
             ...(body.polls !== undefined ? { polls: body.polls } : {}),

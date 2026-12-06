@@ -145,6 +145,12 @@ export interface PostViewer {
    * readers are not the group's, so its files are not filable there.
    */
   canUploadDocument: boolean;
+  /**
+   * OSO-1643: the post is in a GROUPLESS event's discussion. Its reports go to
+   * Theta (`reportIllegal`), never to a group's queue (`flag`): there is no
+   * group, and its organizers moderate it directly (D7).
+   */
+  groupless?: boolean;
 }
 
 /**
@@ -245,6 +251,7 @@ export function postCapabilities(
      */
     flag:
       viewer.isActiveMember &&
+      !viewer.groupless &&
       !isAuthor &&
       !viewer.canModerate &&
       !post.hasFlagged,
@@ -368,6 +375,7 @@ export function commentCapabilities(
     // `moderation_flags.post_id` is any post — so the fourth arm is here too.
     flag:
       viewer.isActiveMember &&
+      !viewer.groupless &&
       !isAuthor &&
       !viewer.canModerate &&
       !comment.hasFlagged,

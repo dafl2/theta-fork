@@ -222,6 +222,21 @@ export async function truncateAll(): Promise<void> {
   await admin.unsafe(`TRUNCATE ${tables} RESTART IDENTITY CASCADE`);
 }
 
+/**
+ * OSO-1643: the event host group drizzle/0178 creates, which `truncateAll`
+ * empties with every other row. A file that makes groupless events puts it
+ * back, as production has it. Its id is random, as in production.
+ */
+export async function ensureEventHostGroup(): Promise<number> {
+  const rows = await admin<{ id: number }[]>`
+    INSERT INTO groups (name, privacy_level, allow_anonymous_posts, allow_public_posts, custom_emojis_enabled, system_role)
+    SELECT 'Begivenheder uden gruppe', 'secret_group', false, false, false, 'event_host'
+     WHERE NOT EXISTS (SELECT 1 FROM groups WHERE system_role = 'event_host')`;
+  void rows;
+  const [host] = await admin<{ id: number }[]>`SELECT id FROM groups WHERE system_role = 'event_host'`;
+  return Number(host!.id);
+}
+
 export async function closeFactories(): Promise<void> {
   await admin.end();
 }

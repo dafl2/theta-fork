@@ -28,6 +28,14 @@ export default defineMessages({
     activeMemberOfAll: "Du skal være aktivt medlem af alle de grupper, begivenheden lægges i.",
     notIsoDate: "skal være en ISO 8601-dato",
     publicAndPrivate: "En begivenhed kan ikke være både offentlig og privat.",
+    groupsRequired: "Vælg mindst én gruppe, eller opret begivenheden uden gruppe.",
+    grouplessShape:
+      "En begivenhed uden gruppe er åben for alle med linket. Den kan ikke være privat, gentages eller have en arrangerende gruppe eller en tilmeldingsgruppe.",
+    listedNeedsGroupless: "Kun en begivenhed uden gruppe kan vises på Theta.",
+    grouplessStaysGroupless: "En begivenhed uden gruppe kan ikke lægges i en gruppe.",
+    cannotRemoveAttendees: "Du kan ikke fjerne deltagere fra denne begivenhed.",
+    cannotRemoveAuthor: "Den, der oprettede begivenheden, kan ikke fjernes.",
+    removedFromEvent: "Arrangørerne har fjernet dig fra begivenheden.",
     openSignupNeedsPublic:
       "Åben tilmelding kræver en offentlig begivenhed i en gruppe, der tillader offentlige opslag og begivenheder.",
     signupGroupNeedsOpenSignup: "Tilmeldte kan kun blive medlem af en gruppe, når tilmeldingen er åben.",
@@ -79,6 +87,14 @@ export default defineMessages({
     activeMemberOfAll: "You need to be an active member of every group the event is posted in.",
     notIsoDate: "must be an ISO 8601 date",
     publicAndPrivate: "An event can't be both public and private.",
+    groupsRequired: "Pick at least one group, or create the event without a group.",
+    grouplessShape:
+      "An event without a group is open to anyone with the link. It can't be private, repeat, or have an organizing group or a sign-up group.",
+    listedNeedsGroupless: "Only an event without a group can be shown on Theta.",
+    grouplessStaysGroupless: "An event without a group can't be moved into a group.",
+    cannotRemoveAttendees: "You can't remove people from this event.",
+    cannotRemoveAuthor: "The person who created the event can't be removed.",
+    removedFromEvent: "The organizers have removed you from this event.",
     openSignupNeedsPublic:
       "Open sign-up needs a public event in a group that allows public posts and events.",
     signupGroupNeedsOpenSignup: "People who sign up can only join a group when sign-up is open.",
@@ -131,6 +147,15 @@ export default defineMessages({
     activeMemberOfAll: "Eqimattanitamani ppisussamik ilisiffiusuni ilaasortatut peqataassaatit.",
     notIsoDate: "ulloq ISO 8601 malillugu allanneqassaaq",
     publicAndPrivate: "Pisussaq tamanut ammasuusinnaanngilaq matoqqasuulluni.",
+    // Not yet translated: shown in Danish (klPending).
+    groupsRequired: "Vælg mindst én gruppe, eller opret begivenheden uden gruppe.",
+    grouplessShape:
+      "En begivenhed uden gruppe er åben for alle med linket. Den kan ikke være privat, gentages eller have en arrangerende gruppe eller en tilmeldingsgruppe.",
+    listedNeedsGroupless: "Kun en begivenhed uden gruppe kan vises på Theta.",
+    grouplessStaysGroupless: "En begivenhed uden gruppe kan ikke lægges i en gruppe.",
+    cannotRemoveAttendees: "Du kan ikke fjerne deltagere fra denne begivenhed.",
+    cannotRemoveAuthor: "Den, der oprettede begivenheden, kan ikke fjernes.",
+    removedFromEvent: "Arrangørerne har fjernet dig fra begivenheden.",
     openSignupNeedsPublic:
       "Ammasumik nalunaarneq pisussamut tamanut ammasumut taamaallaat atorsinnaavoq, eqimattami allagarsiussanik pisussanillu tamanut ammasunik akuersisumi.",
     signupGroupNeedsOpenSignup: "Nalunaartut nalunaarneq ammasuuppat taamaallaat eqimattamut ilaasortanngorsinnaapput.",
@@ -160,8 +185,10 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "approvalRequired", "cannotChangeGroups", "cannotDelete", "cannotManageAttendance",
-    "cannotManageEditors", "editorNotMember", "faqAnswerRequired", "faqQuestionRequired",
-    "faqTooMany", "hostGroupLeaving", "hostGroupNotAdmin", "inviteeEmailInvalid",
+    "cannotManageEditors", "cannotRemoveAttendees", "cannotRemoveAuthor", "editorNotMember",
+    "faqAnswerRequired", "faqQuestionRequired", "faqTooMany", "grouplessShape",
+    "grouplessStaysGroupless", "groupsRequired", "hostGroupLeaving", "hostGroupNotAdmin",
+    "inviteeEmailInvalid", "listedNeedsGroupless", "removedFromEvent",
     "locationUrlInvalid", "messageOnlyOnDecline", "notInviteOnly", "openSignupNeedsPublic",
     "pinOutsideDenmark", "publicAndPrivate", "requestDeclined", "requestNotNeeded",
     "requestNotOpen", "seriesUntil", "signupGroupNeedsOpenSignup", "signupGroupNotHost",
