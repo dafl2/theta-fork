@@ -11,7 +11,9 @@ import { Mail, Section } from "../privatlivspolitik/parts";
  *
  * Like /privatlivspolitik and /boernesikkerhed, a sentence here that says what
  * Theta does must stay true: 18+ (as /boernesikkerhed), "Anmeld" reaching the
- * group's administrators, self-service deletion under Indstillinger → Konto.
+ * group's administrators, self-service deletion under Indstillinger → Konto,
+ * and (section 8, the DSA's art. 14/17/20 in short) that a member whose
+ * content or account we act on is told why and can complain to admin@theta.dk.
  * Change one of those and this page in the same PR, and move UPDATED.
  * Danish only, whatever language Theta is shown in, and exempt from the i18n
  * ratchet like the other legal pages (ratchets.json i18nIgnoreFiles).
@@ -111,9 +113,10 @@ export default function VilkaarForBrugPage() {
 
         <Section title="6. Dit indhold">
           <p>
-            Det, du skriver og deler på Theta, er stadig dit. Du giver os lov til at gemme det
-            og vise det til dem, du deler det med, så længe det er nødvendigt for at drive
-            Theta. Sletter du det, fjerner vi det, som beskrevet i privatlivspolitikken.
+            Det, du skriver og deler på Theta, er stadig dit. Du giver os en ikke-eksklusiv og
+            gratis ret til at gemme, vise og kopiere det på Theta, så dem, du deler det med, kan
+            se det. Retten gælder, så længe indholdet ligger på Theta. Sletter du det, fjerner
+            vi det, som beskrevet i privatlivspolitikken.
           </p>
           <p>
             Du har selv ansvaret for det, du deler, og for at du har lov til at dele det.
@@ -135,7 +138,26 @@ export default function VilkaarForBrugPage() {
           </p>
         </Section>
 
-        <Section title="8. Dine oplysninger">
+        <Section title="8. Hvis du er uenig i en afgørelse">
+          <p>
+            Fjerner vi dit indhold, begrænser din adgang eller lukker din konto, fortæller vi
+            dig hvorfor, medmindre loven forhindrer det.
+          </p>
+          <p>
+            Er du uenig, kan du klage ved at skrive til <Mail />. Skriv, hvad det drejer sig om,
+            og hvorfor du mener, afgørelsen er forkert. Vi ser på sagen igen og svarer dig med en
+            begrundelse så hurtigt, vi kan. Er du stadig uenig, kan du klage til
+            Konkurrence- og Forbrugerstyrelsen, der fører tilsyn med digitale tjenester i
+            Danmark, eller til Datatilsynet, hvis det handler om dine personoplysninger.
+          </p>
+          <p>
+            Er det en gruppes administratorer, der har fjernet dit indhold eller fjernet dig fra
+            gruppen, så tag det først op med dem. Mener du, at de har brudt disse vilkår, kan du
+            skrive til os.
+          </p>
+        </Section>
+
+        <Section title="9. Dine oplysninger">
           <p>
             Hvordan vi behandler dine oplysninger, står i{" "}
             <Link href={PRIVACY_POLICY_PATH} className={LINK}>
@@ -145,14 +167,14 @@ export default function VilkaarForBrugPage() {
           </p>
         </Section>
 
-        <Section title="9. Navn og kildekode">
+        <Section title="10. Navn og kildekode">
           <p>
             Thetas kildekode er fri software under licensen AGPL. Navnet Theta og Thetas logo
             tilhører Os &amp; Data FMBA og må ikke bruges uden vores tilladelse.
           </p>
         </Section>
 
-        <Section title="10. Ændringer i vilkårene">
+        <Section title="11. Ændringer i vilkårene">
           <p>
             Vi kan ændre disse vilkår. Den nyeste udgave står altid på denne side med
             datoen for, hvornår den sidst blev ændret. Er ændringerne væsentlige, giver vi
@@ -161,7 +183,7 @@ export default function VilkaarForBrugPage() {
           </p>
         </Section>
 
-        <Section title="11. Ansvar">
+        <Section title="12. Ansvar">
           <p>
             Vi gør vores bedste for, at Theta virker og er sikker, men vi kan ikke love, at
             Theta altid er tilgængelig og uden fejl. Theta stilles til rådighed, som den er.
@@ -173,14 +195,14 @@ export default function VilkaarForBrugPage() {
           </p>
         </Section>
 
-        <Section title="12. Uenighed">
+        <Section title="13. Lovvalg og domstole">
           <p>
             Disse vilkår følger dansk ret. Kan vi ikke blive enige, afgøres sagen ved de
             danske domstole.
           </p>
         </Section>
 
-        <Section title="13. Kontakt">
+        <Section title="14. Kontakt">
           <p>
             Har du spørgsmål til vilkårene eller til Theta, så skriv til <Mail />.
           </p>

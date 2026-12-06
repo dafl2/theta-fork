@@ -9,12 +9,18 @@ describe("/vilkaar-for-brug", () => {
     expect(screen.getByText(/Os & Data FMBA \(CVR 45327809\)/)).toBeInTheDocument();
   });
 
+  it("says where to complain about a decision", () => {
+    render(<VilkaarForBrugPage />);
+    expect(
+      screen.getByRole("heading", { name: "8. Hvis du er uenig i en afgørelse" }),
+    ).toBeInTheDocument();
+  });
+
   it("gives a contact address that opens a mail", () => {
     render(<VilkaarForBrugPage />);
-    expect(screen.getByRole("link", { name: "admin@theta.dk" })).toHaveAttribute(
-      "href",
-      "mailto:admin@theta.dk",
-    );
+    const mails = screen.getAllByRole("link", { name: "admin@theta.dk" });
+    expect(mails.length).toBeGreaterThan(0);
+    for (const link of mails) expect(link).toHaveAttribute("href", "mailto:admin@theta.dk");
   });
 
   it("links the privacy policy, child safety and account deletion", () => {
