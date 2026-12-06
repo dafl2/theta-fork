@@ -15,6 +15,8 @@ import { useApi, useConversation, usePatchConversation } from "./hooks";
 import { useOpenReport } from "../report/openReport";
 import { useShell } from "../shell/Shell";
 import { useConfirm } from "../ui/confirm";
+import { useToast } from "../ui/Toast";
+import { ApiError } from "./transport";
 import { Text } from "../ui/Text";
 import { useLocale, useT } from "../i18n";
 import m from "../i18n/messages/dm";
@@ -80,6 +82,18 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
   };
   const onAddParticipants = () => router.push(`/beskeder/tilfoej?id=${id}`);
   const [inviting, setInviting] = useState(false);
+  const toast = useToast();
+  // Where the link cannot be shown (a full conversation: no `can.inviteLink`), whoever may remove may
+  // still stop it. Whether there is one cannot be read here, so "none" (404) is the same as done.
+  const onDisableLink = () =>
+    confirm(tm.disableLinkTitle, tm.disableLinkBody, tm.disableLink, async () => {
+      const done = await api.revokeConversationInviteLink(id).then(
+        () => true,
+        (e: unknown) => e instanceof ApiError && e.status === 404,
+      );
+      if (!done) return sayFailed(tm.disableLinkFailed);
+      toast(tm.linkDisabled);
+    });
   const onRemove = (userId: number, who: string) =>
     confirm(tm.removeTitle(who), tm.removeBody, tm.removeFromConversation, async () => {
       // Only once the server agrees: the list is its answer.
@@ -222,6 +236,14 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
                   <Ionicons name="link" size={18} color={t.primary} />
                 </View>
                 <Text style={[styles.rowText, { color: t.primary }]}>{tm.inviteWithLink}</Text>
+              </Row>
+            )}
+            {!c.can.inviteLink && c.can.removeParticipants && (
+              <Row t={t} onPress={onDisableLink}>
+                <View style={[styles.groupIcon, { backgroundColor: t.surface2 }]}>
+                  <Ionicons name="unlink" size={18} color={t.danger} />
+                </View>
+                <Text style={[styles.rowText, { color: t.danger }]}>{tm.disableLink}</Text>
               </Row>
             )}
             {c.participants.map((p) => {

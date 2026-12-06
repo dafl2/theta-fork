@@ -219,10 +219,20 @@ export function VerificationScreen() {
               onUndo={() => void undo(`g${h.group.id}`, () => api.leaveGroup(h.group.slug))}
             />
           ))}
-          {/* No "Fortryd": the API has no way to drop a kept conversation join. */}
-          {heldChats.map((h) => (
-            <ValueRow key={`s${h.conversation.id}`} icon="chatbubbles-outline" label={tv.heldConversation(h.conversation.name ?? tdm.aGroupConversation)} />
-          ))}
+          {heldChats.map((h) => {
+            const name = h.conversation.name ?? tdm.aGroupConversation;
+            return (
+              <HeldRow
+                key={`s${h.conversation.id}`}
+                icon="chatbubbles-outline"
+                label={tv.heldConversation(name)}
+                undoLabel={tv.undoConversationJoin(name)}
+                busy={undoing === `s${h.conversation.id}`}
+                disabled={undoing !== null}
+                onUndo={() => void undo(`s${h.conversation.id}`, () => api.dropHeldConversationJoin(h.conversation.id))}
+              />
+            );
+          })}
           {mine.data.heldGroupCreations.map((h) => (
             <HeldRow
               key={`c${h.id}`}
@@ -266,7 +276,7 @@ export function VerificationScreen() {
  * Something kept until the person is verified, with "Fortryd" at its end: a sibling of the row,
  * not inside it, and named for what it drops ("Fortryd dit ønske om at blive medlem af Fælleshaven").
  */
-function HeldRow({ icon, label, undoLabel, busy, disabled, onUndo }: { icon: "people-outline" | "add-circle-outline"; label: string; undoLabel: string; busy: boolean; disabled: boolean; onUndo: () => void }) {
+function HeldRow({ icon, label, undoLabel, busy, disabled, onUndo }: { icon: "people-outline" | "add-circle-outline" | "chatbubbles-outline"; label: string; undoLabel: string; busy: boolean; disabled: boolean; onUndo: () => void }) {
   const tv = useT(v);
   return (
     <View style={styles.held}>

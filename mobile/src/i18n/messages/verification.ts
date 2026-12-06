@@ -74,6 +74,7 @@ export default defineMessages({
     /** OSO-1713: a group conversation whose invite link an unverified account followed. */
     heldConversationJoin: (name: string) => `Du kommer med i ${name}, så snart du er verificeret.`,
     heldConversation: (name: string) => `Din invitation til ${name}`,
+    undoConversationJoin: (name: string) => `Fortryd din invitation til ${name}`,
     joinedConversationToast: (name: string) => `Du er nu med i ${name}.`,
   },
   en: {
@@ -137,6 +138,7 @@ export default defineMessages({
     dmThetaVerified: "Verified by Theta",
     heldConversationJoin: (name: string) => `You join ${name} as soon as you're verified.`,
     heldConversation: (name: string) => `Your invitation to ${name}`,
+    undoConversationJoin: (name: string) => `Undo your invitation to ${name}`,
     joinedConversationToast: (name: string) => `You're now in ${name}.`,
   },
   // English until translated: no guessed Greenlandic (the kl review round
@@ -203,6 +205,7 @@ export default defineMessages({
     dmThetaVerified: "Theta-mit uppernarsagaq",
     heldConversationJoin: (name: string) => `You join ${name} as soon as you're verified.`,
     heldConversation: (name: string) => `Your invitation to ${name}`,
+    undoConversationJoin: (name: string) => `Undo your invitation to ${name}`,
     joinedConversationToast: (name: string) => `You're now in ${name}.`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
@@ -217,6 +220,6 @@ export default defineMessages({
     "sheetBodyAnnounced", "sheetTitle", "statusFailed", "thetaExplained", "thetaHeading",
     "thetaVerified", "thetaVerifiedHint", "undo", "undoCreation", "undoFailed", "undoJoin",
     "verifiedByTheta", "verifyWithMitid", "whyLink",
-    "heldConversationJoin", "heldConversation", "joinedConversationToast",
+    "heldConversationJoin", "heldConversation", "joinedConversationToast", "undoConversationJoin",
   ],
 });

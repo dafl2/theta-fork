@@ -259,6 +259,8 @@ export function createApi(transport: Transport) {
     conversationInviteLink: (id: number) => call<ConversationInviteLink | null>({ method: "GET", path: `/conversations/${id}/invite-link` }),
     createConversationInviteLink: (id: number, replace = false) =>
       call<ConversationInviteLink>({ method: "POST", path: `/conversations/${id}/invite-link`, body: { replace } }),
+    /** Stops the live link. Also for whoever `can.removeParticipants` where `can.inviteLink` is false (a full conversation); 404 when there is none. */
+    revokeConversationInviteLink: (id: number) => call<null>({ method: "DELETE", path: `/conversations/${id}/invite-link` }),
     conversationInviteLinkUrl: (id: number) => call<{ url: string }>({ method: "POST", path: `/conversations/${id}/invite-link/link` }),
     /** What the link's page may show: no messages and no participants' names. A link that does not work is a 404, whatever the reason. */
     conversationInvitePreview: (token: string) =>

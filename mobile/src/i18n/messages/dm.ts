@@ -271,6 +271,12 @@ export default defineMessages({
     newLink: "Lav nyt link",
     newLinkTitle: "Lav nyt link?",
     newLinkBody: "Det gamle link og dets QR-kode holder op med at virke. Dem, der allerede er kommet med, bliver i samtalen.",
+    /** Where the link cannot be shown (a full conversation) it can still be stopped, by anyone who may remove. */
+    disableLink: "Slå linket fra",
+    disableLinkTitle: "Slå invitationslinket fra?",
+    disableLinkBody: "Linket og dets QR-kode holder op med at virke. Dem, der allerede er med, bliver i samtalen.",
+    linkDisabled: "Invitationslinket er slået fra.",
+    disableLinkFailed: "Linket blev ikke slået fra.",
     /** Removing somebody from a group conversation: anyone in it may. */
     removeFromConversation: "Fjern fra samtalen",
     removeNamed: (name: string) => `Fjern ${name} fra samtalen`,
@@ -518,6 +524,11 @@ export default defineMessages({
     newLink: "Make a new link",
     newLinkTitle: "Make a new link?",
     newLinkBody: "The old link and its QR code stop working. Those who have already joined stay in the conversation.",
+    disableLink: "Turn the link off",
+    disableLinkTitle: "Turn the invite link off?",
+    disableLinkBody: "The link and its QR code stop working. Those who are already in stay in the conversation.",
+    linkDisabled: "The invite link is turned off.",
+    disableLinkFailed: "The link wasn't turned off.",
     removeFromConversation: "Remove from the conversation",
     removeNamed: (name) => `Remove ${name} from the conversation`,
     removeTitle: (name) => `Remove ${name} from the conversation?`,
@@ -826,6 +837,11 @@ export default defineMessages({
     inviteLoadFailed: "Couldn't load the invitation.",
     joinHeldNote: "You join the conversation as soon as you're verified.",
     getVerified: "Get verified",
+    disableLink: "Turn the link off",
+    disableLinkTitle: "Turn the invite link off?",
+    disableLinkBody: "The link and its QR code stop working. Those who are already in stay in the conversation.",
+    linkDisabled: "The invite link is turned off.",
+    disableLinkFailed: "The link wasn't turned off.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
@@ -856,5 +872,6 @@ export default defineMessages({
     "inviteLandingTitle", "invitedBy", "youAreInvited", "unnamedGroupConversation",
     "aGroupConversation", "inviteParticipants", "joinConversation", "joinFailed", "inviteFull",
     "inviteDeadTitle", "inviteDeadBody", "inviteLoadFailed", "joinHeldNote", "getVerified",
+    "disableLink", "disableLinkTitle", "disableLinkBody", "linkDisabled", "disableLinkFailed",
   ],
 });
