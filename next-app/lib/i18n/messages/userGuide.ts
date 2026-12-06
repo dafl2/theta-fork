@@ -28,7 +28,6 @@ const da = {
   beforeTitle: "Før du starter",
   beforeBody:
     "Alle kan finde grupper og læse med i de åbne. For at blive medlem, oprette noget, invitere og skrive skal du være verificeret, så vi ved, at du er et rigtigt menneske. [Sådan bliver du verificeret](#verificering)",
-  needsVerified: "Kræver, at du er [verificeret](#verificering).",
   toContents: "Til indholdet",
 
   // 1. Find grupper
@@ -47,7 +46,8 @@ const da = {
   createTitle: "Sådan opretter du en gruppe",
   createIntro:
     "Det tager et par minutter. Vælg **Trin for trin**, så bliver du ført igennem det hele, ét spørgsmål ad gangen.",
-  createWeb1: "Gå til **Udforsk grupper**, og klik på **Opret gruppe**.",
+  createWeb1: "Klik på **+** ud for Grupper i menuen til venstre.",
+  createWebExplore: "Eller gå til **Udforsk grupper**, og klik på **Opret gruppe**.",
   createApp1: "Tryk på **Grupper** nederst, og tryk på **+** øverst.",
   createStep2:
     "Vælg **Trin for trin**. Ved du allerede, hvad du vil, kan du vælge **Hurtig oprettelse**, som er én formular.",
@@ -154,7 +154,6 @@ const en: typeof da = {
   beforeTitle: "Before you start",
   beforeBody:
     "Anyone can find groups and read the open ones. To join, create, invite and write you need to be verified, so we know you are a real person. [How to get verified](#verificering)",
-  needsVerified: "You need to be [verified](#verificering).",
   toContents: "Back to contents",
 
   findTitle: "How to find groups",
@@ -171,7 +170,8 @@ const en: typeof da = {
   createTitle: "How to create a group",
   createIntro:
     "It takes a few minutes. Choose **Step by step** and you are taken through it all, one question at a time.",
-  createWeb1: "Go to **Explore groups** and click **Create group**.",
+  createWeb1: "Click the **+** next to Groups in the menu on the left.",
+  createWebExplore: "Or go to **Explore groups** and click **Create group**.",
   createApp1: "Tap **Groups** at the bottom, then tap **+** at the top.",
   createStep2:
     "Choose **Step by step**. If you already know what you want, choose **Quick setup**, which is one form.",
@@ -278,7 +278,6 @@ const kl: typeof da = {
   beforeTitle: "Aallartinnginnerpit",
   beforeBody:
     "Kikkulluunniit eqimattanik nassaarsinnaapput ammasunilu atuarsinnaallutik. Ilaasortanngorniaruit, pilersitsiniaruit, qaaqqusiniaruit allanniaruilluunniit uppernarsagaasariaqarputit, inuunerit piviusoq ilisimaqqullugu. [Qanoq uppernarsarneqarsinnaavit](#verificering)",
-  needsVerified: "[Uppernarsagaasariaqarputit](#verificering).",
   toContents: "Imainut",
 
   findTitle: "Eqimattanik qanoq nassaarsinnaavit",
@@ -295,7 +294,8 @@ const kl: typeof da = {
   createTitle: "Eqimattamik qanoq pilersitsisinnaavit",
   createIntro:
     "Minutsialunnik atuisarpoq. **Alloriarnerit malillugit** toqqaruk, apeqqut ataaseq ataaseq ingerlatinneqassaatit.",
-  createWeb1: "**Eqimattat misissukkit**-mut ikaarit, **Eqimattamik pilersitsigit** tooruk.",
+  createWeb1: "Saamerliup tungaani menumi Eqimattat saniani **+** tooruk.",
+  createWebExplore: "Imaluunniit **Eqimattat misissukkit**-mut ikaarit, **Eqimattamik pilersitsigit** tooruk.",
   createApp1: "Ammut **Eqimattat** tooruk, qulaanilu **+** tooruk.",
   createStep2:
     "**Alloriarnerit malillugit** toqqaruk. Piumasat ilisimareersimagukkit **Sukkasuumik pilersitsineq** toqqarsinnaavat, immersugassaq ataasiinnaavoq.",
@@ -388,9 +388,9 @@ export default defineMessages({
   kl,
   klPending: [
     "title", "description", "intro", "platformLabel", "platformWeb", "platformApp", "contents",
-    "ringHint", "beforeTitle", "beforeBody", "needsVerified", "toContents", "findTitle",
+    "ringHint", "beforeTitle", "beforeBody", "toContents", "findTitle",
     "findIntro", "findWeb1", "findApp1", "findStep2", "findWeb3", "findApp3", "findNote",
-    "createTitle", "createIntro", "createWeb1", "createApp1", "createStep2", "createStep3",
+    "createTitle", "createIntro", "createWeb1", "createWebExplore", "createApp1", "createStep2", "createStep3",
     "createStep4", "createStep5", "createStep6", "inviteTitle", "inviteIntro", "inviteWeb1",
     "inviteApp1", "inviteWeb2", "inviteApp2", "inviteWeb3", "inviteApp3", "inviteStep4",
     "inviteNote", "eventTitle", "eventIntro", "eventWeb1", "eventWeb2", "eventApp1",

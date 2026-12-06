@@ -50,6 +50,21 @@
       "Anmod om adgang"
     ]
   },
+  "opret-0": {
+    "w": 640,
+    "h": 524,
+    "ring": [
+      518,
+      156,
+      80,
+      80
+    ],
+    "alt": "Menuen i venstre side med plusset ud for Grupper.",
+    "labels": [
+      "Grupper",
+      "+"
+    ]
+  },
   "opret-1": {
     "w": 1400,
     "h": 313,

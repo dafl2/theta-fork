@@ -16,8 +16,6 @@ export type Guide = {
   id: string;
   title: GuideKey;
   intro: GuideKey;
-  /** Says "you need to be verified" under the intro. */
-  verified?: boolean;
   steps: Record<Platform, Step[]>;
   notes?: GuideKey[];
   /** The folded "why, and what we keep" under the verification guide. */
@@ -52,10 +50,10 @@ export const GUIDES: Guide[] = [
     id: "opret-gruppe",
     title: "createTitle",
     intro: "createIntro",
-    verified: true,
     steps: {
       web: [
-        { text: "createWeb1", shot: "opret-1" },
+        { text: "createWeb1", shot: "opret-0" },
+        { text: "createWebExplore", shot: "opret-1" },
         { text: "createStep2", shot: "opret-2" },
         { text: "createStep3", shot: "opret-3" },
         { text: "createStep4", shot: "opret-4" },
@@ -76,7 +74,6 @@ export const GUIDES: Guide[] = [
     id: "inviter",
     title: "inviteTitle",
     intro: "inviteIntro",
-    verified: true,
     steps: {
       web: [
         { text: "inviteWeb1", shot: "inviter-1" },
@@ -97,7 +94,6 @@ export const GUIDES: Guide[] = [
     id: "begivenhed",
     title: "eventTitle",
     intro: "eventIntro",
-    verified: true,
     steps: {
       web: [
         { text: "eventWeb1", shot: "begivenhed-1" },
@@ -119,7 +115,6 @@ export const GUIDES: Guide[] = [
     id: "gruppebesked",
     title: "dmTitle",
     intro: "dmIntro",
-    verified: true,
     steps: {
       web: [
         { text: "dmWeb1", shot: "besked-1" },
@@ -144,7 +139,6 @@ export const GUIDES: Guide[] = [
     id: "gruppechat",
     title: "chatTitle",
     intro: "chatIntro",
-    verified: true,
     steps: {
       web: [
         { text: "chatWeb1", shot: "chat-1" },

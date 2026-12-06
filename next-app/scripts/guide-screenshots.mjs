@@ -371,6 +371,19 @@ const SHOTS = [
 
   /* 2. Opret en gruppe */
   {
+    id: "opret-0",
+    run: async ({ page }) => {
+      await go(page, "/feed");
+      const nav = sidebar(page);
+      await capture(page, "opret-0", {
+        clip: await around([page.locator("header").first(), link(nav, "Udforsk grupper")], [0, 0, 12, 0]).then((c) => ({ ...c, x: 0, width: 320 })),
+        ring: link(nav, "Opret gruppe"), // the + beside Grupper
+        alt: "Menuen i venstre side med plusset ud for Grupper.",
+        labels: ["Grupper", "+"],
+      });
+    },
+  },
+  {
     id: "opret-1",
     run: async ({ page }) => {
       await go(page, "/grupper");

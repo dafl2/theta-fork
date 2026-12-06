@@ -158,11 +158,6 @@ function GuideSection({
         <div className="mt-3 text-[15px] leading-relaxed text-foreground">
           <FaqText text={t[guide.intro]} />
         </div>
-        {guide.verified && (
-          <div className="mt-2 text-sm text-muted-foreground">
-            <FaqText text={t.needsVerified} />
-          </div>
-        )}
         {(["web", "app"] as const).map((p) => (
           <div key={p} className={shown(p)}>
             <Steps steps={guide.steps[p]} platform={p} />
