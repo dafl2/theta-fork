@@ -17,6 +17,14 @@ test("the guide's bold labels are read from its Danish and English steps, with t
   assert.equal(LABELS.has("+"), false);
 });
 
+test("every bold label in the steps is read, so none goes unchecked", () => {
+  const source = readFileSync(`${ROOT}next-app/lib/i18n/messages/userGuide.ts`, "utf8");
+  const steps = source.slice(source.indexOf("const da = {"), source.indexOf("const kl: typeof da = {"));
+  // Every bold label the steps hold, but the "+" icon and the general keys (title, intro…) that name none.
+  const inSource = new Set([...steps.matchAll(/\*\*(.+?)\*\*/g)].map(([, l]) => l).filter((l) => l.length > 1));
+  assert.deepEqual([...inSource].filter((l) => !LABELS.has(l)), []);
+});
+
 test("a removed line holding a label the guide names is a rename", () => {
   const diff = [
     "--- a/next-app/lib/i18n/messages/groupsAdmin2.tsx",
@@ -25,6 +33,11 @@ test("a removed line holding a label the guide names is a rename", () => {
     '-    other: "Noget helt andet",',
   ].join("\n");
   assert.deepEqual(renamedLabels(diff, LABELS), [{ label: "Opret link", guides: ["inviter"] }]);
+  // Still in the file after the PR (a moved line, the Danish kept while the
+  // Greenlandic placeholder is translated): no rename.
+  assert.deepEqual(renamedLabels(diff, LABELS, () => 'createLink: "Opret link",'), []);
+  // A comment that quotes a label is no label.
+  assert.deepEqual(renamedLabels('-  // From a group\'s "Opret link" button', LABELS), []);
   // An added line alone is no rename; a button drawn with "+ " in front is read without it.
   assert.deepEqual(renamedLabels('+    createLink: "Opret link",', LABELS), []);
   assert.equal(renamedLabels('-    create: "+ Opret gruppe",', LABELS)[0].label, "Opret gruppe");

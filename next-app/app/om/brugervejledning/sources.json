@@ -54,7 +54,8 @@
     "mobile/src/admin/logic.ts",
     "mobile/src/admin/settings/GroupSettingsScreen.tsx",
     "mobile/src/groups/AdminPill.tsx",
-    "mobile/src/group/GroupHeader.tsx"
+    "mobile/src/group/GroupHeader.tsx",
+    "mobile/src/screens/GroupScreen.tsx"
   ],
   "verificering": [
     "next-app/app/indstillinger/verificering/",

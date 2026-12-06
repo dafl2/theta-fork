@@ -6,9 +6,10 @@ import { defineMessages } from "../core";
  * (`**bold**` for what is on a button, `[text](#anchor)` for another guide),
  * drawn by `FaqText`.
  *
- * THE STEPS DESCRIBE REAL SCREENS. A change to one of the screens listed in
- * `app/om/brugervejledning/sources.json` updates the step here and its
- * screenshot, or says in the PR why not (CONVENTIONS.md "The user guide").
+ * THE STEPS DESCRIBE REAL SCREENS (CONVENTIONS.md "The user guide"). A PR
+ * that renames a label named here in bold turns CI User guide red; one that
+ * touches a screen in `app/om/brugervejledning/sources.json` gets a notice.
+ * Either way, update the step and its screenshot when they no longer match.
  *
  * Keys are named guide + platform + step: `findWeb1` is the web's first
  * step of "find groups", `findStep2` a step both platforms share.
@@ -110,7 +111,7 @@ const da = {
 
   // 6. Start gruppens chat
   chatTitle: "Sådan starter du en chat for gruppen",
-  chatIntro: "Gruppechatten er en chat for alle gruppens medlemmer. Den ligger som den sidste fane i gruppen, **Chat**. Kun en administrator af gruppen kan slå den til.",
+  chatIntro: "Gruppechatten er en chat for alle gruppens medlemmer. Den ligger som fanen **Chat** i gruppen. Kun en administrator af gruppen kan slå den til.",
   chatWeb1: "Gå til gruppen, og vælg fanen **Admin**.",
   chatApp1: "Gå til gruppen, og tryk på **Admin** ved siden af gruppens navn.",
   chatAppMenu: "Tryk på **Gruppechat**.",
@@ -230,7 +231,7 @@ const en: typeof da = {
     "Tap **Share link**, or let them scan the QR code. Once they have signed up to Theta, they join the conversation.",
 
   chatTitle: "How to start a chat for the group",
-  chatIntro: "The group chat is a chat for all the group's members. It is the group's last tab, **Chat**. Only an admin of the group can turn it on.",
+  chatIntro: "The group chat is a chat for all the group's members. It is the group's **Chat** tab. Only an admin of the group can turn it on.",
   chatWeb1: "Go to the group and choose the **Admin** tab.",
   chatApp1: "Go to the group and tap **Admin** next to the group's name.",
   chatAppMenu: "Tap **Group chat**.",
@@ -353,7 +354,7 @@ const kl: typeof da = {
     "**Linki siammaruk** tooruk, imaluunniit QR-kode scannerisitsiuk. Theta-mi nalunaarsoreerunik oqaloqatigiinnermut ilanngussapput.",
 
   chatTitle: "Eqimattamut chat-imik qanoq aallartitsisinnaavit",
-  chatIntro: "Eqimattap oqaloqatigiinnera eqimattap ilaasortaasa tamarmik oqaloqatigiiffiat. Eqimattami ilivitsut kingulliit **Chat**-iuvoq. Eqimattap aqutsisuata kisimi ikisinnaavaa.",
+  chatIntro: "Eqimattap oqaloqatigiinnera eqimattap ilaasortaasa tamarmik oqaloqatigiiffiat. Eqimattami ilivittut **Eqimattat oqaloqatigiinnerat**-iuvoq. Eqimattap aqutsisuata kisimi ikisinnaavaa.",
   chatWeb1: "Eqimattamut ikaarit, **Aqutsineq** toqqaruk.",
   chatApp1: "Eqimattamut ikaarit, eqimattap aqqata saniani **Aqutsineq** tooruk.",
   chatAppMenu: "**Eqimattami oqaloqatigiinneq** tooruk.",

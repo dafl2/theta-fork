@@ -8,9 +8,11 @@
  *
  * Two signals, from the files a PR changed:
  *
- *   - A RENAMED LABEL fails the check. A line removed from a messages module
- *     (web or app) that held a string the guide shows in bold, in Danish or
- *     English, is a button the guide may now name wrongly.
+ *   - A RENAMED LABEL fails the check: a string the guide shows in bold (in
+ *     Danish or English) that a PR removed from a messages module (web or
+ *     app) and that is no longer anywhere in that file. A moved line, a
+ *     comment, or a Greenlandic placeholder translated while the Danish and
+ *     English stay, is no rename.
  *   - A TOUCHED SCREEN only leaves a notice on the file. The screens the
  *     guide shows (`next-app/app/om/brugervejledning/sources.json`) change
  *     often, mostly in ways a step does not notice; failing on every one
@@ -82,27 +84,44 @@ export function guideLabels(source) {
   return labels;
 }
 
-/** The strings on the lines a diff removes from the messages modules ("+ Opret" as "Opret"). */
+/** The strings on the code lines a diff removes, with their file ("+ Opret" as "Opret"). */
 export function removedStrings(diff) {
   const out = [];
+  let file = null;
   for (const line of diff.split("\n")) {
+    if (line.startsWith("--- ")) file = line.replace(/^--- (a\/)?/, "");
     if (!line.startsWith("-") || line.startsWith("---")) continue;
-    for (const [, text] of line.matchAll(/"((?:[^"\\]|\\.)*)"/g)) out.push(text.replace(/^\+\s*/, "").trim());
+    if (/^-\s*(\/\/|\/?\*)/.test(line)) continue; // a comment that quotes a label
+    for (const [, text] of line.matchAll(/"((?:[^"\\]|\\.)*)"/g)) out.push({ file, text: text.replace(/^\+\s*/, "").trim() });
   }
   return out;
 }
 
-/** The guide's labels a diff removed, each with its guides. */
-export function renamedLabels(diff, labels) {
+/**
+ * The guide's labels a diff removed and that are gone from their file
+ * (`current(file)`: its text after the PR), each with its guides.
+ */
+export function renamedLabels(diff, labels, current = () => "") {
   const found = new Map();
-  for (const text of removedStrings(diff)) if (labels.has(text)) found.set(text, labels.get(text));
+  for (const { file, text } of removedStrings(diff)) {
+    if (!labels.has(text)) continue;
+    const quoted = new RegExp(`["'\`](\\+\\s*)?${text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}["'\`]`);
+    if (!quoted.test(current(file))) found.set(text, labels.get(text));
+  }
   return [...found].map(([label, guides]) => ({ label, guides: [...guides] }));
 }
+
+/** A workflow command's property value: GitHub splits them on "," and ":". */
+const property = (s) => s.replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A").replace(/:/g, "%3A").replace(/,/g, "%2C");
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 64 << 20 });
 
 function main() {
   const at = process.argv.indexOf("--base");
+  if (at > 0 && !process.argv[at + 1]) {
+    console.error("--base needs a ref, e.g. --base origin/main");
+    process.exit(2);
+  }
   // CI checks out the PR's merge commit, whose first parent is the base branch.
   const range = `${at > 0 ? process.argv[at + 1] : "HEAD^1"}...HEAD`;
   const changed = git("diff", "--name-only", range).split("\n").filter(Boolean);
@@ -113,7 +132,14 @@ function main() {
   const optedOut = OPT_OUT.test(process.env.PR_BODY ?? "");
   const sources = JSON.parse(readFileSync(new URL(`../${SOURCES}`, import.meta.url), "utf8"));
   const labels = guideLabels(readFileSync(new URL(`../${GUIDE_TEXT}`, import.meta.url), "utf8"));
-  const renamed = renamedLabels(git("diff", "-U0", range, "--", ...MESSAGES), labels);
+  const atHead = (file) => {
+    try {
+      return git("show", `HEAD:${file}`);
+    } catch {
+      return ""; // the file is gone: everything in it was removed
+    }
+  };
+  const renamed = renamedLabels(git("diff", "-U0", range, "--", ...MESSAGES), labels, atHead);
   const screens = touchedScreens(changed, sources);
 
   // One notice per file, naming every guide that shows it.
@@ -121,7 +147,7 @@ function main() {
   for (const g of screens) for (const file of g.files) byFile.set(file, [...(byFile.get(file) ?? []), g.id]);
   for (const [file, ids] of byFile) {
     const where = ids.map((id) => `#${id}`).join(", ");
-    console.log(`::notice file=${file},title=User guide (${where})::The user guide (/om/brugervejledning ${where}) shows this screen. If a step or screenshot no longer matches, update the guide in this PR.`);
+    console.log(`::notice file=${property(file)},title=${property(`User guide (${where})`)}::The user guide (/om/brugervejledning ${where}) shows this screen. If a step or screenshot no longer matches, update the guide in this PR.`);
   }
 
   if (renamed.length === 0 || optedOut) {
