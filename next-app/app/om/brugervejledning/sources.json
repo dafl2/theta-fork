@@ -1,0 +1,58 @@
+{
+  "//": "The files whose screens the user guide (/om/brugervejledning) shows, per guide. A PR that changes one of them updates the guide or says why not (CONVENTIONS.md, 'The user guide'); scripts/check-user-guide.mjs warns. A path ending in / is a whole folder.",
+  "find-grupper": [
+    "next-app/components/SideMenu.tsx",
+    "next-app/app/grupper/GrupperView.tsx",
+    "next-app/components/GroupHeader.tsx",
+    "mobile/src/groups/MyGroupsScreen.tsx",
+    "mobile/src/groups/DirectoryScreen.tsx",
+    "mobile/src/group/GroupHeader.tsx"
+  ],
+  "opret-gruppe": [
+    "next-app/app/grupper/GrupperView.tsx",
+    "next-app/app/grupper/opret/",
+    "next-app/lib/groupKinds.ts",
+    "next-app/lib/i18n/messages/groupCreate.ts",
+    "mobile/src/groups/MyGroupsScreen.tsx",
+    "mobile/src/groups/CreateGroupScreen.tsx",
+    "mobile/src/groups/CreateGroupWizard.tsx"
+  ],
+  "inviter": [
+    "next-app/components/GroupHeader.tsx",
+    "next-app/components/GroupInvite.tsx",
+    "mobile/src/group/GroupHeader.tsx",
+    "mobile/src/group/invite.tsx"
+  ],
+  "begivenhed": [
+    "next-app/components/SideMenu.tsx",
+    "next-app/app/begivenheder/EventsView.tsx",
+    "next-app/app/begivenheder/opret/",
+    "next-app/app/grupper/[slug]/begivenheder/",
+    "next-app/components/EventComposer.tsx",
+    "next-app/lib/i18n/messages/grouplessEvents.ts",
+    "mobile/src/events/EventsScreen.tsx",
+    "mobile/src/events/EventList.tsx",
+    "mobile/src/events/EventForm.tsx"
+  ],
+  "gruppebesked": [
+    "next-app/app/beskeder/MessengerLayout.tsx",
+    "next-app/app/beskeder/NewConversation.tsx",
+    "next-app/app/beskeder/ParticipantPicker.tsx",
+    "next-app/app/beskeder/AddParticipantsDialog.tsx",
+    "next-app/lib/i18n/messages/dmInvite.ts",
+    "mobile/src/dm/ConversationListScreen.tsx",
+    "mobile/src/dm/NewConversationScreen.tsx",
+    "mobile/src/dm/ConversationInviteLink.tsx"
+  ],
+  "gruppechat": [
+    "next-app/components/GroupAdminSidebar.tsx",
+    "next-app/app/grupper/[slug]/admin/gruppechat/",
+    "mobile/src/admin/logic.ts",
+    "mobile/src/admin/settings/GroupSettingsScreen.tsx"
+  ],
+  "verificering": [
+    "next-app/app/indstillinger/verificering/",
+    "next-app/lib/i18n/messages/verificationGate.ts",
+    "mobile/src/settings/VerificationScreen.tsx"
+  ]
+}

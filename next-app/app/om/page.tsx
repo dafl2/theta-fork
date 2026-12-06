@@ -46,6 +46,8 @@ function formatDay(iso: string, locale: Locale): string {
 const WELCOME_GROUP_PATH = "/grupper/316305051440143";
 /** The group's own name, the same in every language. */
 const WELCOME_GROUP_NAME = "Velkommen til Theta"; // i18n-ignore: a group's name
+/** The user guide (OSO-1719), linked from the platform box and the help box. */
+const USER_GUIDE_PATH = "/om/brugervejledning";
 const SUPPORT_EMAIL = "admin@theta.dk";
 const PRESS_EMAIL = "tine@osogdata.dk";
 
@@ -191,6 +193,7 @@ function Platform({ t }: { t: T }) {
       <p className={`mt-2.5 ${BODY}`}>{t.beta}</p>
       <LinkList
         links={[
+          [t.guideLink, USER_GUIDE_PATH],
           [t.privacyLink, PRIVACY_POLICY_PATH],
           [t.accessibilityLink, ACCESSIBILITY_STATEMENT_PATH],
           [t.linkInterop, `${PROJECT_SITE}/interoperabilitet/`],
@@ -367,6 +370,12 @@ function Help({ t }: { t: T }) {
       <h2 className={SIDE_H2}>{t.helpHeading}</h2>
       <p className={`mt-2 ${BODY}`}>{t.helpBulb(bulb)}</p>
       <HelpList className={`mt-3 space-y-3 ${BODY}`}>
+        <li>
+          <strong className="font-semibold">{t.getStarted}</strong>{" "}
+          <Link href={USER_GUIDE_PATH} className={`whitespace-nowrap ${LINK}`}>
+            {t.guideShort}
+          </Link>
+        </li>
         <li>
           <strong className="font-semibold">{t.mailUs}</strong>{" "}
           <a
