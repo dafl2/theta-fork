@@ -5,7 +5,6 @@ import { BackLink } from "@/components/BackLink";
 import { VerificationData, VerificationWhy } from "@/components/VerificationWhy";
 import { Card } from "@/components/ui/Card";
 import { Segmented } from "@/components/ui/Segmented";
-import { cn } from "@/components/ui/cn";
 import { useTitle } from "@/lib/hooks/useTitle";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/userGuide";
@@ -235,11 +234,10 @@ function Screenshot({ platform, id }: { platform: Platform; id: string }) {
   const [x, y, w, h] = shot.ring ?? [0, 0, 0, 0];
   const pct = (v: number, of: number) => `${(v / of) * 100}%`;
   return (
+    // At half its pixels: both kinds are taken at about twice the screen's size, so this is life size.
     <div
-      className={cn(
-        "relative mt-3 overflow-hidden rounded-lg border border-border bg-surface",
-        platform === "app" ? "max-w-[270px]" : "max-w-[640px]",
-      )}>
+      className="relative mt-3 overflow-hidden rounded-lg border border-border bg-surface"
+      style={{ maxWidth: shot.w / 2 }}>
       <img
         src={`/brugervejledning/${platform}/${id}.webp`}
         width={shot.w}
