@@ -82,10 +82,11 @@ function StatsCards({ totals }: { totals: AdminTotals }) {
     { label: t.comments, value: totals.commentCount },
     { label: t.events, value: totals.eventCount },
     { label: t.memberships, value: totals.membershipCount },
+    { label: t.dmMessages, value: totals.dmMessageCount },
   ];
   return (
-    // Six in a row only where six fit: "100.963" in the big type overflowed
-    // its box beside the menu. The placeholder uses the same grid (`AdminSection`).
+    // Seven in a row only where seven fit: "100.963" in the big type overflowed
+    // its box beside the menu at six. The placeholder uses the same grid (`AdminSection`).
     <div className={ADMIN_FIGURES_GRID}>
       {cards.map((c) => (
         <Frame key={c.label} className="p-4 text-center">

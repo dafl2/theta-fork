@@ -119,8 +119,8 @@ export function AdminCard({ title, subtitle, children }: { title: string; subtit
   );
 }
 
-/** The dashboard's six figures: two, three, and six in a row as the room allows. */
-export const ADMIN_FIGURES_GRID = "grid grid-cols-2 sm:grid-cols-3 2xl:grid-cols-6 gap-4";
+/** The dashboard's seven figures: two, four, and seven in a row as the room allows. */
+export const ADMIN_FIGURES_GRID = "grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-4";
 
 /**
  * The dashboard before its figures (2026-10-23): its heading, and the loader

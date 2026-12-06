@@ -51325,6 +51325,7 @@ export interface components {
                 commentCount: number;
                 eventCount: number;
                 membershipCount: number;
+                dmMessageCount: number;
             };
             activityDays: number;
             topDays: number;

@@ -28,6 +28,8 @@ export default defineMessages({
     comments: "Kommentarer",
     events: "Begivenheder",
     memberships: "Medlemskaber",
+    /** Direct messages sent, 1:1 and group DMs; not a group's own chat. */
+    dmMessages: "Beskeder (DM)",
 
     activity: "Aktivitet",
     lastDays: (days: number) => `Seneste ${days} dage`,
@@ -113,6 +115,7 @@ export default defineMessages({
     comments: "Comments",
     events: "Events",
     memberships: "Memberships",
+    dmMessages: "Messages (DM)",
 
     activity: "Activity",
     lastDays: (days) => `Last ${days} days`,
@@ -199,6 +202,7 @@ export default defineMessages({
     comments: "Oqaaseqaatit",
     events: "Pisussat",
     memberships: "Ilaasortaanerit",
+    dmMessages: "Allakkat (DM)",
 
     activity: "Ingerlatat",
     lastDays: (days) => `Ullut ${days} kingulliit`,
@@ -260,5 +264,5 @@ export default defineMessages({
       "Kontoq App Store aamma Google Play-p misiliutigisartagaat. Ikikkukku eqimattani maannakkut ilaaffigisamini kisimi atorneqarsinnaavoq.",
   },
   // OSO-1655: drafts, shown in Danish until the translator approves them.
-  klPending: ["callsFeature", "callsFeatureIntro", "navCalls"],
+  klPending: ["callsFeature", "callsFeatureIntro", "navCalls", "dmMessages"],
 });

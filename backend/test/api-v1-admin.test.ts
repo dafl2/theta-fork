@@ -44,6 +44,7 @@ import {
   wireGroup,
 } from "./factories.ts";
 import { signIn } from "./groups-factories.ts";
+import { insertSealedMessages } from "./dm-crypto-helpers.ts";
 import { installMailOutbox, restoreMailOutbox, type MailOutbox } from "./mail-helpers.ts";
 import { groupPath } from "../src/modules/groups/path.ts";
 
@@ -666,6 +667,38 @@ describe("POST /api/v1/feedback — the operator alert", () => {
 // #125 — GET /admin/stats
 
 describe("GET /api/v1/admin/stats", () => {
+  /**
+   * DMs SENT (drizzle/0182): regular, published messages in a 1:1 or group DM.
+   * Not a group's own chat, a system line, a deleted message or a bot's.
+   */
+  it("counts the direct messages people have sent", async () => {
+    const dmCount = async () =>
+      (await get("/api/v1/admin/stats", siteAdmin)).json().data.totals.dmMessageCount as number;
+    const before = await dmCount();
+
+    const alice = await createUser({ name: "DM Alice" });
+    const bot = await createUser({ name: "DM Bot", isBot: true });
+    const [dm] = await admin<{ id: string }[]>`
+      INSERT INTO conversations (created_by_id) VALUES (${alice.id}) RETURNING id`;
+    await insertSealedMessages(Number(dm!.id), [
+      { seq: 1, authorId: alice.id, bodyRaw: "Hej", bodyHtml: "<p>Hej</p>" },
+      { seq: 2, authorId: alice.id, bodyRaw: "Er du der?", bodyHtml: "<p>Er du der?</p>" },
+      { seq: 3, authorId: alice.id, kind: "system", actionCode: "renamed_conversation" },
+      { seq: 4, authorId: alice.id, bodyRaw: "Slettet", bodyHtml: "<p>Slettet</p>", deletedAt: new Date() },
+      { seq: 5, authorId: alice.id, bodyRaw: "Venter på video", bodyHtml: "<p>Venter på video</p>", publishedAt: null },
+      { seq: 6, authorId: bot.id, bodyRaw: "Bip", bodyHtml: "<p>Bip</p>" },
+    ]);
+    const chatGroup = await createGroup({ name: uniq("DM-tal gruppechat") });
+    const [chat] = await admin<{ id: string }[]>`
+      INSERT INTO conversations (created_by_id, group_id)
+      VALUES (${alice.id}, ${chatGroup.id}) RETURNING id`;
+    await insertSealedMessages(Number(chat!.id), [
+      { seq: 1, authorId: alice.id, bodyRaw: "I gruppens chat", bodyHtml: "<p>I gruppens chat</p>" },
+    ]);
+
+    expect((await dmCount()) - before).toBe(2);
+  });
+
   it("answers a platform admin with the dashboard", async () => {
     const res = await get("/api/v1/admin/stats", siteAdmin);
     expect(res.statusCode).toBe(200);
