@@ -31,6 +31,7 @@ import { postPath } from "../screens/useCardActions";
 import { THETA_URL } from "../config";
 import { SYSTEM_SAYS_COPIED, useToast } from "../ui/Toast";
 import { ReactionSheet } from "./ReactionSheet";
+import { ConversationInviteSheet } from "./ConversationInviteSheet";
 import { useOpenReport } from "../report/openReport";
 import { QUICK_REACTIONS, useTheme, type Theme } from "../ui/theme";
 import { Button } from "../ui/Button";
@@ -77,15 +78,19 @@ export function ThreadScreen({
   focusComposer = false,
   embedded = false,
   find,
+  inviteOnOpen = false,
 }: {
   id: number;
   focusComposer?: boolean;
   embedded?: boolean;
+  /** Just made as "Ny gruppesamtale" with nobody in it (OSO-1713): its invite link comes up over it. */
+  inviteOnOpen?: boolean;
   /** A search result (OSO-815): open at this message, its words marked. */
   find?: { messageId: number; words: string };
 }) {
   const router = useRouter();
   const navigation = useNavigation<{ setOptions: (o: Partial<NativeStackNavigationOptions>) => void }>();
+  const [inviting, setInviting] = useState(inviteOnOpen);
   const t = useTheme();
   // A white page: the side strips sideways are white too (src/shell/sides.tsx).
   usePageColor(t.bg);
@@ -804,6 +809,9 @@ export function ThreadScreen({
         onClose={() => setReactionsFor(null)}
         onToggleMine={(emoji, url) => reactionsFor && toggleReaction(reactionsFor.message, emoji, url)}
       />
+      {inviteOnOpen && (
+        <ConversationInviteSheet id={id} name={conversation?.name ?? null} open={inviting && !!conversation?.can.inviteLink} onClose={() => setInviting(false)} />
+      )}
       {gallery && (
         <Lightbox
           images={gallery.items}

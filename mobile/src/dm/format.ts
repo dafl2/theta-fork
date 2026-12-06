@@ -212,6 +212,11 @@ export function systemLine(m: Pick<Message, "actionCode" | "actionText" | "autho
       return t.systemRejoined(name);
     case "removed_user":
       return t.systemRemoved(name);
+    // OSO-1713: the author removed somebody, whose name is the line's text.
+    case "participant_removed":
+      return m.actionText ? t.systemRemovedBy(name, m.actionText) : t.systemUpdated(name);
+    case "joined_via_link":
+      return t.systemJoinedViaLink(name);
     case "invited_user":
       return t.systemAdded(name);
     case "renamed_conversation":

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Avatar, ConversationAvatar } from "../ui/Avatar";
 import { conversationTitle, isMuted, muteEnd, otherUsers } from "./format";
 import { useMuteConversation } from "./mute";
+import { ConversationInviteSheet } from "./ConversationInviteSheet";
 import { useTheme, type Theme } from "../ui/theme";
 import { TextField } from "../ui/TextField";
 import { Button } from "../ui/Button";
@@ -29,6 +30,10 @@ import { useMinute } from "../ui/useMinute";
  * share, quick actions, and at the bottom report / leave. A group's name is
  * edited in place (Signal's "Redigér gruppe", without the extra screen). A
  * page, not a drawer: it is a place to go on from (OSO-1311).
+ *
+ * A group conversation (never a group's own chat) also has "Inviter med link"
+ * and, on each of the others, "Fjern fra samtalen" (OSO-1713): `can.inviteLink`
+ * and `can.removeParticipants`, open to everyone in it.
  */
 export function ConversationInfoScreen({ id }: { id: number }) {
   const { data: c } = useConversation(id);
@@ -74,6 +79,14 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
     patchConversation(id, res.data);
   };
   const onAddParticipants = () => router.push(`/beskeder/tilfoej?id=${id}`);
+  const [inviting, setInviting] = useState(false);
+  const onRemove = (userId: number, who: string) =>
+    confirm(tm.removeTitle(who), tm.removeBody, tm.removeFromConversation, async () => {
+      // Only once the server agrees: the list is its answer.
+      const res = await api.removeParticipant(id, userId).catch(() => null);
+      if (!res) return sayFailed(tm.removeFailed);
+      patchConversation(id, res.data);
+    });
   const onOpenProfile = (userId: number) => openPath(`/profil/${userId}`);
   const onOpenGroup = (slug: string) => openPath(`/grupper/${slug}`);
   const onReport = () =>
@@ -115,6 +128,7 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
     }
   };
   return (
+    <>
     <ScrollView keyboardShouldPersistTaps="handled" style={{ backgroundColor: t.bg }} contentContainerStyle={{ paddingTop: 12, paddingBottom: dockSpace + 32 }}>
         <View style={styles.head}>
           <ConversationAvatar c={c} size={76} />
@@ -202,13 +216,40 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
         {c.isGroup && (
           <Section t={t} title={tm.peopleSection(c.participantCount)}>
             {c.can.addParticipants && <AddRow t={t} onPress={onAddParticipants} />}
-            {c.participants.map((p) => (
-              <Row key={p.user.id} t={t} onPress={p.isSelf ? undefined : () => onOpenProfile(p.user.id)}>
-                <Avatar user={p.user} size={40} />
-                <Text style={[styles.rowText, { color: t.text }]}>{p.isSelf ? tm.you : (p.user.name ?? tc.unknown)}</Text>
-                {!p.isSelf && <Ionicons name="chevron-forward" size={18} color={t.subtle} />}
+            {c.can.inviteLink && (
+              <Row t={t} onPress={() => setInviting(true)}>
+                <View style={[styles.groupIcon, { backgroundColor: t.primaryMuted }]}>
+                  <Ionicons name="link" size={18} color={t.primary} />
+                </View>
+                <Text style={[styles.rowText, { color: t.primary }]}>{tm.inviteWithLink}</Text>
               </Row>
-            ))}
+            )}
+            {c.participants.map((p) => {
+              const who = p.user.name ?? tc.unknown;
+              const row = (
+                <Row key={p.user.id} t={t} onPress={p.isSelf ? undefined : () => onOpenProfile(p.user.id)}>
+                  <Avatar user={p.user} size={40} />
+                  <Text style={[styles.rowText, { color: t.text }]}>{p.isSelf ? tm.you : who}</Text>
+                  {!p.isSelf && !c.can.removeParticipants && <Ionicons name="chevron-forward" size={18} color={t.subtle} />}
+                </Row>
+              );
+              if (p.isSelf || !c.can.removeParticipants) return row;
+              // "Fjern fra samtalen" beside the row, not inside it: two buttons, each with its own name.
+              return (
+                <View key={p.user.id} style={styles.removable}>
+                  <View style={styles.removableRow}>{row}</View>
+                  <Pressable
+                    onPress={() => onRemove(p.user.id, who)}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={tm.removeNamed(who)}
+                    style={({ pressed }) => [styles.remove, pressed && { opacity: 0.6 }]}
+                  >
+                    <Ionicons name="person-remove-outline" size={20} color={t.danger} />
+                  </Pressable>
+                </View>
+              );
+            })}
             {/* A group's chat travels with its first seats only (OSO-1029):
                 the rest are the group's own member list. */}
             {c.group && c.participantCount > c.participants.length && (
@@ -253,6 +294,8 @@ function Info({ id, c }: { id: number; c: NonNullable<ReturnType<typeof useConve
           )}
         </Section>
     </ScrollView>
+    <ConversationInviteSheet id={id} name={c.name} open={inviting && c.can.inviteLink} onClose={() => setInviting(false)} />
+    </>
   );
 }
 
@@ -323,5 +366,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: 14, overflow: "hidden" },
   row: { flexDirection: "row", alignItems: "center", gap: 12, paddingHorizontal: 14, paddingVertical: 10, minHeight: 52 },
   rowText: { fontSize: 16, flexShrink: 1 },
+  removable: { flexDirection: "row", alignItems: "center" },
+  removableRow: { flex: 1, minWidth: 0 },
+  remove: { width: 48, height: 48, alignItems: "center", justifyContent: "center", marginRight: 4 },
   groupIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });

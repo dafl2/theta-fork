@@ -13,6 +13,8 @@ import { StickyComposer } from "./keyboard";
 import { MAX_PARTICIPANTS, PersonRow, RecipientField, useGroupRecipients, useRecentPeople, useRecipientSearch, useRequestedOf } from "./PeoplePicker";
 import { useTheme } from "../ui/theme";
 import { Button } from "../ui/Button";
+import { ButtonRow } from "../ui/List";
+import { TextField } from "../ui/TextField";
 import { useAuthMaybe } from "../auth/AuthProvider";
 import { useGroup } from "../group/hooks";
 import { useShell } from "../shell/Shell";
@@ -82,6 +84,11 @@ const MAX_OTHERS = MAX_PARTICIPANTS - 1;
  * or in that of the conversation "Deltag igen" goes back to. With
  * `within` (a post only a group's members may read) only those members are
  * offered — a limit on who, not the group chat `group` makes.
+ *
+ * "Ny gruppesamtale" (OSO-1713), offered over the list while nobody is picked
+ * and the screen came bare: a conversation with a name, nobody in it and
+ * nothing said, which opens with its invite link up. The way to move a chat
+ * here from somewhere else, for friends who are not on Theta yet.
  */
 /**
  * Ny besked's way out, top left: the app's "‹" (as every back button), which
@@ -384,6 +391,26 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
     if (!next.length) setAdding(false);
   };
 
+  // "Ny gruppesamtale": only from the bare screen, where nothing else says what the conversation is for.
+  const offerGroupChat = !toUserId && !toUserIds && !group && !within && !postId && !link && picked.length === 0 && !query.trim();
+  const [naming, setNaming] = useState(false);
+  const [groupName, setGroupName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const createGroupChat = async () => {
+    const name = groupName.trim();
+    if (!name || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      const id = (await api.createGroupConversation(name)).data.id;
+      qc.invalidateQueries({ queryKey: conversationsKey });
+      goTo(id, "?inviter=1");
+    } catch {
+      setError(tm.createFailed);
+      setCreating(false);
+    }
+  };
+
   const [rejoining, setRejoining] = useState(false);
   const rejoin = async (id: number) => {
     setRejoining(true);
@@ -450,6 +477,37 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
     );
   }
 
+  if (naming) {
+    return (
+      <View style={[styles.root, styles.naming, { backgroundColor: t.bg }]}>
+        <Text accessibilityRole="header" style={[styles.namingTitle, { color: t.text }]}>{tm.newGroupChat}</Text>
+        <Text style={{ color: t.muted, lineHeight: 20 }}>{tm.newGroupChatBody}</Text>
+        <TextField
+          value={groupName}
+          onChangeText={setGroupName}
+          autoFocus
+          placeholder={tm.nameConversation}
+          accessibilityLabel={tm.conversationName}
+          maxLength={100}
+          returnKeyType="done"
+          onSubmitEditing={createGroupChat}
+          editable={!creating}
+        />
+        {error && <Text accessibilityRole="alert" style={{ color: t.danger }}>{error}</Text>}
+        <Button label={tm.createConversation} onPress={createGroupChat} busy={creating} disabled={!groupName.trim()} />
+        <Button
+          label={tc.cancel}
+          variant="secondary"
+          disabled={creating}
+          onPress={() => {
+            setNaming(false);
+            setError(null);
+          }}
+        />
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.root, { backgroundColor: t.bg }]}>
       <RecipientField picked={picked} onUnpick={unpick} query={query} onQuery={setQuery} inputRef={input} autoFocus={!toUserId && !toUserIds && !postId && !link} onAdd={adding || inGroup ? undefined : startAdding} selfId={self?.id} />
@@ -491,6 +549,8 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
           keyExtractor={(u) => String(u.id)}
           keyboardShouldPersistTaps="handled"
           ListHeaderComponent={
+            <>
+            {offerGroupChat && <ButtonRow icon="people-outline" label={tm.newGroupChat} accessibilityHint={tm.newGroupChatHint} onPress={() => setNaming(true)} />}
             <View style={styles.sectionRow}>
               {/* The list's heading (WCAG 1.3.1); none while it says nothing. */}
               <Text accessibilityRole={debounced || active || suggestions.length ? "header" : undefined} style={[styles.section, { color: t.muted }]}>
@@ -502,6 +562,7 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
                 </Pressable>
               )}
             </View>
+            </>
           }
           ListEmptyComponent={
             debounced && !isFetching ? (
@@ -548,6 +609,8 @@ export function NewConversationScreen({ toUserId, toUserIds, group, within, post
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  naming: { padding: 16, gap: 12 },
+  namingTitle: { fontSize: 20, fontWeight: "700" },
   left: { gap: 8, margin: 12, padding: 14, borderRadius: 12 },
   leftButton: { alignSelf: "flex-start", marginTop: 4 },
   existing: { flexDirection: "row", alignItems: "center", gap: 10, margin: 12, padding: 12, borderRadius: 12 },
