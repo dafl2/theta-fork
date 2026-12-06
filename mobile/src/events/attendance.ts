@@ -33,20 +33,17 @@ export type RsvpArea = "pending" | "declined" | "request" | "rsvp" | "join" | "r
 
 type AreaEvent = Pick<EventDoc, "can" | "groups" | "myRsvp"> & {
   inviteOnly?: boolean;
-  groupless?: boolean;
+  viewerRemoved?: boolean;
   myAttendanceRequest?: MyAttendanceRequest | null;
 };
 
 export function rsvpArea(e: AreaEvent): RsvpArea {
+  if (e.viewerRemoved) return "removed";
   const request = e.myAttendanceRequest?.status;
   if (request === "pending") return "pending";
   if (request === "declined") return "declined";
   if (e.can.requestAttendance === true) return "request";
   if (e.can.rsvp) return "rsvp";
-  // The event says no "removed" of its own: on a groupless event any signed-in
-  // reader may answer, or ask to on an invite-only one, so neither offered
-  // means the organizers took them off it (the app is signed in only).
-  if (e.groupless) return "removed";
   if (e.inviteOnly) return "none";
   return e.groups.length > 0 ? "join" : "none";
 }

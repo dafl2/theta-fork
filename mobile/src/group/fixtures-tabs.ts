@@ -238,6 +238,7 @@ function allEvents(): EventDoc[] {
       startsAt: inDays(6, 19),
       location: "Hos Sofie",
       createdBy: SOFIE,
+      viewerRemoved: true,
       can: { ...can, rsvp: false, rsvpGoing: false, comment: false, commentWithAttachment: false, readDiscussion: false },
     }),
   ];
@@ -471,6 +472,12 @@ export function handleTabRequest({ method, path, query, body }: ApiRequest): Api
     const e = allEvents().find((x) => x.id === +m![1]);
     if (!e) return notFound;
     const who = [ANNA, JONAS, MAJA, PETER, KAREN, LARS, SOFIE].find((u) => u.id === +m![2]);
+    // A groupless event's co-organizer must be going or interested (OSO-1643): the form shows this message.
+    const answer = answers.get(e.id)?.get(+m[2])?.status;
+    if (method === "PUT" && e.groupless && answer !== "going" && answer !== "interested") {
+      const message = "En medarrangør skal have svaret, at de deltager eller er interesserede.";
+      return { status: 422, body: { error: { code: "validationFailed", message, fields: [{ path: "userId", code: "validationFailed", message }] } } };
+    }
     e.editors = method === "PUT" && who ? [...e.editors.filter((u) => u.id !== who.id), who] : e.editors.filter((u) => u.id !== +m![2]);
     return noContent;
   }
@@ -578,7 +585,7 @@ export function handleTabRequest({ method, path, query, body }: ApiRequest): Api
     const e = allEvents().find((x) => x.id === +m![1]);
     if (!e) return notFound;
     // A person the organizers removed answers nothing (OSO-1643, D8).
-    if (e.groupless && !e.can.rsvp) return { status: 403, body: { error: { code: "forbidden", message: "Arrangøren har fjernet dig fra begivenheden." } } };
+    if (e.viewerRemoved) return { status: 403, body: { error: { code: "forbidden", message: "Arrangøren har fjernet dig fra begivenheden." } } };
     const status = b.status as RsvpStatus | undefined;
     if (method === "PUT" && status === "going" && !e.can.rsvpGoing) return { status: 409, body: { error: { code: "eventAtCapacity", message: "Begivenheden er fuldt booket." } } };
     const mine = answers.get(e.id) ?? new Map();

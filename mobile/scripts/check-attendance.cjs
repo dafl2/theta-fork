@@ -40,7 +40,9 @@ eq(a.rsvpArea(ev({ inviteOnly: true })), "none");
 // A groupless event (OSO-1643): anybody signed in answers, or asks to, unless the organizers removed them.
 eq(a.rsvpArea(ev({ groups: [], groupless: true, can: can({ rsvp: true, rsvpGoing: true }) })), "rsvp");
 eq(a.rsvpArea(ev({ groups: [], groupless: true, inviteOnly: true, can: can({ requestAttendance: true }) })), "request");
-eq([a.rsvpArea(ev({ groups: [], groupless: true })), a.rsvpArea(ev({ groups: [], groupless: true, inviteOnly: true }))], ["removed", "removed"]);
+eq(a.rsvpArea(ev({ groups: [], groupless: true, viewerRemoved: true })), "removed");
+eq(a.rsvpArea(ev({ groups: [], groupless: true, viewerRemoved: true, myAttendanceRequest: declined })), "removed"); // removal outranks an old request
+eq(a.rsvpArea(ev({ groups: [], groupless: true })), "none"); // nothing offered, not removed (e.g. past or full)
 eq(a.rsvpArea(ev({ groups: [], groupless: true, inviteOnly: true, myAttendanceRequest: declined })), "declined");
 // An event cached before the fields existed (an old server, or the disk cache).
 eq(a.rsvpArea({ myRsvp: null, groups: [{ id: 1 }], can: { rsvp: true, rsvpGoing: true } }), "rsvp");
