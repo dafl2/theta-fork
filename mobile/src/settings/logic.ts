@@ -269,16 +269,37 @@ export function mitidReturn(url: string): { code: string; state: string } | { re
   return { reason, detail: p.error_description, state: p.state };
 }
 
-/** The flow a return link must answer (src/settings/mitid.ts): its state, whose it is, when it began. */
-export type MitidFlowRecord = { state: string; userId: number; startedAt: number };
+/**
+ * The flow a return link must answer (src/settings/mitid.ts): its state, whose it is, when it began —
+ * and the member's EARLIER attempts still inside the server's 15 minutes. The server keeps no record
+ * of a state, so an earlier attempt's link is as good as the latest's. On Android a member who came
+ * back to Theta by hand after approving in the MitID app saw nothing, tapped again, and the first
+ * attempt's link then arrived during the second: refused as `stateMismatch`, though it would have
+ * verified them (THETA-MOBILE-12, 2026-12-06).
+ */
+export type MitidFlowRecord = { state: string; userId: number; startedAt: number; earlier?: { state: string; startedAt: number }[] };
+
+const MITID_FLOW_MS = 15 * 60_000;
+const flowLive = (startedAt: number, nowMs: number) => nowMs - startedAt >= 0 && nowMs - startedAt < MITID_FLOW_MS;
 
 /**
  * Whether a return link answers THIS member's flow, begun under 15 minutes ago
  * by this phone's clock (the server's limit): null if it does, else why not —
  * a live flow with another state (a hand-off bug), or no live flow at all.
+ * A live earlier attempt of the same member answers too.
  */
 export function mitidRefusal(rec: MitidFlowRecord | null, state: string | undefined, userId: number | undefined, nowMs: number): "stateMismatch" | "flowExpired" | null {
-  const age = rec ? nowMs - rec.startedAt : -1;
-  if (!rec || rec.userId !== userId || age < 0 || age >= 15 * 60_000) return "flowExpired";
-  return rec.state === state ? null : "stateMismatch";
+  if (!rec || rec.userId !== userId || !flowLive(rec.startedAt, nowMs)) return "flowExpired";
+  if (rec.state === state) return null;
+  return rec.earlier?.some((e) => e.state === state && flowLive(e.startedAt, nowMs)) ? null : "stateMismatch";
+}
+
+/**
+ * The attempts a new flow keeps answering: the one it replaces, unless that one is another
+ * member's, past 15 minutes or already made its outcome, and that one's own earlier ones still live.
+ * At most five — a member does not tap more often than that in a quarter of an hour.
+ */
+export function mitidEarlier(prev: (MitidFlowRecord & { outcome?: unknown }) | null, userId: number, nowMs: number): { state: string; startedAt: number }[] {
+  if (!prev || prev.userId !== userId || prev.outcome) return [];
+  return [{ state: prev.state, startedAt: prev.startedAt }, ...(prev.earlier ?? [])].filter((e) => flowLive(e.startedAt, nowMs)).slice(0, 5);
 }
