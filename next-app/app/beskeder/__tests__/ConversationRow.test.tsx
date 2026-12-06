@@ -214,6 +214,17 @@ describe("ConversationRow preview sender (OSO-1059)", () => {
     expect(screen.getByText("Mette Frederiksen kom tilbage til samtalen")).toBeDefined();
   });
 
+  // OSO-1713: who came in by the invitation link; a removal has no name on the row and stays generic.
+  it("says who joined through the invitation link, and keeps a removal generic", () => {
+    const { unmount } = render(
+      <ConversationRow conversation={conversation({ isGroup: true, lastMessage: last({ excerpt: "", actionCode: "joined_via_link" }) })} />,
+    );
+    expect(screen.getByText("Mette Frederiksen kom med via invitationslinket")).toBeDefined();
+    unmount();
+    render(<ConversationRow conversation={conversation({ isGroup: true, lastMessage: last({ excerpt: "", actionCode: "participant_removed" }) })} />);
+    expect(screen.getByText("Mette Frederiksen opdaterede samtalen")).toBeDefined();
+  });
+
   it("a missed call without the calls experiment is the thread's generic line, not a return", () => {
     // `call_missed` asks the calls experiment (OSO-1656), which reads /me: off here.
     render(

@@ -22,6 +22,7 @@ export type PublicConversationInviteLink = Schemas["PublicConversationInviteLink
 type ShownLink = { link: ConversationInviteLink; url: string };
 
 const shownLinkKey = (conversationId: number) => ["v1", "conversation-invite-link", conversationId] as const;
+const tokenKey = (token: string) => ["v1", "conversation-invite-link-token", token] as const;
 
 /** The live link, or a new one (`replace`: revoke it and make another), and its URL. */
 async function linkWithUrl(conversationId: number, replace: boolean): Promise<ShownLink> {
@@ -48,6 +49,8 @@ export function useConversationInviteLink(conversationId: number) {
     retry: false,
     staleTime: 0,
     gcTime: 0,
+    // Coming back from the share sheet or another tab must not ask again under a replace.
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -56,6 +59,8 @@ export function useReplaceConversationInviteLink(conversationId: number) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: () => linkWithUrl(conversationId, true),
+    // A read still in flight would answer with the link this revokes, after the new one is shown.
+    onMutate: () => queryClient.cancelQueries({ queryKey: shownLinkKey(conversationId) }),
     onSuccess: (shown) => queryClient.setQueryData(shownLinkKey(conversationId), shown),
   });
 }
@@ -99,7 +104,7 @@ export function useRemoveParticipant(conversationId: number) {
 /** What the link says to whoever holds it: the chat's name, who invited, how many are in it. A dead link is a 404. */
 export function usePublicConversationInviteLink(token: string) {
   return useQuery({
-    queryKey: ["v1", "conversation-invite-link-token", token],
+    queryKey: tokenKey(token),
     queryFn: () =>
       thetaApi.http
         .GET("/conversation-invite-links/token/{token}", { params: { path: { token } } })
@@ -119,6 +124,8 @@ export function useJoinViaConversationInviteLink(token: string) {
         .then(dataOf<Schemas["ConversationInviteJoined"]>),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: conversationsKey });
+      // The link now reads "already in it", and one more person in the chat.
+      void queryClient.invalidateQueries({ queryKey: tokenKey(token) });
     },
     onError: (error) => {
       if (isJoinHeld(error)) void queryClient.invalidateQueries({ queryKey: myVerificationKey });
@@ -132,6 +139,7 @@ export function useRegisterViaConversationInviteLink(token: string) {
     mutationFn: (body: { firstName: string; lastName: string; email: string }) =>
       thetaApi.http
         .POST("/conversation-invite-links/token/{token}/registrations", { params: { path: { token } }, body })
-        .then(() => null),
+        // Unwrapped, so a refusal (a dead link, a rate limit) throws and the page does not say "Tjek din mail".
+        .then(dataOf<null>),
   });
 }

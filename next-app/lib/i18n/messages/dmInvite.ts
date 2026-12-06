@@ -28,7 +28,8 @@ export default defineMessages({
 
     // Removing somebody
     removeFromConversation: "Fjern fra samtalen",
-    removePerson: (name: string) => `Fjern ${name} fra samtalen`,
+    // The visible words first, then who (WCAG 2.5.3).
+    removePerson: (name: string) => `Fjern fra samtalen: ${name}`,
     removeTitle: (name: string) => `Vil du fjerne ${name} fra samtalen?`,
     removeBody: (name: string) =>
       `Alle i samtalen kan se, at du har fjernet ${name}. ${name} kan ikke komme tilbage via invitationslinket, men kan blive tilføjet igen.`,
@@ -65,7 +66,9 @@ export default defineMessages({
     heldConversationsIntro: "Du kommer med i disse samtaler, så snart du er verificeret:",
     joinedConversations: "Du er nu med i:",
     withdrawConversation: (chat: string) => `Fortryd, at du vil med i ${chat}`,
-    signupKeptConversations: (chats: string) => `${chats} venter på dig. Du kommer med i samtalen, så snart du er verificeret.`,
+    /** `chats`: the names as one list; `n`: how many they are. */
+    signupKeptConversations: (chats: string, n: number) =>
+      `${chats} venter på dig. Du kommer med i ${n === 1 ? "samtalen" : "samtalerne"}, så snart du er verificeret.`,
   },
   en: {
     inviteWithLink: "Invite with a link",
@@ -84,7 +87,7 @@ export default defineMessages({
     revokeFailed: "Couldn't turn off the link. Please try again.",
 
     removeFromConversation: "Remove from the conversation",
-    removePerson: (name) => `Remove ${name} from the conversation`,
+    removePerson: (name) => `Remove from the conversation: ${name}`,
     removeTitle: (name) => `Remove ${name} from the conversation?`,
     removeBody: (name) =>
       `Everyone in the conversation can see that you removed ${name}. ${name} cannot come back through the invitation link, but can be added again.`,
@@ -118,7 +121,10 @@ export default defineMessages({
     heldConversationsIntro: "You join these conversations as soon as you're verified:",
     joinedConversations: "You're now in:",
     withdrawConversation: (chat) => `Undo joining ${chat}`,
-    signupKeptConversations: (chats) => `${chats} is waiting for you. You join the conversation as soon as you're verified.`,
+    signupKeptConversations: (chats, n) =>
+      n === 1
+        ? `${chats} is waiting for you. You join the conversation as soon as you're verified.`
+        : `${chats} are waiting for you. You join the conversations as soon as you're verified.`,
   },
   // Every line is an unreviewed draft (OSO-1713): see `klPending`.
   kl: {
@@ -138,7 +144,7 @@ export default defineMessages({
     revokeFailed: "Linki qamineqarsinnaanngilaq. Misileeqqigit.",
 
     removeFromConversation: "Oqaloqatigiinnermit peeruk",
-    removePerson: (name) => `${name} oqaloqatigiinnermit peeruk`,
+    removePerson: (name) => `Oqaloqatigiinnermit peeruk: ${name}`,
     removeTitle: (name) => `${name} oqaloqatigiinnermit peerniarpiuk?`,
     removeBody: (name) =>
       `Oqaloqatigiinnermi tamarmik takusinnaavaat ${name} peerit. ${name} qaaqqusissummut linki atorlugu uteqqissinnaanngilaq, ilanngunneqaqqissinnaavorli.`,
@@ -172,7 +178,8 @@ export default defineMessages({
     heldConversationsIntro: "Uppernarsarneqariaruit oqaloqatigiinnernut makkununnga peqataalissaatit:",
     joinedConversations: "Maanna uani peqataavutit:",
     withdrawConversation: (chat) => `Peqqissimigit: ${chat}, peqataarusunnerit`,
-    signupKeptConversations: (chats) => `${chats}: utaqqineqarputit. Uppernarsarneqariaruit oqaloqatigiinnermut peqataalissaatit.`,
+    signupKeptConversations: (chats, n) =>
+      `${chats}: utaqqineqarputit. Uppernarsarneqariaruit ${n === 1 ? "oqaloqatigiinnermut" : "oqaloqatigiinnernut"} peqataalissaatit.`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [

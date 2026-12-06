@@ -113,6 +113,8 @@ export function useCompleteHeld() {
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: myVerificationKey });
       void queryClient.invalidateQueries({ queryKey: ["v1", "group"] });
+      // A kept seat in a group conversation is taken too (OSO-1713). `conversationsKey`, spelled out as the key above is.
+      void queryClient.invalidateQueries({ queryKey: ["v1", "conversations"] });
     },
   });
 }

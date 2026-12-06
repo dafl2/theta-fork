@@ -22,7 +22,7 @@ vi.mock("next/dynamic", () => ({
     },
 }));
 
-const copyToClipboard = vi.hoisted(() => vi.fn(async (_text: string) => true));
+const copyToClipboard = vi.hoisted(() => vi.fn<(text: string) => Promise<boolean>>(async () => true));
 vi.mock("@/lib/clipboard", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/clipboard")>()),
   copyToClipboard,
@@ -110,6 +110,40 @@ describe("Inviter med link", () => {
     expect(asked).toEqual([{ replace: false }, { replace: true }]);
     expect(screen.getByText("Der er lavet et nyt link. Det gamle virker ikke længere.")).toBeInTheDocument();
     expect(screen.queryByText("3 er kommet med via linket.")).toBeNull();
+  });
+
+  it("does not put the revoked link back when a read of the old one answers late", async () => {
+    // The first read of the link's URL hangs until after the replace has answered.
+    let release: () => void = () => {};
+    const hanging = new Promise<void>((resolve) => (release = resolve));
+    let urlReads = 0;
+    server.use(
+      http.post("/api/v1/conversations/:id/invite-link", () =>
+        HttpResponse.json({ data: { id: 1, conversationId: 1, createdBy: null, createdAt: "2026-12-06T10:00:00Z", joinCount: 0 }, meta }, { status: 201 }),
+      ),
+      http.post("/api/v1/conversations/:id/invite-link/link", async () => {
+        urlReads += 1;
+        if (urlReads === 2) {
+          await hanging;
+          return HttpResponse.json({ data: { url: URL_1 }, meta });
+        }
+        return HttpResponse.json({ data: { url: urlReads === 1 ? URL_1 : URL_2 }, meta });
+      }),
+    );
+    const qc = client();
+    renderWith(qc, <ConversationInviteDialog conversationId={1} name="Fredagsholdet" onClose={() => {}} />);
+    await waitFor(() => expect(link().value).toBe(URL_1));
+
+    // A second read starts (as a refetch would) and is still out when the link is replaced.
+    void qc.refetchQueries({ queryKey: ["v1", "conversation-invite-link", 1] });
+    await waitFor(() => expect(urlReads).toBe(2));
+    fireEvent.click(screen.getByRole("button", { name: "Lav nyt link" }));
+    fireEvent.click((await screen.findAllByRole("button", { name: "Lav nyt link" })).at(-1)!);
+    await waitFor(() => expect(link().value).toBe(URL_2));
+
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(link().value).toBe(URL_2);
   });
 
   it("says so when the link cannot be fetched, and tries again", async () => {
@@ -219,9 +253,9 @@ describe("Om samtalen: the link and removing somebody", () => {
     renderDetails(conversation({ removeParticipants: true }));
 
     // Everybody else has the button, you do not.
-    expect(screen.queryByRole("button", { name: "Fjern Anna Andersen fra samtalen" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Fjern Carla Carlsen fra samtalen" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Fjern Bo Bendtsen fra samtalen" }));
+    expect(screen.queryByRole("button", { name: "Fjern fra samtalen: Anna Andersen" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Fjern fra samtalen: Carla Carlsen" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fjern fra samtalen: Bo Bendtsen" }));
 
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByText("Vil du fjerne Bo Bendtsen fra samtalen?")).toBeInTheDocument();
@@ -243,7 +277,7 @@ describe("Om samtalen: the link and removing somebody", () => {
       ),
     );
     renderDetails(conversation({ removeParticipants: true }));
-    fireEvent.click(screen.getByRole("button", { name: "Fjern Bo Bendtsen fra samtalen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Fjern fra samtalen: Bo Bendtsen" }));
     fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Fjern" }));
 
     expect((await screen.findByRole("alert")).textContent).toBe("Det lykkedes ikke at fjerne personen. Prøv igen.");

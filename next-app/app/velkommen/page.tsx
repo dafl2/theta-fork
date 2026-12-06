@@ -79,7 +79,7 @@ export default function WelcomePage() {
         )}
         {keptChats.length > 0 && (
           <p className="text-sm text-foreground mb-6">
-            {ti.signupKeptConversations(new Intl.ListFormat(locale, { type: "conjunction" }).format(keptChats))}
+            {ti.signupKeptConversations(new Intl.ListFormat(locale, { type: "conjunction" }).format(keptChats), keptChats.length)}
           </p>
         )}
         <p className="text-sm text-muted-foreground mb-6">{tg.mitidPromise}</p>

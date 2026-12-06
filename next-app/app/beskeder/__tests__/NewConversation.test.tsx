@@ -307,6 +307,21 @@ describe("Ny besked — a group conversation started with nobody in it (OSO-1713
     expect(replace).toHaveBeenCalledWith("/beskeder/45");
   });
 
+  it("makes one conversation however fast the button is pressed twice", async () => {
+    let answer: (c: { id: number; name: string }) => void = () => {};
+    startConversationMock.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+    renderDraft();
+    fireEvent.change(screen.getByLabelText("Samtalens navn"), { target: { value: "Fredagsholdet" } });
+    const form = screen.getByRole("button", { name: "Opret og inviter" }).closest("form")!;
+    // Two submits in one tick: the button has not had a render to disable itself in.
+    fireEvent.submit(form);
+    fireEvent.submit(form);
+    await waitFor(() => expect(startConversationMock).toHaveBeenCalled());
+    answer({ id: 45, name: "Fredagsholdet" });
+    await screen.findByTestId("invite-dialog");
+    expect(startConversationMock).toHaveBeenCalledTimes(1);
+  });
+
   it("says so when it cannot be created, and opens nothing", async () => {
     startConversationMock.mockRejectedValue(new Error("nope"));
     renderDraft();

@@ -34,6 +34,7 @@ import { useKnownGroup } from "@/lib/hooks/useKnownGroup";
 import groupsMessages from "@/lib/i18n/messages/groups";
 import invite from "@/lib/i18n/messages/dmInvite";
 import { Input } from "@/components/ui/Input";
+import { useSubmitLock } from "@/lib/hooks/useSubmitLock";
 import { ConversationInviteDialog } from "./ConversationInviteDialog";
 
 /**
@@ -492,6 +493,8 @@ function StartWithLink() {
   const start = useStartConversation();
   const [name, setName] = useState("");
   const [created, setCreated] = useState<{ id: number; name: string } | null>(null);
+  // A double click must not make two conversations: `isPending` is only true a render later.
+  const lock = useSubmitLock();
   const trimmed = name.trim();
   return (
     <>
@@ -500,7 +503,9 @@ function StartWithLink() {
       onSubmit={(e) => {
         e.preventDefault();
         if (!trimmed || start.isPending || created) return;
-        start.mutate({ recipientUserIds: [], name: trimmed }, { onSuccess: (c) => setCreated({ id: c.id, name: c.name ?? trimmed }) });
+        lock(() =>
+          start.mutateAsync({ recipientUserIds: [], name: trimmed }, { onSuccess: (c) => setCreated({ id: c.id, name: c.name ?? trimmed }) }),
+        );
       }}
     >
       <p className="text-sm font-semibold text-foreground">{t.newGroupTitle}</p>
