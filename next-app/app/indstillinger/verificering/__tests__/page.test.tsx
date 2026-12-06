@@ -134,6 +134,15 @@ describe("/indstillinger/verificering", () => {
     expect(await screen.findByText("Du kommer med i disse samtaler, så snart du er verificeret:")).toBeInTheDocument();
     expect(screen.getByText("Fredagsholdet")).toBeInTheDocument();
     expect(screen.getByText("en gruppesamtale")).toBeInTheDocument();
+
+    // Fortryd, by the seat's own address; the list is read again.
+    DELETE.mockResolvedValue({ data: null });
+    fireEvent.click(screen.getByRole("button", { name: "Fortryd, at du vil med i Fredagsholdet" }));
+    await waitFor(() =>
+      expect(DELETE).toHaveBeenCalledWith("/me/verification/held-conversation-joins/{conversationId}", {
+        params: { path: { conversationId: 45 } },
+      }),
+    );
   });
 
   it("shows somebody verified by Theta as that, with no request form and MitID still on offer", async () => {

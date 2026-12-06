@@ -19,6 +19,12 @@ export default defineMessages({
     newLinkBody: "Det gamle link og dets QR-kode holder op med at virke. Dem, der allerede er kommet med, bliver i samtalen.",
     newLinkMade: "Der er lavet et nyt link. Det gamle virker ikke længere.",
     goToConversation: "Gå til samtalen",
+    // Where no new link can be made (the conversation is full), the old one can still be closed.
+    revokeLink: "Slå invitationslinket fra",
+    revokeTitle: "Vil du slå invitationslinket fra?",
+    revokeBody: "Linket og dets QR-kode holder op med at virke. Dem, der allerede er kommet med, bliver i samtalen.",
+    revoked: "Invitationslinket er slået fra.",
+    revokeFailed: "Linket kunne ikke slås fra. Prøv igen.",
 
     // Removing somebody
     removeFromConversation: "Fjern fra samtalen",
@@ -58,6 +64,7 @@ export default defineMessages({
     // Verification: a seat kept until then, and where it led
     heldConversationsIntro: "Du kommer med i disse samtaler, så snart du er verificeret:",
     joinedConversations: "Du er nu med i:",
+    withdrawConversation: (chat: string) => `Fortryd, at du vil med i ${chat}`,
     signupKeptConversations: (chats: string) => `${chats} venter på dig. Du kommer med i samtalen, så snart du er verificeret.`,
   },
   en: {
@@ -70,6 +77,11 @@ export default defineMessages({
     newLinkBody: "The old link and its QR code stop working. Those who have already joined stay in the conversation.",
     newLinkMade: "A new link has been made. The old one no longer works.",
     goToConversation: "Go to the conversation",
+    revokeLink: "Turn off the invitation link",
+    revokeTitle: "Turn off the invitation link?",
+    revokeBody: "The link and its QR code stop working. Those who have already joined stay in the conversation.",
+    revoked: "The invitation link is turned off.",
+    revokeFailed: "Couldn't turn off the link. Please try again.",
 
     removeFromConversation: "Remove from the conversation",
     removePerson: (name) => `Remove ${name} from the conversation`,
@@ -105,6 +117,7 @@ export default defineMessages({
 
     heldConversationsIntro: "You join these conversations as soon as you're verified:",
     joinedConversations: "You're now in:",
+    withdrawConversation: (chat) => `Undo joining ${chat}`,
     signupKeptConversations: (chats) => `${chats} is waiting for you. You join the conversation as soon as you're verified.`,
   },
   // Every line is an unreviewed draft (OSO-1713): see `klPending`.
@@ -118,6 +131,11 @@ export default defineMessages({
     newLinkBody: "Linki pisoqaq QR-kodialu atorsinnaajunnaassapput. Peqataalereersut oqaloqatigiinnermiiginnassapput.",
     newLinkMade: "Linki nutaaq pilersinneqarpoq. Pisoqaq atorsinnaajunnaarpoq.",
     goToConversation: "Oqaloqatigiinnermut ingerlagit",
+    revokeLink: "Qaaqqusissummut linki qamiguk",
+    revokeTitle: "Qaaqqusissummut linki qaminniarpiuk?",
+    revokeBody: "Linki QR-kodialu atorsinnaajunnaassapput. Peqataalereersut oqaloqatigiinnermiiginnassapput.",
+    revoked: "Qaaqqusissummut linki qamippoq.",
+    revokeFailed: "Linki qamineqarsinnaanngilaq. Misileeqqigit.",
 
     removeFromConversation: "Oqaloqatigiinnermit peeruk",
     removePerson: (name) => `${name} oqaloqatigiinnermit peeruk`,
@@ -153,6 +171,7 @@ export default defineMessages({
 
     heldConversationsIntro: "Uppernarsarneqariaruit oqaloqatigiinnernut makkununnga peqataalissaatit:",
     joinedConversations: "Maanna uani peqataavutit:",
+    withdrawConversation: (chat) => `Peqqissimigit: ${chat}, peqataarusunnerit`,
     signupKeptConversations: (chats) => `${chats}: utaqqineqarputit. Uppernarsarneqariaruit oqaloqatigiinnermut peqataalissaatit.`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
@@ -162,6 +181,6 @@ export default defineMessages({
     "linkLabel", "newGroupBody", "newGroupCreate", "newGroupCreating", "newGroupFailed", "newGroupName",
     "newGroupTitle", "newLink", "newLinkBody", "newLinkMade", "newLinkTitle", "ogDescription", "opening",
     "pageTitle", "peopleIn", "remove", "removeBody", "removeFailed", "removeFromConversation", "removePerson",
-    "removeTitle", "removing", "signUpIntro", "signupKeptConversations",
+    "removeTitle", "removing", "revokeBody", "revokeFailed", "revokeLink", "revokeTitle", "revoked", "signUpIntro", "signupKeptConversations", "withdrawConversation",
   ],
 });

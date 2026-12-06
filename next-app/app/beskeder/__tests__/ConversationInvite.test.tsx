@@ -177,6 +177,34 @@ describe("Om samtalen: the link and removing somebody", () => {
     await waitFor(() => expect(link().value).toBe(URL_1));
   });
 
+  it.each([
+    ["the link is revoked", 204],
+    ["there was no link, which is the same to the reader", 404],
+  ])("closes the link of a full conversation after the question: %s", async (_case, status) => {
+    let revoked = 0;
+    server.use(
+      http.delete("/api/v1/conversations/:id/invite-link", () => {
+        revoked += 1;
+        return status === 204
+          ? new HttpResponse(null, { status: 204 })
+          : HttpResponse.json({ error: { code: "notFound", message: "Nej.", fields: null, retryAfter: null }, meta }, { status: 404 });
+      }),
+    );
+    // Full: nobody can be invited, anybody can still close the door.
+    renderDetails(conversation({ inviteLink: false, removeParticipants: true }));
+    expect(screen.queryByRole("button", { name: "Inviter med link" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Slå invitationslinket fra" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Vil du slå invitationslinket fra?")).toBeInTheDocument();
+    expect(revoked).toBe(0);
+    fireEvent.click(within(dialog).getByRole("button", { name: "Slå invitationslinket fra" }));
+
+    expect((await screen.findByRole("status")).textContent).toBe("Invitationslinket er slået fra.");
+    expect(revoked).toBe(1);
+    expect(screen.queryByRole("button", { name: "Slå invitationslinket fra" })).toBeNull();
+  });
+
   it("removes a person only after the question, which says the room will see it", async () => {
     let removed: string | null = null;
     server.use(

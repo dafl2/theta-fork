@@ -292,7 +292,18 @@ export default function VerificeringPage() {
               <p className="text-sm text-muted-foreground">{ti.heldConversationsIntro}</p>
               <ul className="mt-1 list-disc pl-5 text-sm text-foreground">
                 {heldChats.map((h) => (
-                  <li key={h.conversation.id}>{h.conversation.name ?? ti.aGroupChat}</li>
+                  <li key={h.conversation.id}>
+                    {h.conversation.name ?? ti.aGroupChat}{" "}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={ti.withdrawConversation(h.conversation.name ?? ti.aGroupChat)}
+                      disabled={withdraw.isPending}
+                      onClick={() => withdraw.mutate({ conversationJoin: h.conversation.id })}
+                    >
+                      {tg.withdraw}
+                    </Button>
+                  </li>
                 ))}
               </ul>
             </div>

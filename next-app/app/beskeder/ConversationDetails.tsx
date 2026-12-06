@@ -18,7 +18,7 @@ import m from "@/lib/i18n/messages/dms";
 import invite from "@/lib/i18n/messages/dmInvite";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { useRemoveParticipant } from "@/lib/hooks/useConversationInvite";
+import { useRemoveParticipant, useRevokeConversationInviteLink } from "@/lib/hooks/useConversationInvite";
 import type { UserSummary } from "@/lib/api/messages";
 import { ConversationInviteDialog } from "./ConversationInviteDialog";
 
@@ -269,6 +269,8 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
             {ti.inviteWithLink}
           </Button>
         )}
+        {/* No new link can be made (the conversation is full), but the old one can be closed. */}
+        {!conversation.can.inviteLink && conversation.can.removeParticipants && <RevokeLink conversationId={conversationId} />}
         {inviting && (
           <ConversationInviteDialog
             conversationId={conversationId}
@@ -286,6 +288,38 @@ export function ConversationDetailsContent({ conversationId }: { conversationId:
         )}
       </div>
     </>
+  );
+}
+
+/** "Slå invitationslinket fra", behind its question; the outcome is said in its place. */
+function RevokeLink({ conversationId }: { conversationId: number }) {
+  const t = useT(invite);
+  const revoke = useRevokeConversationInviteLink(conversationId);
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="mt-4 space-y-1">
+      {revoke.isSuccess ? (
+        <p role="status" className="text-xs text-muted-foreground">{t.revoked}</p>
+      ) : (
+        <Button type="button" variant="outline" size="sm" onClick={() => setAsking(true)}>
+          {t.revokeLink}
+        </Button>
+      )}
+      {revoke.isError && (
+        <p role="alert" className="text-xs text-destructive">
+          {t.revokeFailed}
+        </p>
+      )}
+      <ConfirmDialog
+        open={asking}
+        title={t.revokeTitle}
+        description={t.revokeBody}
+        confirmLabel={t.revokeLink}
+        pending={revoke.isPending}
+        onConfirm={() => revoke.mutate(undefined, { onSettled: () => setAsking(false) })}
+        onCancel={() => setAsking(false)}
+      />
+    </div>
   );
 }
 

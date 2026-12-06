@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { components } from "@theta/api-client";
+import { isThetaError, type components } from "@theta/api-client";
 import { thetaApi, dataOf } from "@/lib/api/theta";
 import type { Conversation } from "@/lib/api/messages";
 import { conversationKey, conversationMessagesKey } from "./useConversation";
@@ -57,6 +57,24 @@ export function useReplaceConversationInviteLink(conversationId: number) {
   return useMutation({
     mutationFn: () => linkWithUrl(conversationId, true),
     onSuccess: (shown) => queryClient.setQueryData(shownLinkKey(conversationId), shown),
+  });
+}
+
+/**
+ * "Slå linket fra", for where no new one can be made (a full conversation):
+ * whoever `can.removeParticipants` may revoke. A 404 is "there is no link",
+ * which is what was asked for.
+ */
+export function useRevokeConversationInviteLink(conversationId: number) {
+  return useMutation({
+    mutationFn: async () => {
+      try {
+        dataOf<null>(await thetaApi.http.DELETE("/conversations/{id}/invite-link", { params: { path: { id: conversationId } } }));
+      } catch (error) {
+        if (!isThetaError(error, "notFound")) throw error;
+      }
+      return null;
+    },
   });
 }
 
