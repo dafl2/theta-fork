@@ -587,6 +587,7 @@ const EVENT: ThetaEvent = {
   series: null,
   groupless: false,
   listed: false,
+  viewerRemoved: false,
   requestQuestion: null,
   myAttendanceRequest: null,
   pendingRequestCount: null,

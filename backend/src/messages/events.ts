@@ -49,6 +49,7 @@ export default defineMessages({
     cannotManageEditors: "Du kan ikke tilføje eller fjerne redaktører på denne begivenhed.",
     cannotChangeGroups: "Kun arrangøren kan ændre, hvilke grupper begivenheden er i.",
     editorNotMember: "Redaktøren skal være medlem af en af begivenhedens grupper.",
+    editorNotAttendee: "En medarrangør skal have svaret, at de deltager eller er interesserede.",
     hostGroupNotAdmin: "Kun gruppens administratorer kan ændre, hvem der arrangerer begivenheden.",
     hostGroupLeaving: "Gruppen arrangerer begivenheden. Skift arrangør, før du fjerner gruppen.",
     approvalRequired:
@@ -108,6 +109,7 @@ export default defineMessages({
     cannotManageEditors: "You can't add or remove editors on this event.",
     cannotChangeGroups: "Only the organizer can change which groups the event is in.",
     editorNotMember: "An editor must be a member of one of the event's groups.",
+    editorNotAttendee: "A co-organizer must have answered that they are going or interested.",
     hostGroupNotAdmin: "Only the group's admins can change who organizes the event.",
     hostGroupLeaving: "The group organizes the event. Change the organizer before you remove the group.",
     approvalRequired:
@@ -169,6 +171,7 @@ export default defineMessages({
     cannotManageEditors: "Pisussami matumani aaqqissuisunik ilanngussisinnaanngilatit peerisinnaanngilatilluunniit.",
     cannotChangeGroups: "Pisussap eqimattai aaqqissuussisup kisimi allanngortissinnaavai.",
     editorNotMember: "Aaqqissuisoq pisussap eqimattaasa ilaannut ilaasortaasariaqarpoq.",
+    editorNotAttendee: "En medarrangør skal have svaret, at de deltager eller er interesserede.",
     hostGroupNotAdmin: "Eqimattap aqutsisuisa kisimik pisussap aaqqissuussisua allanngortissinnaavaat.",
     hostGroupLeaving: "Eqimattaq pisussamik aaqqissuussisuuvoq. Eqimattaq peertinnagu aaqqissuussisoq taarseruk.",
     approvalRequired:
@@ -185,7 +188,7 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "approvalRequired", "cannotChangeGroups", "cannotDelete", "cannotManageAttendance",
-    "cannotManageEditors", "cannotRemoveAttendees", "cannotRemoveAuthor", "editorNotMember",
+    "cannotManageEditors", "cannotRemoveAttendees", "cannotRemoveAuthor", "editorNotAttendee", "editorNotMember",
     "faqAnswerRequired", "faqQuestionRequired", "faqTooMany", "grouplessShape",
     "grouplessStaysGroupless", "groupsRequired", "hostGroupLeaving", "hostGroupNotAdmin",
     "inviteeEmailInvalid", "listedNeedsGroupless", "removedFromEvent",

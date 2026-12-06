@@ -628,6 +628,7 @@ export function serializePostCard(
   return {
     id: row.id,
     group: groupSummary({ id: row.groupId, name: row.groupName }),
+    ...(row.discussionEvent ? { discussionEvent: row.discussionEvent } : {}),
     author:
       anonymous || row.authorId == null
         ? null

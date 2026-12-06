@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { resetConfig } from "../src/config.ts";
 import { withData, type Viewer } from "../src/data/context.ts";
 import { NOTIFICATION_TYPES } from "../src/modules/notifications/types.ts";
 import { buildServer } from "../src/server.ts";
@@ -60,7 +61,20 @@ const ids = async (url: string, user?: SeededUser | null) =>
 
 const viewerOf = (u: SeededUser | null, isStaff = false): Viewer => ({ id: u?.id ?? null, isStaff });
 
+/** A MitID-verified account, written the way the binding writes it. */
+async function verify(userId: number): Promise<void> {
+  await admin`
+    INSERT INTO user_profiles (user_id, verified_at) VALUES (${userId}, now())
+    ON CONFLICT (user_id) DO UPDATE SET verified_at = now()`;
+}
+
+const errorCode = (res: { body: string; json: <T>() => T }) =>
+  res.body === "" ? undefined : res.json<{ error?: { code?: string } }>().error?.code;
+
 beforeAll(async () => {
+  // D1 holds on its own: verification is NOT mandatory for writes here.
+  delete process.env.THETA_VERIFICATION_REQUIRED_FROM;
+  resetConfig();
   app = await buildServer();
   await app.ready();
   hostGroupId = await ensureEventHostGroup();
@@ -72,6 +86,8 @@ beforeAll(async () => {
   member = await createUser({ name: "Medlem" });
   group = await createGroup({ privacyLevel: "public_group", slug: uniq("gruppe") });
   await createMembership(member.id, group.id, { role: "admin" });
+  // Before signing in: a session carries the verification it was opened with.
+  for (const u of [author, coOrganizer]) await verify(u.id);
   for (const u of [author, coOrganizer, attendee, stranger, staff, member]) cookies[u.id] = await signIn(u.id);
 });
 
@@ -158,6 +174,37 @@ describe("creating one", () => {
     expect(
       (await send("PATCH", `/api/v1/events/${groupEvent.json().data.id}`, member, { listed: true })).statusCode,
     ).toBe(422);
+    // The value it has, echoed back, is a no-op.
+    const echo = await send("PATCH", `/api/v1/events/${groupEvent.json().data.id}`, member, { listed: false });
+    expect(echo.statusCode).toBe(200);
+    expect(echo.json().data.listed).toBe(false);
+    // So are a groupless event's own shape values.
+    expect(
+      (await send("PATCH", `/api/v1/events/${id}`, author, { isPublic: true, openSignup: true, isPrivate: false }))
+        .statusCode,
+    ).toBe(200);
+  });
+
+  it("(D1) takes a verified account to create one or list it, with mandatory verification off", async () => {
+    const refused = await send("POST", "/api/v1/events", stranger, {
+      title: uniq("ubekræftet"),
+      startsAt: inAWeek(),
+      groupless: true,
+    });
+    expect(refused.statusCode).toBe(403);
+    expect(errorCode(refused)).toBe("identityVerificationRequired");
+
+    // An unverified co-organizer may edit it, but not put it on Theta.
+    const id = await grouplessEvent();
+    expect((await send("PUT", `/api/v1/events/${id}/rsvp`, attendee, { status: "going" })).statusCode).toBe(200);
+    expect((await send("PUT", `/api/v1/events/${id}/editors/${attendee.id}`, author)).statusCode).toBe(204);
+    const listing = await send("PATCH", `/api/v1/events/${id}`, attendee, { listed: true });
+    expect(listing.statusCode).toBe(403);
+    expect(errorCode(listing)).toBe("identityVerificationRequired");
+    expect((await send("PATCH", `/api/v1/events/${id}`, attendee, { title: uniq("nyt navn") })).statusCode).toBe(200);
+    expect((await send("PATCH", `/api/v1/events/${id}`, author, { listed: true })).statusCode).toBe(200);
+    // Echoing the value it has is not switching it on.
+    expect((await send("PATCH", `/api/v1/events/${id}`, attendee, { listed: true })).statusCode).toBe(200);
   });
 });
 
@@ -237,6 +284,37 @@ describe("its discussion", () => {
     expect((await get(`/api/v1/posts/${authorPost}/comments`, author)).statusCode).toBe(200);
   });
 
+  it("marks its posts with the event, so clients key nothing on the host group", async () => {
+    const { id, authorPost } = await busyEvent();
+    const marker = { id, groupless: true };
+    const list = (await get(`/api/v1/events/${id}/posts?limit=50`, attendee)).json().data as {
+      discussionEvent?: unknown;
+    }[];
+    expect(list.length).toBeGreaterThan(0);
+    for (const card of list) expect(card.discussionEvent).toEqual(marker);
+    expect((await get(`/api/v1/events/${id}/posts/${authorPost}`, attendee)).json().data.discussionEvent).toEqual(marker);
+    expect((await get(`/api/v1/posts/${authorPost}`, attendee)).json().data.discussionEvent).toEqual(marker);
+
+    // A group event's discussion says it is not groupless; a group post says nothing.
+    const groupEvent = await send("POST", "/api/v1/events", member, {
+      title: uniq("gruppe"),
+      startsAt: inAWeek(),
+      groupIds: [group.id],
+    });
+    const groupEventId = groupEvent.json().data.id as number;
+    const inGroupEvent = await post(groupEventId, member, "I gruppens begivenhed");
+    expect((await get(`/api/v1/events/${groupEventId}/posts/${inGroupEvent}`, member)).json().data.discussionEvent).toEqual({
+      id: groupEventId,
+      groupless: false,
+    });
+    const groupPost = await send("POST", `/api/v1/groups/${group.id}/posts`, member, { bodyMarkdown: "I gruppen" });
+    expect(groupPost.statusCode).toBe(201);
+    expect(groupPost.json().data).not.toHaveProperty("discussionEvent");
+    expect((await get(`/api/v1/posts/${groupPost.json().data.id}`, member)).json().data).not.toHaveProperty(
+      "discussionEvent",
+    );
+  });
+
   it("(a) is closed to a non-attendee, an anonymous viewer and Theta staff: posts, comments, attachments, reactions", async () => {
     const { id, attendeePost } = await busyEvent();
     await send("POST", `/api/v1/posts/${attendeePost}/comments`, author, { bodyMarkdown: "Kommentar" });
@@ -294,6 +372,7 @@ describe("its discussion", () => {
 
   it("notifies its organizers and attendees of a new post, not the author (D9)", async () => {
     const id = await grouplessEvent();
+    await send("PUT", `/api/v1/events/${id}/rsvp`, coOrganizer, { status: "interested" });
     await send("PUT", `/api/v1/events/${id}/editors/${coOrganizer.id}`, author);
     await send("PUT", `/api/v1/events/${id}/rsvp`, attendee, { status: "going" });
     const postId = await post(id, attendee, "Nyt opslag");
@@ -325,10 +404,41 @@ describe("its discussion", () => {
 describe("co-organizers", () => {
   it("hold the author's rights: edit, read, remove people", async () => {
     const id = await grouplessEvent();
+    expect((await send("PUT", `/api/v1/events/${id}/rsvp`, coOrganizer, { status: "going" })).statusCode).toBe(200);
     expect((await send("PUT", `/api/v1/events/${id}/editors/${coOrganizer.id}`, author)).statusCode).toBe(204);
     const can = (await get(`/api/v1/events/${id}`, coOrganizer)).json().data.can;
     expect(can).toMatchObject({ edit: true, removeAttendees: true, readDiscussion: true, comment: true });
     expect((await send("PATCH", `/api/v1/events/${id}`, coOrganizer, { listed: true })).statusCode).toBe(200);
+  });
+
+  it("are people who said yes: going or interested, and not removed", async () => {
+    const id = await grouplessEvent();
+    const name = (userId: number) => send("PUT", `/api/v1/events/${id}/editors/${userId}`, author);
+    const editorIds = async () =>
+      ((await get(`/api/v1/events/${id}`)).json().data.editors as { id: number }[]).map((e) => e.id);
+
+    // Never answered.
+    const never = await name(stranger.id);
+    expect(never.statusCode).toBe(422);
+    expect(never.json().error.fields[0]).toMatchObject({ path: "userId", message: expect.stringContaining("medarrangør") });
+    // Said no.
+    expect((await send("PUT", `/api/v1/events/${id}/rsvp`, stranger, { status: "not_going" })).statusCode).toBe(200);
+    expect((await name(stranger.id)).statusCode).toBe(422);
+    // Removed after saying yes.
+    expect((await send("PUT", `/api/v1/events/${id}/rsvp`, attendee, { status: "going" })).statusCode).toBe(200);
+    expect((await send("PUT", `/api/v1/events/${id}/removals/${attendee.id}`, author)).statusCode).toBe(204);
+    expect((await name(attendee.id)).statusCode).toBe(422);
+    expect(await editorIds()).toEqual([]);
+
+    expect((await send("PUT", `/api/v1/events/${id}/rsvp`, stranger, { status: "interested" })).statusCode).toBe(200);
+    expect((await name(stranger.id)).statusCode).toBe(204);
+    expect(await editorIds()).toEqual([stranger.id]);
+  });
+
+  it("of a group event are still its groups' members, answered or not", async () => {
+    const res = await send("POST", "/api/v1/events", member, { title: uniq("g"), startsAt: inAWeek(), groupIds: [group.id] });
+    const groupEventId = res.json().data.id as number;
+    expect((await send("PUT", `/api/v1/events/${groupEventId}/editors/${stranger.id}`, member)).statusCode).toBe(422);
   });
 });
 
@@ -342,6 +452,9 @@ describe("removing a person (D8)", () => {
     const page = await get(`/api/v1/events/${id}`, attendee);
     expect(page.statusCode).toBe(200);
     expect(page.json().data.myRsvp).toBeNull();
+    expect(page.json().data.viewerRemoved).toBe(true);
+    expect((await get(`/api/v1/events/${id}`, author)).json().data.viewerRemoved).toBe(false);
+    expect((await get(`/api/v1/events/${id}`)).json().data.viewerRemoved).toBe(false);
     expect(page.json().data.can).toMatchObject({ rsvp: false, readDiscussion: false, comment: false });
     expect((await get(`/api/v1/events/${id}/posts?limit=50`, attendee)).statusCode).toBe(404);
     expect((await send("PUT", `/api/v1/events/${id}/rsvp`, attendee, { status: "going" })).statusCode).toBe(403);

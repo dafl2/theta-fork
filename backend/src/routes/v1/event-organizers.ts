@@ -167,6 +167,8 @@ export async function eventOrganizerRoutes(app: FastifyInstance): Promise<void> 
       "(`422`); their rights lapse while they are not, and come back if they " +
       "rejoin; an id that is nobody's is the same `422`. Naming the creator " +
       "is a no-op. " +
+      "OSO-1643: on a groupless event the person must instead be GOING or " +
+      "INTERESTED and not removed (`422`). " +
       "A new editor is notified.",
     schema: { params: EditorParams },
     response: { noContent: true },
@@ -178,6 +180,17 @@ export async function eventOrganizerRoutes(app: FastifyInstance): Promise<void> 
         const event = await requireVisible(ctx, id);
         await requireCan(ctx, id, "canManageEditors");
         if (userId === event.authorId) return;
+        // OSO-1643: nobody is named an organizer of a groupless event without
+        // having said yes to it. Behind the RSVP lock, so a removal or a
+        // "not going" cannot slip between this check and the grant.
+        if (event.groupless) {
+          await eventsRepo.lockEventForRsvp(ctx, id, userId);
+          if (!(await eventsRepo.isActiveAttendee(ctx, id, userId))) {
+            throw new Problem("validationFailed", {
+              fields: [{ path: "userId", code: "validationFailed", message: t(eventMessages).editorNotAttendee }],
+            });
+          }
+        }
         const added = await eventOrganizersRepo.addEditor(ctx, id, userId);
         // Asked of the row just written, through the one rule that decides
         // whether a grant is in force; a refusal rolls the insert back.

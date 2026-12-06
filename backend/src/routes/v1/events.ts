@@ -1,4 +1,4 @@
-import type { FastifyInstance } from "fastify";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { contentRepo, eventsRepo, groupsRepo } from "../../data/index.ts";
 import type { DataContext } from "../../data/context.ts";
@@ -370,6 +370,7 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
 
       const key = requireIdempotencyKey(request);
       const requestHash = requestFingerprint(request);
+      if (body.groupless === true) requireVerifiedAccount(request);
 
       const created = await request.data(async (ctx) =>
         once(
@@ -553,7 +554,8 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
             throw fieldProblem("groupIds", t(eventMessages).grouplessStaysGroupless);
           }
           refuseGrouplessShape(body);
-        } else if (body.listed !== undefined) {
+          if (body.listed === true && !before.listed) requireVerifiedAccount(request);
+        } else if (body.listed === true) {
           throw fieldProblem("listed", t(eventMessages).listedNeedsGroupless);
         }
 
@@ -610,7 +612,8 @@ export async function eventRoutes(app: FastifyInstance): Promise<void> {
         if (body.signupGroupId !== undefined) patch.signupGroupId = body.signupGroupId;
         if (body.inviteOnly !== undefined) patch.inviteOnly = body.inviteOnly;
         if (body.requestQuestion !== undefined) patch.requestQuestion = body.requestQuestion;
-        if (body.listed !== undefined) patch.listed = body.listed;
+        // `listed: false` on a group event is the value it has: a no-op echo.
+        if (body.listed !== undefined && before.groupless) patch.listed = body.listed;
         // OSO-1228: the organizer, held to the groups the event will be in.
         if (body.hostGroupId !== undefined || groupIds) {
           const host = await settleHost(ctx, {
@@ -1915,6 +1918,17 @@ function fieldProblem(path: string, message: string): Problem {
  * members-only, being closed or without sign-up, a series. Refused by name
  * rather than ignored, as §1.7 asks of every field.
  */
+/**
+ * OSO-1643 (D1): only a VERIFIED account puts an event in no group on Theta
+ * (creates one, or switches "Vis på Theta" on), whether or not
+ * `THETA_VERIFICATION_REQUIRED_FROM` makes verification mandatory for every
+ * write. The same 403 the general gate answers, so a client opens its
+ * verification sheet on it.
+ */
+function requireVerifiedAccount(request: FastifyRequest): void {
+  if (request.authVerification === null) throw new Problem("identityVerificationRequired");
+}
+
 function refuseGrouplessShape(body: {
   groupIds?: number[] | undefined;
   hostGroupId?: number | null | undefined;

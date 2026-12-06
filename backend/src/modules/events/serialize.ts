@@ -236,6 +236,7 @@ export function serializeEvent(
     series: row.series && { ...row.series, lastStartsAt: row.series.lastStartsAt.toISOString() },
     groupless: row.groupless,
     listed: row.listed,
+    viewerRemoved: row.groupless && extras.facts.isRemoved,
     can,
   };
 }
