@@ -51,7 +51,7 @@ export default defineMessages({
     addReaction: "Qisuariarit",
     reactionChip: (emoji, n) => `${emoji} ${n}`,
     // Unreviewed Greenlandic (OSO-1532)
-    whoReacted: (emoji) => `${emoji} — kina qisuariarpa?`,
+    whoReacted: (emoji) => `${emoji}-mik atuilluni kina qisuariarpa?`,
     // Unreviewed Greenlandic (OSO-1532)
     noNames: "Atinik takutitassaqanngilaq.",
     // Native's dm.ts *Illit* and *Peerniarlugu tooruk*; news.ts's *Tamarmik*
@@ -69,13 +69,9 @@ export default defineMessages({
     reactionCount: (n) => (n === 1 ? "qisuariarneq 1" : `qisuariarnerit ${n}`),
     // Unreviewed Greenlandic (OSO-1339).
     // Greenlandic says "press twice" for a tap and a click alike.
-    pillTip: () => `Qisuariarnerit ingerlaannaq ilanngunniarlugu peerniarluguluunniit qisuariarneq marloriarlugu tooruk.`,
+    pillTip: () => `Qisuariarneq marloriarlugu tooruk, ingerlaannaq qisuariaatit ilanngunniarlugu peerniarluguluunniit.`,
     pillTipOk: "OK",
     // Unreviewed Greenlandic (OSO-1339); eventAttendanceAdmin's *Suli n takukkit*
     showMoreReactions: (n) => (n === 1 ? "Qisuariarneq suli 1 takutiguk" : `Qisuariarnerit suli ${n} takutikkit`),
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "pillTip", "whoReacted",
-  ],
 });

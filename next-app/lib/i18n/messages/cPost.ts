@@ -268,7 +268,7 @@ export default defineMessages({
     videoFailedRemoveIt: "Video suliarineqarsinnaanngilaq. Peeruk, taava allagarsiussaq saqqummiunneqassaaq.",
 
     // Unreviewed Greenlandic (OSO-1339): as Native's (mobile/src/i18n/messages/post.ts).
-    postActions: (name) => `Allagarsiussamut iliuutsit: ${name}`,
+    postActions: (name) => `${klCase(name, "-mi", "-imi")} allagarsiussaq pillugu iliuutsit`,
     whatIsTheProblem: "Suna ajornartorsiutaava?",
     optionalReason: "Pissutaa (piumagaanni)...",
     sending: "Nassiunneqarpoq...",
@@ -332,8 +332,4 @@ export default defineMessages({
     turnOffAnonymous: "Ateqanngitsuujunnaarit",
     commentAnonymously: "Ateqanngitsutut oqaaseqarit",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "postActions",
-  ],
 });

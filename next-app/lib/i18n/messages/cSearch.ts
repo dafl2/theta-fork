@@ -42,7 +42,7 @@ export default defineMessages({
     postInGroup: (group) => `Allagarsiussaq ${klCase(group, "-mi", "-imi")}`,
     // Unreviewed Greenlandic (OSO-1583): "kommentar" is the glossary's oqaaseqaat.
     commentInGroup: (group) => `Oqaaseqaat ${klCase(group, "-mi", "-imi")}`,
-    commentOn: (post) => `Oqaaseqaat uunga: “${post}”`,
+    commentOn: (post) => `“${post}”-imut oqaaseqaat`,
     group: "Eqimattaq",
     event: "Pisussaq",
     anonymous: "Ateqanngitsoq",
@@ -53,8 +53,4 @@ export default defineMessages({
     // Unreviewed Greenlandic (OSO-1427).
     peopleMinLength: "Inunnik nassaarniarlutit naqinnerit minnerpaamik marluk allakkit",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "commentOn",
-  ],
 });

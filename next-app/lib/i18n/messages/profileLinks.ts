@@ -40,8 +40,8 @@ export default defineMessages({
   kl: {
     heading: "Linkit",
     intro: (n) => `Linkit ${n} tikillugit, sumi aamma nassaarineqarsinnaanerit.`,
-    urlOf: (n) => `Linki ${n}: najugaq`,
-    labelOf: (n) => `Linki ${n}: qulequtaq`,
+    urlOf: (n) => `Linkip ${n} allassimaffia`,
+    labelOf: (n) => `Linkip ${n}: taaguutaa`,
     urlPlaceholder: "assersuut.dk",
     labelPlaceholder: "ass. Blog-era",
     labelColumn: "Taaguut (piumagaanni)",
@@ -52,8 +52,4 @@ export default defineMessages({
     missing: "Linkip allassimaffia allaguk",
     tooLong: "Linkip allasimaffia takivallaarpoq.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "labelOf", "urlOf",
-  ],
 });

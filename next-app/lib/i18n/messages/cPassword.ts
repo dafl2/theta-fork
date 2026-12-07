@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /** `PasswordModal`: changing your password. */
 export default defineMessages({
@@ -56,11 +56,7 @@ export default defineMessages({
     chooseTitle: "Isissutissamik toqqaagit",
     chooseIntro: "Linki emailimiittoq atorlugu iserputit. Isissutissamik toqqaagit, taanna atorlugu iserniaruit.",
     chosen: "Isissutissat toqqarneqarpoq. Atuuffinnit allanit tamanit anisinneqarputit.",
-    codeIntro: (email) => `Kodi ${email}-mut nassiussatsinnik illit tassaanerit uppernarsaruk.`,
+    codeIntro: (email) => `Kode ${klCase(email, "-mut", "-imut")} nassiussarput atorlugu illiunerit uppernarsaruk.`,
     checkCode: "Kodi misissoruk misileeqqillutillu.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "codeIntro",
-  ],
 });

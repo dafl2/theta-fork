@@ -99,12 +99,12 @@ export default defineMessages({
     categoryLegend: "Imarisami inatsisinik unioqqutitsineq sumut tunngasoq?",
     category: (category: IllegalContentCategory) =>
       ({
-        threats: "Sioorasaarineq imaluunniit nakuuserneq",
+        threats: "Sioorasaarineq iml. nakuuserneq",
         hate_speech: "Uumissuilluni oqalunneq",
-        child_sexual_material: "Kinguaassiuutinut tunngasut meeqqanik ilaqartut",
-        intimate_images: "Assinik inummut tunngavallaartunik akuersissuteqanngitsumik siammarterineq",
+        child_sexual_material: "Meeqqanik kinguaassiutitigut kannguttaatsuliornermut tunngasut",
+        intimate_images: "Akuerineqarnani assinik qaninngoornermut tunngasunik siammarterineq",
         fraud: "Peqquserlunneq",
-        other: "Allat inatsisinut akerliusut",
+        other: "Inerteqqutaasut allat",
       })[category],
     more: "Annertunerusumik oqaluttuarit (piumagaanni)",
     moreRequired: "Suna inerteqqutaanersoq pillugu naatsumik allagit",
@@ -123,9 +123,6 @@ export default defineMessages({
     reportedComment: (reporter: string, group: string) => `${reporter}: oqaaseqaat nalunaarutigaa (${group})`,
     openPost: "Allagarsiussaq ammaruk",
     openComment: "Oqaaseqaat ammaruk",
-    illegalLabel: (category: string) => `Imarisaq inatsisinut akerliusoq: ${category}`,
+    illegalLabel: (category: string) => `Imarisaq inatsisinik unioqqutitsisoq: ${category}`,
   },
-  klPending: [
-    "category", "illegalLabel",
-  ],
 });

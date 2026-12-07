@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /**
  * Mandatory verification (OSO-1577): the sheet an unverified person meets, the
@@ -213,8 +213,8 @@ export default defineMessages({
     heldGroupsIntro: "Peqatigiinnerit makku uppernarsarneqariaruit pilersinneqassapput:",
     meetingHeading: "MitID atornagu uppernarsaaneq",
     withdraw: "Peqqissimigit",
-    withdrawJoin: (group) => `Peqqissimigit: ${group}, ilaasortanngorusunnerit`,
-    withdrawGroup: (name) => `Peqqissimigit: ${name} pilersinneqassanngilaq`,
+    withdrawJoin: (group) => `${klCase(group, "-mut", "-imut")} ilaasortanngorniarnerit peqqissimissutigiuk`,
+    withdrawGroup: (name) => `${klCase(name, "-mik", "-imik")} pilersitsiniarneq peqqissimissutigiuk`,
     withdrawFailed: "Peqqissimissutigineqarsinnaanngilaq. Misileeqqigit.",
     // After MitID
     joinedGroups: "Maanna uani ilaasortaavutit:",
@@ -223,7 +223,7 @@ export default defineMessages({
     // Signup and the welcome screen
     signupTitle: "Illiunerit uppernarsaruk",
     lookAroundFirst: "Misissueqqaarit",
-    signupKept: (groups) => `${groups}: utaqqineqarputit. Uppernarsarneqariaruit ilaasortanngussaatit, imaluunniit qinnuteqaatit nassiunneqassaaq.`,
+    signupKept: (groups) => `${klCase(groups, "-p", "-ip")} utaqqivaatit. Uppernarsarneqariaruit ilaasortanngussaatit imaluunniit qinnuteqaatit nassiunneqassaaq.`,
     // The launch page
     recipientReadOnly: (name: string) => `${name} suli uppernarsarneqanngilaq, uppernarsarneqareeruni aatsaat akisinnaassaaq.`,
     launchTitle: "Ataatsimik alloriarnissat amigaataavoq. Illiunerit uppernarsaruk",
@@ -241,8 +241,4 @@ export default defineMessages({
     dmReadOnly: "Akissuteqarniaruit uppernarsarneqaqqaartariaqarputit.",
     dmVerify: "Uppernarsartigit",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "signupKept", "withdrawGroup", "withdrawJoin",
-  ],
 });

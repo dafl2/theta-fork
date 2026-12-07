@@ -98,7 +98,7 @@ export default defineMessages({
     gapComments: (n) => (n === 1 ? "oqaaseqaat 1" : `oqaaseqaatit ${n}`),
     gapReplies: (n) => `Akissutit takukkit (${n})`,
     // Unreviewed Greenlandic (OSO-1411)
-    gapEarlier: (n) => (n === 1 ? "Oqaaseqaat siusinnerusoq 1 takutiguk" : `Oqaaseqaatit siusinnerusut ${n} takutikkit`),
+    gapEarlier: (n) => (n === 1 ? "Takutiguk siuliani oqaaseqaat 1" : `Takutikkit siuliani oqaaseqaatit ${n}`),
     newSince: (n) => (n === 1 ? "nutaaq 1" : `nutaat ${n}`),
     // Unreviewed Greenlandic (OSO-642)
     newCommentsArrived: (n) => (n === 1 ? "Oqaaseqaat nutaaq 1" : `Oqaaseqaatit nutaat ${n}`),
@@ -137,8 +137,4 @@ export default defineMessages({
     reported: "Nalunaarutigineqarpoq ✓",
     replies: (n) => (n === 1 ? "akissut 1" : `akissutit ${n}`),
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "gapEarlier",
-  ],
 });

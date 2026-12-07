@@ -59,11 +59,7 @@ export default defineMessages({
     filterEvents: "Pisussat",
     // Unreviewed Greenlandic (OSO-1282).
     scopedTo: (group) => `${klCase(group, "-mi", "-imi")} ujarlerit`,
-    removeScope: (group) => `Killilersuineq peeruk: ${group}`,
+    removeScope: (group) => `${klCase(group, "-mut", "-imut")} killilersuineq peeruk`,
     scopedPlaceholder: "Allagarsiussani pisussanilu ujarlerit",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "removeScope",
-  ],
 });

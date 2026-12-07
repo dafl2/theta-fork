@@ -172,11 +172,11 @@ export default defineMessages({
     groupCardFor: (name) => `Eqimattap allagartaa: ${name}`,
 
     sortGroups: "Eqimattat tulleriiaakkit",
-    sortGroupsBy: (order: string) => `Eqimattat tulleriiaakkit: ${order}`,
+    sortGroupsBy: (order: string) => `Eqimattat ${klCase(order, "-mut", "-imut")} immikkoortitikkit`,
     // Unreviewed Greenlandic (2026-11-05, OSO-1430): "Anbefalet" from Ordbogen's
     // *anbefale* = innersuussivoq; "kun offentlige" as the glossary's
     // *tamanut ammasut* + *kisimi* ("Kun for medlemmer": Ilaasortanut kisimi).
-    sortGroupsByPublic: (order: string) => `Eqimattat tulleriiaakkit: ${order}, tamanut ammasut kisimik`,
+    sortGroupsByPublic: (order: string) => `Eqimattat ${klCase(order, "-mut", "-imut")} immikkoortitikkit, tamanut ammasut kisiisa`,
     sortRecommended: "Innersuussat",
     sortLargest: "Annerpaat",
     sortNewest: "Nutaanerpaat",
@@ -205,11 +205,11 @@ export default defineMessages({
     noPublicPlacesYet: "Suli eqimattat tamanut ammasut inissiiffimmik toqqaasimanngillat.",
     groupWord: () => "eqimattat",
     // Unreviewed Greenlandic (2026-10-26): "Gå til gruppen" is Eqimattamukarit (cPost).
-    openGroup: (name) => `${name} – eqimattamukarit`,
+    openGroup: (name) => klCase(name, "-mukarit", "-imukarit"),
     // Unreviewed Greenlandic (2026-10-26): "takutikkit" as in showOnMap.
     showNearestResult: "Inerneq qaninneq takutiguk",
     // Unreviewed Greenlandic (2026-10-26): the old map line's "inissiiffeqanngitsut".
-    withoutLocation: (_n, count) => `Inissiiffeqanngitsut: ${count}`,
+    withoutLocation: (_n, count) => `${klCase(count, "-mut", "-imut")} inissiiffissaqanngilaq`,
     // Unreviewed Greenlandic (2026-10-27): "eqimattat ataaniittut" as in cSubGroups.
     subGroupWord: () => "eqimattat ataaniittut",
     subGroupsWithoutLocation: (n, count) => (n === 1 ? `Eqimattap ataaniittoq ${count} inissiiffeqanngilaq` : `Eqimattat ataaniittut ${count} inissiiffeqanngillat`),
@@ -239,8 +239,4 @@ export default defineMessages({
     shareGroup: "Eqimattaq siammaruk",
     hiddenLinkNote: "Eqimattat ujaasinermi siunnersuutinilu takussaanngillat - linkimik pigisallit kisiisa nassaarisinnaavatit",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "openGroup", "sortGroupsBy", "sortGroupsByPublic", "withoutLocation",
-  ],
 });

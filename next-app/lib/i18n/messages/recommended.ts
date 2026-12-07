@@ -1,5 +1,5 @@
 import type { components } from "@theta/api-client";
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /** The tuneable factors `/meta` publishes (`policy.groupRank.weights`), one name each. */
 export type GroupRankWeight = keyof components["schemas"]["GroupRankPolicy"]["weights"];
@@ -182,16 +182,16 @@ export default defineMessages({
       "Eqimattat tulleriiaartut inissisimaffiat inassutaasoq Eqimattat misissugassat ammaraanni takuneqartussaavoq. Taanna iluaqutigalugu eqimattat pisoqarfiusut nassaarisinnaavatit. Sunik soqutigisaqarnersutit eqqoriaaneq ajorpoq. Qimerloortarpai peqataasut amerlassusaat allaaseralugulu eqimattat ilinnut qanittumiinnersut kiisalu inunnik peqataasunik ilisarisimasaqarnersutit.",
     liftsHeading: "Eqimattap qulaatungaaniinneranut pissutaasoq",
     liftActive: (days) =>
-      `Inuit amerlasuut ullut ${days} kingulliit allagarsiussanik oqaaseqaatinilluunniit allapput. Inuit amerlassusaat naatsorsorneqarput, inuup ataatsip allagai amerlassusaat naatsorsorneqanngillat.`,
+      `Inuit amerlasuut ullut kingulliit ${klCase(days, "-mi", "-imi")} allagarsiussanik oqaaseqaatinilluunniit allattarput. Inuit amerlassusaat pingaarneruvoq, inuup ataatsip allattagaanut sanilliullugu.`,
     liftJoins: (days) => `Ullut ${days} kingulliit ilaasortanik nutaanik pissarsivoq.`,
     liftNear:
       "Ilinnut qanittumiippoq: allakkeriviup normunnut, kommuninnut imaluunniit nunap immikkoortuani najugaqarfinnut. Profilinni sumiifiit malillugu toqqagaavoq.",
     liftKnown: (max) =>
-      `Ilisarisimasatit ilaasortaapput. Taakku tassaapput inuit eqimattami ${max} inorlugit ilaasortalimmi peqatigisatit. Eqimattani tamanut ammasuni kisimi naatsorsorneqarpoq, taamaalilluni eqimattami matoqqasumi kikkut ilaasortaanersut paasineqarsinnaanngilaq.`,
+      `Ilisarisimasatit ilaasortaapput. Taakku tassaapput inuit eqimattami ${max} inorlugit ilaasortalimmi peqatigisatit. Eqimattani tamanut ammasuni taamaallaat peqataasunik kisitsisoqartarpoq, taamaammat eqimattami matoqqasumi ilaasortat qanoq amerlatiginersut ilisimaneqanngilaq.`,
     lowersHeading: "Eqimattamik ammut nusutsisartut",
     lowerFew: "Ilaasortai ikittuinnaapput.",
     lowerSubgroup: "Eqimattap ataaniittuuvoq, eqimattami ilaasortaaffiginngisanni.",
-    lowerDormant: (days) => `Ullut ${days} allagarsiussaqanngilaq oqaaseqaateqanngilarlu.`,
+    lowerDormant: (days) => `Ulluni ${klCase(days, "-ni", "-ini")} allagarsiussaqarnanilu oqaaseqaateqanngilaq.`,
     goodToKnowHeading: "Qujanarpoq paasillugu",
     neverHidden: "Eqimattat isertuunneqanngillat. Inassutip tulleriissaarineq kisiat aalajangersartarpaa.",
     privateSame:
@@ -216,9 +216,9 @@ export default defineMessages({
     legendA: (days) => `ullut ${days} kingulliit allagarsiussanik oqaaseqaatinilluunniit allattut amerlassusaat`,
     legendJ: (days) => `ullut ${days} kingulliit ilaasortat nutaat amerlassusaat`,
     legendK: (max) =>
-      `eqimattami ilisarisimasatit amerlassusaat: inuit eqimattami ${max} inorlugit ilaasortalimmi peqatigisatit. Eqimattami matoqqasumi tamatigut 0`,
+      `eqimattami ilisarisimasappit amerlassusaat: inuit eqimattami ${max} inorlugit ilaasortallip ataani peqatigisatigisatit. Tamatigut 0-iuvoq eqimattami matoqqasumi`,
     legendDormant: (days) =>
-      `»Nipaallisoq« isumaqarpoq: ullut ${days} kingulliit allagarsiussamik oqaaseqaammilluunniit allattoqanngilaq.`,
+      `»Nipaatsoq« isumaqarpoq ulluni ${days} ilanngussamik oqaaseqaammilluunniit allattoqarsimannginnera.`,
     legendSubgroup: "»Eqimattap ataaniittoq« isumaqarpoq eqimattap ilaasortaaffiginngisavit ataaniittoq.",
     formulaLog: "log₂(1 + amerlassusii) annertusiartorusaarpoq: 1 1-imik, 3 2-mik, 7 3-mik, aamma 15 4-mik pilersitsipput. Marloriaatinngortut pointimik ataatsimik amerlisarput, eqimattat angivallaalerlutik allanik tamanik ajattaannginniassammata.",
     formulaEnd: "Pointit amerlanerpaat siulliupput.",
@@ -231,6 +231,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "legendDormant", "legendK", "liftActive", "liftKnown", "lowerDormant", "weight",
+    "weight",
   ],
 });

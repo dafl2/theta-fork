@@ -1,4 +1,4 @@
-import { defineMessages, klCase } from "../core";
+import { defineMessages, klCase, klNum } from "../core";
 
 const MONTHS_SHORT_DA = ["JAN", "FEB", "MAR", "APR", "MAJ", "JUN", "JUL", "AUG", "SEP", "OKT", "NOV", "DEC"];
 const MONTHS_SHORT_EN = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
@@ -276,7 +276,7 @@ export default defineMessages({
     repeatUntilMissing: "Ulloq kingullerpaaq toqqaruk, ullormit siullermit sivisunerpaamillu ukiumi ataatsimi.",
     // Review round 1: judgement too, for the same kl round.
     repeatUntilOneDate: "Ulloq kingulleq toqqaruk nangeqattaartoq minnerpaamik marlunnik ullulerneqarniassammat.",
-    repeatCapped: (max) => `Ulluni ${klCase(String(max), "-ni", "-ini")} uteqqittarneq unissaaq.`,
+    repeatCapped: (max) => `Nangeqattaartoq ${klNum(max, "-p", "-ip")} ulluini unissaaq.`,
     seriesEditTitle: "Ulloq una kisiat iluarsissava iml. ullut tulliuttut tamaasa ilanngillugit?",
     seriesDeleteTitle: "Ulloq una kisiat taamaatissava iml. ullut tulliuttut tamakkerlugit?",
     seriesOnlyThis: "Una kisiat",
@@ -329,7 +329,7 @@ export default defineMessages({
     locationUrlLabel: "Sumiiffimmut linki (piumagaanni)",
     showRoute: "Aqqut takutiguk",
     mapOfPlace: "Sumiiffik nunap assinganiittoq",
-    mapOf: (address: string) => `${address} nunap assinga`,
+    mapOf: (address: string) => `${klCase(address, "-mi", "-imi")} nunap assinga`,
     descriptionLabel: "Nassuiaat",
     descriptionAria: "Pisussap nassuiaataa",
     descriptionPlaceholder: "Pisussaq pillugu oqaluttuarit...",
@@ -370,8 +370,4 @@ export default defineMessages({
     invitationHeading: "Qaaqqusissut",
     organizerMissing: "Eqimattamik aaqqissuussisussamik toqqaagit.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "mapOf", "repeatCapped",
-  ],
 });

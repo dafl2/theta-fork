@@ -154,12 +154,12 @@ export default defineMessages({
     selectAllFrom: (group) => `${group}: ilaasortat tamaasa toqqakkit`,
     // Unreviewed Greenlandic (2026-11-23).
     addSeesHistory: (names) =>
-      `${joinList(names, "aamma")} oqaloqatigiinnermi oqariartuutit siusinnerusut tamaasa takusinnaavaat.`,
+      `${klCase(joinList(names, "aamma"), "-mi", "-imi")} siornatigut oqariartuutit oqaloqatigiinnermiittut tamarmik takuneqarsinnaapput.`,
     addAnyway: "Taamaattoq ilannguguk",
     newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
     // Unreviewed Greenlandic (OSO-1576).
     addAsRequest: (names) =>
-      `${joinList(names, "aamma")} oqaloqatigiinneq qinnuteqaatitut tigussavaat, siornatigut allaffigeqatigiinnginnassi.`,
+      `${klCase(joinList(names, "aamma"), "-p", "-ip")} oqaloqatigiinnersi qinnuteqaatitut paasissavaa, siornatigut allaffigeqatigiissimannginnassi.`,
 
     blockTitle: (name) => `${name ?? "Inuk"} assersorniarpiuk?`,
     blockBody: (name) =>
@@ -176,8 +176,4 @@ export default defineMessages({
     blocking: "Assersorneqarpoq…",
     leaving: "Qimanneqarpoq…",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "addAsRequest", "addSeesHistory",
-  ],
 });

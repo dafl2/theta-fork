@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /**
  * OSO-1341: messages between people who share no group — the setting "Hvem kan
@@ -42,15 +42,11 @@ export default defineMessages({
     whoCanMessageSharedGroups: "Taamaallaat eqimattami peqatigisakka",
     whoCanMessageHelp:
       "Oqariartuut siulleq takkuttarpoq inummit siornatigut allaqatigisimanngisanneersoq, akuerisinnaasat itigartissinnaasalluunniit, nassitsisumit qanoq toqqaanerit paasineqanngikkaluartumik. \"Taamaallaat eqimattami peqatigisakka avitseqatigissavakka\" toqqarukku, eqimattami peqatiginngisannik oqaloqateqarneq aallartissinnaanavianngilaq imaluunniit ujarlutit nasisinnaanavianngilaatit.",
-    onlySharedGroups: (name) => `${name} eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarpoq.`,
+    onlySharedGroups: (name) => `${klCase(name, "-mi", "-imi")} taamaallaat tiguneqartarput eqimattanut ataatsimoorfiusunut ilaasut oqariartuutaat.`,
     mitIdVerified: "MitID-ikkut uppernarsagaq",
     notMitIdVerified: "MitID-ikkut uppernarsarneqanngitsoq",
     noGroupsInCommon: "Eqimattanik avitseqateqanngilasi",
-    organizerOf: (title) => `Aaqqissuussisoq: ${title}`,
-    askedToJoin: (title) => `Peqataanissamut qinnuteqarsimavoq: ${title}`,
+    organizerOf: (title) => `${klCase(title, "-mik", "-imik")} aaqqissuussisoq`,
+    askedToJoin: (title) => `${klCase(title, "-mi", "-imi")} peqataaniarluni qinnuteqarsimavoq`,
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "askedToJoin", "onlySharedGroups", "organizerOf",
-  ],
 });

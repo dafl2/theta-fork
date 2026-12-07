@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klNum } from "../core";
 
 /**
  * Signing up for a public event without an account (OSO-785): the form on the
@@ -148,7 +148,7 @@ export default defineMessages({
     dismiss: "Matujuk",
 
     organizedBy: (names) => `Aaqqissuussisoq: ${names}`,
-    seatsLeft: (n) => `Inissat sinneruttut: ${n}`,
+    seatsLeft: (n) => (n === 1 ? "Inissat nunngutaat" : `${klNum(n, "-t", "-it")} inissat nunngutaat`),
     youAreInterested: "Soqutiginnittutut nalunaarsorneqarputit",
     signUpInterested: "Soqutiginnittutut nalunaarsoringa",
     signingUpAs: "Ateq una atorlugu nalunaarniarputit:",
@@ -162,8 +162,4 @@ export default defineMessages({
     sharePage: "Nalunaarfissaq siammarteruk",
     openPage: "Ammaruk",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "seatsLeft",
-  ],
 });
