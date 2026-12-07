@@ -818,9 +818,10 @@ function AuthorSanctions({ groupRef, author }: { groupRef: string; author: { id:
   const read = useV1Member(groupRef, author.id);
   const member = read.data;
   const [action, setAction] = useState<MemberAction | null>(null);
-  // A failed re-read keeps the old row in `data`: once they are gone (a lifted
-  // suspension of somebody who left deletes the row), so is the menu.
-  if (read.isError || !member || !canSanction(member.can)) return null;
+  // A re-read that finds them gone (a lifted suspension of somebody who left
+  // deletes the row) leaves the old row in `data`, so the 404 is asked about.
+  // A passing server error keeps the menu.
+  if (isThetaError(read.error, "notFound") || !member || !canSanction(member.can)) return null;
   return (
     <span className="ml-auto">
       <MemberActionMenu name={author.name ?? tp.unknownPerson} can={member.can} onAction={setAction} />

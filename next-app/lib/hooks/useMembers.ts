@@ -299,9 +299,7 @@ export function useUpdateMembership(ref: string) {
 /** The moderation queue's verbs, and the admin-only role change. */
 export function useMemberActions(ref: string) {
   const queryClient = useQueryClient();
-  // On a refusal too: the row changed under us (they left, were made a
-  // moderator), and the menu should stop offering what was just refused.
-  const settled = { onSettled: () => invalidateMembers(queryClient, ref) };
+  const settled = { onSuccess: () => invalidateMembers(queryClient, ref) };
 
   const approve = useMutation({
     mutationFn: (userId: number) =>

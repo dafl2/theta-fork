@@ -351,8 +351,8 @@ function AuthorActions({ slug, author }: { slug: string; author: UserSummary }) 
     queryFn: async () => (await api.member(slug, author.id)).data,
     retry: (n, e) => !refused(e) && n < 2,
   });
-  // A failed re-read keeps the old row: once they are gone, so is the button.
-  const can = read.isError ? undefined : read.data?.can;
+  // A re-read that finds them gone keeps the old row in `data`: a refusal hides the button.
+  const can = refused(read.error) ? undefined : read.data?.can;
   if (!can || !(can.ban || can.expel || can.suspend || can.liftSuspension)) return null;
   return (
     <View style={styles.authorActions}>
