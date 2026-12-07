@@ -185,7 +185,8 @@ export function PolicyEn({ updated }: { updated: string }) {
               <strong>Reported content:</strong> if someone reports a post, a
               comment or a message, we keep a copy that the moderators and
               Theta&apos;s administrators can see, also if it is deleted
-              afterwards.
+              afterwards. Content reported to Theta as illegal is kept for
+              Theta&apos;s team, also if the account is deleted.
             </li>
             <li>
               <strong>Anonymous posts:</strong> your name is not shown, but

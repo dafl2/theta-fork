@@ -344,6 +344,7 @@ function commentCountSql(
       : sql`(CASE WHEN p.parent_id IS NULL
                   THEN ${heldPostVisible(
                     sql`p.hidden_at`,
+                    sql`p.staff_hidden_at`,
                     sql`p.author_id`,
                     sql`p.group_id`,
                     ctx.viewer,
@@ -351,6 +352,7 @@ function commentCountSql(
                   )}
                   ELSE ${heldPostVisible(
                     sql`p.hidden_at`,
+                    sql`p.staff_hidden_at`,
                     sql`p.author_id`,
                     sql`p.group_id`,
                     ctx.viewer,
@@ -364,6 +366,7 @@ function commentCountSql(
                        AND ${publishedSql("rp", ctx.viewer.id)}
                        AND ${heldPostVisible(
                          sql`rp.hidden_at`,
+                         sql`rp.staff_hidden_at`,
                          sql`rp.author_id`,
                          sql`rp.group_id`,
                          ctx.viewer,
@@ -3053,7 +3056,7 @@ function visibleEventRootPost(ctx: DataContext, eventId: number): SQL[] {
      * Same two principals, same `isHidden` flag on the wire, everybody else
      * unchanged.
      */
-    heldPostVisible(posts.hiddenAt, posts.authorId, posts.groupId, ctx.viewer, {
+    heldPostVisible(posts.hiddenAt, posts.staffHiddenAt, posts.authorId, posts.groupId, ctx.viewer, {
       type: posts.containerType,
       id: posts.containerId,
     }),

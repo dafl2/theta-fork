@@ -201,19 +201,24 @@ describe("a post or a comment reported as illegal", () => {
       text: null,
       reportedBy: { id: member.id },
     });
-    // Exactly these: no author, no verdict fields before there are verdicts (OSO-1595).
+    // Exactly these. OSO-1595 added the author, the copy of what was reported,
+    // the content's state and the verdict, for the staff to decide on.
     expect(Object.keys(byPost[postId]).sort()).toEqual(
-      ["category", "createdAt", "group", "id", "kind", "permalink", "postId", "reportedBy", "text"].sort(),
+      [
+        "category", "createdAt", "group", "id", "kind", "permalink", "postId", "reportedBy", "text",
+        // OSO-1595: the verdict, the content's state, the copy and the author.
+        "author", "contentState", "handledAt", "note", "outcome", "snapshot", "status",
+      ].sort(),
     );
-    expect(list.body).not.toContain("Finn");
+    expect(byPost[postId]).toMatchObject({ author: { id: author.id }, status: "pending", contentState: "visible" });
     expect(byPost[commentId]).toMatchObject({
       kind: "comment",
       permalink: `/grupper/${group.id}/opslag/${postId}#kommentar-${commentId}`,
       category: "other",
       text: "Ulovligt salg",
     });
-    // The content itself is not on the wire.
-    expect(list.body).not.toContain("Hemmelig");
+    // The copy of the content, taken when it was reported (OSO-1595).
+    expect(byPost[postId].snapshot).toEqual({ title: null, bodyHtml: `<p>${SECRET_BODY}</p>` });
   });
 
   it("stays readable to staff when the post, its group or the reporter's account is deleted", async () => {

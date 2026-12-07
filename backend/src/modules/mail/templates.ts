@@ -1296,6 +1296,60 @@ const ILLEGAL_CATEGORY_DA: Record<IllegalContentCategory, string> = {
 };
 
 /**
+ * "Theta har fjernet dit opslag": to the author, when Theta's staff hid or
+ * deleted their post or comment after a report of illegal content (OSO-1595).
+ * A SERVICE MAIL, sent at once and whatever their settings say: it is the
+ * statement of reasons about their own content. Which removal, the category
+ * and the staff's note, and what was removed; NEVER who reported. Its
+ * Reply-To is the shared inbox (the transport's default), so "svar på denne
+ * mail" reaches the team.
+ */
+export function buildContentRemovedEmail(args: {
+  to: string;
+  isComment: boolean;
+  removal: "hidden" | "deleted";
+  group: string | null;
+  category: string;
+  note: string | null;
+  excerpt: string | null;
+  /** The decision page (`/afgoerelser/{id}`), when the bell row exists. */
+  decisionPath: string | null;
+}): ComposedEmail {
+  const m = t(mailMessages);
+  const url = args.decisionPath ? appUrl(args.decisionPath) : null;
+  const heading_ = m.contentRemovedHeading(args.isComment, args.removal);
+  const body = m.contentRemovedBody(args.isComment, args.removal, args.group);
+  const category = m.contentRemovedCategory(args.category);
+  const note = args.note ? m.contentRemovedNote(args.note) : null;
+  return {
+    kind: "content_removed",
+    to: args.to,
+    subject: m.contentRemovedSubject(args.isComment),
+    text: [
+      heading_,
+      body,
+      category,
+      note ?? "",
+      args.excerpt ? `${m.contentRemovedExcerpt}\n${args.excerpt}` : "",
+      url ? `${m.contentRemovedCta}: ${url}` : "",
+      m.contentRemovedReply,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+    html: layout(
+      heading(heading_) +
+        paragraph(body) +
+        paragraph(category) +
+        (note ? paragraph(note) : "") +
+        (args.excerpt ? paragraph(m.contentRemovedExcerpt) + quoteHtml(args.excerpt) : "") +
+        (url ? cta(url, m.contentRemovedCta) : "") +
+        fineprint(m.contentRemovedReply),
+      { settingsFooter: false },
+    ),
+  };
+}
+
+/**
  * "Ulovligt indhold er anmeldt" — to the operator, for every report filed
  * under "Ulovligt indhold" (OSO-1594). What kind of content, the category and
  * the link to the queue. NEVER the content, the reporter's words or a name: a

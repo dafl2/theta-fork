@@ -39,7 +39,7 @@ const en = {
   dmReportedIllegal: "You've already reported illegal content from this person to Theta.",
   contentHeading: "Illegal content in posts and comments",
   contentIntro:
-    "Posts and comments reported to Theta as illegal content. The group's admins are told nothing. For now the list can only be read, and a report stays on it after its post or group is deleted.",
+    "Posts and comments reported to Theta as illegal content. Hide, delete or dismiss each one. The author is told, and so are the group's admins once Theta removes something; nobody is told who reported. A report stays on the list after its post or group is deleted.",
   noContentReports: "No reports of illegal content yet",
   reportedPost: (reporter: string, group: string) => `${reporter} reported a post in ${group}`,
   reportedComment: (reporter: string, group: string) => `${reporter} reported a comment in ${group}`,
@@ -79,7 +79,7 @@ export default defineMessages({
     // `/admin/reports`
     contentHeading: "Ulovligt indhold i opslag og kommentarer",
     contentIntro:
-      "Opslag og kommentarer anmeldt til Theta som ulovligt indhold. Gruppens administratorer får intet at vide. Indtil videre kan listen kun læses, og en anmeldelse bliver stående, selvom opslaget eller gruppen slettes.",
+      "Opslag og kommentarer anmeldt til Theta som ulovligt indhold. Skjul, slet eller afvis hver enkelt. Forfatteren får besked, og gruppens administratorer får besked, når Theta fjerner noget; ingen får at vide, hvem der anmeldte. En anmeldelse bliver stående, selvom opslaget eller gruppen slettes.",
     noContentReports: "Ingen anmeldelser af ulovligt indhold endnu",
     reportedPost: (reporter: string, group: string) => `${reporter} anmeldte et opslag i ${group}`,
     reportedComment: (reporter: string, group: string) => `${reporter} anmeldte en kommentar i ${group}`,

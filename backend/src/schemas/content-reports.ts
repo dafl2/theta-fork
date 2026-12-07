@@ -52,7 +52,35 @@ export const AdminContentReportSchema = z
     createdAt: timestamp(),
     /** `null` once the reporter's account is erased. */
     reportedBy: UserSummarySchema.nullable(),
+    /** OSO-1595: open, or closed by the staff's verdict. */
+    status: z.enum(["pending", "handled", "dismissed"]),
+    /** Which removal closed it; `null` while pending and when dismissed. */
+    outcome: z.enum(["hidden", "deleted"]).nullable(),
+    /** The staff's note with the verdict. */
+    note: z.string().nullable(),
+    handledAt: timestamp().nullable(),
+    /**
+     * The content as it is now: `visible`, `hidden` (by the group),
+     * `staffHidden` (by Theta, which only the staff undo), `deleted`, or
+     * `gone` (its group was deleted with it).
+     */
+    contentState: z.enum(["visible", "hidden", "staffHidden", "deleted", "gone"]),
+    /**
+     * What was reported, copied when it was filed: the title and the rendered
+     * body, sanitised as every `bodyHtml`. `null` for a report filed before
+     * the copy existed of content that was already gone.
+     */
+    snapshot: z.object({ title: z.string().nullable(), bodyHtml: z.string() }).nullable(),
+    /** Who wrote it; `null` once their account is erased. */
+    author: UserSummarySchema.nullable(),
   })
   .meta({ id: "AdminContentReport" });
+
+/** The staff's verdict on a report (OSO-1595). The note goes to the author and the group's admins, never to the reporter. */
+export const StaffVerdictBodySchema = z
+  .strictObject({
+    note: z.string().max(1000).nullish(),
+  })
+  .meta({ id: "StaffContentReportVerdict" });
 
 export type AdminContentReport = z.infer<typeof AdminContentReportSchema>;
