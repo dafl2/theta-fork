@@ -90,7 +90,7 @@ export default defineMessages({
     label: "Linkip aqqa (piumagaanni)",
     labelPlaceholder: "Ass. sanilikka",
     recommend: "Eqimattanik inassuteqarit",
-    membersOnly: "Ilaasortanut kisimi, inassutigineqarsinnaanngilaq",
+    membersOnly: "Taamaallaat ilaasortanut, inassutigineqarsinnaanngitsoq",
     groupsFixed: "Kingusinnerusukkut eqimattat allanngortinneqarsinnaanngillat. Inassuteqaat kisiat — namminneq ilaasortanngussapput, eqimattallu matoqqasut suli akuerisariaqarpaat.",
     groupsFailed: "Eqimattatit aaneqarsinnaanngillat.",
     making: "Linkimik pilersitsivoq …",
@@ -104,8 +104,4 @@ export default defineMessages({
     notifySignupsHint: "Linki atorlugu kontomik pilersitsisoqarpat nalunaarfigineqassaatit.",
     couldNotSaveNotify: "Inissiiffik toqqorneqarsinnaanngilaq.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "couldNotSaveNotify", "membersOnly", "notifySignups", "notifySignupsHint",
-  ],
 });

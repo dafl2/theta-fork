@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /** `DeleteAccountDialog`. */
 export default defineMessages({
@@ -62,11 +62,7 @@ export default defineMessages({
     confirmPassword: "Isissutissannik uppernarsaruk",
     deleting: "Peerneqarpoq...",
     deleteMyAccount: "Kontora peeruk",
-    codeIntro: (email) => `Isissutissaqanngilatit, taamaattumik kodimik uunga nassiussatsinnik uppernarsaassaatit: ${email}.`,
+    codeIntro: (email) => `Isissutissaqanngilatit taamaammat kodi ${klCase(email, "-mi", "-imi")} nassiussarput uppernarsassavat.`,
     checkCode: "Kodi misissoruk misileeqqillutillu.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "checkCode", "codeIntro",
-  ],
 });

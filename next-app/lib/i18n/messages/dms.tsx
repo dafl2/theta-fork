@@ -282,17 +282,14 @@ export default defineMessages({
 
     unknownPerson: "Ilisimaneqanngitsoq",
     noParticipants: "Peqataasoqanngilaq",
-    // Unreviewed Greenlandic: cModeration's "atuisumit peerneqarsimasumit", as the subject.
     deletedPerson: "Atuisoq peerneqarsimasoq",
     newGroupChat: "Eqimattatut oqaloqatigiinneq nutaaq",
-    // Unreviewed Greenlandic: "illit" as in youParticipant.
     yourself: (name) => `${name} (illit)`,
 
     heading: "Oqariartuutit",
     newMessage: "Oqariartuut nutaaq",
     inboxFailed: "Oqariartuutit aaneqarsinnaanngillat. Misileeqqigit.",
     noMessagesYet: "Oqariartuuteqanngilaq suli",
-    // Unreviewed Greenlandic (2026-11-16, OSO-1339): "Oqariartuut nutaaq" is newMessage's.
     newMessagesArrived: (n) => (n === 1 ? "Oqariartuut nutaaq 1" : `Oqariartuutit nutaat ${n}`),
     searchLabel: "Oqariartuutini ujarlerit",
     searchNamesLabel: "Inummik imaluunniit oqaloqatigiinnermik ujarlerit",
@@ -303,7 +300,6 @@ export default defineMessages({
     searchFailed: "Oqariartuutini ujaasisoqarsinnaanngilaq",
     messageHits: (n, more) => (more ? `Oqariartuutit ${n} sinnerlugit` : n === 1 ? "Oqariartuut 1" : `Oqariartuutit ${n}`),
     messageGone: "Oqariartuut peereersimavoq",
-    // Unreviewed Greenlandic (2026-11-27, OSO-1339): "takutikkit" the events switch's.
     showLabel: "Oqaloqatigiinnerit takutikkit",
     noMatches: "Oqaloqatigiinnernik naapertuuttoqanngilaq",
     noUnread: "Oqariartuutinik atuarneqanngitsunik peqanngilaq",
@@ -329,7 +325,6 @@ export default defineMessages({
     // Not yet translated (OSO-1016 experiment; review: OSO-1031) — English until it is.
     // The name is a link, so its case ending follows it outside the link.
     groupChatFor: (group, name) => <>Eqimattatut oqaloqatigiinneq {group}{klCase(name, "-p", "-ip").slice(name.length)} ilaasortaanut tamanut</>,
-    // Unreviewed Greenlandic (OSO-1031).
     youParticipant: "Illit",
     // Not yet translated (review: OSO-1031) — English until it is.
     andMoreMembers: (n) => `aammalu ${n === 1 ? "ilaasortaq alla" : `ilaasortat ${n} allat`} — tamaasa takukkit`,
@@ -408,18 +403,10 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "searchNamesLabel",
-    "closeAboutConversation",
-    "conversationCount", "conversationWith", "deletedPerson", "newMessagesArrived", "noUnread",
-    // OSO-1713, drafted 2026-12-06.
-    "newGroupChat",
-    "searchLabel", "showLabel", "yourself",
-    // OSO-815, drafted 2026-12-02.
-    "messageGone", "messageHits", "loadNewer", "searchPeople", "searchFailed", "searchFurther",
-    "searchingMessages", "searchMessages",
-    // OSO-1698: replies with the quote above them.
-    "replyingTo", "replyingToSelf", "quoteGone", "quoteNoWords",
-    "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
-    "repliedGoneYou", "repliedGone", "quoteLabel", "quoteLabelYou",
+    "searchNamesLabel", "newGroupChat", "searchLabel", "messageGone", "messageHits", "loadNewer",
+    "searchPeople", "searchFailed", "searchFurther", "searchingMessages", "searchMessages",
+    "replyingTo", "replyingToSelf", "quoteGone", "quoteNoWords", "repliedYouTo", "repliedToYou",
+    "repliedTo", "repliedYouSelf", "repliedSelf", "repliedGoneYou", "repliedGone", "quoteLabel",
+    "quoteLabelYou",
   ],
 });

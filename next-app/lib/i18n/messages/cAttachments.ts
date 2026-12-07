@@ -84,13 +84,13 @@ export default defineMessages({
     describeMissing: (n) => `${n} amigaatigineqarput`,
     describeDone: "tamarmik nassuiarneqarput",
     // The earlier sentences' readers, unreviewed: those who can't see, and with a poor connection.
-    describeWhoImages: "Takusinnaanngitsunut isigiarsuttunullu internetimullu attaveqarluanngitsunut tamanut nassuiaammik ilanngussigit.",
-    describeWhoVideos: "Takusinnaanngitsunut isigiarsuttunullu, tusilartunut tusaaniarnermikkullu ajornartorsiutilinnut internetimullu attaveqarluanngitsunut tamanut nassuiaammik ilanngussigit.",
+    describeWhoImages: "Isigiarsuttunut internettimullu attaviluttunut tamanut nassuiaammik ilanngussigit.",
+    describeWhoVideos: "Isigiarsuttunut imaluunniit tutsarluttunut, tusilartunut internettimullu attaviluttunut tamanut nassuiaammik ilanngussigit.",
     imageNumber: (n) => `Asseq ${n}`,
     videoNumber: (n) => `Video ${n}`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "describeDone", "describeMedia", "describeMissing", "describeWhoImages", "describeWhoVideos",
+    "describeMedia",
   ],
 });
