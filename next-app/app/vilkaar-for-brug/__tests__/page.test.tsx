@@ -1,6 +1,9 @@
-import { describe, it, expect } from "vitest";
+import { vi, describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import VilkaarForBrugPage from "../page";
+
+// The back chip reads the app's route history and query cache: its own concern, not the text's.
+vi.mock("@/components/StepBackChip", () => ({ StepBackChip: () => null }));
 
 /** The parts a reader acts on: who runs Theta, how to reach us, and the pages it points to. */
 describe("/vilkaar-for-brug", () => {

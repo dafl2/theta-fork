@@ -14,6 +14,8 @@ export default defineMessages({
     adjustCover: "Tilpas coverbillede",
     cropHint: "Træk for at flytte. Scroll eller brug slideren for at zoome.",
     lowRes: "Billedet er i lav opløsning og kan blive utydeligt. Vælg evt. et større billede.",
+    loadFailed: "Billedet kan ikke åbnes. Prøv et andet billede, fx et JPG.",
+    loadingImage: "Indlæser billede…",
     /** OSO-1429: the square over a group's or an event's cover, and the list row it makes. */
     squareHint: "Træk firkanten hen over det, der skal vises som lille billede.",
     squareLabel: "Det lille billede",
@@ -62,6 +64,8 @@ export default defineMessages({
     adjustCover: "Adjust cover photo",
     cropHint: "Drag to move. Scroll or use the slider to zoom.",
     lowRes: "The image is low resolution and may look blurry. Consider choosing a larger image.",
+    loadFailed: "This picture can't be opened. Try another one, for example a JPG.",
+    loadingImage: "Loading picture…",
     squareHint: "Drag the square over the part to show as the small picture.",
     squareLabel: "The small picture",
     panLabel: "The picture. Move it with the arrow keys",
@@ -101,6 +105,8 @@ export default defineMessages({
     adjustCover: "Saqqaani asseq naleqqussaruk",
     cropHint: "Nuunniarlugu nusuguk. Angissusaa allanngortinniarlugu scrollerit imaluunniit slideri atoruk.",
     lowRes: "Asseq takujuminaappoq ersernerluttunngorsinnaallunilu. Assimik anginerusumik toqqaasinnaasuuguit.",
+    loadFailed: "Asseq ammarneqarsinnaanngilaq. Assimik allamik misiliigit, soorlu JPG.",
+    loadingImage: "Asseq ammarneqarpoq…",
     // Not yet reviewed in Greenlandic (OSO-1429).
     squareHint: "Sisamanik teqeqqulik assitut mikisutut takutinneqartussap qulaanut nusuguk.",
     squareLabel: "Asseq mikisoq",
@@ -144,6 +150,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "fillName",
+    "fillName", "loadFailed", "loadingImage",
   ],
 });

@@ -1,5 +1,5 @@
 import { defineMessages, klCase } from "../core";
-import type { AdminContentReport } from "@/lib/api/contentReports";
+import type { AdminContentReport, ReportedContentFilter } from "@/lib/api/contentReports";
 
 type ContentState = AdminContentReport["contentState"];
 type Closed = "hidden" | "deleted" | "dismissed";
@@ -42,6 +42,25 @@ const en = {
     })[state],
   closed: (closed: Closed) => ({ hidden: "Hidden by Theta", deleted: "Deleted by Theta", dismissed: "Dismissed" })[closed],
   noteShown: (note: string) => `Note: ${note}`,
+  filterLabel: "Show reports",
+  filter: (filter: ReportedContentFilter) =>
+    ({ open: "Open", hidden: "Hidden", deleted: "Deleted", dismissed: "Dismissed", all: "All" })[filter],
+  empty: (filter: ReportedContentFilter) =>
+    ({
+      open: "No open reports",
+      hidden: "No hidden content",
+      deleted: "No deleted content",
+      dismissed: "No dismissed reports",
+      all: "No reports of illegal content yet",
+    })[filter],
+  postIn: (group: string) => `Post in ${group}`,
+  commentIn: (group: string) => `Comment in ${group}`,
+  reportCount: (n: number) => (n === 1 ? "1 report" : `${n} reports`),
+  reportBy: (name: string, category: string) => `${name}: ${category}`,
+  showMore: "Show more",
+  showLess: "Show less",
+  pictureDescription: (n: number) => `Picture ${n}:`,
+  videoDescription: (n: number) => `Video ${n}:`,
 };
 
 /**
@@ -88,11 +107,32 @@ export default defineMessages({
       })[state],
     closed: (closed: Closed) => ({ hidden: "Skjult af Theta", deleted: "Slettet af Theta", dismissed: "Afvist" })[closed],
     noteShown: (note: string) => `Note: ${note}`,
+    filterLabel: "Vis anmeldelser",
+    filter: (filter: ReportedContentFilter) =>
+      ({ open: "Åbne", hidden: "Skjult", deleted: "Slettet", dismissed: "Afvist", all: "Alle" })[filter],
+    empty: (filter: ReportedContentFilter) =>
+      ({
+        open: "Ingen åbne anmeldelser",
+        hidden: "Intet skjult indhold",
+        deleted: "Intet slettet indhold",
+        dismissed: "Ingen afviste anmeldelser",
+        all: "Ingen anmeldelser af ulovligt indhold endnu",
+      })[filter],
+    postIn: (group: string) => `Opslag i ${group}`,
+    commentIn: (group: string) => `Kommentar i ${group}`,
+    reportCount: (n: number) => (n === 1 ? "1 anmeldelse" : `${n} anmeldelser`),
+    reportBy: (name: string, category: string) => `${name}: ${category}`,
+    showMore: "Vis mere",
+    showLess: "Vis mindre",
+    pictureDescription: (n: number) => `Billede ${n}:`,
+    videoDescription: (n: number) => `Video ${n}:`,
   },
   en,
   // Unreviewed Greenlandic (round 4 drafts): shown in Danish until reviewed (klPending).
   // The words are cModeration's: *isertuuguk*, *peeruk*, *nalunaarsugaq*, *allattoq*.
+  // The report filters and counts came later and have no draft yet.
   kl: {
+    ...en,
     hide: "Isertuuguk",
     delete: "Peeruk",
     dismiss: "Itigartiguk",
@@ -138,5 +178,7 @@ export default defineMessages({
     "dismissFor", "dismissHint", "dismissTitle", "failed", "hide", "hideFor", "hideHint", "hideTitle",
     "noCopy", "noteHint", "noteLabel", "noteShown", "reported", "state", "thePost", "theComment",
     "unhide", "unhideFor", "unhideHint", "unhideTitle",
+    "commentIn", "empty", "filter", "filterLabel", "pictureDescription", "postIn", "reportBy", "reportCount",
+    "showLess", "showMore", "videoDescription",
   ],
 });

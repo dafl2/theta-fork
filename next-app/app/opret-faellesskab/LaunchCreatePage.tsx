@@ -9,6 +9,8 @@ import { LogoIdent } from "@/components/LogoIdent";
 import { SigningUpAs } from "@/components/SigningUpAs";
 import { Button } from "@/components/ui/Button";
 import { SignupPrivacyNote } from "@/components/SignupPrivacyNote";
+import { useDraft } from "@/lib/hooks/useDraft";
+import { useSignupDraft } from "@/lib/hooks/useSignupDraft";
 import { Input } from "@/components/ui/Input";
 import { Segmented } from "@/components/ui/Segmented";
 import { Textarea } from "@/components/ui/Textarea";
@@ -74,11 +76,20 @@ export function LaunchCreatePage() {
   // A stable ref, so the heading takes the focus once, not on every render.
   const focusOnArrival = useCallback((el: HTMLElement | null) => el?.focus(), []);
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
-  const [groupName, setGroupName] = useState("");
-  const [about, setAbout] = useState("");
+  // Kept while they read the terms or the policy, which open in this tab (OSO-1923).
+  const draft = useSignupDraft();
+  const { value: firstName, setValue: setFirstName } = draft.firstName;
+  const { value: lastName, setValue: setLastName } = draft.lastName;
+  const { value: email, setValue: setEmail } = draft.email;
+  const groupNameDraft = useDraft("launch:groupName", { session: true });
+  const aboutDraft = useDraft("launch:about", { session: true });
+  const { value: groupName, setValue: setGroupName } = groupNameDraft;
+  const { value: about, setValue: setAbout } = aboutDraft;
+  const forgetDraft = () => {
+    draft.forget();
+    groupNameDraft.forget();
+    aboutDraft.forget();
+  };
   const [privacy, setPrivacy] = useState<Privacy>("secret_group");
   const levels: { value: Privacy; label: string; help: string }[] = [
     { value: "secret_group", label: t.secret, help: t.secretHelp },
@@ -179,6 +190,7 @@ export function LaunchCreatePage() {
       {
         onSuccess: (created) => {
           idempotency.current = null;
+          forgetDraft();
           if (created) {
             // Signed in: the group exists, with its link.
             setLeaving(true);
@@ -196,7 +208,11 @@ export function LaunchCreatePage() {
           // may come from the gateway after the work committed, so it keeps the key.
           if (isThetaError(err) && err.status < 500) idempotency.current = null;
           // OSO-1577: kept until its creator is verified, which is a step and not a failure.
-          if (isThetaError(err, "groupCreationHeld")) return setHeld(body.groupName);
+          if (isThetaError(err, "groupCreationHeld")) {
+            // Kept for its creator: made once they are verified, never typed in again.
+            forgetDraft();
+            return setHeld(body.groupName);
+          }
           setFailure(
             isThetaError(err, "rateLimited")
               ? t.rateLimited

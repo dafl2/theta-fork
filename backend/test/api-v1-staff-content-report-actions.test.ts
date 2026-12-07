@@ -112,7 +112,7 @@ describe("the copy of what was reported", () => {
     });
     expect(del.statusCode).toBeLessThan(300);
     const list = dataOf(await req("GET", "/admin/content-reports?limit=100", staff)) as Record<string, unknown>[];
-    const row = list.find((r) => Number(r.id) === reportId)!;
+    const row = list.find((r) => (r.reports as { id: number }[]).some((x) => Number(x.id) === reportId))!;
     expect(row.snapshot).toMatchObject({ bodyHtml: `<p>${BODY}</p>` });
     expect(row.contentState).toBe("deleted");
     expect((row.author as { id: number }).id).toBe(author.id);

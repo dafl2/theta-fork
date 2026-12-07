@@ -182,13 +182,14 @@ async function seedFeedback(input: {
   linearIssueIdentifier?: string | null;
   voiceUrl?: string | null;
   imageUrls?: string[] | null;
+  clientInfo?: string | null;
 }): Promise<number> {
   const rows = await admin<{ id: number }[]>`
     INSERT INTO feedbacks (user_id, message, status, linear_issue_identifier,
-                           voice_url, image_urls, created_at)
+                           voice_url, image_urls, client_info, created_at)
     VALUES (${input.userId}, ${input.message}, ${input.status ?? "open"},
             ${input.linearIssueIdentifier ?? null}, ${input.voiceUrl ?? null},
-            ${input.imageUrls ?? null},
+            ${input.imageUrls ?? null}, ${input.clientInfo ?? null},
             ${admin.unsafe(`timestamptz '${input.createdAt}'`)})
     RETURNING id`;
   return Number(rows[0]!.id);
@@ -861,6 +862,25 @@ describe("GET /api/v1/admin/stats", () => {
 // #126 — GET /admin/feedbacks (ported for real — ruling O-20b)
 
 describe("GET /api/v1/admin/feedbacks", () => {
+  it("shows the device a member chose to send along, and null when they did not", async () => {
+    const shared = await seedFeedback({
+      userId: reporter.id,
+      message: "Med enhed",
+      createdAt: "2026-05-02 08:00:00+00",
+      clientInfo: "Safari 18 · iOS",
+    });
+    const unshared = await seedFeedback({
+      userId: reporter.id,
+      message: "Uden enhed",
+      createdAt: "2026-05-02 08:01:00+00",
+    });
+    const res = await get("/api/v1/admin/feedbacks?limit=50&q=enhed", siteAdmin);
+    expect(res.statusCode).toBe(200);
+    const byId = new Map(res.json().data.map((f: { id: number; clientInfo: string | null }) => [f.id, f.clientInfo]));
+    expect(byId.get(shared)).toBe("Safari 18 · iOS");
+    expect(byId.get(unshared)).toBeNull();
+  });
+
   it("pages newest-first on (createdAt, id) through a single millisecond", async () => {
     const ids = [
       await seedFeedback({
@@ -1672,7 +1692,7 @@ describe("POST /api/v1/admin/feedbacks/{id}/linear-issue", () => {
     expect(description).not.toContain("@");
     expect(description).toContain("Knappen virker ikke");
     expect(description).toContain("**Sendt:**");
-    expect(description).not.toContain("**Klient:**");
+    expect(description).not.toContain("**Enhed:**");
 
     const row = await feedbackRow(id);
     expect(row.linear_issue_identifier).toBe("OSO-42");
@@ -1691,7 +1711,7 @@ describe("POST /api/v1/admin/feedbacks/{id}/linear-issue", () => {
     const { id } = await submitFeedback({ clientInfo: "iOS 26.0 · app 1.4.2" });
     await send("POST", `/api/v1/admin/feedbacks/${id}/linear-issue`, siteAdmin);
 
-    expect(description).toMatch(/\*\*Sendt:\*\* .+\n\*\*Klient:\*\* iOS 26\.0 · app 1\.4\.2\n/);
+    expect(description).toMatch(/\*\*Sendt:\*\* .+\n\*\*Enhed:\*\* iOS 26\.0 · app 1\.4\.2\n/);
   });
 
   /**
