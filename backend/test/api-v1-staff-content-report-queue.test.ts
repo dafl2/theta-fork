@@ -197,6 +197,21 @@ describe("the queue", () => {
     expect(after.snapshot?.bodyHtml).toContain("Et opslag");
   });
 
+  it("serves no pictures once Theta has deleted the post, nor for a comment in a deleted thread", async () => {
+    const postId = await post();
+    await attachUpload(postId, await createUpload(), 0);
+    const commentId = await createPost({ groupId: group.id, authorId: author.id, bodyRaw: uniq("Svar"), parentId: postId });
+    await attachUpload(commentId, await createUpload(), 0);
+    await report(commentId, reporterB);
+    const reportId = await report(postId);
+    expect(itemOf(await queue(staff), commentId)!.attachments).toHaveLength(1);
+
+    expect((await req("POST", `/admin/content-reports/${reportId}/delete`, staff, {})).statusCode).toBe(200);
+    const all = await queue(staff, "&state=all");
+    expect(itemOf(all, postId)!.attachments).toEqual([]);
+    expect(itemOf(all, commentId)!.attachments).toEqual([]);
+  });
+
   it("lists a report whose group was deleted", async () => {
     const doomed = await createGroup({ privacyLevel: "private_group", slug: uniq("doomed"), name: "Væk" });
     await createMembership(author.id, doomed.id);
