@@ -436,7 +436,8 @@ function columnsFor(ctx: DataContext) {
         AND ${groupListed(sql`sg.id`, viewerId)}
     )`.as("sub_group_count"),
     pendingFlagsCount: sql<number>`(
-      SELECT count(*)::int FROM moderation_flags f
+      -- Posts and comments, not reports: the queue shows one card for each.
+      SELECT count(DISTINCT f.post_id)::int FROM moderation_flags f
       WHERE ${flagInGroupQueue(sql`f.group_id`, sql`f.post_id`, sql`${groups.id}`)} AND f.status = 'pending'
     )`.as("pending_flags_count"),
     // ONLY WHERE THE VIEWER MODERATES (2026-12-07). The count is shown to

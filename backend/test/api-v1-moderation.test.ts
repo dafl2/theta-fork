@@ -946,6 +946,9 @@ describe("the three verdicts", () => {
     const settled = await seedFlag({ postId, groupId: g.id, flaggedById: author.id, status: "dismissed" });
     const otherPost = await seedPost({ groupId: g.id, authorId: author.id, bodyRaw: "Andet opslag" });
     const elsewhere = await seedFlag({ postId: otherPost, groupId: g.id, flaggedById: reporter.id });
+    // The badge counts what the queue shows: two posts, not four reports.
+    const badge = async () => (await get(`/api/v1/groups/${g.slug}`, moderator)).json().data.pendingCounts.flags;
+    expect(await badge()).toBe(2);
 
     const res = await send("POST", `/api/v1/flags/${second}/hide-post`, moderator, { note: "Én afgørelse" });
     expect(res.statusCode).toBe(200);
@@ -963,6 +966,7 @@ describe("the three verdicts", () => {
     // The queue is down to the other post, and a closed sibling is a 409.
     const queue = (await get(`/api/v1/groups/${g.slug}/flags`, moderator)).json().data;
     expect(queue.map((f: { id: number }) => f.id)).toEqual([elsewhere]);
+    expect(await badge()).toBe(1);
     expect((await send("POST", `/api/v1/flags/${flagId}/dismiss`, moderator, {})).statusCode).toBe(409);
   });
 

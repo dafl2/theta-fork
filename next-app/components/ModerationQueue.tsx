@@ -125,11 +125,14 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
     groupRef: String(groupRef),
     tab: statusFilter === "pending" ? null : statusFilter,
   };
-  const [noteForFlag, setNoteForFlag] = useState<Record<number, string>>({});
+  // Keyed by the CASE, not its newest report: a newer report arriving on a
+  // refetch must not drop a note the moderator is typing.
+  const [noteForCase, setNoteForCase] = useState<Record<string, string>>({});
   /** The delete verdict awaiting its "er du sikker?" — the app's own dialog,
    *  not `window.confirm` (OSO-663); the ratchet counts the difference. */
   const [confirmDelete, setConfirmDelete] = useState<{
     flagId: number;
+    caseKey: string;
     ruleId: GroupRule["id"] | null;
   } | null>(null);
   // The group's numbered rules, for the picker. One bounded read shared with
@@ -166,6 +169,7 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
         ruleId,
       }: {
         flagId: number;
+        caseKey: string;
         note?: string;
         ruleId?: GroupRule["id"] | null;
       }) => run(flagId, note, ruleId),
@@ -173,7 +177,7 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
         // ON SUCCESS ONLY: clearing at click time wiped the moderator's note
         // and rule choice before the request settled, so a 422 (the cited
         // rule was deleted meanwhile) lost both with no way to retry.
-        clearNote(variables.flagId);
+        clearNote(variables.caseKey);
         queryClient.invalidateQueries({ queryKey: ["v1", "moderation-queue", String(groupRef)] });
         // The badge lives on the group document, and `groupRef` is
         // `string | number` — so this drops every cached spelling of it
@@ -196,10 +200,10 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
     isThetaError(hide.error, "conflict") ||
     isThetaError(remove.error, "conflict");
 
-  function clearNote(flagId: number) {
-    setNoteForFlag((prev) => {
+  function clearNote(caseKey: string) {
+    setNoteForCase((prev) => {
       const next = { ...prev };
-      delete next[flagId];
+      delete next[caseKey];
       return next;
     });
   }
@@ -286,23 +290,23 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
       ) : (
         // Fades in, per tab, so a tab's content arrives rather than snaps in.
         <div key={statusFilter} className="space-y-3 animate-arrive">
-          {cases.map((reports) => {
+          {cases.map(({ key, reports }) => {
             const flag = reports[0]!;
             return (
               <FlagCard
-                key={flag.id}
+                key={key}
                 reports={reports}
                 rules={rules}
-                note={noteForFlag[flag.id] ?? ""}
-                onNoteChange={(val) => setNoteForFlag((prev) => ({ ...prev, [flag.id]: val }))}
+                note={noteForCase[key] ?? ""}
+                onNoteChange={(val) => setNoteForCase((prev) => ({ ...prev, [key]: val }))}
                 onKeep={() => {
-                  keep.mutate({ flagId: flag.id, note: noteForFlag[flag.id] });
+                  keep.mutate({ flagId: flag.id, caseKey: key, note: noteForCase[key] });
                 }}
                 onHide={(ruleId) => {
-                  hide.mutate({ flagId: flag.id, note: noteForFlag[flag.id], ruleId });
+                  hide.mutate({ flagId: flag.id, caseKey: key, note: noteForCase[key], ruleId });
                 }}
                 onDelete={(ruleId) => {
-                  setConfirmDelete({ flagId: flag.id, ruleId: ruleId ?? null });
+                  setConfirmDelete({ flagId: flag.id, caseKey: key, ruleId: ruleId ?? null });
                 }}
                 isPending={isPending}
                 returnTo={returnTo}
@@ -324,7 +328,8 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
           if (!confirmDelete) return;
           remove.mutate({
             flagId: confirmDelete.flagId,
-            note: noteForFlag[confirmDelete.flagId],
+            caseKey: confirmDelete.caseKey,
+            note: noteForCase[confirmDelete.caseKey],
             ruleId: confirmDelete.ruleId,
           });
           setConfirmDelete(null);
@@ -399,20 +404,22 @@ function reportedId(flag: Flag): number | null {
 /**
  * ONE CARD PER REPORTED POST OR COMMENT. Several members reporting the same
  * thing arrive as several flags; they are one case, and the server closes the
- * open ones together when a verdict is given on any of them. Grouped per status
- * too, so "Alle" keeps a kept case apart from a hidden one. The newest flag
- * leads (the list is newest first): the card's buttons and ruling are its.
+ * open ones together when a verdict is given on any of them. A CLOSED report
+ * joins only the reports closed by the same verdict (same status and moment),
+ * so a ruling made separately keeps its own card and its own note. The newest
+ * flag leads (the list is newest first): the card's buttons and ruling are its.
  */
-export function groupFlags(flags: Flag[]): Flag[][] {
+export function groupFlags(flags: Flag[]): { key: string; reports: Flag[] }[] {
   const cases = new Map<string, Flag[]>();
   for (const flag of flags) {
     const id = reportedId(flag);
-    const key = id == null ? `flag:${flag.id}` : `${flag.status}:${id}`;
+    const key =
+      id == null ? `flag:${flag.id}` : flag.status === "pending" ? `pending:${id}` : `${flag.status}:${id}:${flag.reviewedAt}`;
     const reports = cases.get(key);
     if (reports) reports.push(flag);
     else cases.set(key, [flag]);
   }
-  return [...cases.values()];
+  return [...cases].map(([key, reports]) => ({ key, reports }));
 }
 
 /** Who reported, the rule they named and why — one line per report on the card. */

@@ -426,7 +426,7 @@ export async function insertFlag(
 }
 
 /**
- * THE VERDICT, AS ONE CONDITIONAL UPDATE — the S4 pattern
+ * THE VERDICT, A LOCKED READ THEN ONE UPDATE — the S4 pattern
  *
  * `groupsRepo.reviewModerationFlag` is an unconditional UPDATE that returns
  * nothing, and the legacy `reviewFlag` handler had NO status guard at all. So
@@ -521,7 +521,11 @@ export async function clearClosedSnapshotsForJob(
         ),
       ),
     )
-    .limit(limit);
+    // In id order, skipping rows a verdict holds: a verdict locks every open
+    // report on a post at once, and an unordered batch could deadlock with it.
+    .orderBy(asc(moderationFlags.id))
+    .limit(limit)
+    .for("update", { skipLocked: true });
   const rows = await ctx.tx
     .update(moderationFlags)
     .set({ snapshotTitle: null, snapshotBodyHtml: null })

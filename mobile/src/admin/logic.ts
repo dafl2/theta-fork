@@ -225,15 +225,17 @@ export const FLAG_TABS: (FlagStatus | "all")[] = ["pending", "dismissed", "post_
 /**
  * One card per reported post or comment, as the web's ModerationQueue `groupFlags`:
  * several reports of one thing are one case, which one verdict closes (the server
- * closes the open siblings). Per status too, so "Alle" keeps a kept case apart
- * from a hidden one. Newest first, so the first flag leads.
+ * closes the open siblings). A closed report joins only those closed by the same
+ * verdict (same status and moment), so a separate ruling keeps its own card.
+ * Newest first, so the first flag leads.
  */
-export function groupFlags<F extends Pick<Flag, "id" | "status" | "content">>(flags: F[]): F[][] {
+export function groupFlags<F extends Pick<Flag, "id" | "status" | "content" | "reviewedAt">>(flags: F[]): F[][] {
   const cases = new Map<string, F[]>();
   for (const flag of flags) {
     const c = flag.content;
     const id = !c ? null : c.state === "post" ? c.post.id : c.state === "comment" ? c.comment.id : c.removed.id;
-    const key = id == null ? `flag:${flag.id}` : `${flag.status}:${id}`;
+    const key =
+      id == null ? `flag:${flag.id}` : flag.status === "pending" ? `pending:${id}` : `${flag.status}:${id}:${flag.reviewedAt}`;
     const reports = cases.get(key);
     if (reports) reports.push(flag);
     else cases.set(key, [flag]);

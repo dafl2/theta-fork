@@ -475,6 +475,28 @@ describe("several reports of the same content", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Behold opslaget fra Bo" })[0]!);
     await waitFor(() => expect(dismissed).toEqual(["41"]));
   });
+
+  it("keeps reports ruled on separately apart once closed", async () => {
+    const closed = (id: number, reviewedAt: string) =>
+      ({ ...flaggedPost(id, 8150), status: "dismissed", reviewedAt, can: { dismiss: false, hidePost: false, deletePost: false } }) as Flag;
+    serveQueue([closed(52, "2026-02-02T00:00:00.000Z"), closed(51, "2026-02-02T00:00:00.000Z"), closed(50, "2026-01-05T00:00:00.000Z")]);
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    // 52 and 51 were closed by one verdict; 50 by an earlier one of its own.
+    expect(await screen.findAllByText("et anmeldt opslag")).toHaveLength(2);
+  });
+
+  it("keeps the moderator's note when a newer report on the same post arrives", async () => {
+    serveQueue([flaggedPost(61, 8160)]);
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: "set" } });
+
+    serveQueue([flaggedPost(62, 8160), flaggedPost(61, 8160)]);
+    await queryClient.invalidateQueries();
+    await waitFor(() => expect(document.querySelector("#anmeldelse-62")).not.toBeNull());
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("set");
+  });
 });
 
 /**

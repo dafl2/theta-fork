@@ -793,7 +793,7 @@ async function requireVerdict(
 }
 
 /**
- * The state transition, as ONE conditional UPDATE.
+ * The state transition: the open reports locked, then closed in one UPDATE.
  *
  * `409 conflict` when it did not apply, which means the flag is no longer
  * pending. Closes the other open reports on the same post or comment too. The
