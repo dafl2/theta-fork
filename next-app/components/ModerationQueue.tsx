@@ -38,10 +38,13 @@ import { mediaAttachments, readyAttachments } from "@/lib/attachments";
 import { ImageLightbox, LightboxThumb } from "./ImageLightbox";
 import { AttachedFiles } from "./AttachedFiles";
 import mi from "@/lib/i18n/messages/cImage";
+import people from "@/lib/i18n/messages/dms";
 import { hasBody, stripCopyImages } from "@/lib/reportedBody";
 import { unlinkHashtags } from "./PostHtml";
 import { describable } from "@/lib/altText";
 import { Notice } from "./ui/Notice";
+import { useV1Member } from "@/lib/hooks/useMembers";
+import { MemberActionMenu, MemberSanctionDialog, canSanction, type MemberAction } from "./MemberSanctions";
 
 type T = (typeof m)["da"];
 
@@ -609,6 +612,7 @@ function FlagCard({
               </span>
               <span className="text-xs text-muted-foreground">{content.label}</span>
               {content.isHidden && !content.removed && <HiddenChip />}
+              {content.author && <AuthorSanctions groupRef={returnTo.groupRef} author={content.author} />}
             </div>
           ) : (
             <div className="text-xs text-muted-foreground">{content.label}</div>
@@ -801,6 +805,28 @@ const STATUS_STYLES: Record<FlagStatus, string> = {
   post_hidden: "bg-warning-muted text-warning-muted-foreground",
   post_deleted: "bg-destructive-muted text-destructive-muted-foreground",
 };
+
+/**
+ * THE AUTHOR'S SANCTIONS, FROM THE FLAGGED ITEM: the same ⋮ menu and dialog as
+ * Medlemmer & roller, for whoever wrote what is being ruled on. Drawn only
+ * when their membership allows something, so a 404 (they left the group), the
+ * viewer's own post and an admin's post seen by a moderator draw nothing. An
+ * anonymous post has no author here and never reaches this.
+ */
+function AuthorSanctions({ groupRef, author }: { groupRef: string; author: { id: number; name: string | null } }) {
+  const tp = useT(people);
+  const member = useV1Member(groupRef, author.id).data;
+  const [action, setAction] = useState<MemberAction | null>(null);
+  if (!member || !canSanction(member.can)) return null;
+  return (
+    <span className="ml-auto">
+      <MemberActionMenu name={author.name ?? tp.unknownPerson} can={member.can} onAction={setAction} />
+      {action && (
+        <MemberSanctionDialog slug={groupRef} member={member} action={action} onClose={() => setAction(null)} />
+      )}
+    </span>
+  );
+}
 
 function StatusBadge({ status }: { status: FlagStatus }) {
   const t = useT(m);

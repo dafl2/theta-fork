@@ -197,6 +197,10 @@ function serveQueue(flags: Flag[]) {
         meta: { requestId: "r" },
       }),
     ),
+    // The author's membership, read for the sanction menu: not a member unless a test says so.
+    http.get("*/api/v1/groups/aarhus/members/:userId", () =>
+      HttpResponse.json({ error: { code: "notFound", message: "" } }, { status: 404 }),
+    ),
   );
 }
 
@@ -611,5 +615,64 @@ describe("what was reported, pictures included", () => {
 
     expect(await screen.findByText("Indholdet kan ikke længere vises.")).toBeInTheDocument();
     expect(container.querySelector(".prose")).toBeNull();
+  });
+});
+
+/**
+ * THE AUTHOR'S SANCTIONS FROM THE FLAGGED ITEM: the members page's ⋮ menu,
+ * drawn from the author's own membership `can`.
+ */
+describe("sanctioning the author from the queue", () => {
+  const CAN_NONE = { approve: false, reject: false, ban: false, suspend: false, liftSuspension: false, expel: false, changeRole: false, readApplicationAnswers: false };
+  function serveAuthor(can: Partial<typeof CAN_NONE>) {
+    server.use(
+      http.get("*/api/v1/groups/aarhus/members/7", () =>
+        HttpResponse.json({
+          data: { id: 70, user: { ...AUTHOR, isBot: false }, role: "member", status: "active", can: { ...CAN_NONE, ...can } },
+          meta: { requestId: "r" },
+        }),
+      ),
+    );
+  }
+
+  it("suspends the author from the flagged post's menu", async () => {
+    serveQueue([flaggedPost(17, 8123)]);
+    serveAuthor({ suspend: true, expel: true, ban: true });
+    let sent: unknown = null;
+    server.use(
+      http.post("*/api/v1/groups/aarhus/members/7/ban", async ({ request }) => {
+        sent = await request.json();
+        return HttpResponse.json({ data: {}, meta: { requestId: "r" } });
+      }),
+    );
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Handlinger for Bo" }));
+    expect(screen.getByRole("menuitem", { name: "Bortvis" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: "Suspender midlertidigt" }));
+    fireEvent.change(screen.getByLabelText(/Begrundelse/), { target: { value: "Spam igen" } });
+    fireEvent.click(screen.getByRole("button", { name: "Suspender" }));
+
+    await waitFor(() => expect(sent).toEqual({ reason: "Spam igen", untilDays: 14 }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("draws no menu when the author is no longer a member", async () => {
+    serveQueue([flaggedPost(17, 8123)]);
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    await screen.findByRole("link", { name: /Vis i kontekst/ });
+    await waitFor(() => expect(queryClient.getQueryState(["v1", "members", "aarhus", "one", 7])?.fetchStatus).toBe("idle"));
+    expect(screen.queryByRole("button", { name: /Handlinger for/ })).not.toBeInTheDocument();
+  });
+
+  it("draws no menu when the viewer may do nothing to the author", async () => {
+    serveQueue([flaggedPost(17, 8123)]);
+    serveAuthor({});
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    await screen.findByRole("link", { name: /Vis i kontekst/ });
+    await waitFor(() => expect(queryClient.getQueryState(["v1", "members", "aarhus", "one", 7])?.fetchStatus).toBe("idle"));
+    expect(screen.queryByRole("button", { name: /Handlinger for/ })).not.toBeInTheDocument();
   });
 });
