@@ -63,7 +63,7 @@ export default defineMessages({
     continue: "Nangiguk",
     cprAlreadyBound: "MitID-kinaassuseq una konto alla uppernarsarniarlugu atorneqareerpoq.",
     takeoverTitle: "MitID-kinaassutsit atorneqareerpoq",
-    takeoverBody: (email) => `MitID-kinaassutsit konto alla uppernarsarniarlugu atorneqareerpoq: ${email}.`,
+    takeoverBody: (email) => `MitID-kinaassuseq una konto alla uppernarsarniarlugu atorneqareerpoq: ${email}.`,
     takeoverConsequence:
       "Uppernarsaaneq kontomut maanna isersimaffigisannut nuussinnaavat. Taava konto alla uppernarsagaajunnaassaaq, tamannalu pillugu e-mailimik nassissavarput.",
     takeoverOtherAccount:

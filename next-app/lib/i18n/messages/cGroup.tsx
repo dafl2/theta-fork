@@ -205,7 +205,7 @@ export default defineMessages({
     // Unreviewed Greenlandic (2026-10-26): the old map line's "inissiiffeqanngitsut".
     withoutLocation: (n, count) => (n === 1 ? `Eqimattaq ${count} inissiiffissaqanngilaq` : `Eqimattat ${count} inissiiffissaqanngillat`),
     subGroupWord: () => "eqimattat ataaniittut",
-    subGroupsWithoutLocation: (n, count) => (n === 1 ? `Eqimattap ataaniittoq ${count} inissiiffeqanngilaq` : `Eqimattat ataaniittut ${count} inissiiffeqanngillat`),
+    subGroupsWithoutLocation: (n, count) => (n === 1 ? `Eqimattap ataaniittoq ${count} inissiiffissaqanngilaq` : `Eqimattat ataaniittut ${count} inissiiffissaqanngillat`),
 
     welcomeGreetingFrom: (group) => `${group}: tikilluaqqusissut`,
     welcomeGreeting: "Tikilluaqqusissut",

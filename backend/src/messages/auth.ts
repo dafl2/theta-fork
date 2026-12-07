@@ -94,7 +94,7 @@ export default defineMessages({
     mitidNoIdentity: "MitID-mit akissut kinaassusermik imaqanngilaq.",
     mitidNotConfigured: "MitID uani aaqqissuunneqarsimanngilaq.",
     mitidTakeoverOffer: (email) =>
-      `MitID una atorlugu konto alla uppernarsarneqareerpoq (${email}). Uppernarsaaneq maanga nuussinnaavat.`,
+      `MitID-kinaassuseq una konto alla uppernarsarniarlugu atorneqareerpoq (${email}). Uppernarsaaneq maanga nuussinnaavat.`,
     mitidFlowExpired: "MitID-kkut ingerlatsineq atorunnaareerpoq. Misileeqqigit.",
     mitidFlowUnrecognised: "MitID-kkut ingerlatsineq ilisarineqarsinnaanngilaq. Misileeqqigit.",
     // English until translated: no guessed Greenlandic.

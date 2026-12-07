@@ -785,7 +785,7 @@ export default defineMessages({
     addSeesHistory: (names) =>
       `${klCase(joinList(names, "aamma"), "-mi", "-imi")} siusinnerusukkut oqariartuutaasimasut tamarmik takuneqarsinnaapput.`,
     addAnyway: "Taamaattoq ilanngussigit",
-    newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
+    newGroupChatInstead: "Taarsiullugu eqimattami oqaloqatigiinnermik nutaamik pilersitsigit",
     // OSO-1713: unreviewed Greenlandic drafts (round 4). Danish is shown (klPending) until the review round.
     shareALink: "Linkimik siammarterigit",
     inviteLinkHelp: "Linkeqartut tamarmik oqaloqatigiinnermut peqataalersinnaapput allassimasullu atuarsinnaallugit. Tamanna aamma inunnut suli Theta-miinngitsunut atuuppoq.",

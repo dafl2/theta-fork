@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /**
  * GROUPLESS EVENTS (OSO-1643), the app's words: the form's Begivenhedstype
@@ -79,7 +79,7 @@ export default defineMessages({
     removeConfirm: (name) => `${name} pisussamit peerniarpiuk? Peqqissiminngikkuit ${name} nalunaaqqissinnaanngilaq oqallinnerlu atuarsinnaanagu.`,
     removed: "Peerneqartut",
     undo: "Peqqissimigit",
-    undoOf: (name) => `Peqqissimigit: ${name} peerneqarnera`,
+    undoOf: (name) => `Peqqissimigit: ${klCase(name, "-p", "-ip")} peerneqarnera`,
     removeFailed: "Inuk peerneqarsinnaanngilaq. Misileeqqigit.",
     undoFailed: "Peqqissimissutigineqarsinnaanngilaq. Misileeqqigit.",
     searchAttendees: "Peqataasumik ujarlerit",
