@@ -52019,6 +52019,7 @@ export interface components {
             imageUrls: string[];
             transcript: string | null;
             transcribedAt: string | null;
+            clientInfo: string | null;
             /** @enum {string} */
             status: "open" | "solved" | "ignored";
             linearIssueIdentifier: string | null;

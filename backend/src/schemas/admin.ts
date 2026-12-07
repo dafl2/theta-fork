@@ -168,6 +168,12 @@ export const AdminFeedbackSchema = z
     imageUrls: z.array(z.string()),
     transcript: z.string().nullable(),
     transcribedAt: timestamp().nullable(),
+    /**
+     * The device and browser or app the member chose to send along (the
+     * opt-in box in the feedback dialog, OSO-794), e.g. "Safari 18 · iOS".
+     * `null` when they left it unticked.
+     */
+    clientInfo: z.string().nullable(),
     status: z.enum(FEEDBACK_STATUSES),
     linearIssueIdentifier: z.string().nullable(),
     linearIssueUrl: z.string().nullable(),
