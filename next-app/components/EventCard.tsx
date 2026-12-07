@@ -7,6 +7,7 @@ import { attendeeCountLabel, interestedCountLabel } from "@/lib/counts";
 import { useLocale, useT } from "@/lib/i18n/client";
 import { eventWhen } from "@/lib/dates";
 import m from "@/lib/i18n/messages/cEvents";
+import { RetryImg } from "@/components/ui/RetryImg";
 import { HYPHENATE_CLASS, softHyphenate } from "@/lib/softHyphenate";
 import { EventInviteOnlyBadge } from "./EventInviteOnlyBadge";
 
@@ -50,10 +51,11 @@ export function EventCard({
     >
       <div className="relative h-40 sm:h-48 overflow-hidden">
         {event.coverUrl ? (
-          <img
+          <RetryImg
             src={event.coverUrl}
             alt=""
             className="w-full h-full object-cover"
+            fallback={<div className="w-full h-full bg-violet-400" />}
           />
         ) : (
           <div className="w-full h-full bg-violet-400" />

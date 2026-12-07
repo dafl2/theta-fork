@@ -13,6 +13,7 @@ import { attendeeCountLabel, interestedCountLabel } from "@/lib/counts";
 import { profileHref } from "@/lib/profileHref";
 import { useLocale, useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/cEvents";
+import { RetryImg } from "@/components/ui/RetryImg";
 import { HYPHENATE_CLASS, softHyphenate } from "@/lib/softHyphenate";
 
 type FeedEvent = components["schemas"]["FeedEvent"];
@@ -118,7 +119,12 @@ export function EventFeedCard({
           className={compact ? "group mt-2 flex items-center gap-3" : "mt-3 flex overflow-hidden rounded-lg border border-border hover:shadow-md transition-shadow"}
         >
           {event.coverUrl ? (
-            <img src={event.coverUrl} alt="" className={compact ? "size-16 shrink-0 rounded-lg object-cover" : "w-24 sm:w-32 shrink-0 object-cover"} />
+            <RetryImg
+              src={event.coverUrl}
+              alt=""
+              className={compact ? "size-16 shrink-0 rounded-lg object-cover" : "w-24 sm:w-32 shrink-0 object-cover"}
+              fallback={<div aria-hidden className={`${compact ? "size-16 rounded-lg" : "w-24 sm:w-32"} shrink-0 bg-violet-400`} />}
+            />
           ) : (
             <div aria-hidden className={`${compact ? "size-16 rounded-lg" : "w-24 sm:w-32"} shrink-0 bg-violet-400`} />
           )}
