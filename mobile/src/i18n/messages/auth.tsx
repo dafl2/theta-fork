@@ -193,8 +193,7 @@ export default defineMessages({
     privacyPolicy: "Namminermut paasissutissat pillugit politikki",
     // Unreviewed Greenlandic (2026-11-27, the app's front door): the web's lines, and the glossary's words.
     pitchHeadline: "Tamat pigisaat, inuit attaveqatigiittarfiisa atuuttut saniatigut periarfissat iluanaarniutaanngitsut",
-    pitchOwned:
-      "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU-,,i Computerome-miippoq toqqorneqartarluni, danskit aningaasaateqarfiinit aningaasalersugaavoq danskitullu innuttaassusillit kattuffiinit peqatigiillutik pigisaraat",
+    pitchOwned: "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU-mi Computerome-miippoq toqqorneqartarluni, danskit aningaasaateqarfiinit aningaasalersugaavoq danskitullu innuttaassusillit kattuffiinit peqatigiillutik pigisaraat.",
     pitchFeatures:
       "Theta-mi eqimattanik pisussanillu pilersitsisinnaavugut allaqatigiissinnaallutalu, soorlu Facebook-imi, Messenger-imi, WhatsApp-imi Signal-imiluunniit.",
     pitchFeedback: "Theta suli ineriartortipparput qujanassaqaarlu oqaluttuarisinnaasuugukkit suut iluatsinnersut suullu iluatsissimannginnersut.",
@@ -202,7 +201,7 @@ export default defineMessages({
     createAccount: "Kontomik pilersitsigit",
     signInHeading: "Theta-mut iserit",
     sendCode: "Kodimik ataasiartakkamik nassitigit",
-    askCodeIntro: "E-mailit allaguk taava kodimik isissutissannik nassitsissaagut",
+    askCodeIntro: "E-mailit allaguk taava kodimik isissutissannik nassitsissaagut.",
     continueLabel: "Nangiguk",
     enterCode: "Kodi allaguk",
     loginCodeSent: (email) => <>Najugaq taanna kontoqarfiuppat {email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut.</>,
@@ -228,7 +227,7 @@ export default defineMessages({
     // Only the first half of the Danish ("no connection"), until a reviewer words "showing what was last loaded".
     // OSO-1068, from the glossary's words (docs/i18n/glossary-kl.md), not yet read by the reviewer.
     offlineShowingKept: "Attaveqanngilaq — toqqorneqarsimasut takutinneqarput",
-    notSavedTitle: "Oqarasuuaammi toqqorneqanngillat",
+    notSavedTitle: "Oqarasuaammi toqqorneqanngillat",
     notSavedText: "Attaveqanngilatit app-illu siornatigut aasimanngilaa. Attavinikkuit saqqummeqqissapput.",
     offlineTitle: "Attaveqanngilatit",
     offlineText: "Kingullermik aasat app-imi takusinnaavatit. Attavineqqikkuit nutaanik saqqummertoqassaaq.",

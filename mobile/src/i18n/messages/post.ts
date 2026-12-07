@@ -369,7 +369,7 @@ export default defineMessages({
     pickFileToFile: "Fili allakkianut ilanngunneqartussaq toqqaruk.",
     pickFolderFor: (name) => `${klCase(name, "-mi", "-imi")} mappimik toqqaagit`,
     addingToDocuments: "Fili ilanngunneqarpoq…",
-    alreadyInDocuments: "Fili eqimattap allakkiartaaneereerpoq",
+    alreadyInDocuments: "Fili eqimattap allakkiartaaneereerpoq.",
     noFolder: "Allakkiani toqqaannartumik",
     addedToDocuments: "Fili maanna eqimattap allakkiaaniippoq.",
     addToDocumentsFailed: "Fili ilanngunneqarsinnaanngilaq. Misileeqqigit.",

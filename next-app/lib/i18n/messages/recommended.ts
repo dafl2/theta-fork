@@ -184,8 +184,7 @@ export default defineMessages({
     liftActive: (days) =>
       `Inuit amerlasuut ullut kingulliit ${klCase(days, "-mi", "-imi")} allagarsiussanik oqaaseqaatinilluunniit allattarput. Inuit amerlassusaat pingaarneruvoq, inuup ataatsip allattagaanut sanilliullugu.`,
     liftJoins: (days) => `Ullut ${days} kingulliit ilaasortanik nutaanik pissarsivoq.`,
-    liftNear:
-      "Ilinnut qanittumiippoq: allakkeriviup normunnut, kommuninnut imaluunniit nunap immikkoortuani najugaqarfinnut. Profilinni sumiifiit malillugu toqqagaavoq.",
+    liftNear: "Ilinnut qanittumiippoq: allakkeriviup normunnut, kommuninnut imaluunniit nunap immikkoortuani najugaqarfinnut. Profilinni sumiiffiit malillugu toqqagaavoq.",
     liftKnown: (max) =>
       `Ilisarisimasatit ilaasortaapput. Taakku tassaapput inuit eqimattami ${max} inorlugit ilaasortalimmi peqatigisatit. Eqimattani tamanut ammasuni taamaallaat peqataasunik kisitsisoqartarpoq, taamaammat eqimattami matoqqasumi ilaasortat qanoq amerlatiginersut ilisimaneqanngilaq.`,
     lowersHeading: "Eqimattamik ammut nusutsisartut",
@@ -194,8 +193,7 @@ export default defineMessages({
     lowerDormant: (days) => `Ulluni ${klCase(days, "-ni", "-ini")} allagarsiussaqarnanilu oqaaseqaateqanngilaq.`,
     goodToKnowHeading: "Qujanarpoq paasillugu",
     neverHidden: "Eqimattat isertuunneqanngillat. Inassutip tulleriissaarineq kisiat aalajangersartarpaa.",
-    privateSame:
-      "Eqimattaq matoqqasoq ilaasortaqarnermut, sammisanut qanissutsimullu pointinik pissarsisarpoq, eqimattatut tamanut ammasutuulli. Ilisarisimasatit kisimik eqimattanut matoqqasunut ilaanngillat.",
+    privateSame: "Eqimattaq matoqqasoq ilaasortanut, sammisanut qanissutsimullu pointinik pissarsisarpoq, soorlu eqimattaq tamanut ammasoq. Ilisarisimasatit kisimik eqimattani matoqqasuni naatsorsorneqanngillat.",
     ownLast: "Eqimattat peqataaffigisatit kingullerpaajupput, taamaammat suli ilisarisimalinngisatit siulliullugit takussavatit.",
     search:
       "Ujaasigaangavit eqimattat allatappit aallartissutaannik taaguutillit siulliullutik saqqummertarput. Tulliullutik saqqummertarput taaguummi oqaatsimik aallartissutillit imaluunniit taaguutip ilaaniittortallit. Kingulliullutik saqqummertarput taamaallaat nassuiaammiittut imaluunniit inissisimaffimmiittut. Taakkunani pingasuni tamani pointit tulleriinnernut aalajangiisuusarput. Eqimattat peqataaffigisatit kingulliullutik saqqummertarput, aamma ujarlernerni.",
@@ -231,6 +229,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "weight",
+    "weight", "privateSame",
   ],
 });

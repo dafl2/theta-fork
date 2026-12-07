@@ -249,7 +249,7 @@ export default defineMessages({
     unpinFailed: "Allagarsiussaq kaanngartinneqarsinnaanngilaq. Misileeqqigit.",
     shareInChat: "Eqimattami oqaloqatigiinnermi siammaruk",
     sharedInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarpoq",
-    alreadyInChat: "Allagarsiussaq eqimattat oqallittarfianeereerpoq.",
+    alreadyInChat: "Allagarsiussaq eqimattat oqallittarfianeereerpoq",
     shareInChatFailed: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarsinnaanngilaq. Misileeqqigit.",
     makePublic: "Tamanut ammasunngortiguk",
     makePrivate: "Matoqqasunngorteqqiguk",
@@ -278,7 +278,7 @@ export default defineMessages({
     messageParticipants: "Peqataasunut allagit",
     reported: "Nalunaarutigineqarpoq ✓",
     // Unreviewed Greenlandic (2026-11-30, OSO-1640): eventOrganizers' mute, about the post.
-    muteNotifications: "Allagarsiussaq nalunaarutinit ilaajunnaarsiguk.",
+    muteNotifications: "Allagarsiussaq nalunaarutinit ilaajunnaarsiguk",
     unmuteNotifications: "Allagarsiussaq pillugu nalunaarutit ikikkit",
     notificationsFailed: "Nalunaarutit allanngortinneqarsinnaanngillat. Misileeqqigit.",
 

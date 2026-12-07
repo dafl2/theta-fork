@@ -115,7 +115,7 @@ export default defineMessages({
     addImageToReply: "Akissummut asseq ilanngukkiuk",
 
     commentNotSaved: "Oqaaseqaat toqqorneqarsinnaanngilaq. Misileeqqigit.",
-    heldAfterEdit: "Oqaaseqaatit allanit takuneqarsinnaanngikkallarpoq allannguut nakkutilliisumit takuneqareernissaata tungaanut",
+    heldAfterEdit: "Oqaaseqaatit allanit takuneqarsinnaanngikkallarpoq allannguut nakkutilliisumit takuneqareernissaata tungaanut.",
     editComment: "Oqaaseqaat aaqqissoruk",
     saveChanges: "Allannguutit toqqukkit",
     savingDots: "Toqqorneqarpoq...",

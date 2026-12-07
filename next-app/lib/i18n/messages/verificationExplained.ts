@@ -98,7 +98,7 @@ export default defineMessages({
   // A first draft (2026-11-30) for the translator; Danish to readers until she has reviewed it.
   kl: {
     whyHeading: "Sooq kinaassuseq uppernarsarneqartariaqarpa?",
-    whyIntro: "Theta tassaassaaq innuttaaasup naatsorsuutigisinnaasaa. Taamaattumik kikkut tamaasa qinnuigisarpagut kinaanertik uppernassassagaat, allatsigatik, qisuariartigatik imaluunniit eqimattami ilaasortanngortigatik.",
+    whyIntro: "Theta tassaassaaq innuttaasup naatsorsuutigisinnaasaa. Taamaattumik kikkut tamaasa qinnuigisarpagut kinaanertik uppernarsassagaat, allatsigatik, qisuariartigatik imaluunniit eqimattami ilaasortanngortigatik.",
     why1Title: "Profilit salloqittaatit ikinnerusut",
     why1Body: "Platformini allani profilit ilarpassui salloqittaataapput. Aaqqiagiinnginnermik pilersitsiniutitut, imarisanik ingasattajaartorujussuarnik siaruarterinissamut, peqquserlunnermut toqqaanissamillu sunniiniarnermut atorneqartarput. Tamakku ajornakusoornerulissapput konto tamarmik inuttaveqarunik.",
     why2Title: "Inuk ataaseq, konto ataaseq",

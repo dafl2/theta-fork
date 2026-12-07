@@ -679,7 +679,7 @@ export default defineMessages({
     yourself: "illit nammineq",
     closeAttach: "Kakkiussiffik matujuk",
     attach: "Assinik filinilluunniit ilanngussigit",
-    attachOrEmoji: "Assinik filinilluunniit kakkiussigit imaluugiit emojunik ilanngussigit",
+    attachOrEmoji: "Assinik filinilluunniit kakkiussigit imaluunniit emojinik ilanngussigit",
     attachEmojiOrFormat: "Assinik filinilluunniit kakkiussigit, emojinik ilanngussigit imaluunniit ilusaa takutiguk",
     messagePlaceholder: "Oqariartuut",
     writeMessage: "Oqariartuummik allagit",
@@ -755,8 +755,7 @@ export default defineMessages({
     cannotReport: (name) => `${klCase(name, "-p", "-ip")} allaffigisimanngilaatit, taamaammat nalunaarutigisassaqanngilaq.`,
     whichAdmins: "Eqimattat sorliit aqutsisui?",
     // Unreviewed Greenlandic (OSO-1341).
-    reportIntroStaff:
-      "Eqimattanik avitseqatigiissuteqanngilasi, taamaammat nalunaarutiginninneq Thetamut ingerlavoq. Theta-mi sulisut oqaloqatigiinnermi uani oqariartuutaasut takusinnaavaat.",
+    reportIntroStaff: "Eqimattanik peqatigiinngilasi, taamaattumik nalunaarutiginninneq Theta-mut ingerlavoq. Theta-p sulisuisa inuup oqaloqatigiinnermi matumani oqariartuutai takusinnaavaat.",
     reportGoesTo: "Nalunaarutiginninneq uunga ingerlavoq",
     reportSeenByStaff: "Theta-p sulisuisa maanna takusinnaavaat.",
     whatHappenedPlaceholderStaff: "Theta-p sumik ilisimasaqartariaqarnera naatsumik allaguk",
@@ -870,5 +869,6 @@ export default defineMessages({
     "joinFailed", "inviteFull", "inviteDeadTitle", "inviteDeadBody", "inviteLoadFailed",
     "joinHeldNote", "getVerified", "newGroupChatHeading", "goToConversation", "directLinkHelp",
     "disableLink", "disableLinkTitle", "disableLinkBody", "linkDisabled", "disableLinkFailed",
+    "reportIntroStaff",
   ],
 });

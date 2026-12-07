@@ -262,17 +262,17 @@ export default defineMessages({
     // Unreviewed Greenlandic (OSO-1612).
     eventActions: "Pisussamut iliuutsit",
     // OSO-1283: judgement, for the next kl review round (docs/i18n/glossary-kl.md).
-    createdSeries: "Pisussamik uteqqiattumik pilersitsivoq.",
+    createdSeries: "pisussamik uteqqiattumik pilersitsivoq",
     seriesRepeats: (repeat, until) =>
       `${repeat === "monthly" ? "Qaammammut ataasiarluni" : repeat === "biweekly" ? "Sapaatip akunnerini 2-ni ataasiarluni" : repeat === "triweekly" ? "Sapaatip akunnerini 3-ni ataasiarluni" : "Sapaatip akunnerani ataasiarluni"} uteqqittarpoq, ${until} tikillugu`,
     moreDates: (n) => `+${n} allat`,
     repeatLabel: "Uteruk",
     repeatNone: "Uteqqinneqartussaanngitsoq",
     repeatWeekly: "Sapaatip akunneri tamaasa",
-    repeatBiweekly: "Sapaatip akunnera allorlugu.",
+    repeatBiweekly: "Sapaatip akunnera allorlugu",
     repeatTriweekly: "Sap.ak. pingasukkuutaarlugit",
     repeatMonthly: "Qaammammut ataasiarluni (sap.ak. ulloq taanna)",
-    repeatUntil: "tungaanut",
+    repeatUntil: "Tungaanut",
     repeatUntilMissing: "Ulloq kingullerpaaq toqqaruk, ullormit siullermit sivisunerpaamillu ukiumi ataatsimi.",
     // Review round 1: judgement too, for the same kl round.
     repeatUntilOneDate: "Ulloq kingulleq toqqaruk nangeqattaartoq minnerpaamik marlunnik ullulerneqarniassammat.",
@@ -354,10 +354,10 @@ export default defineMessages({
     nameMissing: "Taaguummik allagit.",
     dateLabel: "Ulloq *",
     fromLabel: "Aallartinnera *",
-    toLabel: "tungaanut",
+    toLabel: "Tungaanut",
     placeNameLabel: "Sumiiffiup taaguutaa",
     placeNamePlaceholder: "Assersuutigalugu Katersortarfik imaluunniit Lise-mi",
-    addLink: "Linkimik ilanngussigit (ass. bilitseerniarfik iml. videokkut ataatsimiinneq)",
+    addLink: "+ Linkimik ilanngussigit (ass. bilitseerniarfik iml. videokkut ataatsimiinneq)",
     addCoverImage: "Saqqaani assimik ilanngussigit",
     coverHelp: "Pisussap qulaatungaani Saqqaanilu takutinneqassaaq.",
     noLimit: "Killeqanngitsoq",

@@ -368,7 +368,7 @@ export default defineMessages({
     verifyIdentity: "Kinaassutsit uppernarsaruk",
     verifyIdentityIntro: "MitID atorlugu kinaassutsit maannakkut uppernarsarsinnaavat — imaluunniit kingusinnerusukkut profilinniit.",
     createAccount: "Kontomik pilersitsigit",
-    signedInAsOtherHeading: "Allatut ilisarnaateqarlutit isersimavutit.",
+    signedInAsOtherHeading: "Allatut ilisarnaateqarlutit isersimavutit",
     signedInAsOther: (invited, name) => (
       <>
         Qaaqqusissut {invited}-mut tunngavoq, kisianni {name}-tut isersimavutit. Qaaqqusissummut kontomik pilersitsiniaruit anigit.
@@ -461,8 +461,7 @@ export default defineMessages({
     back: "Uterit",
     pitchHeadline: (br) => <>Inuiaqatigiinnit piginneqartoq,{br}iluanaarniutiginngitsoq, inunnut attaveqaatinut pioreersunut taarsiullugu</>,
     pitchIntro: "Oqartussaaqataanerup digitalimi atuunnissaa atuutilerseqqitsigu",
-    pitchOwned:
-      "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU Computerrome-mit ingerlanneqartarpoq, danskit aningaasaateqarfiinit aningaasalersorneqarpoq piginnittuuppullu oqartussaaqataallutik danskit innuttaasut kattuffii.",
+    pitchOwned: "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU Computerome-mit ingerlanneqartarpoq, danskit aningaasaateqarfiinit aningaasalersorneqarpoq piginnittuuppullu oqartussaaqataallutik danskit innuttaasut kattuffii.",
     pitchFeatures:
       "Theta-mi eqimattanik pisussanillu pilersitsisinnaavugut allaqatigiissinnaallutalu, soorlu Facebook-imi, Messenger-imi, WhatsApp-imi Signal-imiluunniit.",
     pitchFeedback: "Theta suli ineriartortipparput iluarissaqaarpullu suut atorsinnaaneri suullu atorsinnaannginneri oqaluttuarisinnaasuugukkit.",

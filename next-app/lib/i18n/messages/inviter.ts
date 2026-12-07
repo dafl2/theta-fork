@@ -130,7 +130,7 @@ export default defineMessages({
     label: "Linkip aqqa (piumagaanni)",
     labelPlaceholder: "Ass. sanilikka",
     recommend: "Eqimattanik inassuteqarit",
-    membersOnly: "Taamaallaat ilaasortanut, inassutigineqarsinnaanngilaq.",
+    membersOnly: "Taamaallaat ilaasortanut, inassutigineqarsinnaanngilaq",
     groupsFixed: "Kingusinnerusukkut eqimattat allanngortinneqarsinnaanngillat. Inassutaannaavoq - namminneq ilaasortanngussapput. eqimattallu matoqqasut suli akuersisussaapput.",
     groupsFailed: "Eqimattatit aaneqarsinnaanngillat.",
     create: "Linki pilersiguk",

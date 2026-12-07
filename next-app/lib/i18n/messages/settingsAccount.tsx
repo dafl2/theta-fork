@@ -66,7 +66,7 @@ export default defineMessages({
     securityHeading: "Isumannaallisaaneq",
     password: "Isissutissaq",
     passwordHint: "Isissutissat taarseruk",
-    noPasswordHint: "mailinni linki atorlugu isissaatit. Isissutissamik toqqaasinnaavutit.",
+    noPasswordHint: "Mailinni linki atorlugu isissaatit. Isissutissamik toqqaasinnaavutit.",
     choose: "Toqqaruk",
     change: "Taarseruk",
     dangerZone: "Kontot peeruk",

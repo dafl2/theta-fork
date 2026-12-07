@@ -70,7 +70,7 @@ export default defineMessages({
     and: "aamma",
     failedCancelled: "Uppernarsaaneq unitsippat. Kissaatigigukku misileeqqissinnaavutit.",
     failedTaken: "Ilaasortaaneq Theta-mi kontomut allamut atareerpoq.",
-    failedOther: "Uppernarsaaneq iluatsinngilaq. Erniinnaq misileqqikkina.",
+    failedOther: "Uppernarsaaneq iluatsinngilaq. Erniinnaq misileeqqikkina.",
     dismiss: "Nalunaarut matuguk",
     badgeTitle: (shortName) => `${klCase(shortName, "-mit", "-imit")} uppernarsarneqarpoq`,
     sectionHeading: "Ilaasortaaffiit",
@@ -81,9 +81,10 @@ export default defineMessages({
     remove: "Peeruk",
     removing: "Peerneqarpoq …",
     removeConfirmTitle: (provider) => `${klCase(provider, "-mi", "-imi")} ilaasortaaneq peerniarpiuk?`,
-    removeConfirmBody:
-      "Uppernarsaaneq profilinnit peerneqassaaq eqimattanilu ilaasortaaffigisannit anisinneqassaatit. Eqimattat nammineq",
+    removeConfirmBody: "Uppernarsaaneq profilinnit peerneqassaaq, eqimattanillu ilaasortaaneq aqqutigalugu ilanngunneqarfigisannit anisinneqassaatit. Eqimattat nammineq ilaasortanngorfigisatit pigiinnassavatit.",
     removeFailed: "Ilaasortaaneq peerneqarsinnaanngilaq. Misileeqqigit.",
     loadFailed: "Ilaasortaaffiit aaneqarsinnaanngillat.",
   },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: ["removeConfirmBody"],
 });

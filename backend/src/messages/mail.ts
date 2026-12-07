@@ -618,8 +618,7 @@ export default defineMessages({
 
     staffDmReportSubject: "Theta-mut oqariartuummik nalunaarutiginninneq nutaaq",
     staffDmReportHeading: "Nalunaarutiginninneq utaqqivoq",
-    staffDmReportBody:
-      "Ilaasortamit nalunaarutigineqarpoq nalunaarut, eqimattamit peqatiginngisamit nassiunneqarsimasoq. Nalunaarutiginninnerit taamaattut Thetamukartarput eqimattami aqutsisunukarnatik.",
+    staffDmReportBody: "Ilaasortap inummit eqimattami peqatiginngisaminit oqariartuut nalunaarutigaa. Nalunaarutiginninnerit taamaattut Theta-mut apuuttarput, eqimattap aqutsisuinut pinnatik.",
     staffDmReportCta: "Nalunaarutiginninnerit ammakkit",
     staffDmReportFine: "E-mail una pivat Theta-mi aqutsisuugavit.",
 
@@ -693,5 +692,6 @@ export default defineMessages({
     "mitidMovedHeading", "mitidMovedNotYou", "mitidMovedSubject",
     "verificationAnnouncementPassedAdmins", "verificationAnnouncementPassedBody",
     "verificationAnnouncementPassedHeading", "verificationAnnouncementPassedSubject",
+    "staffDmReportBody",
   ],
 });

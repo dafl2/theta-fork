@@ -81,7 +81,7 @@ export default defineMessages({
       "saaffiginnigit.",
     resetLinkInvalid: "Isissutissamut linki atorsinnaanngilaq imaluunniit atorunnaareerpoq.",
     wrongCurrentPassword: "Isissutissaq atorneqartoq kukkuvoq.",
-    confirmWithPassword: "Kontot ataasiartakkamik isissutissaqarpoq. Taanna atorlugu uppernarsaagit.",
+    confirmWithPassword: "Kontot isissutissaqarpoq. Taanna atorlugu uppernarsaagit.",
     accountCodeMissing: "E-mailikkut kodimik qinnuteqarit, maanilu allaguk.",
     emailChangeNeedsPassword: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarserit.",
     emailChangeNeedsCode: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarserit.",

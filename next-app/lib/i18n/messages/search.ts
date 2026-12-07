@@ -60,6 +60,6 @@ export default defineMessages({
     // Unreviewed Greenlandic (OSO-1282).
     scopedTo: (group) => `${klCase(group, "-mi", "-imi")} ujarlerit`,
     removeScope: (group) => `${klCase(group, "-mut", "-imut")} killilersuineq peeruk`,
-    scopedPlaceholder: "Allagarsiussani pisussanilu ujarlerit",
+    scopedPlaceholder: "Allagarsiussani pisussanilu ujarlerit...",
   },
 });

@@ -233,7 +233,7 @@ export default defineMessages({
       "Push attaveqaammi uani ikissimanngilaq, taamaammat Push-imut attataasani quleriinni attaveqaatinut allanut nalunaarsimanitit kisimik atuupput.",
     enableOnThisDevice: "Uani ikeqqatiguk",
     pushBlockedHow: "Mattussaavutit - nittartakkavit browseriata inissiiffiini akuerissavatit.",
-    pushUnsupportedHow: "iPhone-mi iPad-imilu angerlarsimaffinnit Theta aatsaat ilanngussinnaavat Safarimi Del-menu aqqutigalugu",
+    pushUnsupportedHow: "iPhone-mi iPad-imilu angerlarsimaffinnit Theta aatsaat ilanngussinnaavat Safarimi Del-menu aqqutigalugu.",
     pushAppHow: "Theta oqarasuaatip inissiiffiini nalunaarutinik nassiussisinnaatitaanersoq misissoruk, app-ilu ammaqqillugu.",
     columnPush: "Push",
     columnEmail: "E-mail",

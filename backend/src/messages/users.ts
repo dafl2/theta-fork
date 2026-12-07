@@ -64,7 +64,7 @@ export default defineMessages({
       "Theta-mi aqutsisuuvutit kingulleq. Kontot peertinnagu alla " +
       "aqutsisunngortiguk.",
     invalidLocation: "Inissiiffik atorsinnaanngitsoq.",
-    invalidLink: "Nittartakkap sumiiffia allaguk, assersuutigalugu assersuut.dk",
+    invalidLink: "Nittartakkap sumiiffia allaguk, assersuutigalugu assersuut.dk.",
     linkTooLong: (n) => `Sumiiffia takivallaarpoq (naqinnerit ${n} amerlanerpaamik).`,
     tooManyLinks: (n) => `Linkit ${n} sinnerlugit pisinnaanngilatit.`,
 

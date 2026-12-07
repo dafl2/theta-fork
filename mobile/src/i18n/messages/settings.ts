@@ -267,14 +267,14 @@ export default defineMessages({
     highContrastIntro: "Naqinnerit qasertut qernertunngussapput (taarnerusup qaamanertai) allattallu erseqqinnerulerlutik. Sinai erseqqississapput linkillu erseqqissagaalerlutik. Qaamasumut taartumullu atuuppoq.",
     highContrastFromPhone: "Ikumavoq oqarasuaammi inissinneqarsimammat assigiinngissutsip erseqqinnerulernissaanut.",
     // Unreviewed Greenlandic (OSO-1339)
-    sampleHeading: "Allatat qalipaatillu assersuutitaat.",
+    sampleHeading: "Allatat qalipaatillu assersuutitaat",
     sampleName: "Karen Holm",
     sampleTime: "Minuttit tallimat qaangiupput",
     sampleText: "Arfininngorpat nal. 10 naatsivitsinni naapissaagut uanitsunillu ikkussuilluta. Aaqqatinik nassarisi, uagut kaffiliussaagut.",
     sampleLink: "Pilersaarut tamaat takuuk",
 
     hapticsHeading: "Sajukulaarnerit",
-    hapticsIntro: "Sajukulaarneerannguit, soorlu qisiariaraangavit iml. oqariartuummik nassitsigaangavit. Taamaallaat oqarasuaammi. Sajukulaarnerit oqarasuaatippit inissiiiffiini aqunneqarsinnaapput.",
+    hapticsIntro: "Sajukulaarneerannguit, soorlu qisuariaraangavit iml. oqariartuummik nassitsigaangavit. Taamaallaat oqarasuaammi. Sajukulaarnerit oqarasuaatippit inissiiffiini aqunneqarsinnaapput.",
 
     languageHeading: "Oqaatsit · Sprog · Language",
     languageIntro: "Theta-mi oqaatsit takutinneqartut toqqakkit. Inuit allataat nutserneqassanngillat. Kalaallisut suli tamakkiisumik nutserneqanngilaq. Nutserneqanngitsut qallunaatut takutinneqarput.",

@@ -176,7 +176,7 @@ export default defineMessages({
       `Theta-mi inuit piviusut naapittarpatit. Ulloq ${date} aallarnerfigalugu allagarsiussanik allanniaruit, oqaaseqarniaruit, qisuariarniaruit, eqimattanut ilaasortanngorniaruit oqariartuutinilluunniit nassiussiniaruit uppernarsarneqarsimasariaqarputit.`,
     sheetMitidHint: "MitID atorlugu minutti ataallugu sivisussuseqarpoq.",
     noMitid: "MitID-mik peqanngilatit?",
-    whyLink: "Sooq kinaassusera uppernarsartariaqarpara",
+    whyLink: "Sooq kinaassusera uppernarsartariaqarpara?",
     mitidPromise:
       "MitID taamaallaat atorparput inuk ataaseq kontonik arlalinnik pilersitsinnginnersoq misissorniarlugu. CPR-normut toqqorneq ajorparput, paasissutissallu allat inuttut ilisarineqarnissannut atorneqarsinnaasut toqqorneq ajorpavut.",
     heldTitle: "Ilaasortanngorusunnerit toqqorneqarpoq",
@@ -194,7 +194,7 @@ export default defineMessages({
     back: "MitID-mut uterit",
     requestFailed: "Qinnuteqaat nassiunneqanngilaq. Misileeqqigit.",
     sentTitle: "Qinnuteqaat nassiunneqarpoq",
-    sentBody: "Videokkut ataatsimiinnissaq qaqugu pissanersoq isumatigiissutiginiarlugu allaffigaatsigit., Ullut 7-it tikillugit ingerlasinnaapput sapinngisamilli piaartumik akissuteqassaagut.",
+    sentBody: "Videokkut ataatsimiinnissaq qaqugu pissanersoq isumaqatigiissutiginiarlugu allaffigaatsigit. Ullut 7-it tikillugit ingerlasinnaapput sapinngisamilli piaartumik akissuteqassaagut.",
     sentOn: (date) => `Nassiunneqarpoq ${date}`,
     // The nudge, once a date is set
     announcedTitle: (date) => `Kinaassutsit ${date} sioqqullugu uppernarsaruk`,
@@ -231,7 +231,7 @@ export default defineMessages({
       `${name} toqqorparput. Uppernarsarneqariaruit peqatigiinneq pilersinneqassaaq. MitID atorlugu minutsi ataaseq inorlugu sivisussuseqarpoq.`,
     launchMeeting:
       "MitID atorsinnaanngikkukku videokkut sivikitsumik kinaanerit uppernarsartissinnaavarput. Peqatigiinnerit pilersinneqassaaq Thetamit uppernarsarneqareeruit.",
-    launchHint: "Peqatigiinneq pilersinneqartinnagu MitID atorlugu illiunerit uppernassassavat.",
+    launchHint: "Peqatigiinneq pilersinneqartinnagu MitID atorlugu illiunerit uppernarsassavat.",
     launchCreated: (name) => `Uppernarsarneqarputit, aamma ${name} pilersinneqareerpoq.`,
     launchCreating: (name) => `Uppernarsarneqarputit. ${name} pilersinneqarpoq…`,
     launchSeeGroups: "Eqimattat peqataaffigisatit takukkit",

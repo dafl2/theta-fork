@@ -29,7 +29,7 @@ export default defineMessages({
     hidden: "Isertorneqarpoq",
     whyTitle: "Sooq isertuunneqarpa?",
     whoSees: "Allattup eqimattallu aqutsisuisa nakkutilliisuisalu kisimik takusinnaavaat.",
-    why: "Akuerineqarnissamik utaqqivoq, eqimattami ilaasortat allagarsiussat oqaaseqaatillu saqqumertinnagit akuereqqaartarmatigit imaluunniit aqutsisumit nakkutilliisumilluunniit isertuunneqarallarpoq.",
+    why: "Akuerineqarnissamik utaqqivoq, eqimattami ilaasortat allagarsiussat oqaaseqaatillu saqqummertinnagit akuereqqaartarmatigit imaluunniit aqutsisumit nakkutilliisumilluunniit isertuunneqarallarpoq.",
     approvalGroup: "Allagarsiussat saqqummertinnagit akuerineqartarput",
     approvalGroupHelp: "Ilaasortat allagarsiussaat oqaaseqaataallu aqutsisumit nakkutilliisumilluunniit akuerineqarnissaasa tungaanut allanit takuneqarsinnaanngillat.",
   },

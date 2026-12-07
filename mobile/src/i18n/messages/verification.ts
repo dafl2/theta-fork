@@ -154,16 +154,16 @@ export default defineMessages({
     heldJoinNoName: "Ilaasortanngorusunnerit toqqorneqarpoq ingerlateqqinneqarumaarlunilu uppernarsarneqarniariaruit.",
     gatedHint: "Uppernarsarneqarsimanissat piumasaqaataavoq",
     heldButton: "Uppernarsaanissamik utaqqivoq",
-    heldCreation: "Uppernarsarneqarniariaruit peqatigiinnut ingerlaannaq ilannguttussatut pilersinneqassaatit.",
+    heldCreation: "Uppernarsarneqaruit peqatigiinnerit erniinnaq pilersinneqassaaq.",
     noMitid: "MitID-qanngilatit?",
-    whyLink: "Sooq kinaassusera uppernarsartariaqarpara",
+    whyLink: "Sooq kinaassusera uppernarsartariaqarpara?",
     mitidPromise:
       "MitID taamaallaat atortarparput inuk ataaseq kontonik arlalinnik pilersitsinnginnersoq misissorniarlugu. CPR-normut toqqorneq ajorparput, paasissutissalluunniit allat kinaassutsinnik paasinninnermut atorneqarsinnaasut toqqorneq ajorpavut.",
     verifyWithMitid: "MitID atorlugu kinaassutsit uppernarsaruk",
     lookAround: "Misissuigit",
     later: "Maannakkuunngitsoq",
     requestTitle: "Theta-mit uppernarsarneqarneq",
-    requestBody: "MitID atorsinnaanngikkukku videokkut sivikitsumik uppernarsaatissinnaavatsigit. Passinni biilernermulluunniit allagartanni inuttut normut allassimasoq assiliissummut takutissavat. Nassissanngilatsigut. Ullut arfineq-marluk ingerlasinnaapput uterfigeqqinnissannut, sapinngisarpulli tamaat piaartumik qinnuteqaatit suliarisariniartapagut.",
+    requestBody: "MitID atorsinnaanngikkukku videokkut sivikitsumik uppernarsaatissinnaavatsigit. Passinni biilernermulluunniit allagartanni inuttut normut allassimasoq assiliissummut takutissavat. Nassissanngilatsigut. Ullut arfineq-marluk ingerlasinnaapput uterfigeqqinnissannut, sapinngisarpulli tamaat piaartumik qinnuteqaatit suliariniartarpagut.",
     reasonLabel: "Sooq MitID atorsinnaanngiliuk?",
     reasonPlaceholder: "Oqaatsit marlussuit naammapput",
     consentShort: "CPR-mik misissuinissamut akuersivunga",
@@ -211,5 +211,6 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "heldConversationJoin", "heldConversation", "joinedConversationToast", "undoConversationJoin",
+    "heldCreation",
   ],
 });

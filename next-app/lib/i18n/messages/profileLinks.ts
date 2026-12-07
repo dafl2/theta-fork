@@ -48,8 +48,8 @@ export default defineMessages({
     urlColumn: "Allassimaffik",
     add: "+ Linkimik ilanngussigit",
     remove: (n) => `Linki ${n} peeruk`,
-    invalid: "Nittartakkap sumiiffia allaguk, assersuutigalugu assersuut.dk",
-    missing: "Linkip allassimaffia allaguk",
-    tooLong: "Linkip allasimaffia takivallaarpoq.",
+    invalid: "Nittartakkap sumiiffia allaguk, assersuutigalugu assersuut.dk.",
+    missing: "Linkip allassimaffia allaguk.",
+    tooLong: "Linkip allassimaffia takivallaarpoq.",
   },
 });

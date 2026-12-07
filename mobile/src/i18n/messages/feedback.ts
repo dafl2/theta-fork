@@ -74,7 +74,7 @@ export default defineMessages({
   },
   kl: {
     giveFeedback: "Utertitsiffiginninneq",
-    underDevelopment: "Theta suli ineriartortinneqarpoq: isummat pingaaruteqarpoq.",
+    underDevelopment: "Theta suli ineriartortinneqarpoq: isummat pingaaruteqarpoq",
     placeholder: "Theta maannamut qanoq isumaqarfigaajuk?",
     modeText: "Allagaq",
     modeVoice: "Nipi",

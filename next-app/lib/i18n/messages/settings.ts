@@ -114,8 +114,7 @@ export default defineMessages({
       "Atuuffiit suli ineriartortinneqarput. Allanngorsinnaapput peersinnaallutilluunniit, immaqalu suli tamakkiisumik ingerlanngillat.",
     experimentalNone: "Maannakkut misiliuteqanngilaq.",
     newsExperimentHeading: "Nutaarsiassat",
-    newsExperimentIntro:
-      "Saqqaata qulaatungaani nutaarsiassanut allaffissiaq: Politiinit,DR-mit TV 2-miillu najukkami nutaarsiassat, najugaqarfinneersut aamma nuna tamakkerlugu tusagassiorfinneersut. Allaaserisaq eqimattanut peqataaffigisannut siammarsinnaavat.",
+    newsExperimentIntro: "Saqqaata qulaatungaani nutaarsiassanut allaffissiaq: Politiinit, DR-mit TV 2-miillu najukkami nutaarsiassat, najugaqarfinneersut aamma nuna tamakkerlugu tusagassiorfinneersut. Allaaserisaq eqimattanut peqataaffigisannut siammarsinnaavat.",
     newsExperimentScope: "Nittartakkami app-imilu atuuppoq, atortutinni tamani.",
     newsExperimentToggle: "Nutaarsiassat ikikkit",
   },
