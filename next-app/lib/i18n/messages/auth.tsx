@@ -125,7 +125,7 @@ export default defineMessages({
         Vi har sendt en mail til {email} med en seks-cifret kode. Skriv den her for at gøre din konto færdig.
       </>
     ),
-    signupCodeInvalid: "Koden er forkert eller udløbet. Bed om en ny kode.",
+    signupCodeInvalid: "Koden er forkert eller udløbet. Har du fået flere mails, så brug koden fra den nyeste. Ellers bed om en ny kode.",
     creatingAccount: "Opretter konto...",
     /** OSO-1390: under every Opret konto (`SignupPrivacyNote`). Information, not a consent: no checkbox. */
     /** The terms of use link first, then the privacy policy (OSO-1390). */
@@ -271,7 +271,7 @@ export default defineMessages({
     realNameHint: "We recommend using your real name",
     openSignupIntro: "Create an account to join in. You choose which groups you want to be part of.",
     signupCodeSent: (email) => <>We&apos;ve sent an email to {email} with a six-digit code. Enter it here to finish your account.</>,
-    signupCodeInvalid: "The code is wrong or has expired. Ask for a new one.",
+    signupCodeInvalid: "The code is wrong or has expired. If you got more than one email, use the code from the newest. Otherwise ask for a new one.",
     creatingAccount: "Creating account…",
     privacyNote: (policy, terms) => (
       <>
