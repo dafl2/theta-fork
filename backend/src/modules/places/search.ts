@@ -74,7 +74,9 @@ export async function searchPlaces(q: string, fetchImpl: typeof fetch = fetch): 
     throw unavailable(`GSearch unreachable: ${(e as Error).name}${typeof code === "string" ? ` ${code}` : ""}`);
   }
   if (!res.ok) throw unavailable(`GSearch ${res.status}`);
-  const body: unknown = await res.json().catch(() => undefined);
+  // The timeout covers the body too: a stalled one is a TimeoutError, not a bad answer.
+  const body: unknown = await res.json().catch((e: Error) => e);
+  if (body instanceof Error) throw unavailable(`GSearch ${res.status}: body ${body.name}`);
   if (!Array.isArray(body)) throw unavailable(`GSearch ${res.status}: not a JSON list`);
 
   const hits: PlaceHit[] = [];

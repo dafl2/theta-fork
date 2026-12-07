@@ -113,7 +113,7 @@ describe("searchPlaces", () => {
     const refused = Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } });
     const cases: [() => Promise<Response>, string][] = [
       [async () => new Response("slow down", { status: 429 }), "GSearch 429"],
-      [async () => new Response("<html>", { status: 200 }), "GSearch 200: not a JSON list"],
+      [async () => new Response("<html>", { status: 200 }), "GSearch 200: body SyntaxError"],
       [async () => new Response("{}", { status: 200 }), "GSearch 200: not a JSON list"],
       [async () => Promise.reject(refused), "GSearch unreachable: TypeError ECONNRESET"],
     ];
