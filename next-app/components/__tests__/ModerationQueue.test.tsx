@@ -497,6 +497,17 @@ describe("several reports of the same content", () => {
     await waitFor(() => expect(document.querySelector("#anmeldelse-62")).not.toBeNull());
     expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("set");
   });
+
+  it("shows a note kept for the case after a tab switch, rather than sending it unseen", async () => {
+    serveQueue([flaggedPost(71, 8170)]);
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: "gemt" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Alle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Afventer" }));
+    expect(await screen.findByRole("textbox", { name: "Note" })).toHaveValue("gemt");
+  });
 });
 
 /**

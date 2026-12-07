@@ -585,7 +585,9 @@ function FlagCard({
   const t = useT(m);
   const tc = useT(common);
   const locale = useLocale();
-  const [showNote, setShowNote] = useState(false);
+  // A note already written for this case (kept across a refetch or a tab
+  // switch) is shown, never sent unseen.
+  const [showNote, setShowNote] = useState(note !== "");
   /**
    * The rule this card's Skjul/Slet will cite (OSO-648) — seeded from the
    * REPORTER's claim so upholding a report is one click. Local to the card:
