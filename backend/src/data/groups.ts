@@ -664,48 +664,41 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                                 AND em.user_id = ${viewerId}
                                 AND em.is_content_visible
                            ))
-                      ) OR EXISTS (
+                      ) OR (EXISTS (
                         SELECT 1 FROM event_rsvps ear
-                          JOIN events eae ON eae.id = ear.event_id
                          WHERE ear.event_id = pcv.id
                            AND ear.user_id = ${viewerId}
                            AND ear.status IN ('going', 'interested')
-                           AND ((
-                             eae.is_public
-                             AND NOT eae.is_private
-                             AND EXISTS (
-                               SELECT 1 FROM event_groups epg
-                                 JOIN groups epgg ON epgg.id = epg.group_id
-                                WHERE epg.event_id = eae.id
-                                  AND epgg.deleted_at IS NULL
-                                  AND epgg.allow_public_posts
-                                  AND (epgg.parent_id IS NULL OR epgg.audience = 'open')
-                             )
-                           ) OR EXISTS (SELECT 1 FROM events evg WHERE evg.id = eae.id AND evg.groupless))
-                           AND NOT EXISTS (SELECT 1 FROM event_removals evr
-                                            WHERE evr.event_id = eae.id AND evr.user_id = ${viewerId})
-                      ))
+                      ) AND ((
+                        pcv.is_public
+                        AND NOT pcv.is_private
+                        AND EXISTS (
+                          SELECT 1 FROM event_groups epg
+                            JOIN groups epgg ON epgg.id = epg.group_id
+                           WHERE epg.event_id = pcv.id
+                             AND epgg.deleted_at IS NULL
+                             AND epgg.allow_public_posts
+                             AND (epgg.parent_id IS NULL OR epgg.audience = 'open')
+                        )
+                      ) OR pcv.groupless)
+                        AND NOT EXISTS (SELECT 1 FROM event_removals evr
+                                         WHERE evr.event_id = pcv.id AND evr.user_id = ${viewerId})))
                     END
-                    OR (EXISTS (
+                    OR ((pcv.invite_only AND EXISTS (
                       SELECT 1 FROM event_invitees evi
-                        JOIN events evie ON evie.id = evi.event_id AND evie.invite_only
                         JOIN users eviu ON eviu.id = ${viewerId}
                        WHERE evi.event_id = pcv.id
                          AND evi.email = lower(btrim(eviu.email))
                          AND eviu.active
                          AND NOT eviu.staged
                          AND eviu.deleted_at IS NULL
-                    ) AND NOT EXISTS (SELECT 1 FROM events evg WHERE evg.id = pcv.id AND evg.groupless))
-                    OR EXISTS (
-                      SELECT 1 FROM events evo
-                       WHERE evo.id = pcv.id
-                         AND evo.groupless
-                         AND (evo.author_id = ${viewerId}
-                              OR (EXISTS (SELECT 1 FROM event_editors evoe
-                                           WHERE evoe.event_id = evo.id AND evoe.user_id = ${viewerId})
-                                  AND NOT EXISTS (SELECT 1 FROM event_removals evr
-                                                   WHERE evr.event_id = evo.id AND evr.user_id = ${viewerId})))
-                    )
+                    )) AND NOT pcv.groupless)
+                    OR COALESCE(pcv.groupless
+                       AND (pcv.author_id = ${viewerId}
+                            OR (EXISTS (SELECT 1 FROM event_editors evoe
+                                         WHERE evoe.event_id = pcv.id AND evoe.user_id = ${viewerId})
+                                AND NOT EXISTS (SELECT 1 FROM event_removals evr
+                                                 WHERE evr.event_id = pcv.id AND evr.user_id = ${viewerId}))), false)
                   )
              )
            )
