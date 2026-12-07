@@ -303,3 +303,14 @@ export function mitidEarlier(prev: (MitidFlowRecord & { outcome?: unknown }) | n
   if (!prev || prev.userId !== userId || prev.outcome) return [];
   return [{ state: prev.state, startedAt: prev.startedAt }, ...(prev.earlier ?? [])].filter((e) => flowLive(e.startedAt, nowMs)).slice(0, 5);
 }
+
+/**
+ * ANDROID: THETA IS BACK IN FRONT, AND NO LINK CAME. The MitID tab runs in a
+ * task of its own (expo-web-browser's proxy activity), so it is still open
+ * behind Theta: the member came back by the app's icon or the app list instead
+ * of the tab, often after approving in the MitID app. Worth telling them only
+ * while THIS flow is live and unanswered (src/settings/mitid.ts `promptStillOpen`).
+ */
+export function mitidStillOpen(rec: (MitidFlowRecord & { outcome?: unknown }) | null, state: string, nowMs: number): boolean {
+  return !!rec && rec.state === state && !rec.outcome && flowLive(rec.startedAt, nowMs);
+}

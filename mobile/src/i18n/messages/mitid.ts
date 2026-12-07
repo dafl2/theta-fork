@@ -26,6 +26,15 @@ export default defineMessages({
     windowFailed: "MitID-vinduet kunne ikke åbnes. Prøv igen.",
     mitidUnavailable: "MitID kunne ikke indlæses. Vent et øjeblik og prøv igen.",
     flowExpired: "MitID-forløbet er udløbet. Prøv igen.",
+    // Android: Theta came back in front with the MitID tab still open behind it (mitid.ts `promptStillOpen`).
+    stillOpenTitle: "MitID er ikke gjort færdig",
+    stillOpenBody:
+      "Har du godkendt i MitID-appen? Så gå tilbage til MitID-vinduet: åbn oversigten over dine åbne apps, og vælg browservinduet med MitID. Ellers kan du starte forfra.",
+    startOver: "Start forfra",
+    // Next to the MitID buttons until the Android fix is in the store build (MitidTrouble.tsx).
+    troubleTitle: "Driller MitID?",
+    troubleBody:
+      "Vi oplever desværre, at MitID ikke virker for visse brugere gennem appen. Vi er i gang med at fikse det, og i mellemtiden kan du verificere din bruger i en browser på din computer på https://app.theta.dk/",
   },
   en: {
     failed: "Verification failed",
@@ -47,6 +56,13 @@ export default defineMessages({
     windowFailed: "The MitID window couldn't be opened. Please try again.",
     mitidUnavailable: "MitID couldn't be loaded. Wait a moment and try again.",
     flowExpired: "Your MitID session has expired. Please try again.",
+    stillOpenTitle: "MitID isn't finished",
+    stillOpenBody:
+      "Have you approved in the MitID app? Then go back to the MitID window: open the overview of your open apps and pick the browser window with MitID. Otherwise you can start over.",
+    startOver: "Start over",
+    troubleTitle: "Trouble with MitID?",
+    troubleBody:
+      "Unfortunately, MitID doesn't work in the app for some members. We're fixing it; meanwhile you can verify your account in a browser on your computer at https://app.theta.dk/",
   },
   kl: {
     failed: "Uppernarsaaneq iluatsinngilaq",
@@ -68,9 +84,17 @@ export default defineMessages({
     windowFailed: "MitID-ip igalaasaa ammarneqarsinnaanngilaq. Misileeqqigit.",
     mitidUnavailable: "MitID ammarneqarsinnaanngilaq. Sivikitsumik utaqqigit misileeqqillutillu.",
     flowExpired: "Misileeqqigit.",
+    // Not yet translated: Greenlandic readers see the Danish (`klPending`).
+    stillOpenTitle: "MitID isn't finished",
+    stillOpenBody:
+      "Have you approved in the MitID app? Then go back to the MitID window: open the overview of your open apps and pick the browser window with MitID. Otherwise you can start over.",
+    startOver: "Start over",
+    troubleTitle: "Trouble with MitID?",
+    troubleBody:
+      "Unfortunately, MitID doesn't work in the app for some members. We're fixing it; meanwhile you can verify your account in a browser on your computer at https://app.theta.dk/",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "mitidUnavailable", "takeoverBody", "takeoverConfirm", "takeoverConsequence", "takeoverOtherAccount", "takeoverOtherEmail", "takeoverTitle",
+    "mitidUnavailable", "startOver", "stillOpenBody", "stillOpenTitle", "takeoverBody", "takeoverConfirm", "takeoverConsequence", "takeoverOtherAccount", "takeoverOtherEmail", "takeoverTitle", "troubleBody", "troubleTitle",
   ],
 });
