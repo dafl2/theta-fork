@@ -834,11 +834,12 @@ const schema = z.object({
   /**
    * The address search provider's settings, read by `GET /places/search`.
    * Without the token the route answers 503 `placesUnavailable` and the pin
-   * picker falls back to the area. The provider is being switched, so the
-   * variable names are provisional and the URL is config.
+   * picker falls back to the area. The token is a Dataforsyningen API key
+   * with access to Bifrost (one made under an organisation lasts up to two
+   * years, one under a personal account 14 days).
    */
   DATAFORSYNINGEN_TOKEN: z.string().optional(),
-  PLACES_SEARCH_URL: z.string().url().default("https://api.dataforsyningen.dk/rest/gsearch/v2.0"),
+  BIFROST_URL: z.string().url().default("https://bifrost.dataforsyningen.dk"),
 
   // MitID (Criipto/Idura OIDC).
   /**

@@ -266,7 +266,7 @@ const CATALOGUE = {
   searchTimedOut: 503,
   /**
    * ADDRESS SEARCH (OSO-1342): no Dataforsyningen token is configured, or
-   * GSearch answered non-2xx, failed or did not answer within 5 s. The answer
+   * Bifrost answered non-2xx, failed or did not answer within 5 s. The answer
    * is unknown, not "no addresses"; the pin picker offers the area instead.
    */
   placesUnavailable: 503,
