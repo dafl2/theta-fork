@@ -20011,6 +20011,16 @@
               }
             ]
           },
+          "clientInfo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -20210,6 +20220,7 @@
           "imageUrls",
           "transcript",
           "transcribedAt",
+          "clientInfo",
           "status",
           "linearIssueIdentifier",
           "linearIssueUrl",
