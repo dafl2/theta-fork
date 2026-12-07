@@ -23,6 +23,7 @@ import {
   suspensionInForce,
   type ViewerId,
   ownPostExcluded,
+  eventRowSql,
 } from "../db/visibility.ts";
 import {
   type CursorPosition,
@@ -1281,7 +1282,7 @@ const membershipColumns = (viewerId: ViewerId) => ({
     SELECT json_build_object('id', mve.id, 'title', mve.title) FROM events mve
      WHERE mve.id = "memberships"."via_event_id"
        AND mve.deleted_at IS NULL
-       AND ${eventVisible(sql`mve.id`, sql`mve.is_private`, sql`mve.is_public`, viewerId)})`,
+       AND ${eventVisible(sql`mve.id`, sql`mve.is_private`, sql`mve.is_public`, viewerId, eventRowSql("mve"))})`,
   joinedVia: sql<MembershipRow["joinedVia"]>`(
     SELECT json_build_object(
              'group', json_build_object('id', mvg.id, 'name', mvg.name),

@@ -27,6 +27,7 @@ import {
   publishedRow,
   publishedSql,
   suspensionInForce,
+  eventRowSql,
 } from "../db/visibility.ts";
 import { timestampKey, type CursorPosition } from "../http/cursor.ts";
 import { isSealed } from "../crypto/dm/cipher.ts";
@@ -4163,7 +4164,7 @@ async function senderContextsFor(
                   WHEN 'organizer' THEN ${organizes(sql`scu.id`)}
                   ELSE ${organizes(sql`${viewer}`)}
                 END)
-           AND ${eventVisible(sql`sce.id`, sql`sce.is_private`, sql`sce.is_public`, viewer)}
+           AND ${eventVisible(sql`sce.id`, sql`sce.is_private`, sql`sce.is_public`, viewer, eventRowSql("sce"))}
          ORDER BY sca.at DESC
          LIMIT 1
       ) scx ON true
