@@ -73,6 +73,8 @@ export function EventFeedCard({
     summary.interestedCount > 0 ? interestedCountLabel(summary.interestedCount, locale) : null,
   ].filter(Boolean);
 
+  // A cover that fails twice (RetryImg) is the same colour as no cover.
+  const noCover = <div aria-hidden className={`${compact ? "size-16 rounded-lg" : "w-24 sm:w-32"} shrink-0 bg-violet-400`} />;
   return (
     <article aria-label={event.title} className={`bg-surface rounded-card border border-border${showGroup ? " max-sm:border-feed-edge" : ""}`}>
       {showGroup && post.group && <GroupTab group={post.group} stepsBack={groupTabStepsBack} />}
@@ -123,10 +125,10 @@ export function EventFeedCard({
               src={event.coverUrl}
               alt=""
               className={compact ? "size-16 shrink-0 rounded-lg object-cover" : "w-24 sm:w-32 shrink-0 object-cover"}
-              fallback={<div aria-hidden className={`${compact ? "size-16 rounded-lg" : "w-24 sm:w-32"} shrink-0 bg-violet-400`} />}
+              fallback={noCover}
             />
           ) : (
-            <div aria-hidden className={`${compact ? "size-16 rounded-lg" : "w-24 sm:w-32"} shrink-0 bg-violet-400`} />
+            noCover
           )}
           <div className={compact ? "min-w-0 group-hover:[&_h3]:underline" : "min-w-0 p-3"}>
             <p className="text-xs font-medium text-primary uppercase">
