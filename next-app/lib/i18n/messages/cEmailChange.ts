@@ -47,7 +47,7 @@ export default defineMessages({
     changed: "Najukkanni e-mailit taarserneqarpoq",
     failed: "Iluatsinngilaq. Misileeqqigit.",
     password: "Isissutissat",
-    proofIntro: (email) => `${klCase(email, "-mi", "-imi")} nassiussiffissanniittoq kode atorlugu kinaanerit uppernarsaqqaaruk.`,
+    proofIntro: (email) => `${klCase(email, "-mi", "-imi")} nassiussiffissanniittoq kodi atorlugu kinaanerit uppernarsaqqaaruk.`,
     sendProofCode: "Kode maanna nassiussiffissatut atukkannut nassiuguk.",
   },
 });

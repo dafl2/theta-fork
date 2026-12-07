@@ -1,4 +1,4 @@
-import { defineMessages, klCase } from "../lib/i18n.ts";
+import { defineMessages, klCase, klClock } from "../lib/i18n.ts";
 
 /**
  * Greenlandic case endings on a name that is content (a group, a person):
@@ -355,13 +355,12 @@ export default defineMessages({
       group ? `${klIn(group)} akuerineqarputit` : "Eqimattami akuerineqarputit",
     membershipSuspended: (group, until, reason) =>
       `${group ? klIn(group) : "Eqimattami"} allannissannut tunuartitaagallarputit` +
-      (until ? ` ${klCase(until, "-p", "-ip")} tungaanut` : "") +
+      (until ? ` ${klClock(until, "-p", "-ip")} tungaanut` : "") +
       (reason ? `. Pissutaasoq: ${reason}` : ""),
     membershipSuspensionEnded: (group) =>
       `${group ? klIn(group) : "Eqimattami"} allassinnaanngoqqipputit`,
     membershipSuspensionEndedRejoin: (group) =>
       `${group ? klIn(group) : "Eqimattami"} ilaasortanngoqqissinnaanngorputit`,
-    // Unreviewed Greenlandic (OSO-1527)
     groupReportResolved: (group) =>
       `Thetami sulisuisa ${group ? klCase(group, "-mik", "-imik") : "eqimattamik"} nalunaaruteqarsimaneq misissorpaat`,
     appNotification: (app, text) => `${app}: ${text}`,

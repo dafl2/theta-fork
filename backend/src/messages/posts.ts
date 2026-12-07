@@ -174,11 +174,12 @@ export default defineMessages({
     cannotReportOwn: "Illit imarisannittut nalunaarutigisinnaanngilatit.",
     moderatorsActDirectly: "Nakkutilliisut nalunaarutiginninnatik toqqaannartumik iliuuseqartarput.",
     alreadyReported: "Imarisaq una nalunaarutigereerpat.",
-    // English until translated: no guessed Greenlandic.
     illegalOtherNeedsText: "Suna inatsisini unioqqutinneqarnersoq pillugu naatsumik allagit Alla toqqarlugu",
     onlyModeratorsEditWords: "Oqaatsit allattorsimaffiat nakkutilliisut kisimik aaqqissorsinnaavaat.",
     wordAlreadyListed: "Oqaaseq allattorsimaffimmeereerpoq.",
     reportAlreadyResolved: "Nalunaarutiginninneq suliarineqareerpoq.",
     ruleNotInGroup: "Malittarisassaq eqimattami uani nassaassaanngilaq.",
   },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: ["illegalOtherNeedsText"],
 });

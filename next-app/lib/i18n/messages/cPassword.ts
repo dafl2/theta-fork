@@ -56,7 +56,7 @@ export default defineMessages({
     chooseTitle: "Isissutissamik toqqaagit",
     chooseIntro: "Linki emailimiittoq atorlugu iserputit. Isissutissamik toqqaagit, taanna atorlugu iserniaruit.",
     chosen: "Isissutissat toqqarneqarpoq. Atuuffinnit allanit tamanit anisinneqarputit.",
-    codeIntro: (email) => `Kode ${klCase(email, "-mut", "-imut")} nassiussarput atorlugu illiunerit uppernarsaruk.`,
+    codeIntro: (email) => `Kodi ${klCase(email, "-mut", "-imut")} nassiussarput atorlugu illiunerit uppernarsaruk.`,
     checkCode: "Kodi misissoruk misileeqqillutillu.",
   },
 });

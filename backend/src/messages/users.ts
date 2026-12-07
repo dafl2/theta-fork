@@ -78,7 +78,6 @@ export default defineMessages({
 
     searchTypesEmpty: "Suussuseq minnerpaamik ataaseq taaguk, imaluunniit uuttuut ilanngunnagu.",
     searchUnknownType: (type) => `Suussuseq ilisimaneqanngitsoq: ${type}.`,
-    // Unreviewed Greenlandic
     searchPerTypeNoCursor: "perType quppernermik ataatsimik tunniussivoq, cursor atorlugu qupperneqarsinnaanngilaq.",
   },
 });

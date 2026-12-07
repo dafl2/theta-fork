@@ -62,7 +62,7 @@ export default defineMessages({
     confirmPassword: "Isissutissannik uppernarsaruk",
     deleting: "Peerneqarpoq...",
     deleteMyAccount: "Kontora peeruk",
-    codeIntro: (email) => `Isissutissaqanngilatit taamaammat kode ${klCase(email, "-mi", "-imi")} nassiussarput uppernarsassavat.`,
+    codeIntro: (email) => `Isissutissaqanngilatit taamaammat kodi ${klCase(email, "-mi", "-imi")} nassiussarput uppernarsassavat.`,
     checkCode: "Kodi misissoruk misileeqqillutillu.",
   },
 });

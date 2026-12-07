@@ -449,8 +449,8 @@ export default defineMessages({
     // glossary (kodi, Nangiguk, Uterit, Kontomik pilersitsigit, eqimattat,
     // pisussat); the pitch lines are machine-assisted and want a reviewer.
     signInHeading: "Theta-mut iserit",
-    sendCode: "Kodemik ataasiaannartakkamik nassitigit",
-    askCodeHeading: "Kodemik e-mailikkut nassiussititsigit",
+    sendCode: "Kodimik ataasiaannartakkamik nassitigit",
+    askCodeHeading: "Kodimik e-mailikkut nassiussititsigit",
     askCodeIntro: "E-mailit allaguk, taava kodimik isissutissannik nassitsissaagut.",
     sendCodeButton: "Kodimik ataasiaannartakkamik nassiussigit",
     newHere: "Theta-mi nutaajuvit? Kontomik pilersitsigit",
@@ -473,5 +473,6 @@ export default defineMessages({
   klPending: [
     "codeInvalid", "codeSent", "linkRetiredIntro", "linkRetiredTitle",
     "pitchHeadline", "privacyNote", "signedInAsOther", "signupCodeSent",
+    "askCodeIntro",
   ],
 });

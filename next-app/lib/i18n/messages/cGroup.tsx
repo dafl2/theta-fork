@@ -204,9 +204,7 @@ export default defineMessages({
     // Unreviewed Greenlandic (2026-11-05, OSO-1430).
     noPublicPlacesYet: "Suli eqimattat tamanut ammasut inissiiffimmik toqqaasimanngillat.",
     groupWord: () => "eqimattat",
-    // Unreviewed Greenlandic (2026-10-26): "Gå til gruppen" is Eqimattamukarit (cPost).
     openGroup: (name) => klCase(name, "-mukarit", "-imukarit"),
-    // Unreviewed Greenlandic (2026-10-26): "takutikkit" as in showOnMap.
     showNearestResult: "Inerneq qaninneq takutiguk",
     // Unreviewed Greenlandic (2026-10-26): the old map line's "inissiiffeqanngitsut".
     withoutLocation: (_n, count) => `${klCase(count, "-mut", "-imut")} inissiiffissaqanngilaq`,
@@ -239,4 +237,6 @@ export default defineMessages({
     shareGroup: "Eqimattaq siammaruk",
     hiddenLinkNote: "Eqimattat ujaasinermi siunnersuutinilu takussaanngillat - linkimik pigisallit kisiisa nassaarisinnaavatit",
   },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: ["withoutLocation"],
 });

@@ -1,6 +1,6 @@
 import { EMOJI_CATEGORIES, type EmojiCategory } from "../../../../next-app/lib/emoji/categories";
 import { joinList } from "../../../../next-app/lib/joinList";
-import { defineMessages, klCase, klNum } from "../core";
+import { defineMessages, klCase, klClock, klNum } from "../core";
 
 /** Beskeder: the inbox, a thread, new message, the sheets. */
 export default defineMessages({
@@ -639,7 +639,7 @@ export default defineMessages({
     muteFor: (hours) => (hours === 1 ? "Nal.ak. ataatsimi" : `Nal.ak. ${klNum(hours, "-ni", "-ini")}`),
     muteUntilTurnedOn: "Nammineerlunga ikinnissaata tungaanut",
     unmuteUntil: (when) => `Nipaa ikiguk (${when} tikillugu qaminngavoq)`,
-    mutedOnUntil: (when) => `${klCase(when, "-mut", "-imut")} nipaa qaminngavoq`,
+    mutedOnUntil: (when) => `${klClock(when, "-mut", "-imut")} nipaa qaminngavoq`,
     wantsToMessage: "Ilinnut allakkusuppoq · ",
     aboutConversation: "Oqaloqatigiinneq pillugu",
     // Unreviewed Greenlandic (OSO-1135).
@@ -870,5 +870,6 @@ export default defineMessages({
     "joinHeldNote", "getVerified", "newGroupChatHeading", "goToConversation", "directLinkHelp",
     "disableLink", "disableLinkTitle", "disableLinkBody", "linkDisabled", "disableLinkFailed",
     "reportIntroStaff",
+    "requestNotice",
   ],
 });
