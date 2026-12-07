@@ -81,8 +81,4 @@ export default defineMessages({
     gapBioHint: "Illit pillutit titarnerit marlussuit.",
     completeProfile: "Profilit immersoruk",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "hideNudge",
-  ],
 });

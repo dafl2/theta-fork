@@ -175,7 +175,7 @@ export default defineMessages({
     signingIn: "Isertinneqarputit...",
     signIn: "Iserit",
     sending: "Nassiunneqarpoq...",
-    checkEmail: "E-mailit misissukkit",
+    checkEmail: "E-mailit takujuk",
     invitationHeld: "Qaaqqusaavutit. Iserit, taava kingorna ammassaaq.",
     invitationNewcomer: "Theta-mi nutaajuvit? Qaaqqusissut atorlugu kontomik pilersitsigit",
     // Unreviewed Greenlandic (OSO-1257), logged in docs/i18n/glossary-kl.md.
@@ -192,17 +192,17 @@ export default defineMessages({
     codeResent: "E-mailimik nutaamik nassiussaqarpugut.",
     privacyPolicy: "Namminermut paasissutissat pillugit politikki",
     // Unreviewed Greenlandic (2026-11-27, the app's front door): the web's lines, and the glossary's words.
-    pitchHeadline: "Inuiaqatigiinnit piginneqartoq,\niluanaarniutiginngitsoq, inunnut attaveqaatinut pioreersunut taarsiullugu",
+    pitchHeadline: "Tamat pigisaat, inuit attaveqatigiittarfiisa atuuttut saniatigut periarfissat iluanaarniutaanngitsut",
     pitchOwned:
-      "Theta kooperativimit Os & Data-mit sananeqarpoq. DTU Computerome-mi toqqorneqarpoq, Danmarkimi aningaasaateqarfinnit aningaasalersorneqarpoq aamma Danmarkimi innuttaasut peqatigiiffiinit piginneqarluni.",
+      "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU-,,i Computerome-miippoq toqqorneqartarluni, danskit aningaasaateqarfiinit aningaasalersugaavoq danskitullu innuttaassusillit kattuffiinit peqatigiillutik pigisaraat",
     pitchFeatures:
       "Theta-mi eqimattanik pisussanillu pilersitsisinnaavugut allaqatigiissinnaallutalu, soorlu Facebook-imi, Messenger-imi, WhatsApp-imi Signal-imiluunniit.",
-    pitchFeedback: "Theta suli ineriartortipparput, suut atuuttut suullu atuutinngitsut oqaluttuarigukkit qujassaagut.",
+    pitchFeedback: "Theta suli ineriartortipparput qujanassaqaarlu oqaluttuarisinnaasuugukkit suut iluatsinnersut suullu iluatsissimannginnersut.",
     pitchPoint: (n, of) => `${n} / ${of}`,
     createAccount: "Kontomik pilersitsigit",
     signInHeading: "Theta-mut iserit",
-    sendCode: "Kodi e-mailikkut nassiutiguk",
-    askCodeIntro: "E-mailit allaguk, taava kodimik iserfissatut atugassannik nassitsissaagut.",
+    sendCode: "Kodimik ataasiartakkamik nassitigit",
+    askCodeIntro: "E-mailit allaguk taava kodimik isissutissannik nassitsissaagut",
     continueLabel: "Nangiguk",
     enterCode: "Kodi allaguk",
     loginCodeSent: (email) => <>Najugaq taanna kontoqarfiuppat {email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut.</>,
@@ -228,10 +228,10 @@ export default defineMessages({
     // Only the first half of the Danish ("no connection"), until a reviewer words "showing what was last loaded".
     // OSO-1068, from the glossary's words (docs/i18n/glossary-kl.md), not yet read by the reviewer.
     offlineShowingKept: "Attaveqanngilaq — toqqorneqarsimasut takutinneqarput",
-    notSavedTitle: "Oqarasuaammi matumani toqqorneqanngilaq",
-    notSavedText: "Attaveqanngilaq, una suli aaneqanngilaq. Takutinneqassaaq attaveqaqqikkuit.",
-    offlineTitle: "Attaveqanngilaq",
-    offlineText: "Toqqorneqarsimasut takutinneqarput. Nutaat takutinneqassapput attaveqaqqikkuit.",
+    notSavedTitle: "Oqarasuuaammi toqqorneqanngillat",
+    notSavedText: "Attaveqanngilatit app-illu siornatigut aasimanngilaa. Attavinikkuit saqqummeqqissapput.",
+    offlineTitle: "Attaveqanngilatit",
+    offlineText: "Kingullermik aasat app-imi takusinnaavatit. Attavineqqikkuit nutaanik saqqummertoqassaaq.",
     error: (e) =>
       ({
         invalidCredentials: "Iserneq ajutoorpoq. E-mailip adressia isissutissarlu misissukkit.",
@@ -251,10 +251,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "askCodeIntro", "checkEmail", "close", "codeResent", "creatingAccount",
-    "enterCode", "error", "invitationHeld", "invitationNewcomer", "loginCodeSent", "noMail",
-    "notSavedText", "notSavedTitle", "notice", "offlineShowingKept", "offlineText", "offlineTitle",
-    "pitchFeatures", "pitchFeedback", "pitchHeadline", "pitchOwned", "pitchPoint", "privacyNote",
-    "publicLinkHeld", "readInBrowser", "sendAgain", "sendCode", "signupCodeSent", "signupIntro",
+    "error", "loginCodeSent", "notice", "privacyNote", "publicLinkHeld", "signupCodeSent",
   ],
 });

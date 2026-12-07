@@ -54,13 +54,13 @@ export default defineMessages({
     mismatch: "Isissutissat assigiinngillat.",
     changing: "Allanngortinneqarpoq",
     chooseTitle: "Isissutissamik toqqaagit",
-    chooseIntro: "E-mailikkut linkimik iserputit. Isissutissaq atorlugu aamma iserusukkuit, isissutissamik toqqaagit.",
-    chosen: "Isissutissat toqqarneqarpoq. Atortuni allani tamani anisinneqarputit.",
+    chooseIntro: "Linki emailimiittoq atorlugu iserputit. Isissutissamik toqqaagit, taanna atorlugu iserniaruit.",
+    chosen: "Isissutissat toqqarneqarpoq. Atuuffinnit allanit tamanit anisinneqarputit.",
     codeIntro: (email) => `Kodi ${email}-mut nassiussatsinnik illit tassaanerit uppernarsaruk.`,
     checkCode: "Kodi misissoruk misileeqqillutillu.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "checkCode", "chooseIntro", "chosen", "codeIntro",
+    "codeIntro",
   ],
 });

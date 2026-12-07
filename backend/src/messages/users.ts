@@ -64,7 +64,7 @@ export default defineMessages({
       "Theta-mi aqutsisuuvutit kingulleq. Kontot peertinnagu alla " +
       "aqutsisunngortiguk.",
     invalidLocation: "Inissiiffik atorsinnaanngitsoq.",
-    invalidLink: "Nittartakkap najugaa allaguk, soorlu eksempel.dk.",
+    invalidLink: "Nittartakkap sumiiffia allaguk, assersuutigalugu assersuut.dk",
     linkTooLong: (n) => `Najugaq takivallaarpoq (annerpaamik naqinnerit ${n}).`,
     tooManyLinks: (n) => `Linkit ${n} sinnerlugit pisinnaanngilatit.`,
 
@@ -83,6 +83,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "invalidLink", "linkTooLong", "searchPerTypeNoCursor", "tooManyLinks",
+    "linkTooLong",
   ],
 });

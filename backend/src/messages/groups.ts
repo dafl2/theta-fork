@@ -183,8 +183,8 @@ export default defineMessages({
   },
   kl: {
     // Unreviewed Greenlandic (OSO-1524)
-    followPublicOnly: "Eqimattanut tamanut ammasunut kisimi malinnaasinnaavutit.",
-    followMember: "Eqimattami ilaasortaavutit, tamaasalu pigereersimavatit.",
+    followPublicOnly: "Taamaallaat eqimattat tamanut ammasut malinnaaffigisinnaavatit.",
+    followMember: "Eqimattami ilaasortaareerputit tamaasalu pisareerlugit.",
     // Unreviewed Greenlandic (OSO-1527)
     groupReportDuplicate: "Eqimattaq nalunaarutigereerpat. Theta-p sulisui misissuipput.",
     memberToPost: "Ilanngussillutit allanniaruit eqimattamut ilaasortaasiaqarputit.",
@@ -211,9 +211,9 @@ export default defineMessages({
     notParentMemberFlip: (parent: string) =>
       `${klCase(parent, "-mi", "-imi")} ilaasortaanngilatit, taamaattumik eqimattaq ilaasortanut kisimi atuuttussanngortissinnaanngilat.`,
     moveNeedsBothAdmin: "Eqimattani marluusuni aqutsisuussaatit.",
-    theParentGroup: "eqimattat pingaarnerit",
+    theParentGroup: "Eqimattaq pingaarneq",
     detachNeedsPrivacy: "Eqimattaq tamanut ammasuussanersoq, matoqqasuussanersoq toqqortaassanersorluunniit toqqaruk.",
-    personalLinkMembersOnly: "Eqimattat ataaniittut ilaasortanut kisimi atuuttut linkimi inummut tunngasumi innersuussutigineqarsinnaanngillat.",
+    personalLinkMembersOnly: "Eqimattat ataaniittut ilaasortanut taamaallaat atuuttut linkimi nammineq pigisami innersuussutigineqarsinnaanngillat.",
     chooseSubgroup: "Eqimattat ataaniittut minnerpaamik ataatsit toqqakkit.",
     notSubgroups: "Eqimattat toqqakkat arlaannaalluunniit eqimattami uani eqimattat ataanniittuunngillat.",
 
@@ -225,7 +225,7 @@ export default defineMessages({
     tooManyRules: (max) => `Eqimattat annerpaamik ${max}-inik sinnerlugit malittarisassaqarsinnaapput.`,
 
     bannedFromGroup: "Eqimattanut ukununnga ilaajunaarsitaavutit.",
-    reviewAccountStaysInItsGroups: "Konto misiliut una eqimattani misiliutini namminerisamini kisimi atorneqarsinnaavoq.",
+    reviewAccountStaysInItsGroups: "Konto misiliut eqimattani nammineq misiliutigisani taamaallaat atorneqarsinnaavoq.",
     memberSuspended: (until: string) =>
       `${until} tikillugu eqimattami allanissamut tunuartitaavutit.`,
     rejoinAfterSuspension: (until: string) =>
@@ -257,7 +257,7 @@ export default defineMessages({
     invalidInviteeEmail: (email) => `E-mail atorsinnaanngitsoq: ${email}`,
     enterYourEmail: "E-mailit allaguk.",
     groupCreationLinkInvalid: "Linki atorneqareerpoq imaluunniit atorunnaareerpoq. Eqimattaq pilersinniarukku immersugassaq immersoqqiguk.",
-    groupCreationCodeInvalid: "Kodi eqqortuunngilaq imaluunniit atorunnaarpoq. Kodi misissoruk, imaluunniit nutaamik pigit.",
+    groupCreationCodeInvalid: "Kodi kukkusuuvoq atorunnaarsimalluniluunniit. Kodi misissoruk nutaamilluunniit piniarit.",
     invitationJustSent: "Qaaqqusissut nassiunneqaqqammerpoq. Utaqqilaarliarlutit misileeqqigit.",
     invitationForOtherEmail: "Qaaqqusissut e-mailimut allamut nassiunneqarpoq.",
     invitationUsed: "Qaaqqusissut atorneqareerpoq.",
@@ -270,21 +270,15 @@ export default defineMessages({
     recommendOwnGroupsOnly: "Eqimattat nammineq ilaasortaaffigisatit kisiisa inassutigisinnaavatit.",
     descriptionTooLong: (n) => `Nassuiaat naqinnernik ${n} sinnerlugit imaqarsinnaanngilaq.`,
     // Not yet through a kl review round (OSO-594).
-    sidebarCardTitleRequired: "Allagaq tamarmi qulequtaqartariaqarpoq.",
-    sidebarCardBodyRequired: "Allagaq tamarmi imaqartariaqarpoq.",
+    sidebarCardTitleRequired: "Allagartat tamarmik taaguuteqassapput.",
+    sidebarCardBodyRequired: "Allagartat tamarmik allassimasoqartussaapput.",
     // Draft, not yet through a kl review round (OSO-1510).
-    sidebarCardGroupsRequired: "Allakkamut eqimattamik minnerpaamik ataatsimik toqqaagit.",
+    sidebarCardGroupsRequired: "Allagartamut eqimattamik ikinnerpaamik ataatsimik toqqaagit.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "ancestorOrParent", "audienceTopLevel", "cannotPromoteSuspended", "cannotSuspendStaff",
-    "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
-    "followPublicOnly", "groupChatInCall", "groupCreationCodeInvalid", "groupCreationLinkInvalid",
-    "groupReportDuplicate", "hiddenGroupsPerDay", "invalidInviteeEmail", "latLngTogether", "listedGroupsPerDay", "memberSuspended",
-    "moveNeedsBothAdmin", "noRightToInvite", "notParentMemberFlip", "notSuspended",
-    "onlyAdminsDeleteGroupChat", "onlyParentGroupsBroadcast",
-    "personalLinkMembersOnly", "pinOutsideDenmark", "rejoinAfterSuspension",
-    "reviewAccountStaysInItsGroups", "sidebarCardBodyRequired", "sidebarCardGroupsRequired",
-    "sidebarCardTitleRequired", "suspendOnlyActive", "theParentGroup", "tooManyInvitations", "userExpelled",
+    "ancestorOrParent", "groupChatInCall", "hiddenGroupsPerDay", "latLngTogether",
+    "listedGroupsPerDay", "noRightToInvite", "notParentMemberFlip", "onlyAdminsDeleteGroupChat",
+    "tooManyInvitations", "userExpelled",
   ],
 });

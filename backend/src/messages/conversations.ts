@@ -131,7 +131,7 @@ export default defineMessages({
   kl: {
     noSharedGroup: "Eqimattami peqatigisatit kisiissa avitseqatigisinnaavatit.",
     // Unreviewed Greenlandic (OSO-1341).
-    recipientSharedGroupsOnly: "Inuk una eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarpoq.",
+    recipientSharedGroupsOnly: "Uuma eqimattani ataatsimoorfiusuni oqariartuutit taamaallaat pissarsiarisinnaavai",
     // Unreviewed Greenlandic (OSO-1576).
     recipientsSharedGroupsOnly: (names) =>
       `${join(names, "aamma")} eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarput.`,
@@ -148,7 +148,7 @@ export default defineMessages({
     // Not yet reviewed in Greenlandic (OSO-1016 experiment; review: OSO-1031) — Danish until it is.
     groupChatCannotBeLeft: "Eqimattami oqaloqatigiinnermi ilaasortaasussaavutit. Nipangersissinnaavat.",
     // Unreviewed Greenlandic (2026-10-21).
-    selfCannotBeLeft: "Imminut allagatit qimanneqarsinnaanngillat.",
+    selfCannotBeLeft: "Allattukkatit qimanneqarsinnaanngillat.",
     // Placeholders for the translator (OSO-1713): klPending, so readers get the Danish.
     inviteLinkOnlyGroups: "Kun gruppesamtaler kan have et invitationslink",
     inviteLinkNotAllowed: "Du kan ikke lave et invitationslink til denne samtale",
@@ -161,7 +161,7 @@ export default defineMessages({
     reportSelf: "Imminut nalunaarutigisinnaanngilatit",
     reportDuplicate: "Inuk una oqaloqatigiinnermi matumani nalunaarutigereerpat",
     reportUnsharedGroup: "Inuk taanna eqimattami peqatiginngilat.",
-    reportChooseGroup: "Eqimattat ataatsimoorfigisasi ilaat toqqaruk.",
+    reportChooseGroup: "Eqimattani ataatsimoorfigisassi arlaat toqqaruk",
     // English until translated: no guessed Greenlandic.
     reportIllegalNoGroup: "Inatsisinut unioqqutitsinermik nalunaarutiginninneq Theta-mut ingerlavoq, eqimattamuunngitsoq",
     reportIllegalOtherNeedsText: "Inatsisinut unioqqutitsineq alla toqqarukku, suna inatsisinut unioqqutitsinersoq naatsumik allaguk",
@@ -197,13 +197,8 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "searchTooShort",
-    "acceptBeforeAdding", "cannotMarkUnread", "eventCardFallback", "lastEvent", "lastPost",
-    "lastPostBy", "lastPostSharedBy", "mutedUntilOutOfRange", "noSharedGroupWith",
-    "postCardFallback", "postCardPushOnlyGroupChat", "postCardSharedFallback",
-    "recipientSharedGroupsOnly", "recipientsSharedGroupsOnly", "reportChooseGroup",
-    "reportIllegalNoGroup", "reportIllegalOtherNeedsText", "selfCannotBeLeft",
-    "cannotRemoveHere", "cannotRemoveSelf", "inviteLinkNotAllowed",
-    "inviteLinkOnlyGroups", "silentGroupNeedsMessage", "unnamedGroupConversation",
+    "searchTooShort", "noSharedGroupWith", "recipientsSharedGroupsOnly", "cannotRemoveHere",
+    "cannotRemoveSelf", "inviteLinkNotAllowed", "inviteLinkOnlyGroups", "silentGroupNeedsMessage",
+    "unnamedGroupConversation",
   ],
 });

@@ -620,7 +620,7 @@ export default defineMessages({
     staffDmReportSubject: "Theta-mut oqariartuummik nalunaarutiginninneq nutaaq",
     staffDmReportHeading: "Nalunaarutiginninneq utaqqivoq",
     staffDmReportBody:
-      "Ilaasortap inummit eqimattami peqatiginngisaminit oqariartuut nalunaarutigaa. Nalunaarutiginninnerit taamaattut Theta-mut apuuttarput, eqimattap aqutsisuinut pinnatik.",
+      "Ilaasortamit nalunaarutigineqarpoq nalunaarut, eqimattamit peqatiginngisamit nassiunneqarsimasoq. Nalunaarutiginninnerit taamaattut Thetamukartarput eqimattami aqutsisunukarnatik.",
     staffDmReportCta: "Nalunaarutiginninnerit ammakkit",
     staffDmReportFine: "E-mail una pivat Theta-mi aqutsisuugavit.",
 
@@ -638,7 +638,7 @@ export default defineMessages({
       `${date} aallarnerfigalugu Theta-mi kikkut tamarmik kinaassutsiminnik uppernarsaasimassapput.`,
     verificationAnnouncementPassedAdmins:
       "Eqimattamik aqutsisuuvit? Uppernarsarneqarnissavit tungaanut ilaasortanik akuersisinnaanngilatit.",
-    verificationAnnouncementHow: "MitID atorlugu minutsi ataaseq inorlugu sivisussuseqarpoq.",
+    verificationAnnouncementHow: "MitID atorlugu minutti ataallugu sivisussuseqarpoq.",
     verificationAnnouncementCta: "Kinaassutsit MitID atorlugu uppernarsaruk",
     verificationAnnouncementFallback:
       "MitID-mik peqanngilatit? Taava tassani aamma videokkut ataatsimiinnissamik naatsumik qinnuteqarsinnaavutit, tassanilu " +
@@ -666,7 +666,7 @@ export default defineMessages({
       "kontomik allamik uppernarsaaniarpat, kodi pioreersoq takusinnaavarput naaggaarlutalu.",
     verificationAnnouncementMore: "Tamaasa uppernarsaaffimmi atuarsinnaavatit.",
     verificationAnnouncementFine:
-      "E-mail una pivat Theta-mi kontot suli uppernarsarneqanngimmat.",
+      "Emailimik pissarsivutit kontot Thetamit suli uppernarsarneqarsimanngimmat.",
 
     // A first draft (2026-11-30) for the translator; Danish to readers until reviewed (klPending).
     thetaVerifiedSubject: "Maanna Theta-mit uppernarsarneqarputit",
@@ -680,7 +680,7 @@ export default defineMessages({
 
     accountCodeSubject: "Theta-mit kodit",
     accountCodeHeading: "Theta-mit kodit",
-    accountCodeBody: "Kodi atorlugu illit tassaanerit uppernarsaruk:",
+    accountCodeBody: "Kodi atorlugu illiunerit uppernarsaruk:",
     accountCodeLifetime: (minutes) =>
       `Kodi minutsini ${minutes}-ni atorsinnaavoq, ataasiarlunilu kisimi atorneqarsinnaalluni.`,
     accountCodeFine:
@@ -688,27 +688,18 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "accountCodeBody", "accountCodeFine", "accountCodeHeading", "accountCodeLifetime",
-    "accountCodeSubject", "conversationLinkActivationBody", "conversationLinkActivationSubject",
+    "accountCodeLifetime", "conversationLinkActivationBody", "conversationLinkActivationSubject",
     "conversationLinkExistingBody", "conversationLinkExistingCta", "conversationLinkExistingFine",
-    "conversationLinkExistingSubject", "eventSignupCta", "eventSignupExistingBody", "eventSignupExistingFine",
-    "eventSignupHeading", "eventSignupNewBody", "eventSignupNewFine", "eventSignupSubject",
-    "groupCreationBody", "groupCreationCodeLifetime", "groupCreationCta", "groupCreationFine",
-    "groupCreationHeading", "groupCreationOrLink", "groupCreationOrLinkText",
-    "groupCreationSubject", "inviteAlsoJoins", "inviteExistingBody", "loginBody", "loginFine",
-    "loginLifetime", "mitidMovedBody", "mitidMovedHeading", "mitidMovedNotYou",
-    "mitidMovedSubject", "replyNote", "signupCodeBody", "signupCodeFine", "signupCodeHeading",
-    "signupCodeLifetime", "signupCodeSubject", "staffDmReportBody", "staffDmReportCta",
-    "staffDmReportFine", "staffDmReportHeading", "staffDmReportSubject", "thetaVerifiedBody",
-    "thetaVerifiedCreated", "thetaVerifiedCta", "thetaVerifiedHeading", "thetaVerifiedJoined",
-    "thetaVerifiedRequested", "thetaVerifiedSubject", "verificationAnnouncementAdmins",
-    "verificationAnnouncementBody", "verificationAnnouncementCta", "verificationAnnouncementData",
-    "verificationAnnouncementDataTitle", "verificationAnnouncementFallback",
-    "verificationAnnouncementFine", "verificationAnnouncementHash",
-    "verificationAnnouncementHeading", "verificationAnnouncementHow",
-    "verificationAnnouncementMore", "verificationAnnouncementSubject",
+    "conversationLinkExistingSubject", "eventSignupExistingBody", "eventSignupExistingFine",
+    "eventSignupNewBody", "eventSignupNewFine", "eventSignupSubject", "groupCreationBody",
+    "groupCreationCodeLifetime", "groupCreationSubject", "inviteAlsoJoins", "inviteExistingBody",
+    "loginBody", "loginFine", "loginLifetime", "mitidMovedBody", "mitidMovedHeading",
+    "mitidMovedNotYou", "mitidMovedSubject", "signupCodeLifetime", "thetaVerifiedBody",
+    "thetaVerifiedCreated", "verificationAnnouncementAdmins", "verificationAnnouncementBody",
+    "verificationAnnouncementData", "verificationAnnouncementFallback",
+    "verificationAnnouncementHash", "verificationAnnouncementSubject",
     "verificationAnnouncementPassedAdmins", "verificationAnnouncementPassedBody",
     "verificationAnnouncementPassedHeading", "verificationAnnouncementPassedSubject",
-    "verificationAnnouncementWhy", "verificationAnnouncementWhyTitle",
+    "verificationAnnouncementWhy",
   ],
 });

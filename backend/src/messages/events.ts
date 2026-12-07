@@ -126,7 +126,7 @@ export default defineMessages({
   kl: {
     toAfterFrom: "`to` `from`-imit kingusinnerussaaq.",
     // OSO-1283, not yet through a kl review round: Danish until it is.
-    seriesUntil: "Naggataa toqqaruk, ullormit siullermit kingusinnerusoq ukiorlu ataaseq sinnernagu.",
+    seriesUntil: "Ulloq killigititaasoq toqqaruk, ullup siulliup kingorna sivisunerpaamillu ukiumik ataatsimik sivisussusilik.",
     discussionHasFiles:
       "Oqallinneq filinik imaqarpoq. Allannguinerup pisussamit amerlanerusut takussaasunngortissavai - filit siulliullugit piikkit.",
     memberToSignUp: "Peqataasussatut nalunaarniaruit eqimattani pisoqarfiusuni ilaasortaasariaqarputit.",
@@ -148,7 +148,7 @@ export default defineMessages({
     groupsNotFound: "Eqimattaq ataaseq arlallilluunniit nassaassaanngillat.",
     activeMemberOfAll: "Eqimattanitamani ppisussamik ilisiffiusuni ilaasortatut peqataassaatit.",
     notIsoDate: "ulloq ISO 8601 malillugu allanneqassaaq",
-    publicAndPrivate: "Pisussaq tamanut ammasuusinnaanngilaq matoqqasuulluni.",
+    publicAndPrivate: "Pisussaq tamanut ammasuujutigaluni matoqqasuusinnaanngilaq.",
     // Not yet translated: shown in Danish (klPending).
     groupsRequired: "Vælg mindst én gruppe, eller opret begivenheden uden gruppe.",
     grouplessShape:
@@ -163,13 +163,13 @@ export default defineMessages({
     signupGroupNeedsOpenSignup: "Nalunaartut nalunaarneq ammasuuppat taamaallaat eqimattamut ilaasortanngorsinnaapput.",
     signupGroupNotHost: "Eqimattaq pisussap eqimattaasa ilagisariaqarpaat.",
     pinOutsideDenmark: "Sumiiffik Danmarkimiissaaq.",
-    locationUrlInvalid: "Sumiiffimmut linki nittartakkamut najugaasariaqarpoq, assersuutigalugu albumklubben.dk imaluunniit https://maps.app.goo.gl/…",
+    locationUrlInvalid: "Sumiiffiup linkia nittartakkami allassimasuusariaqarpoq, assersuutigalugu albumklubben.dk iml. https://maps.app.goo.gl/…",
     faqTooMany: (n) => `Pisussaq apeqqutinik ${n} sinnerlugit imaqarsinnaanngilaq.`,
-    faqQuestionRequired: "Apeqqutit tamarmik allagaqartariaqarput.",
-    faqAnswerRequired: "Apeqqutit tamarmik akissuteqartariaqarput.",
+    faqQuestionRequired: "Apeqqutit tamarmik allassimasariaqarput.",
+    faqAnswerRequired: "Apeqqutit tamarmik akineqartariaqarput.",
     cannotDelete: "Pisussaq una taamaatissinnaanngilat.",
-    cannotManageEditors: "Pisussami matumani aaqqissuisunik ilanngussisinnaanngilatit peerisinnaanngilatilluunniit.",
-    cannotChangeGroups: "Pisussap eqimattai aaqqissuussisup kisimi allanngortissinnaavai.",
+    cannotManageEditors: "Pisussami uani aaqqissuisunik ilanngussisinnaanallu peersisinnaanngilatit.",
+    cannotChangeGroups: "Pisussamik aaqqissuisup eqimattat sorliit taamaallaat pisoqarfiussarnersut allanngortisinnaavai.",
     editorNotMember: "Aaqqissuisoq pisussap eqimattaasa ilaannut ilaasortaasariaqarpoq.",
     editorNotAttendee: "En medarrangør skal have svaret, at de deltager eller er interesserede.",
     hostGroupNotAdmin: "Eqimattap aqutsisuisa kisimik pisussap aaqqissuussisua allanngortissinnaavaat.",
@@ -181,20 +181,14 @@ export default defineMessages({
     requestNotOpen: "Pisussami matumani peqataanissamut qinnuteqarsinnaanngilatit.",
     cannotManageAttendance: "Pisussamut matumunnga nalunaarsimasunik aqutsisinnaanngilatit.",
     notInviteOnly: "Pisussaq qaaqqusissummik piumasaqanngilaq.",
-    messageOnlyOnDecline: "Oqariartuut itigartitsinermi kisimi nassiunneqarsinnaavoq.",
-    inviteeEmailInvalid: "E-mailip najugaa atorsinnaanngilaq.",
+    messageOnlyOnDecline: "Taamaallaat itigartitsinermi oqariartuut nassiunneqarsinnaavoq.",
+    inviteeEmailInvalid: "E-mailip allassimanera atorsinnaanngilaq.",
     tooManyInvitees: (n) => `Allattorsimaffik e-mailip najugaanik ${n} sinnerlugit imaqarsinnaanngilaq.`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "approvalRequired", "cannotChangeGroups", "cannotDelete", "cannotManageAttendance",
-    "cannotManageEditors", "cannotRemoveAttendees", "cannotRemoveAuthor", "editorNotAttendee", "editorNotMember",
-    "faqAnswerRequired", "faqQuestionRequired", "faqTooMany", "grouplessShape",
-    "grouplessStaysGroupless", "groupsRequired", "hostGroupLeaving", "hostGroupNotAdmin",
-    "inviteeEmailInvalid", "listedNeedsGroupless", "removedFromEvent",
-    "locationUrlInvalid", "messageOnlyOnDecline", "notInviteOnly", "openSignupNeedsPublic",
-    "pinOutsideDenmark", "publicAndPrivate", "requestDeclined", "requestNotNeeded",
-    "requestNotOpen", "seriesUntil", "signupGroupNeedsOpenSignup", "signupGroupNotHost",
+    "cannotRemoveAttendees", "cannotRemoveAuthor", "editorNotAttendee", "grouplessShape",
+    "grouplessStaysGroupless", "groupsRequired", "listedNeedsGroupless", "removedFromEvent",
     "tooManyInvitees",
   ],
 });

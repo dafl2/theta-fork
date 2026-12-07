@@ -249,7 +249,7 @@ export default defineMessages({
     unpinFailed: "Allagarsiussaq kaanngartinneqarsinnaanngilaq. Misileeqqigit.",
     shareInChat: "Eqimattami oqaloqatigiinnermi siammaruk",
     sharedInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarpoq",
-    alreadyInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermiireerpoq",
+    alreadyInChat: "Allagarsiussaq eqimattat oqallittarfianeereerpoq.",
     shareInChatFailed: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarsinnaanngilaq. Misileeqqigit.",
     makePublic: "Tamanut ammasunngortiguk",
     makePrivate: "Matoqqasunngorteqqiguk",
@@ -278,7 +278,7 @@ export default defineMessages({
     messageParticipants: "Peqataasunut allagit",
     reported: "Nalunaarutigineqarpoq ✓",
     // Unreviewed Greenlandic (2026-11-30, OSO-1640): eventOrganizers' mute, about the post.
-    muteNotifications: "Allagarsiussaq pillugu nalunaarutit qamikkit",
+    muteNotifications: "Allagarsiussaq nalunaarutinit ilaajunnaarsiguk.",
     unmuteNotifications: "Allagarsiussaq pillugu nalunaarutit ikikkit",
     notificationsFailed: "Nalunaarutit allanngortinneqarsinnaanngillat. Misileeqqigit.",
 
@@ -334,9 +334,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "alreadyInChat", "muteNotifications", "newPostInGroup", "notificationsFailed", "postActions",
-    "postBy", "postByTitled", "sendGroupAsMessage", "sendPostAsMessage", "sendToName",
-    "sentToMany", "shareInChat", "shareInChatFailed", "sharedInChat", "sharedPostBy",
-    "unmuteNotifications",
+    "postActions",
   ],
 });

@@ -88,14 +88,12 @@ export default defineMessages({
     messagesHeading: "Oqariartuutit",
     groupsHeading: "Eqimattat",
     groupsIntro: "Eqimattat Theta-p sulisuinut nalunaarutigineqartut. Eqimattap aqutsisui ilisimatinneqanngillat.",
-    noGroupReports: "Eqimattat nalunaarutigineqartut suli peqanngillat",
+    noGroupReports: "Suli eqimattanik nalunaarutiginnittoqanngilaq",
     reported: (reporter, group) => `${reporter}: ${group} nalunaarutigaa`,
     deletedGroup: "eqimattaq peerneqarsimasoq",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "already", "deletedGroup", "failed", "groupsIntro", "intro", "more", "moreFor",
-    "noGroupReports", "reason", "receipt", "reportGroup", "reported", "send", "shareGroup",
-    "thanks", "why",
+    "reason",
   ],
 });

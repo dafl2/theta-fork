@@ -98,6 +98,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "failed", "postInGroup", "removeScope", "resultsFor", "scopedTo", "searchGroup", "showResults",
+    "removeScope", "resultsFor",
   ],
 });

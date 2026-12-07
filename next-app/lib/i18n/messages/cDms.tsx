@@ -112,6 +112,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "dismissReportBy", "dismissReportOf", "markHandledBy", "markHandledOf", "onlyTheirMessages",
+    "dismissReportBy", "dismissReportOf", "markHandledBy", "markHandledOf",
   ],
 });

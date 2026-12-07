@@ -74,7 +74,7 @@ export default defineMessages({
   },
   kl: {
     giveFeedback: "Utertitsiffiginninneq",
-    underDevelopment: "Theta suli ineriartortinneqarpoq: isumat pingaaruteqarpoq",
+    underDevelopment: "Theta suli ineriartortinneqarpoq: isummat pingaaruteqarpoq.",
     placeholder: "Theta maannamut qanoq isumaqarfigaajuk?",
     modeText: "Allagaq",
     modeVoice: "Nipi",
@@ -107,6 +107,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "introBody", "introOk", "introTitle", "modeLabel", "underDevelopment",
+    "introBody", "introTitle",
   ],
 });

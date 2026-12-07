@@ -408,18 +408,10 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "searchNamesLabel",
-    "closeAboutConversation",
-    "conversationCount", "conversationWith", "deletedPerson", "newMessagesArrived", "noUnread",
-    // OSO-1713, drafted 2026-12-06.
-    "newGroupChat",
-    "searchLabel", "showLabel", "yourself",
-    // OSO-815, drafted 2026-12-02.
-    "messageGone", "messageHits", "loadNewer", "searchPeople", "searchFailed", "searchFurther",
-    "searchingMessages", "searchMessages",
-    // OSO-1698: replies with the quote above them.
-    "replyingTo", "replyingToSelf", "quoteGone", "quoteNoWords",
-    "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
-    "repliedGoneYou", "repliedGone", "quoteLabel", "quoteLabelYou",
+    "searchNamesLabel", "newGroupChat", "searchLabel", "messageGone", "messageHits", "loadNewer",
+    "searchPeople", "searchFailed", "searchFurther", "searchingMessages", "searchMessages",
+    "replyingTo", "replyingToSelf", "quoteGone", "quoteNoWords", "repliedYouTo", "repliedToYou",
+    "repliedTo", "repliedYouSelf", "repliedSelf", "repliedGoneYou", "repliedGone", "quoteLabel",
+    "quoteLabelYou",
   ],
 });

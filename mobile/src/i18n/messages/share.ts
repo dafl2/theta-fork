@@ -41,15 +41,14 @@ export default defineMessages({
     groups: "Eqimattat",
     sharedCount: (pictures, videos) => [pictures ? (pictures === 1 ? "asseq 1" : `assit ${pictures}`) : "", videos ? (videos === 1 ? "video 1" : `videot ${videos}`) : ""].filter(Boolean).join(" aamma "),
     video: "Video",
-    nowhere: "Suli oqaloqatigiinnernik eqimattanilluunniit siammarfissannik peqanngilatit.",
-    loading: "Oqaloqatigiinnitit eqimattatillu aaneqarput",
-    loadFailed: "Oqaloqatigiinnitit eqimattatillu aaneqarsinnaanngillat.",
+    nowhere: "Oqaloqateqarnernik eqimattanillu peqataaffigisannik siammartersinnaasannik suli peqanngilatit.",
+    loading: "Oqaloqatqarnitit eqimattallu peqataaffigisatit aaneqarput",
+    loadFailed: "Oqaloqateqarnitit eqimattallu peqataaffigisatit aaneqarsinnaanngillat",
     toConversation: (name) => `${name} oqaloqatigalugu nassiuguk`,
     toGroup: (name) => `${name}: allagarsiussamik allagit`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "conversations", "loadFailed", "loading", "nowhere", "sharedCount", "title", "toConversation",
-    "toGroup", "where",
+    "toConversation", "toGroup",
   ],
 });

@@ -239,7 +239,7 @@ export default defineMessages({
     opensLink: "Linki ammarpaa",
     opensMap: "Nunap assinga ammarpaa",
     showOnMap: "Nunap assingani takuuk",
-    showRoute: "Aqqusineq takuuk",
+    showRoute: "Aqqutaa takuuk",
     places: (going, capacity) => `inissat ${going} / ${capacity}`,
     organizedBy: "Aaqqissuussisoq",
     eventActions: "Pisussamut iliuutsit",
@@ -282,9 +282,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "changeCover", "createdEvent", "editDetails", "editEvent", "editGroups", "eventActions",
-    "groups", "muteFailed", "organizedBy", "requiredField", "shareEvent", "shareSignupPage",
-    "showAttendees", "showOnMap", "showRoute", "showWhose", "signUp", "signupPage",
-    "signupPageHint", "whose",
+    "whose",
   ],
 });

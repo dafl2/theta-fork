@@ -29,12 +29,8 @@ export default defineMessages({
     follow: "Eqimattaq malinnaaffigiuk",
     unfollow: "Malinnaajunnaarit",
     youFollow: "Malinnaavutit",
-    following: "Malinnaaffigisatit",
+    following: "Malinnaaffigisat",
     followingGroup: (group) => `${group}, malinnaaffigisat`,
     followFailed: "Iluatsinngilaq. Misileeqqigit.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "follow", "following", "followingGroup", "unfollow", "youFollow",
-  ],
 });

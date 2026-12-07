@@ -48,10 +48,10 @@ export default defineMessages({
     failed: "Iluatsinngilaq. Misileeqqigit.",
     password: "Isissutissat",
     proofIntro: (email) => `Siullermik kodi najukkannut maannakkut atukkannut, ${email}, atorlugu illit tassaanerit uppernarsaruk.`,
-    sendProofCode: "Kodi najukkannut maannakkut atukkannut nassiuguk",
+    sendProofCode: "Kode maanna nassiussiffissatut atukkannut nassiuguk.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "password", "proofIntro", "sendProofCode",
+    "proofIntro",
   ],
 });

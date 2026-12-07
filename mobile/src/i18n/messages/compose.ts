@@ -316,9 +316,9 @@ export default defineMessages({
     link: "Linki",
     linkText: "allagaq",
     linkTextLabel: "Allagaq",
-    linkUrl: "Najugaq",
-    insertLink: "Linki ilanngutiguk",
-    linkInvalid: "Najugaq linkitut isikkoqanngilaq.",
+    linkUrl: "Allassimanera",
+    insertLink: "Linki ilannguguk",
+    linkInvalid: "Allassimanera linkitut isikkoqanngilaq.",
     anonymous: "Ateqanngitsoq",
     inGroup: (group) => `${klCase(group, "-mi", "-imi")}`,
     postAnonymously: "Ateqanngitsoq – ateqanngitsutut saqqummiuguk", // Unreviewed Greenlandic (OSO-1339): the two existing lines joined
@@ -397,8 +397,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "bulletList", "heading", "heldAfterEdit", "insertLink", "link", "linkInvalid", "linkText",
-    "linkUrl", "numberedList", "percent", "pickFailed", "picking", "postAnonymously",
-    "saveTextAsDraft", "stopPicking", "uploadPhase", "uploadingA11y",
+    "pickFailed",
   ],
 });

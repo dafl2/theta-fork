@@ -151,12 +151,12 @@ export default defineMessages({
         signedOut: "Theta-mit anivutit",
       })[why],
     // Unreviewed Greenlandic (OSO-1172): the older, shorter wording.
-    typeMore: "Inernerit amerlavallaarput. Ateq annertunerusumik allaguk, inernerit ikilisinniarlugit.",
+    typeMore: "Inernerit amerlavallaartut nassaaraagut. Atermi allannerulaarit, inernerit eqikkaamisinniassavagut.",
 
     groupMembers: (group) => `Eqimattap ilaasortai: ${group}`,
     selectAll: "Tamaasa toqqakkit",
     // Unreviewed Greenlandic (OSO-1532): "Eqimattap ilaasortai" and "Misileeqqigit" as elsewhere.
-    membersOnlyUnavailable: "Eqimattap ilaasortaannaat allagarsiussaq takusinnaavaat, massakkullu nassaarineqarsinnaanngillat. Kingusinnerusukkut misileeqqigit.",
+    membersOnlyUnavailable: "Allagarsiussaq eqimattami ilaasortat kisimik takusinnaavaat taakkuli massakkut nassaarisinnaanngilagut. Kingusinnerusukkut misileeqqikkina.",
     // Unreviewed Greenlandic (OSO-1532)
     shareRefused: "Linki maanngaanniit siammarneqarsinnaanngilaq.",
 
@@ -168,7 +168,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "groupRequestNotice", "membersOnlyUnavailable", "rejoinFailed", "requestNotice",
-    "returnToConversation", "searchFailed", "shareRefused", "sharedGroups", "typeMore",
+    "groupRequestNotice", "searchFailed",
   ],
 });

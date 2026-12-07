@@ -177,38 +177,38 @@ export default defineMessages({
   // Unreviewed Greenlandic (2026-11-05, OSO-1430), short on purpose: for the
   // next oversaet.theta.dk round.
   kl: {
-    title: "Innersuussat pillugit",
+    title: "Inassut ima atorneqartarpoq",
     intro:
-      "Innersuussat tassaapput eqimattat tulleriiaarnerat, Eqimattat misissukkit ammarukku takusartakkat. Eqimattanik sammisaqarfiusunik nassaarnissannut ikiuutaassapput. Soqutigisatit eqqoriarneqanngillat. Qassit peqataallutillu allannersut, eqimattaq ilinnut qanittuunersoq, ilisarisimasatillu ilaasortaanersut misissorneqartarput.",
-    liftsHeading: "Eqimattamik qummut nuussisartut",
+      "Eqimattat tulleriiaartut inissisimaffiat inassutaasoq Eqimattat misissugassat ammaraanni takuneqartussaavoq. Taanna iluaqutigalugu eqimattat pisoqarfiusut nassaarisinnaavatit. Sunik soqutigisaqarnersutit eqqoriaaneq ajorpoq. Qimerloortarpai peqataasut amerlassusaat allaaseralugulu eqimattat ilinnut qanittumiinnersut kiisalu inunnik peqataasunik ilisarisimasaqarnersutit.",
+    liftsHeading: "Eqimattap qulaatungaaniinneranut pissutaasoq",
     liftActive: (days) =>
       `Inuit amerlasuut ullut ${days} kingulliit allagarsiussanik oqaaseqaatinilluunniit allapput. Inuit amerlassusaat naatsorsorneqarput, inuup ataatsip allagai amerlassusaat naatsorsorneqanngillat.`,
     liftJoins: (days) => `Ullut ${days} kingulliit ilaasortanik nutaanik pissarsivoq.`,
     liftNear:
-      "Ilinnut qanittumiippoq: postnormunni, kommuuninni nunalluunniit immikkoortuani. Profilinni sumiiffik toqqakkat naapertorlugu naatsorsorneqarpoq.",
+      "Ilinnut qanittumiippoq: allakkeriviup normunnut, kommuninnut imaluunniit nunap immikkoortuani najugaqarfinnut. Profilinni sumiifiit malillugu toqqagaavoq.",
     liftKnown: (max) =>
       `Ilisarisimasatit ilaasortaapput. Taakku tassaapput inuit eqimattami ${max} inorlugit ilaasortalimmi peqatigisatit. Eqimattani tamanut ammasuni kisimi naatsorsorneqarpoq, taamaalilluni eqimattami matoqqasumi kikkut ilaasortaanersut paasineqarsinnaanngilaq.`,
-    lowersHeading: "Eqimattamik ammut nuussisartut",
+    lowersHeading: "Eqimattamik ammut nusutsisartut",
     lowerFew: "Ilaasortai ikittuinnaapput.",
-    lowerSubgroup: "Eqimattap ataaniittuuvoq, eqimattamilu pingaarnermi nammineq ilaasortaanngilatit.",
+    lowerSubgroup: "Eqimattap ataaniittuuvoq, eqimattami ilaasortaaffiginngisanni.",
     lowerDormant: (days) => `Ullut ${days} allagarsiussaqanngilaq oqaaseqaateqanngilarlu.`,
-    goodToKnowHeading: "Ilisimassallugu pitsaasoq",
-    neverHidden: "Eqimattat isertorneqanngillat. Innersuussat tulleriiaarneq kisiat aalajangertarpaat.",
+    goodToKnowHeading: "Qujanarpoq paasillugu",
+    neverHidden: "Eqimattat isertuunneqanngillat. Inassutip tulleriissaarineq kisiat aalajangersartarpaa.",
     privateSame:
-      "Eqimattaq matoqqasoq ilaasortanut, sammisanut qanissutsimullu pointinik pissarsisarpoq, soorlu eqimattaq tamanut ammasoq. Ilisarisimasatit kisimik eqimattani matoqqasuni naatsorsorneqanngillat.",
-    ownLast: "Eqimattatit kingullerpaajupput, taamaalilluni suli ilisarisimanngisatit siulliullugit takussavatit.",
+      "Eqimattaq matoqqasoq ilaasortaqarnermut, sammisanut qanissutsimullu pointinik pissarsisarpoq, eqimattatut tamanut ammasutuulli. Ilisarisimasatit kisimik eqimattanut matoqqasunut ilaanngillat.",
+    ownLast: "Eqimattat peqataaffigisatit kingullerpaajupput, taamaammat suli ilisarisimalinngisatit siulliullugit takussavatit.",
     search:
-      "Ujaasigaangavit eqimattat allatannik aallartittumik atillit siulliupput. Tulliupput atermi oqaaseq allatannik aallartippat, imaluunniit allatatit aqqata ilaani allami inissisimappata. Kingulliupput allatatit nassuiaammi sumiiffimmiluunniit kisimi inissisimappata. Pingasuni taakkunani tamani pointit tulleriiaarneq aalajangertarpaat. Ujaasigaangavilluunniit eqimattatit kingullerpaajupput.",
-    signedOut: "Isersimanngikkuit eqimattap nammineq pissusii kisimik naatsorsorneqarput.",
-    formulaSummary: "Naatsorsuut takuuk",
+      "Ujaasigaangavit eqimattat allatappit aallartissutaannik taaguutillit siulliullutik saqqummertarput. Tulliullutik saqqummertarput taaguummi oqaatsimik aallartissutillit imaluunniit taaguutip ilaaniittortallit. Kingulliullutik saqqummertarput taamaallaat nassuiaammiittut imaluunniit inissisimaffimmiittut. Taakkunani pingasuni tamani pointit tulleriinnernut aalajangiisuusarput. Eqimattat peqataaffigisatit kingulliullutik saqqummertarput, aamma ujarlernerni.",
+    signedOut: "Isersimanngikkuit eqimattamut imminermut tunngasut taamaallaat naatsorsuutaasinnaapput.",
+    formulaSummary: "Naatsorsueriaaseq takuuk",
     formulaGroupHeading: "Eqimattap pointii",
     formulaYouHeading: "Eqimattap allattorsimaffinni inissisimaffia",
     formulaWhere: "Naqinnerit isumaat",
     condDormant: "nipaallisimappat",
     condSubgroup: "eqimattap ataaniittuuppat",
-    condPostnummer: "postnormu assigiippat",
-    condKommune: "kommuuni assigiippat",
-    condRegion: "nunap immikkoortua assigiippat",
+    condPostnummer: "assinganik allakkerisarfiup normulik",
+    condKommune: "assigiimmik kommuneqarfilik",
+    condRegion: "assinganik nunap immikkoortulik",
     condOtherwise: "taamaanngippat",
     legendP: "eqimattap pointii",
     legendS: "eqimattap allattorsimaffinni inissisimaffia",
@@ -220,7 +220,7 @@ export default defineMessages({
     legendDormant: (days) =>
       `»Nipaallisoq« isumaqarpoq: ullut ${days} kingulliit allagarsiussamik oqaaseqaammilluunniit allattoqanngilaq.`,
     legendSubgroup: "»Eqimattap ataaniittoq« isumaqarpoq eqimattap ilaasortaaffiginngisavit ataaniittoq.",
-    formulaLog: "log₂(1 + amerlassusaa) arriitsumik annertusiartorpoq: 1 1-imik, 3 2-mik, 7 3-mik, 15-illu 4-mik pilersitsipput. Marloriaammik amerlineq tamarmi pointimik ataatsimik ilasarpoq, taamaalilluni eqimattap angisoorujussuup allat tamaasa ajattussanngilai.",
+    formulaLog: "log₂(1 + amerlassusii) annertusiartorusaarpoq: 1 1-imik, 3 2-mik, 7 3-mik, aamma 15 4-mik pilersitsipput. Marloriaatinngortut pointimik ataatsimik amerlisarput, eqimattat angivallaalerlutik allanik tamanik ajattaannginniassammata.",
     formulaEnd: "Pointit amerlanerpaat siulliupput.",
     factorsHeading: "Naatsorsuummi kisitsisit",
     factorsIntro: "Kisitsisit allanngortinneqarsinnaapput. Uku massakkut atuupput.",
@@ -231,12 +231,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "condDormant", "condKommune", "condOtherwise", "condPostnummer", "condRegion", "condSubgroup",
-    "factor", "factorsHeading", "factorsIntro", "formulaEnd", "formulaGroupHeading", "formulaLog",
-    "formulaSummary", "formulaWhere", "formulaYouHeading", "goodToKnowHeading", "intro", "legendA",
-    "legendDormant", "legendJ", "legendK", "legendM", "legendP", "legendS", "legendSubgroup",
-    "liftActive", "liftJoins", "liftKnown", "liftNear", "liftsHeading", "loadFailed",
-    "lowerDormant", "lowerFew", "lowerSubgroup", "lowersHeading", "neverHidden", "ownLast",
-    "privateSame", "search", "signedOut", "title", "value", "weight",
+    "legendDormant", "legendK", "liftActive", "liftKnown", "lowerDormant", "weight",
   ],
 });

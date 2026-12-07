@@ -226,7 +226,7 @@ export default defineMessages({
     digestToggle: "Ullormut eqikkaaneq pissarsiariuk",
     digestTime: "Piffissaq",
     // Unreviewed Greenlandic (OSO-1339)
-    quietAndDigest: "Akunnerit nipaatsut eqikkaanerlu",
+    quietAndDigest: "Akunnerit nipaallisimaarfiit ullormillu eqikkaaneq",
     newsHeading: "Theta pillugu nutaarsiassat",
     newsToggle: "Theta pillugu nutaarsiassat e-mailikkut",
     newsHint:
@@ -251,7 +251,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "and", "groups", "inApp", "inAppFor", "quietAndDigest", "quietHours", "quietToggle",
-    "newsHeading", "newsToggle", "newsHint", "channelsNote",
+    "inAppFor", "newsHeading", "newsToggle", "newsHint", "channelsNote",
   ],
 });

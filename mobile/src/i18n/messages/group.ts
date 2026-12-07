@@ -344,7 +344,7 @@ export default defineMessages({
     // Unreviewed Greenlandic (OSO-1339): starts with the button's own words, as it must (WCAG 2.5.3).
     showMoreOf: (title) => `Amerlanerit takukkit: ${title}`,
     showLessOf: (title) => `Naalisiguk: ${title}`,
-    info: "Paasissutissat",
+    info: "Piviusut",
     parentGroup: "Eqimattaq pingaarneq",
     subgroupsHeading: "Eqimattat ataaniittut",
     allSubgroups: (n) => `Eqimattat ataaniittut tamaasa takukkit (${n})`,
@@ -426,9 +426,9 @@ export default defineMessages({
     noEmojisYet: (canAdd) => `Nammineq emojeqanngilaq suli${canAdd ? " — siulleq qulaani ilisiuk" : ""}`,
     noEmojisMatch: "Ujaasinermi emojinik tulluartoqanngilaq.",
     imageUploadFailed: "Asseq ikkunneqarsinnaanngilaq. Misileeqqigit.",
-    emojiCreateFailed: "Emoji pilersinneqarsinnaanngilaq. Ateq allanit atorneqanngitsoq atorsinnaasorlu misissoruk",
+    emojiCreateFailed: "Emoji pilersinneqarsinnaanngilaq. Aqqata immikkuullarinnera atorsinnaassusaalu misissukkit.",
     chooseOtherImage: "Assimik allamik toqqaagit",
-    yourEmojis: "Emojitit",
+    yourEmojis: "Emojisitit",
     reuseEmoji: (code) => `:${code}: atoruk`,
     chooseImage: "Assimik toqqaagit",
     shortcode: "Emojip aqqa",
@@ -439,8 +439,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "addCard", "allSubgroups", "editCard", "emojiCreateFailed", "emojisIntro", "info", "invited",
-    "membership", "newPostInGroup", "noSubgroupsCreateHint", "parentGroup", "reuseEmoji",
-    "shortcode", "shortcodeHelp", "showLessOf", "showMoreOf", "theGroupsBot", "yourEmojis",
+    "showMoreOf",
   ],
 });

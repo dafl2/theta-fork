@@ -152,9 +152,9 @@ export default defineMessages({
     // explainer's line as the web's (next-app cGroup).
     sort: (s) => ({ recommended: "Innersuussat", largest: "Annerpaat", newest: "Nutaanerpaat", nearest: "Qaninnerpaat" })[s],
     publicOnly: "Eqimattat tamanut ammasut kisimik",
-    howRecommendedWorks: "Innersuussat pillugit",
+    howRecommendedWorks: "Inassutit imaattarput",
     filterGroups: "Eqimattat immikkoortikkit",
-    filterGroupsPublic: "Eqimattat immikkoortikkit: tamanut ammasut kisimik",
+    filterGroupsPublic: "Eqimattat immikkoortitikkit: tamanut ammasut kisiisa",
     privacy: (p) => ({ public_group: "Tamanut ammasoq", private_group: "Matoqqasoq", secret_group: "Toqqortaq" })[p],
     map: "Nunap assinga",
     // Unreviewed Greenlandic (2026-10-26): the web's /grupper words.
@@ -169,9 +169,9 @@ export default defineMessages({
     loadFailed: "Eqimattat aaneqarsinnaanngillat",
     noneFound: "Eqimattat nassaarineqanngillat",
     // Unreviewed Greenlandic (the web's, 2026-11-04).
-    nearYou: "Qanittumi",
+    nearYou: "Eqqanni",
     inYourArea: "Sumiiffinni",
-    nearApproximate: "Sumiiffivit qeqqaniit",
+    nearApproximate: "Sumiiffippit qeqqata tungaani",
     nearFailed: "Eqimattat aaneqarsinnaanngillat.",
     nearAreaPrompt: "Eqimattat qaninnerit takuniarlugit profilinni sumiiffimmik toqqaagit",
     nearAreaPick: "Sumiiffimmik toqqaagit",
@@ -189,9 +189,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "acceptInvite", "filterGroups", "filterGroupsPublic", "grid", "groupCount",
-    "howRecommendedWorks", "inYourArea", "invitationTo", "nearApproximate", "nearAreaPick",
-    "nearAreaPrompt", "nearFailed", "nearYou", "publicOnly", "sort", "sortBy", "sortByPublic",
-    "subGroupOf", "withoutLocation",
+    "sortByPublic", "withoutLocation",
   ],
 });

@@ -144,7 +144,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "audio", "comments", "imageAlt", "images", "moreImages", "newCommentsOn", "newMessagesFrom",
-    "openInTheta", "reactions", "videos",
+    "audio",
   ],
 });

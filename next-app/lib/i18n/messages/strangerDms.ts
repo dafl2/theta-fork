@@ -37,21 +37,20 @@ export default defineMessages({
   },
   // Unreviewed Greenlandic (OSO-1341).
   kl: {
-    whoCanMessageHeading: "Kina allaffigisinnaavaatit",
+    whoCanMessageHeading: "Kia allaffigisinnaavaatit",
     whoCanMessageEveryone: "Tamarmik",
-    whoCanMessageSharedGroups: "Eqimattami peqatigisama kisimik",
+    whoCanMessageSharedGroups: "Taamaallaat eqimattami peqatigisakka",
     whoCanMessageHelp:
-      "Inummit allaffigeqatigisimanngisannit oqariartuut siulleq qinnuteqaatitut tikittarpoq. Akuerisinnaavat itigartissinnaallugulu, nassitsisoq qinikkannik ilisimatinneqarani. „Eqimattami peqatigisama kisimik“ toqqarukku, inuit eqimattami peqatiginngisatit oqaloqatigiinnermik aallartitsisinnaanngillat, ujarlernermilu nassaarisinnaanngilaatsit.",
+      "Oqariartuut siulleq takkuttarpoq inummit siornatigut allaqatigisimanngisanneersoq, akuerisinnaasat itigartissinnaasalluunniit, nassitsisumit qanoq toqqaanerit paasineqanngikkaluartumik. \"Taamaallaat eqimattami peqatigisakka avitseqatigissavakka\" toqqarukku, eqimattami peqatiginngisannik oqaloqateqarneq aallartissinnaanavianngilaq imaluunniit ujarlutit nasisinnaanavianngilaatit.",
     onlySharedGroups: (name) => `${name} eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarpoq.`,
     mitIdVerified: "MitID-ikkut uppernarsagaq",
     notMitIdVerified: "MitID-ikkut uppernarsarneqanngitsoq",
-    noGroupsInCommon: "Eqimattanik ataatsimoorfiusunik peqanngilasi",
+    noGroupsInCommon: "Eqimattanik avitseqateqanngilasi",
     organizerOf: (title) => `Aaqqissuussisoq: ${title}`,
     askedToJoin: (title) => `Peqataanissamut qinnuteqarsimavoq: ${title}`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "askedToJoin", "mitIdVerified", "noGroupsInCommon", "notMitIdVerified", "onlySharedGroups",
-    "organizerOf", "whoCanMessageHeading", "whoCanMessageHelp", "whoCanMessageSharedGroups",
+    "askedToJoin", "onlySharedGroups", "organizerOf",
   ],
 });

@@ -25,8 +25,4 @@ export default defineMessages({
     // Unreviewed Greenlandic (OSO-1532)
     badLink: "Linki nalunaarutigineqarsinnaasumik tikkuussinngilaq.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "badLink", "cannotReport", "reportComment", "reportPost",
-  ],
 });

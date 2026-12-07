@@ -81,7 +81,7 @@ export default defineMessages({
       "saaffiginnigit.",
     resetLinkInvalid: "Isissutissamut linki atorsinnaanngilaq imaluunniit atorunnaareerpoq.",
     wrongCurrentPassword: "Isissutissaq atorneqartoq kukkuvoq.",
-    confirmWithPassword: "Kontot isissutissaqarpoq. Taanna atorlugu uppernarsaruk.",
+    confirmWithPassword: "Kontot ataasiartakkamik isissutissaqarpoq. Taanna atorlugu uppernarsaagit.",
     accountCodeMissing: "E-mailikkut kodimik qinnuteqarit, maanilu allaguk.",
     emailChangeNeedsPassword: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarserit.",
     emailChangeNeedsCode: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarserit.",
@@ -113,8 +113,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "accountCodeMissing", "alreadyVerified", "confirmWithPassword", "emailChangeNeedsCode",
-    "emailChangeNeedsPassword", "loginCodeInvalid", "mitidTakeoverOffer", "verificationReasonHasCpr",
-    "verificationRequestOpen",
+    "emailChangeNeedsCode", "emailChangeNeedsPassword", "loginCodeInvalid", "mitidTakeoverOffer",
   ],
 });

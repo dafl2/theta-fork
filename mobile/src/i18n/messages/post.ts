@@ -308,7 +308,7 @@ export default defineMessages({
     pinFailed: "Allagarsiussaq nipputinneqarsinnaanngilaq. Misileeqqigit.",
     unpinFailed: "Allagarsiussaq kaanngartinneqarsinnaanngilaq. Misileeqqigit.",
     sharedInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarpoq",
-    alreadyInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermiireerpoq",
+    alreadyInChat: "Allagarsiussaq eqimattami oqaloqatigiinnermeereerpoq",
     shareInChatFailed: "Allagarsiussaq eqimattami oqaloqatigiinnermi siammarneqarsinnaanngilaq. Misileeqqigit.",
     makePublicFailed: "Allagarsiussaq tamanut ammasunngortinneqarsinnaanngilaq. Misileeqqigit.",
     makePrivateFailed: "Allagarsiussaq matoqqasunngortinneqarsinnaanngilaq. Misileeqqigit.",
@@ -369,7 +369,7 @@ export default defineMessages({
     pickFileToFile: "Fili allakkianut ilanngunneqartussaq toqqaruk.",
     pickFolderFor: (name) => `Mappimik toqqaagit: ${name}`,
     addingToDocuments: "Fili ilanngunneqarpoq…",
-    alreadyInDocuments: "Fili eqimattap allakkiaaniireerpoq.",
+    alreadyInDocuments: "Fili eqimattap allakkiartaaneereerpoq",
     noFolder: "Allakkiani toqqaannartumik",
     addedToDocuments: "Fili maanna eqimattap allakkiaaniippoq.",
     addToDocumentsFailed: "Fili ilanngunneqarsinnaanngilaq. Misileeqqigit.",
@@ -398,9 +398,9 @@ export default defineMessages({
     // Unreviewed Greenlandic (OSO-1339).
     pillHint: "Kikkut qisuariarsimanersut takutippai",
     // Unreviewed Greenlandic (OSO-1339).
-    addMine: "Illit qisuariarnerit ilanngukkiuk",
+    addMine: "Qisuariarnitit ilanngutikkit",
     // Unreviewed Greenlandic (OSO-1339).
-    removeMine: "Illit qisuariarnerit peeruk",
+    removeMine: "Qisuariaatit peeruk",
     shareImage: "Asseq siammaruk",
     image: "Asseq",
     group: "Eqimattaq",
@@ -423,11 +423,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "addMine", "addToDocumentsFailed", "addedToDocuments",
-    "addingToDocuments", "alreadyInChat", "alreadyInDocuments", "audio", "cannotReport",
-    "commentActions", "commentVideoFailedOnly", "commentVideoFailedRemove", "gapEarlier", "menu", "morePills", "morePillsLabel", "moreVideos",
-    "newComment", "newSince", "noFolder", "pickFileToFile", "pickFolderFor", "pillHint",
-    "postActions", "postByTitled", "reactionPill", "removeMine", "shareInChatFailed",
-    "sharedInChat", "youTubeRow",
+    "commentVideoFailedOnly", "commentVideoFailedRemove", "gapEarlier", "pickFolderFor",
+    "postActions", "postByTitled",
   ],
 });

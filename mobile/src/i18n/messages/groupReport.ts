@@ -75,12 +75,11 @@ export default defineMessages({
     sending: "Nassiunneqarpoq…",
     failed: "Nalunaarutiginninneq nassiunneqanngilaq. Misileeqqigit.",
     already: "Eqimattaq nalunaarutigereerpat. Theta-p sulisui misissuipput.",
-    thanks: "Nalunaarutiginninnernut qujanaq",
+    thanks: "Nalunaarutiginninninnut qujanaq",
     receipt: "Theta-p sulisui misissuissapput. Suliarineqareerpat nalunaarfigineqassaatit.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "already", "failed", "intro", "more", "moreFor", "reason", "receipt", "reportGroup", "send",
-    "shareGroup", "thanks", "why",
+    "reason",
   ],
 });

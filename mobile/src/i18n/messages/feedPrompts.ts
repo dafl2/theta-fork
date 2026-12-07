@@ -66,11 +66,11 @@ export default defineMessages({
   },
   kl: {
     mitidTitle: "Kinaassutsit uppernarsaruk",
-    mitidBody: "MitID atorlugu illit tassaanerit uppernarsaruk. Minutsi ataaseq inorlugu piffissaq atorneqartarpoq.",
+    mitidBody: "MitID atorlugu illiunerit uppernarsaruk. Minutti ataallugu sivisussuseqarpoq.",
     mitidA11y: "MitID atorlugu uppernarsaagit",
     mitidButton: "Uppernarsaagit",
-    hideWelcome: "Tikilluaqqusissut isertoruk",
-    hideNudge: "Profili pillugu eqqaasitsissut isertoruk",
+    hideWelcome: "Tikilluaqqusissut toqqoruk",
+    hideNudge: "Profili pillugu eqqaasitsissut toqqoruk",
     gapNameLabel: "Atit naggatillu",
     gapNameHint: "Taava allat kinaanerit takussavaat.",
     gapAvatarLabel: "Prolimi asseq",
@@ -97,7 +97,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "hideNudge", "hideWelcome", "mitidBody", "stepProfileLabel", "welcomeBody",
-    "updateTitle", "hideUpdate", "updateAppStore", "updateGooglePlay", "updateApk", "updateApkLink",
+    "updateTitle", "hideUpdate", "updateAppStore", "updateGooglePlay", "updateApk",
+    "updateApkLink",
   ],
 });

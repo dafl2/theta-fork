@@ -68,7 +68,7 @@ export default defineMessages({
   kl: {
     menu: "Menu",
     closeMenu: "Menu matujuk",
-    searchPlaceholder: "Eqimattanik, allagarsiussanik, pisussanik inunnillu ujarlerit",
+    searchPlaceholder: "Eqimattani, allagarsiussani, pisussani inunnilu ujarlerit",
     searchSuggestions: "Siunnersuutit",
     // Unreviewed Greenlandic
     searchShowAll: "Inernerit tamaasa takutikkit",
@@ -97,8 +97,4 @@ export default defineMessages({
     createGroup: "Eqimattanik pilersitsigit",
     giveFeedback: "Utertitsiffiginninneq",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "admin", "messagesUnread", "notificationsUnread", "searchPlaceholder", "searchShowAll",
-  ],
 });

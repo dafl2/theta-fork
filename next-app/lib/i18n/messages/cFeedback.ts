@@ -93,8 +93,4 @@ export default defineMessages({
     keepWriting: "Allannerit nangiguk",
     sendClientInfo: (info) => `Paasissutissat teknikkimut tunngasut ilanngullugit nassiukkit: ${info}`,
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "removePhoto", "underDevelopment",
-  ],
 });

@@ -174,8 +174,4 @@ export default defineMessages({
     privateGroup: "Eqimattaq allanut matoqqasoq",
     secretGroup: "Eqimattaq toqqortaq",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "clearSearch", "pageFailed", "reportTitle", "showUnread",
-  ],
 });

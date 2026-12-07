@@ -85,7 +85,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "mitidUnavailable", "takeoverBody", "takeoverConfirm", "takeoverConsequence", "takeoverOtherAccount", "takeoverOtherEmail", "takeoverMoving",
-    "takeoverTitle",
+    "takeoverBody", "takeoverConfirm", "takeoverConsequence", "takeoverOtherAccount",
+    "takeoverOtherEmail", "takeoverMoving", "takeoverTitle",
   ],
 });

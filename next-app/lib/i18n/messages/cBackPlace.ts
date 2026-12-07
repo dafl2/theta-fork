@@ -10,10 +10,6 @@ export default defineMessages({
   },
   kl: {
     // Unreviewed Greenlandic (OSO-1532): "qupperneq", as in "Aqutsinermut qupperneq".
-    previousPage: "Qupperneq siulia",
+    previousPage: "Qupperneq siulianiittoq",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "previousPage",
-  ],
 });

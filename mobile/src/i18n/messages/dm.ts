@@ -637,7 +637,7 @@ export default defineMessages({
     leaveTheConversation: "Oqaloqatigiinneq qimaguk",
     unmuteShort: "Nippaguk",
     muteFor: (hours) => (hours === 1 ? "Nalunaaquttap akunnerani ataatsimi" : `Nalunaaquttap akunnerini ${hours}-ni`),
-    muteUntilTurnedOn: "Nammineq ikinnissaata tungaanut",
+    muteUntilTurnedOn: "Nammineerlunga ikinnissaata tungaanut",
     unmuteUntil: (when) => `Nipaa ikiguk (${when} tikillugu qaminngavoq)`,
     mutedOnUntil: (when) => `Nipaa ${when} tikillugu qaminngavoq`,
     wantsToMessage: "Ilinnut allakkusuppoq · ",
@@ -679,8 +679,8 @@ export default defineMessages({
     yourself: "illit nammineq",
     closeAttach: "Kakkiussiffik matujuk",
     attach: "Assinik filinilluunniit ilanngussigit",
-    attachOrEmoji: "Assinik filinilluunniit ilanngussigit, imaluunniit emoji ikkuguk",
-    attachEmojiOrFormat: "Assinik filinilluunniit ilanngussigit, emoji ikkuguk imaluunniit ilusilersuineq takutiguk",
+    attachOrEmoji: "Assinik filinilluunniit kakkiussigit imaluugiit emojunik ilanngussigit",
+    attachEmojiOrFormat: "Assinik filinilluunniit kakkiussigit, emojinik ilanngussigit imaluunniit ilusaa takutiguk",
     messagePlaceholder: "Oqariartuut",
     writeMessage: "Oqariartuummik allagit",
     gallery: "Assit",
@@ -711,7 +711,7 @@ export default defineMessages({
     // Web's common.ts *Ilanngukkiuk*.
     addYours: "Ilanngukkiuk",
     // Unreviewed Greenlandic (OSO-1339).
-    pillTip: "Qisuariarneq marloriarlugu tooruk, illit qisuariarnerit erniinnaq ilanngunniarlugu peerniarluguluunniit.",
+    pillTip: "Qisuariarneq marloriarlugu tooruk, qisuariarnerit ilanngunniarlugu iml. piaartumik peerniarlugu.",
     pillTipOk: "OK",
     // Unreviewed Greenlandic (2026-11-23/24, OSO-1339): *assit* (pictures), *video* (video), *toqqoruk* (save), *tamarmik* (all of it).
     saveMedia: (kind, n) => (kind === "mixed" ? "Toqqukkit" : kind === "video" ? (n === 1 ? "Video toqqoruk" : "Videot toqqukkit") : n === 1 ? "Asseq toqqoruk" : "Assit toqqukkit"),
@@ -756,7 +756,7 @@ export default defineMessages({
     whichAdmins: "Eqimattat sorliit aqutsisui?",
     // Unreviewed Greenlandic (OSO-1341).
     reportIntroStaff:
-      "Eqimattanik peqatigiinngilasi, taamaattumik nalunaarutiginninneq Theta-mut ingerlavoq. Theta-p sulisuisa inuup oqaloqatigiinnermi matumani oqariartuutai takusinnaavaat.",
+      "Eqimattanik avitseqatigiissuteqanngilasi, taamaammat nalunaarutiginninneq Thetamut ingerlavoq. Theta-mi sulisut oqaloqatigiinnermi uani oqariartuutaasut takusinnaavaat.",
     reportGoesTo: "Nalunaarutiginninneq uunga ingerlavoq",
     reportSeenByStaff: "Theta-p sulisuisa maanna takusinnaavaat.",
     whatHappenedPlaceholderStaff: "Theta-p sumik ilisimasaqartariaqarnera naatsumik allaguk",
@@ -858,33 +858,20 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "searchNameHint",
-    "addAnyway", "addAsRequest", "addSeesHistory", "alreadyReported", "attachEmojiOrFormat",
-    "attachOrEmoji", "cancelEdit", "cannotReport", "cardNewEvent", "cardNewPost", "cardSharedBy",
-    "cardUnreadComments", "conversationCount", "deletedPerson", "discardMessage", "emoji",
-    "existingConversation", "groupRequestNotice", "leaveBody", "leaveBodyDirect",
-    "markUnreadFailed", "markUnreadFromHere", "mediaNotSaved", "mediaSaved",
-    "membersOnlyUnavailable", "messageActions", "messageActionsFrom", "muteFor",
-    "muteUntilTurnedOn", "mutedOnUntil", "newGroupChatInstead", "noUnread", "notesToSelf",
-    "peopleSection", "pillTip", "postCardPush", "recent", "rejoinFailed", "removeYours",
-    "renameConversationNamed", "reportGoesTo", "reportIntroStaff", "reportSeenByStaff",
-    "requestNotice", "returnToConversation", "saveMedia", "searchEmoji", "searchHint",
-    "sendGroupAsMessage", "sendPostAsMessage", "sentToMany", "sharedGroupsLine", "showLabel",
-    "showMedia", "systemRejoined", "unmuteUntil", "whatHappenedPlaceholderStaff", "yourselfTitle",
-    // OSO-815, drafted 2026-12-02.
-    "messageGone", "messageHits", "searchPeople", "searchFailed", "searchFurther",
-    "searchingMessages", "searchMessages", "searchOffline",
-    // OSO-1698: replies with the quote above them.
-    "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
+    "searchNameHint", "addAsRequest", "addSeesHistory", "cannotReport", "groupRequestNotice",
+    "mediaNotSaved", "mediaSaved", "messageActionsFrom", "muteFor", "mutedOnUntil",
+    "renameConversationNamed", "requestNotice", "searchHint", "messageGone", "messageHits",
+    "searchPeople", "searchFailed", "searchFurther", "searchingMessages", "searchMessages",
+    "searchOffline", "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
     "repliedGoneYou", "repliedGone", "quoteGone", "quoteNoWords", "quoteLabel", "quoteLabelYou",
-    // OSO-1713: group conversation invite links and removal.
     "shareALink", "inviteLinkHelp", "inviteLinkFailed", "inviteJoinCount", "inviteShareTitle",
     "newLink", "newLinkTitle", "newLinkBody", "removeFromConversation", "removeNamed",
     "removeTitle", "removeBody", "removeFailed", "systemJoinedViaLink", "systemRemovedBy",
     "newGroupChat", "newGroupChatHint", "newGroupChatBody", "createConversation", "createFailed",
-    "inviteLandingTitle", "invitedTo", "theGroupChat", "inviterLine",
-    "aGroupConversation", "inviteParticipants", "joinConversation", "joinFailed", "inviteFull",
-    "inviteDeadTitle", "inviteDeadBody", "inviteLoadFailed", "joinHeldNote", "getVerified",
-    "newGroupChatHeading", "goToConversation", "directLinkHelp", "disableLink", "disableLinkTitle", "disableLinkBody", "linkDisabled", "disableLinkFailed",
+    "inviteLandingTitle", "invitedTo", "theGroupChat", "inviterLine", "aGroupConversation",
+    "inviteParticipants", "joinConversation", "joinFailed", "inviteFull", "inviteDeadTitle",
+    "inviteDeadBody", "inviteLoadFailed", "joinHeldNote", "getVerified", "newGroupChatHeading",
+    "goToConversation", "directLinkHelp", "disableLink", "disableLinkTitle", "disableLinkBody",
+    "linkDisabled", "disableLinkFailed",
   ],
 });

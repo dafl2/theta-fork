@@ -155,7 +155,7 @@ export default defineMessages({
     // Unreviewed Greenlandic (2026-11-23).
     addSeesHistory: (names) =>
       `${joinList(names, "aamma")} oqaloqatigiinnermi oqariartuutit siusinnerusut tamaasa takusinnaavaat.`,
-    addAnyway: "Taamaattoq ilanngussigit",
+    addAnyway: "Taamaattoq ilannguguk",
     newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
     // Unreviewed Greenlandic (OSO-1576).
     addAsRequest: (names) =>
@@ -167,10 +167,10 @@ export default defineMessages({
     leaveTitle: "Oqaloqatigiinneq qimanniarpiuk?",
     // Unreviewed Greenlandic (2026-10-21).
     leaveBody:
-      "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq, nalunaarutinillu tassannga pissarsissanngilatit. Inuit taakku allaffigeqqikkukkit, oqaloqatigiinnermut uteqqissaatit.",
+      "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq nalunaarutinillu tassanngaanit pissarsissanngilatit. Inuit taakku allaffigeqqikkukkit oqaloqatigiinneq uterfigeqqissavat.",
     // Unreviewed Greenlandic (2026-10-21).
     leaveBodyDirect:
-      "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq, nalunaarutinillu tassannga pissarsissanngilatit. Inuk taanna allaffigeqqikkukku, oqaloqatigiinnermut uteqqissaatit.",
+      "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq nalunaarutinillu pissarsisarunnaassaatit. Inuk taanna allaffigeqqinniarukku oqaloqatigiinnermut uteqqissaatit.",
     block: "Assersoruk",
     leave: "Qimaguk",
     blocking: "Assersorneqarpoq…",
@@ -178,7 +178,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "addAnyway", "addAsRequest", "addSeesHistory", "leaveBody", "leaveBodyDirect", "mute",
-    "muteFor", "newGroupChatInstead", "postCardPush", "rowActions", "unmute", "unmuteUntil",
+    "addAsRequest", "addSeesHistory",
   ],
 });

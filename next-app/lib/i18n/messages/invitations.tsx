@@ -247,8 +247,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "invitingYou", "joinTitle", "passwordByEmail",
-    "youAreInvitedTo", "invitedBy", "signInToTheta", "newToTheta", "acceptInvitation", "noThanks",
-    "mitidRequiredTitle", "mitidRequiredBody",
+    "invitingYou", "joinTitle", "youAreInvitedTo", "invitedBy", "signInToTheta", "newToTheta",
+    "acceptInvitation", "noThanks", "mitidRequiredTitle", "mitidRequiredBody",
   ],
 });

@@ -184,11 +184,11 @@ export default defineMessages({
     sortNearest: "Qaninnerpaat",
     // Unreviewed Greenlandic (2026-11-05, OSO-1430).
     publicOnly: "Eqimattat tamanut ammasut kisimik",
-    howRecommendedWorks: "Innersuussat pillugit",
+    howRecommendedWorks: "Innersuussat imatut atuuttarput",
     // Unreviewed Greenlandic (2026-11-05, OSO-1430): *toqqarpaa*, chooses.
-    filterGroups: "Eqimattat immikkoortikkit",
-    filterGroupsPublic: "Eqimattat immikkoortikkit: tamanut ammasut kisimik",
-    nearYou: "Qanittumi",
+    filterGroups: "Eqimattat immikkoortitikkit",
+    filterGroupsPublic: "Eqimattat immikkoortitikkit: tamanut ammasut kisiisa",
+    nearYou: "Eqqanni",
     inYourArea: "Sumiiffinni",
     nearApproximate: "Sumiiffivit qeqqaniit",
     nearFailed: "Eqimattat aaneqarsinnaanngillat.",
@@ -233,7 +233,7 @@ export default defineMessages({
     about: "Nassuiaat",
     showMoreText: "Amerlanerit takukkit",
     rules: "Malittarisassat",
-    info: "Paasissutissat",
+    info: "Eqqortut",
     created: (monthYear) => `Pilersinneqarpoq ${monthYear}`,
     shareLink: "Linki eqimattanut siammaruk",
     shareGroup: "Eqimattaq siammaruk",
@@ -241,10 +241,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "filterGroups", "filterGroupsPublic", "groupCardFor", "howRecommendedWorks", "inYourArea",
-    "info", "nearApproximate", "nearAreaPick", "nearAreaPrompt", "nearFailed", "nearYou",
-    "noPublicPlacesYet", "openGroup", "publicOnly", "showNearestResult", "sortGroupsBy",
-    "sortGroupsByPublic", "sortNearest", "sortRecommended", "subGroupOf",
-    "subGroupsWithoutLocation", "withoutLocation",
+    "openGroup", "sortGroupsBy", "sortGroupsByPublic", "withoutLocation",
   ],
 });

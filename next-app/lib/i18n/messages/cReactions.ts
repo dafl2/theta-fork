@@ -76,7 +76,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "addReaction", "noNames", "pillTip", "reactionChip", "reactionCount", "reactions",
-    "removeYours", "showMoreReactions", "whoReacted", "yours",
+    "pillTip", "whoReacted",
   ],
 });

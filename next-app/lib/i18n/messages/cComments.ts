@@ -115,7 +115,7 @@ export default defineMessages({
     addImageToReply: "Akissummut asseq ilanngukkiuk",
 
     commentNotSaved: "Oqaaseqaat toqqorneqarsinnaanngilaq. Misileeqqigit.",
-    heldAfterEdit: "Oqaaseqaatit nakkutilliisumit allannguutip misissorneqarnissaata tungaanut isertorneqarpoq.",
+    heldAfterEdit: "Oqaaseqaatit allanit takuneqarsinnaanngikkallarpoq allannguut nakkutilliisumit takuneqareernissaata tungaanut",
     editComment: "Oqaaseqaat aaqqissoruk",
     saveChanges: "Allannguutit toqqukkit",
     savingDots: "Toqqorneqarpoq...",
@@ -139,7 +139,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "commentsHeading", "gapEarlier", "heldAfterEdit", "newComment", "newCommentsArrived",
-    "newSince",
+    "gapEarlier",
   ],
 });

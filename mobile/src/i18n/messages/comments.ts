@@ -56,7 +56,7 @@ export default defineMessages({
   kl: {
     loadFailed: "Oqaaseqaat aaneqarsinnaanngilaq. Misileeqqigit.",
     saveFailed: "Oqaaseqaat toqqorneqarsinnaanngilaq. Misileeqqigit.",
-    heldAfterEdit: "Oqaaseqaatit nakkutilliisumit allannguutip misissorneqarnissaata tungaanut isertorneqarpoq.",
+    heldAfterEdit: "Oqaaseqaatit takuneqarsinnaanngilaq, nakkutilliisup allannguummik misissuinissaata tungaanut.",
     sendFailed: "Oqaaseqaat nassiunneqarsinnaanngilaq. Misileeqqigit.",
     loadingComment: "Oqaaseqaat aaneqarpoq…",
     editingComment: "Oqaaseqaat aaqqissorneqarpoq",
@@ -80,6 +80,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "heldAfterEdit", "mentionTrimmed",
+    "mentionTrimmed",
   ],
 });

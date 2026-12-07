@@ -544,13 +544,12 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "appNotification", "callAudio", "callMissed", "callMissedFrom", "callRinging", "callStarted", "callVideo",
-    "dmLeft", "dmPushReaction",
-    "dmPushReactionBy", "dmReaction", "dmRejoined",
-    "eventAttendanceApproved", "eventAttendanceDeclined", "eventAttendanceDeclinedExcerpt",
-    "eventAttendanceRequested", "eventCancelledFrom", "eventEditorAdded", "eventPost", "eventSeriesCreated",
+    "callAudio", "callMissed", "callMissedFrom", "callRinging", "callStarted", "callVideo",
+    "dmLeft", "dmPushReaction", "dmPushReactionBy", "dmReaction", "dmRejoined",
+    "eventAttendanceApproved", "eventAttendanceDeclined", "eventAttendanceRequested",
+    "eventCancelledFrom", "eventEditorAdded", "eventPost", "eventSeriesCreated",
     "groupReportResolved", "inviteeJoinedGrouped", "joinedViaSubGroup", "joinedViaSubGroupGrouped",
     "membershipSuspended", "membershipSuspensionEnded", "membershipSuspensionEndedRejoin",
-    "muteOptionUnavailable", "postShared", "reaction", "seriesWhen", "sharedAttachments",
+    "postShared", "reaction", "seriesWhen",
   ],
 });
