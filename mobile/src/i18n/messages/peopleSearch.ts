@@ -25,14 +25,10 @@ export default defineMessages({
   kl: {
     failed: (why) =>
       ({
-        offline: "Internettimut attaveqanngilatit",
-        theta: "Theta-mi kukkuneqarpoq, utoqqatserpugut. Kingusinnerusukkut misileeqqigit.",
+        offline: "Internettimut attaveqanngilaq",
+        theta: "Kukkuneq Thetameersuuvoq, ajuusaarpugullu. Kingusinnerusukkut misileeqqikkina.",
         noAccess: "Eqimattamut isersinnaajunnaarputit.",
-        signedOut: "Theta-mit anivutit",
+        signedOut: "Thetamit anivutit",
       })[why],
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "failed",
-  ],
 });

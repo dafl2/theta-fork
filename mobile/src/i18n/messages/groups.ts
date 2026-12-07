@@ -162,7 +162,7 @@ export default defineMessages({
     viewLabel: "Takutitsineq",
     view: "Takutitsineq",
     sortBy: (order) => `Eqimattat tulleriiaakkit: ${order}`,
-    sortByPublic: (order) => `Eqimattat tulleriiaakkit: ${order}, tamanut ammasut kisimik`,
+    sortByPublic: (order) => `Eqimattat tulleriiaakkit: ${order}, tamanut ammasut kisiisa`,
     groupCount: (n, count) => (n === 1 ? `eqimattaq ${count}` : `eqimattat ${count}`),
     withoutLocation: (count) => `Inissiiffeqanngitsut: ${count}`,
     loading: "Eqimattat aaneqarput",
@@ -189,6 +189,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "sortByPublic", "withoutLocation",
+    "withoutLocation",
   ],
 });

@@ -342,7 +342,7 @@ export default defineMessages({
     edited: "aaqqissorneqarpoq",
     pinned: "Nipputitsitaq",
     // Unreviewed Greenlandic (OSO-1339): commentActions' pattern, with the name after it.
-    postActions: (name) => `Allagarsiussamut iliuutsit: ${name}`,
+    postActions: (name) => `${klCase(name, "-mi", "-imi")} allagarsiussanut iliuutsit`,
     // Unreviewed Greenlandic (2026-11-16, OSO-1339): postActions' pattern with *oqaaseqaat*, comment.
     commentActions: (name) => `Oqaaseqaammut iliuutsit: ${name}`,
     publishedWhenVideoReady: "Video piareerpat saqqummiunneqassaaq",
@@ -354,7 +354,7 @@ export default defineMessages({
     gapComments: (n) => (n === 1 ? "oqaaseqaat 1" : `oqaaseqaatit ${n}`),
     gapReplies: (n) => `Akissutit takukkit (${n})`,
     // Unreviewed Greenlandic (OSO-1411), as the web's.
-    gapEarlier: (n) => (n === 1 ? "Oqaaseqaat siusinnerusoq takutiguk" : `Oqaaseqaatit siusinnerusut ${n} takutikkit`),
+    gapEarlier: (n) => (n === 1 ? "Siusinnerusukkut oqaaseqaatit takuuk" : `Siusinnerusukkut oqaaseqaatit ${n} takukkit`),
     newSince: (n) => (n === 1 ? "nutaaq 1" : `nutaat ${n}`),
     commentDeleted: "Oqaaseqaat una peerneqarpoq",
     editedSuffix: " · aaqqissorneqarpoq",
@@ -367,7 +367,7 @@ export default defineMessages({
     openFile: (name) => `${name} ammaruk`,
     shareFile: (name) => `${name} siammaruk`,
     pickFileToFile: "Fili allakkianut ilanngunneqartussaq toqqaruk.",
-    pickFolderFor: (name) => `Mappimik toqqaagit: ${name}`,
+    pickFolderFor: (name) => `${klCase(name, "-mi", "-imi")} mappimik toqqaagit`,
     addingToDocuments: "Fili ilanngunneqarpoq…",
     alreadyInDocuments: "Fili eqimattap allakkiartaaneereerpoq",
     noFolder: "Allakkiani toqqaannartumik",
@@ -423,7 +423,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "commentVideoFailedOnly", "commentVideoFailedRemove", "gapEarlier", "pickFolderFor",
-    "postActions", "postByTitled",
+    "commentVideoFailedOnly", "commentVideoFailedRemove",
   ],
 });

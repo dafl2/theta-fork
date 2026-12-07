@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /** "Del i Theta" (OSO-1585, src/share): pictures and videos shared to Theta from another app. */
 export default defineMessages({
@@ -44,11 +44,7 @@ export default defineMessages({
     nowhere: "Oqaloqateqarnernik eqimattanillu peqataaffigisannik siammartersinnaasannik suli peqanngilatit.",
     loading: "Oqaloqatqarnitit eqimattallu peqataaffigisatit aaneqarput",
     loadFailed: "Oqaloqateqarnitit eqimattallu peqataaffigisatit aaneqarsinnaanngillat",
-    toConversation: (name) => `${name} oqaloqatigalugu nassiuguk`,
-    toGroup: (name) => `${name}: allagarsiussamik allagit`,
+    toConversation: (name) => `${klCase(name, "-mi", "-imi")} oqaloqatigiinneq nassiuguk`,
+    toGroup: (name) => `${klCase(name, "-mi", "-imi")} allagarsiussamik allagit`,
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "toConversation", "toGroup",
-  ],
 });

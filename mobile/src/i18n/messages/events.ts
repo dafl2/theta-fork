@@ -200,7 +200,7 @@ export default defineMessages({
 
     // The list
     events: "Pisussat",
-    whose: (key) => ({ all: "Tamarmik", mine: "Pisussakka" })[key],
+    whose: (key) => ({ all: "Tamaasa", mine: "Pikka" })[key],
     showWhose: "Pisussat sorliit", // Danish until the next kl review round
     showWhen: "Pisussat takutikkit",
     noUpcoming: "Eqimattani peqataaffigisanni pisussaq siulleq pilersiguk!",
@@ -280,8 +280,4 @@ export default defineMessages({
     areYouGoing: "Peqataassavit?",
     removeMyAnswer: "Akissutiga peeruk",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "whose",
-  ],
 });

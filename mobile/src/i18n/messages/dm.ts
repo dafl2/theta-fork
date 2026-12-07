@@ -1,6 +1,6 @@
 import { EMOJI_CATEGORIES, type EmojiCategory } from "../../../../next-app/lib/emoji/categories";
 import { joinList } from "../../../../next-app/lib/joinList";
-import { defineMessages, klCase } from "../core";
+import { defineMessages, klCase, klNum } from "../core";
 
 /** Beskeder: the inbox, a thread, new message, the sheets. */
 export default defineMessages({
@@ -579,7 +579,7 @@ export default defineMessages({
     newMessage: "Oqariartuut nutaaq",
     // Unreviewed Greenlandic (2026-11-16, OSO-1339): postActions' pattern with *oqariartuut*.
     messageActions: "Oqariartuummut iliuutsit",
-    messageActionsFrom: (name, time) => `Oqariartuummut iliuutsit: ${name}, ${time}`,
+    messageActionsFrom: (name, time) => `${klCase(name, "-mit", "-imit")} oqariartuummut iliuutsit, ${time}`,
     // Unreviewed Greenlandic (2026-11-16, OSO-1339): glossary *Peeruk* (delete) for discard.
     discardMessage: "Oqariartuut igiguk",
     newGroupMessage: "Eqimattamut oqariartuut nutaaq",
@@ -636,10 +636,10 @@ export default defineMessages({
     leaveConversation: "Oqaloqatigiinneq qimaguk",
     leaveTheConversation: "Oqaloqatigiinneq qimaguk",
     unmuteShort: "Nippaguk",
-    muteFor: (hours) => (hours === 1 ? "Nalunaaquttap akunnerani ataatsimi" : `Nalunaaquttap akunnerini ${hours}-ni`),
+    muteFor: (hours) => (hours === 1 ? "Nal.ak. ataatsimi" : `Nal.ak. ${klNum(hours, "-ni", "-ini")}`),
     muteUntilTurnedOn: "Nammineerlunga ikinnissaata tungaanut",
     unmuteUntil: (when) => `Nipaa ikiguk (${when} tikillugu qaminngavoq)`,
-    mutedOnUntil: (when) => `Nipaa ${when} tikillugu qaminngavoq`,
+    mutedOnUntil: (when) => `${klCase(when, "-mut", "-imut")} nipaa qaminngavoq`,
     wantsToMessage: "Ilinnut allakkusuppoq · ",
     aboutConversation: "Oqaloqatigiinneq pillugu",
     // Unreviewed Greenlandic (OSO-1135).
@@ -717,11 +717,11 @@ export default defineMessages({
     saveMedia: (kind, n) => (kind === "mixed" ? "Toqqukkit" : kind === "video" ? (n === 1 ? "Video toqqoruk" : "Videot toqqukkit") : n === 1 ? "Asseq toqqoruk" : "Assit toqqukkit"),
     mediaSaved: (kind, n) =>
       kind === "mixed"
-        ? "Assit videollu assinni toqqorneqarput"
+        ? "Assit videollu assiutinni toqqorneqarput"
         : kind === "video"
-          ? n === 1 ? "Video assinni toqqorneqarpoq" : "Videot assinni toqqorneqarput"
-          : n === 1 ? "Asseq assinni toqqorneqarpoq" : "Assit assinni toqqorneqarput",
-    mediaNotSaved: (kind) => `${kind === "mixed" ? "Toqqorneqanngillat" : kind === "video" ? "Video toqqorneqanngilaq" : "Asseq toqqorneqanngilaq"}. Theta assinni toqqorsisinnaatitaanersoq misissoruk, misileeqqigillu.`,
+          ? n === 1 ? "Video assiutinni toqqorneqarpoq" : "Videot assiutinni toqqorneqarput"
+          : n === 1 ? "Asseq assiutinni toqqorneqarpoq" : "Assit assiutinni toqqorneqarput",
+    mediaNotSaved: (kind) => `${kind === "mixed" ? "Toqqorneqanngillat" : kind === "video" ? "Video toqqorneqanngilaq" : "Asseq toqqorneqanngilaq"}. Theta assiutinni toqqorsisinnaanersoq misissoruk misileeqqillutillu.`,
     nameConversation: "Oqaloqatigiinneq atseruk",
     conversationName: "Oqaloqatigiinnerup aqqa",
     nameNotSaved: "Ateq toqqorneqanngilaq. Misileeqqigit.",
@@ -729,7 +729,7 @@ export default defineMessages({
     saveName: "Ateq toqqoruk",
     renameConversation: "Oqaloqatigiinnerup taaguutaa allanngortiguk",
     // Unreviewed Greenlandic (OSO-1339): starts with the button's own "Nutaamik atseruk".
-    renameConversationNamed: (name) => `Nutaamik atseruk: ${name}`,
+    renameConversationNamed: (name) => `${klCase(name, "-mi", "-imi")} oqaloqatigiinneq nutaamik atseruk`,
     groupConversation: (n) => `Eqimattami oqaloqatigiinneq · ${n === 1 ? "inuk 1" : `inuit ${n}`}`,
     groupChatFor: (group) => `Eqimattatut oqaloqatigiinneq ${klCase(group, "-p", "-ip")} ilaasortaanut tamanut`,
     bothInGroup: (name) => `${name}: marluullusi ilaasortaavusi`,
@@ -752,7 +752,7 @@ export default defineMessages({
     reportIntro: "Nalunaarutiginninneq eqimattami marluullusi ilaasortaaffigisassinni aqutsisunut nassiunneqassaaq. Inuup oqaloqatigiinnermi matumani oqariartuutai takusinnaavatit.",
     whoToReport: "Kina nalunaarutiginiarpiuk?",
     alreadyReported: (name) => `${name} uanngaanit nalunaarutigereerpat.`,
-    cannotReport: (name) => `${name} ilinnut suminik allanngilaq, taamaattumik nalunaarutigisassaqanngilaq.`,
+    cannotReport: (name) => `${klCase(name, "-p", "-ip")} allaffigisimanngilaatit, taamaammat nalunaarutigisassaqanngilaq.`,
     whichAdmins: "Eqimattat sorliit aqutsisui?",
     // Unreviewed Greenlandic (OSO-1341).
     reportIntroStaff:
@@ -774,13 +774,13 @@ export default defineMessages({
     returnToConversation: "Oqaloqatigiinnermut uteqqigit",
     // Unreviewed Greenlandic (OSO-1310): the web's (lib/i18n/messages/dmsCompose.ts).
     requestNotice: (name) =>
-      `Oqariartuut siulleq qinnuteqaammiilissaaq. ${name} akuersereerpat aatsaat allaffigeqatigiinnersi nangissinnaavarsi.`,
+      `Oqariartuutit siulleq qinnuteqaataavoq. ${name} akuersereermat allannersi nangissavarsi.`,
     // Unreviewed Greenlandic (OSO-1576), as the web's.
     groupRequestNotice: (names) =>
-      `${joinList(names, "aamma")} oqariartuut qinnuteqaatitut tigussavaat, siornatigut allaffigeqatigiinnginnassi.`,
+      `${klCase(joinList(names, "aamma"), "-mit", "-imit")} oqariartuut qinnuteqaatitut tiguneqassaaq, siornatigut allaffigeqatigiissimannginnersi pissutigalugu.`,
     // Unreviewed Greenlandic (OSO-1576), as the web's.
     addAsRequest: (names) =>
-      `${joinList(names, "aamma")} oqaloqatigiinneq qinnuteqaatitut tigussavaat, siornatigut allaffigeqatigiinnginnassi.`,
+      `${klCase(joinList(names, "aamma"), "-mi", "-imi")} oqaloqatigiinneq qinnuteqaatitut tiguneqassaaq, siornatigut allaffigeqatigiinnikuunnginnassi.`,
     rejoinFailed: "Oqaloqatigiinnermut uteqqissinnaanngilatit. Misileeqqigit.",
     open: "Ammaruk",
     peopleHeader: "Inuit",
@@ -809,7 +809,7 @@ export default defineMessages({
     selectAllFrom: (group) => `${klCase(group, "-mi", "-imi")} ilaasortat tamaasa toqqakkit`,
     // Unreviewed Greenlandic (2026-11-23), as the web's dmsMenu.
     addSeesHistory: (names) =>
-      `${joinList(names, "aamma")} oqaloqatigiinnermi oqariartuutit siusinnerusut tamaasa takusinnaavaat.`,
+      `${klCase(joinList(names, "aamma"), "-mi", "-imi")} siusinnerusukkut oqariartuutaasimasut tamarmik takuneqarsinnaapput.`,
     addAnyway: "Taamaattoq ilanngussigit",
     newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
     // OSO-1713: not yet translated. Danish is shown (klPending); English stands here until the review round.
@@ -858,20 +858,17 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "searchNameHint", "addAsRequest", "addSeesHistory", "cannotReport", "groupRequestNotice",
-    "mediaNotSaved", "mediaSaved", "messageActionsFrom", "muteFor", "mutedOnUntil",
-    "renameConversationNamed", "requestNotice", "searchHint", "messageGone", "messageHits",
-    "searchPeople", "searchFailed", "searchFurther", "searchingMessages", "searchMessages",
-    "searchOffline", "repliedYouTo", "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf",
-    "repliedGoneYou", "repliedGone", "quoteGone", "quoteNoWords", "quoteLabel", "quoteLabelYou",
-    "shareALink", "inviteLinkHelp", "inviteLinkFailed", "inviteJoinCount", "inviteShareTitle",
-    "newLink", "newLinkTitle", "newLinkBody", "removeFromConversation", "removeNamed",
-    "removeTitle", "removeBody", "removeFailed", "systemJoinedViaLink", "systemRemovedBy",
-    "newGroupChat", "newGroupChatHint", "newGroupChatBody", "createConversation", "createFailed",
-    "inviteLandingTitle", "invitedTo", "theGroupChat", "inviterLine", "aGroupConversation",
-    "inviteParticipants", "joinConversation", "joinFailed", "inviteFull", "inviteDeadTitle",
-    "inviteDeadBody", "inviteLoadFailed", "joinHeldNote", "getVerified", "newGroupChatHeading",
-    "goToConversation", "directLinkHelp", "disableLink", "disableLinkTitle", "disableLinkBody",
-    "linkDisabled", "disableLinkFailed",
+    "searchNameHint", "searchHint", "messageGone", "messageHits", "searchPeople", "searchFailed",
+    "searchFurther", "searchingMessages", "searchMessages", "searchOffline", "repliedYouTo",
+    "repliedToYou", "repliedTo", "repliedYouSelf", "repliedSelf", "repliedGoneYou", "repliedGone",
+    "quoteGone", "quoteNoWords", "quoteLabel", "quoteLabelYou", "shareALink", "inviteLinkHelp",
+    "inviteLinkFailed", "inviteJoinCount", "inviteShareTitle", "newLink", "newLinkTitle",
+    "newLinkBody", "removeFromConversation", "removeNamed", "removeTitle", "removeBody",
+    "removeFailed", "systemJoinedViaLink", "systemRemovedBy", "newGroupChat", "newGroupChatHint",
+    "newGroupChatBody", "createConversation", "createFailed", "inviteLandingTitle", "invitedTo",
+    "theGroupChat", "inviterLine", "aGroupConversation", "inviteParticipants", "joinConversation",
+    "joinFailed", "inviteFull", "inviteDeadTitle", "inviteDeadBody", "inviteLoadFailed",
+    "joinHeldNote", "getVerified", "newGroupChatHeading", "goToConversation", "directLinkHelp",
+    "disableLink", "disableLinkTitle", "disableLinkBody", "linkDisabled", "disableLinkFailed",
   ],
 });

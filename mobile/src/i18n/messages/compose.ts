@@ -384,7 +384,7 @@ export default defineMessages({
     // Judgement calls for the next review (docs/i18n/glossary-kl.md, OSO-1481).
     pickFailed: (iCloud) =>
       iCloud
-        ? "Toqqakkatit ilaat iCloudimiipput aaneqarsinnaanngillallu. Fotos-imi ammakkit aaneqqullugit, toqqaqqikkillu."
+        ? "Toqqakkappit ilai iCloudimiipput aaneqarsinnaanatillu. Fotosimi ammakkit aaneqarniassammata toqqaqqillugillu."
         : "Toqqakkatit aaneqarsinnaanngillat. Misileeqqigit.",
     picking: "Toqqakkatit aaneqarput…",
     stopPicking: "Assip aaneqarnera unitsiguk", // TODO kl
@@ -395,8 +395,4 @@ export default defineMessages({
     tapToRetry: "Misileeqqinnissaq tooruk",
     removeImage: (n) => `Asseq ${n} peeruk`,
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "pickFailed",
-  ],
 });

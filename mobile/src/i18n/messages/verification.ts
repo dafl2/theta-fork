@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /**
  * Verification is required to take part (OSO-1577): the sheet a read-only
@@ -150,7 +150,7 @@ export default defineMessages({
     sheetBodyAnnounced: (date: string) =>
       `Theta-mi inuit piviusut naapittarpatit. Ulloq ${date} aallarnerfigalugu allagarsiussanik allannissamut, oqaaseqarnissamut, qisuariarnissamut, eqimattanut ilaasortanngornissamut oqariartuutinillu nassiussinissamut uppernarsarneqarsimasariaqarputit.`,
     // True for both kinds of group: one you join straight away, and one whose admins approve the request first.
-    heldJoin: (group: string) => `${group}: ilaasortanngorusunnerit toqqorneqarpoq, uppernarsarneqaruillu erniinnaq ingerlateqqinneqassaaq.`,
+    heldJoin: (group: string) => `${klCase(group, "-mi", "-imi")} ilaasortanngorusunnerit toqqorneqarpoq ingerlateqqinneqassallunilu uppernarsarneqareeruit.`,
     heldJoinNoName: "Ilaasortanngorusunnerit toqqorneqarpoq ingerlateqqinneqarumaarlunilu uppernarsarneqarniariaruit.",
     gatedHint: "Uppernarsarneqarsimanissat piumasaqaataavoq",
     heldButton: "Uppernarsaanissamik utaqqivoq",
@@ -172,7 +172,7 @@ export default defineMessages({
     sending: "Nassiunneqarpoq…",
     sendFailed: "Qinnuteqaat nassiunneqanngilaq. Misileeqqigit.",
     sentTitle: "Qinnuteqaat nassiunneqarpoq",
-    sentBody: (email: string) => `Videokkut ataatsimiinnissamut piffissamik isumaqatigiissuteqarniarluta uunga allassaagut: ${email}. Ullut 7 tikillugit sivisussuseqarsinnaavoq, kisianni sapinngisamik sukkasuumik akissuteqarniartarpugut.`,
+    sentBody: (email: string) => `Videokkut naapinnissamut piffissaliiniarluta ${klCase(email, "-mut", "-imut")} allassaagut. Ullut 7-it ingerlasinnaapput, sapinngisatsinnilli piaartumik akissuteqarniartarpugut.`,
     sentBodyNoEmail: "Videokkut ataatsimiinnissamut piffissamik isumaqatigiissuteqarniarluta allaffigissavatsigit. Ullut 7 tikillugit sivisussuseqarsinnaavoq, kisianni sapinngisamik sukkasuumik akissuteqarniartarpugut.",
     // The DM thread, where the reply field would be.
     recipientReadOnly: (name: string) => `${name} suli uppernarsarneqanngilaq, uppernarsarneqareeruni aatsaat akisinnaassaaq.`,
@@ -190,16 +190,16 @@ export default defineMessages({
     requestSentRow: "Videokkut ataatsimiinnissamut qinnuteqaat nassiunneqarpoq",
     requestSentHint: (date: string) => `Nassiunneqarpoq ${date}. Piffissamik isumaqatigiissuteqarniarluta allaffigissavatsigit. Ullut 7 tikillugit sivisussuseqarsinnaavoq.`,
     heldHeading: "Uppernarsarneqarnissannik utaqqineq",
-    heldGroup: (group: string) => `Ilaasortanngorusunnerit: ${group}`,
+    heldGroup: (group: string) => `${klCase(group, "-mi", "-imi")} ilaasortanngornissannik kissaateqarnerit`,
     undo: "Peqqissimigit",
-    undoJoin: (group: string) => `Peqqissimigit: ilaasortanngorusunneq ${group}`,
-    undoCreation: (name: string) => `Peqqissimigit: pilersitsineq ${name}`,
+    undoJoin: (group: string) => `${klCase(group, "-mi", "-imi")} ilaasortanngorniarnerit peqqissimissutigiuk`,
+    undoCreation: (name: string) => `${klCase(name, "-mik", "-imik")} pilersitsineq peqqissimissutigiuk`,
     undoFailed: "Peqqissimissutigineqarsinnaanngilaq. Misileeqqigit.",
-    heldGroupCreation: (name: string) => `Pilersitsineq: ${name}`,
+    heldGroupCreation: (name: string) => `${klCase(name, "-mik", "-imik")} pilersitsineq`,
     heldFooter: "Uppernarsarneqarniariaruit immineerluni aaqqissaaq.",
-    joinedToast: (group: string) => `Maanna uani ilaasortaavutit: ${group}.`,
+    joinedToast: (group: string) => `${klCase(group, "-mi", "-imi")} maanna ilaasortanngorputit.`,
     joinedManyToast: (n: number) => `Maanna eqimattat ${n} ilaasortaaffigaatit.`,
-    pendingToast: (group: string) => `Ilaasortanngornissamut qinnuteqaatit nassiunneqarpoq: ${group}.`,
+    pendingToast: (group: string) => `${klCase(group, "-mut", "-imut")} ilaasortanngornissannut qinnuteqaatit nassiunneqarpoq.`,
     createdToast: (group: string) => `${group} pilersinneqarpoq.`,
     verifiedByTheta: "Theta-mit uppernarsagaq",
     dmThetaVerified: "Theta-mit uppernarsagaq",
@@ -210,8 +210,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "heldGroup", "heldGroupCreation", "heldJoin", "joinedToast", "pendingToast", "sentBody",
-    "undoCreation", "undoJoin", "heldConversationJoin", "heldConversation",
-    "joinedConversationToast", "undoConversationJoin",
+    "heldConversationJoin", "heldConversation", "joinedConversationToast", "undoConversationJoin",
   ],
 });

@@ -181,10 +181,10 @@ export default defineMessages({
     // Unreviewed Greenlandic (OSO-1257), logged in docs/i18n/glossary-kl.md.
     publicLinkHeld: (kind) =>
       ({
-        group: "Eqimattamut linki ammarpat. Iserit, taava kingorna ammassaaq.",
-        document: "Allakkiamut linki ammarpat. Iserit, taava kingorna ammassaaq.",
-        post: "Allagarsiussamut linki ammarpat. Iserit, taava kingorna ammassaaq.",
-        event: "Pisussamut linki ammarpat. Iserit, taava kingorna ammassaaq.",
+        group: "Eqimattamut linki ammarpat. Iseruit ammassaaq.",
+        document: "Allakkiamut linki ammarpat. Iseruit ammassaaq.",
+        post: "Allagarsiussamut linki ammarpat. Iseruit ammassaaq.",
+        event: "Pisussamut linki ammarpat. Iseruit ammassaaq.",
       })[kind],
     readInBrowser: "Browserimi atuaruk",
     sendAgain: "Nassiuteqqiguk",
@@ -216,7 +216,7 @@ export default defineMessages({
     newPasswordLabel: "Isissutissaq (minnerpaamik naqinnerit 10)",
     passwordTooShort: "Isissutissaq minnerpaamik naqinnernik 10-inik imaqassaaq.",
     creatingAccount: "Kontomik pilersitsisoqarpoq…",
-    privacyNote: (policy, terms) => <>Kontomik pilersitsiguit {terms("atuinermut piumasaqaatitsinnut")} akuersivutit, paasissutissatillu {policy("namminermut paasissutissat pillugit politikkimi")} allaqqasutut suliarissavavut.</>,
+    privacyNote: (policy, terms) => <>Kontomik pilersitsiguit {terms("atuinermut piumasaqaatitsinnut")} akuersivutit, paasissutissatillu {policy("inummut tunngasunut politikkimi")} allaqqasutut suliarissavavut.</>,
     signupCodeSent: (email) => <>{email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut. Kontot naammassiniarlugu maani allaguk.</>,
     resetHeading: "Isissutissaq peeruk",
     resetIntro: "E-mailit allaguk, taava isissutissappit nutarternissaanut linkimik nassitsissaagut.",
@@ -234,10 +234,10 @@ export default defineMessages({
     offlineText: "Kingullermik aasat app-imi takusinnaavatit. Attavineqqikkuit nutaanik saqqummertoqassaaq.",
     error: (e) =>
       ({
-        invalidCredentials: "Iserneq ajutoorpoq. E-mailip adressia isissutissarlu misissukkit.",
-        invalidCode: "Kodi kukkuvoq atorunnaarsimalluniluunniit. Misileeqqigit, kodimik nutaamik qinnuteqarit imaluunniit isissutissat atorlugu iserit.",
+        invalidCredentials: "Iserniarneq iluatsinngilaq. E-mailip allassimanera kodilu isissutissaq misissukkit.",
+        invalidCode: "Kodi kukkuvoq atuukkunnaarsimalluniluunniit. Misileeqqigit kodilu nutaaq qinnutigalugu imaluunniit kodi isissutissaq nutaaq atorlugu iserit.",
         rateLimited: "Misiliinerit amerlavallaarput. Utaqqilaarit misileeqqillutillu.",
-        offline: "Attaveqanngilaq. Internettimut attaveqarnerit misissoruk, taava misileeqqigit.",
+        offline: "Attaveqanngilaq. Attavitit misissukkit misileeqqillutillu.",
         unknown: "Ajutoorpoq. Misileeqqigit.",
       })[e],
     notice: (n) =>
@@ -251,6 +251,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "error", "loginCodeSent", "notice", "privacyNote", "publicLinkHeld", "signupCodeSent",
+    "loginCodeSent", "notice", "privacyNote", "signupCodeSent",
   ],
 });

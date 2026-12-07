@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /** Indstillinger: the list, Udseende, Konto, Skift adgangskode and Slet konto (src/settings). */
 export default defineMessages({
@@ -339,8 +339,8 @@ export default defineMessages({
     choosePasswordIntro: "Linki e-mailimeersoq isissutigaat. Isissutissamik toqqaagit taanna atorlugu iserusukkuit.",
     passwordChosen: "Isissutissat toqqarneqarpoq.",
     deletionCodeIntro: (email) => `Isissutissaqanngilatit, taamaattumik kodimik ${email}-mut nassiussatsinnik uppernarsaassaatit.`,
-    passwordCodeIntro: (email) => `Illit tassaanerit uppernarsaruk, kodi uunga nassiutissarput atorlugu: ${email}.`,
-    emailProofIntro: (email) => `Siullermik kodi najukkannut maannakkut atukkannut, ${email}, atorlugu illit tassaanerit uppernarsaruk.`,
+    passwordCodeIntro: (email) => `Illiunerit uppernarsaruk, kodi ${klCase(email, "-kkut", "-ikkut")} nassiussarput atorlugu.`,
+    emailProofIntro: (email) => `Siullermik uppernarsaagit kodi ${klCase(email, "-mi", "-imi")} nassiunneqartoq atorlugu.`,
     sendProofCode: "Kodi maanna nassitsiffittut atukkannut nassiuguk",
     proofCode: "Kodi e-mailimeersoq",
     sendingCode: "Nassiunneqarpoq...",
@@ -348,8 +348,4 @@ export default defineMessages({
     checkCode: "Kodi misissoruk misileeqqillutillu.",
     sendCodeFailed: "Kodi nassiunneqarsinnaanngilaq. Misileeqqigit.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "emailProofIntro", "passwordCodeIntro",
-  ],
 });
