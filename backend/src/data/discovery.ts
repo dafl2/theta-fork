@@ -16,6 +16,7 @@ import {
   groupVisible,
   inEffectiveMemberships,
   publishedSql,
+  eventRowSql,
 } from "../db/visibility.ts";
 import { packKey, timestampKey } from "../http/cursor.ts";
 import {
@@ -1543,7 +1544,7 @@ export async function searchRanked(
          AND e.deleted_at IS NULL
          AND ${match}
          -- OSO-1643: plus a groupless event its organizer shows on Theta.
-         AND ${eventFindable(sql`e.id`, sql`e.is_private`, viewer)}
+         AND ${eventFindable(sql`e.id`, sql`e.is_private`, viewer, eventRowSql("e"))}
          AND ${inGroupEvents}
          AND ${keyset("event", rank, null, sql`e.id`)}`);
 

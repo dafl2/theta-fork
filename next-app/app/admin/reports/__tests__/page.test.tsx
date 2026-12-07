@@ -67,6 +67,30 @@ function report() {
   };
 }
 
+let contentStatus: "pending" | "handled" | "dismissed" = "pending";
+let contentOutcome: "hidden" | "deleted" | null = null;
+const verdicts: { action: string; body: unknown }[] = [];
+function contentReport() {
+  return {
+    id: 31,
+    kind: "comment",
+    postId: 902,
+    permalink: "/grupper/5/opslag/900#kommentar-902",
+    group: { id: 5, name: "Svindelklubben" },
+    category: "threats",
+    text: "Han truer mig",
+    createdAt: "2026-11-03T10:00:00Z",
+    reportedBy: { id: 8, name: "Olga Offer", username: null, avatar },
+    status: contentStatus,
+    outcome: contentOutcome,
+    note: contentStatus === "pending" ? null : "Trussel mod en navngiven person",
+    handledAt: contentStatus === "pending" ? null : "2026-11-04T10:00:00Z",
+    contentState: contentOutcome === "hidden" ? "staffHidden" : contentOutcome === "deleted" ? "deleted" : "visible",
+    snapshot: { title: null, bodyHtml: "<p>Jeg ved, hvor du bor</p>" },
+    author: { id: 9, name: "Tore Trussel", username: null, avatar },
+  };
+}
+
 const server = setupServer(
   http.get("/api/v1/admin/dm-reports", ({ request }) => {
     const wanted = new URL(request.url).searchParams.get("status") ?? "pending";
@@ -87,23 +111,17 @@ const server = setupServer(
   }),
   http.get("/api/v1/admin/content-reports", () =>
     HttpResponse.json({
-      data: [
-        {
-          id: 31,
-          kind: "comment",
-          postId: 902,
-          permalink: "/grupper/5/opslag/900#kommentar-902",
-          group: { id: 5, name: "Svindelklubben" },
-          category: "threats",
-          text: "Han truer mig",
-          createdAt: "2026-11-03T10:00:00Z",
-          reportedBy: { id: 8, name: "Olga Offer", username: null, avatar },
-        },
-      ],
+      data: [contentReport()],
       page: { nextCursor: null, prevCursor: null, hasMore: false, limit: 20 },
       meta,
     }),
   ),
+  http.post("/api/v1/admin/content-reports/31/:action", async ({ request, params }) => {
+    verdicts.push({ action: String(params.action), body: await request.json() });
+    contentOutcome = params.action === "hide" ? "hidden" : params.action === "delete" ? "deleted" : null;
+    contentStatus = params.action === "dismiss" ? "dismissed" : "handled";
+    return HttpResponse.json({ data: contentReport(), meta });
+  }),
   http.get("/api/v1/admin/group-reports", ({ request }) => {
     const wanted = new URL(request.url).searchParams.get("status") ?? "pending";
     const items = wanted === "all" || wanted === groupStatus ? [groupReport()] : [];
@@ -138,6 +156,9 @@ afterEach(() => {
   status = "pending";
   groupStatus = "pending";
   groupPatches.length = 0;
+  contentStatus = "pending";
+  contentOutcome = null;
+  verdicts.length = 0;
   puts.length = 0;
   patches.length = 0;
 });
@@ -211,7 +232,7 @@ describe("AdminReportsPage", () => {
     await waitFor(() => expect(within(groups).queryByText("De sælger falske billetter")).toBeNull());
   });
 
-  it("lists a comment reported as illegal: who, where, the category, their words and the way to it, with nothing to close", async () => {
+  it("lists a comment reported as illegal: who, where, the category, their words, what was written and by whom", async () => {
     renderPage();
     const content = screen.getByRole("region", { name: "Ulovligt indhold i opslag og kommentarer" });
     expect(await within(content).findByText("Olga Offer anmeldte en kommentar i Svindelklubben")).toBeInTheDocument();
@@ -221,7 +242,40 @@ describe("AdminReportsPage", () => {
       "href",
       "/grupper/5/opslag/900#kommentar-902",
     );
-    // A plain list until OSO-1595 brings the verdicts: no tabs, no buttons.
+    expect(within(content).getByText("Jeg ved, hvor du bor")).toBeInTheDocument();
+    expect(within(content).getByText("Skrevet af Tore Trussel")).toBeInTheDocument();
+    expect(within(content).getByText("Synligt i gruppen")).toBeInTheDocument();
+    expect(within(content).getByRole("button", { name: "Skjul kommentaren" })).toBeInTheDocument();
+    expect(within(content).getByRole("button", { name: "Slet kommentaren" })).toBeInTheDocument();
+    expect(within(content).getByRole("button", { name: "Afvis anmeldelsen af kommentaren" })).toBeInTheDocument();
+  });
+
+  it("hides a reported comment as Theta's with a note, then offers Vis igen (OSO-1595)", async () => {
+    renderPage();
+    const content = screen.getByRole("region", { name: "Ulovligt indhold i opslag og kommentarer" });
+    fireEvent.click(await within(content).findByRole("button", { name: "Skjul kommentaren" }));
+    const dialog = await screen.findByRole("dialog", { name: "Skjul som Theta" });
+    fireEvent.change(within(dialog).getByLabelText("Note (valgfri)"), {
+      target: { value: "Trussel mod en navngiven person" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Skjul" }));
+    await waitFor(() =>
+      expect(verdicts).toEqual([{ action: "hide", body: { note: "Trussel mod en navngiven person" } }]),
+    );
+    expect(await within(content).findByRole("button", { name: "Vis kommentaren igen" })).toBeInTheDocument();
+    expect(within(content).queryByRole("button", { name: "Skjul kommentaren" })).toBeNull();
+    expect(within(content).getAllByText("Skjult af Theta").length).toBeGreaterThan(0);
+    expect(within(content).getByText("Note: Trussel mod en navngiven person")).toBeInTheDocument();
+  });
+
+  it("dismisses a report without a note, and offers nothing more", async () => {
+    renderPage();
+    const content = screen.getByRole("region", { name: "Ulovligt indhold i opslag og kommentarer" });
+    fireEvent.click(await within(content).findByRole("button", { name: "Afvis anmeldelsen af kommentaren" }));
+    const dialog = await screen.findByRole("dialog", { name: "Afvis anmeldelsen" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Afvis" }));
+    await waitFor(() => expect(verdicts).toEqual([{ action: "dismiss", body: {} }]));
+    expect(await within(content).findByText("Afvist")).toBeInTheDocument();
     expect(within(content).queryAllByRole("button")).toEqual([]);
   });
 

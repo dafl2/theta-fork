@@ -62,6 +62,52 @@ export default defineMessages({
     /** OSO-1527: handled or dismissed alike, and never by whom. */
     groupReportResolved: (group: string | null) =>
       `Thetas team har set på din anmeldelse af ${group ?? "gruppen"}`,
+    /**
+     * OSO-1595: Theta's staff removed a post or comment reported as illegal.
+     * To its author: which removal, the category and the staff's note, never
+     * who reported. `removal` is "hidden" or "deleted".
+     */
+    contentRemovedByTheta: (
+      isComment: boolean,
+      removal: string,
+      group: string | null,
+      category: string,
+      note: string | null,
+    ) =>
+      `Theta har ${removal === "deleted" ? "slettet" : "skjult"} ${isComment ? "din kommentar" : "dit opslag"}` +
+      (group ? ` i ${group}` : "") +
+      `. Årsag: ${category}` +
+      (note ? `. Note fra Theta: ${note}` : ""),
+    /** OSO-1595: to the group's admins and moderators. Never the content, never who reported. */
+    groupContentRemovedByTheta: (
+      author: string,
+      isComment: boolean,
+      removal: string,
+      group: string | null,
+      category: string,
+      note: string | null,
+    ) =>
+      `Theta har ${removal === "deleted" ? "slettet" : "skjult"} ${isComment ? "en kommentar" : "et opslag"} af ${author}` +
+      (group ? ` i ${group}` : "") +
+      `. Årsag: ${category}` +
+      (note ? `. Note fra Theta: ${note}` : ""),
+    /** OSO-1595: to each reporter. Never the staff's note. */
+    contentReportRemoved: (isComment: boolean, group: string | null) =>
+      `Theta har fjernet ${isComment ? "den kommentar" : "det opslag"}, du anmeldte` + (group ? ` i ${group}` : ""),
+    contentReportDismissed: (isComment: boolean, group: string | null) =>
+      `Theta har set på din anmeldelse af ${isComment ? "en kommentar" : "et opslag"}` +
+      (group ? ` i ${group}` : "") +
+      " og fjerner det ikke. Bryder det gruppens regler, kan du anmelde det til gruppens admins",
+    /** The report form's own names for the six categories (OSO-1594). */
+    illegalCategory: (category: string) =>
+      ({
+        threats: "Trusler eller vold",
+        hate_speech: "Hadtale",
+        child_sexual_material: "Seksuelt materiale med børn",
+        intimate_images: "Deling af intime billeder uden samtykke",
+        fraud: "Svindel",
+        other: "Andet ulovligt",
+      })[category] ?? category,
     /** Contracts §4: the app's own sentence, under its name. */
     appNotification: (app: string, text: string) => `${app}: ${text}`,
     membershipRequest: (actor: string, group: string | null) =>
@@ -232,6 +278,31 @@ export default defineMessages({
     membershipSuspensionEnded: (group) => `You can post in ${group ?? "the group"} again`,
     membershipSuspensionEndedRejoin: (group) => `You can join ${group ?? "the group"} again`,
     groupReportResolved: (group) => `Theta's team has looked at your report of ${group ?? "the group"}`,
+    contentRemovedByTheta: (isComment, removal, group, category, note) =>
+      `Theta has ${removal === "deleted" ? "deleted" : "hidden"} ${isComment ? "your comment" : "your post"}` +
+      (group ? ` in ${group}` : "") +
+      `. Reason: ${category}` +
+      (note ? `. Note from Theta: ${note}` : ""),
+    groupContentRemovedByTheta: (author, isComment, removal, group, category, note) =>
+      `Theta has ${removal === "deleted" ? "deleted" : "hidden"} ${isComment ? "a comment" : "a post"} by ${author}` +
+      (group ? ` in ${group}` : "") +
+      `. Reason: ${category}` +
+      (note ? `. Note from Theta: ${note}` : ""),
+    contentReportRemoved: (isComment, group) =>
+      `Theta has removed the ${isComment ? "comment" : "post"} you reported` + (group ? ` in ${group}` : ""),
+    contentReportDismissed: (isComment, group) =>
+      `Theta has looked at your report of ${isComment ? "a comment" : "a post"}` +
+      (group ? ` in ${group}` : "") +
+      " and is not removing it. If it breaks the group's rules, you can report it to the group's admins",
+    illegalCategory: (category) =>
+      ({
+        threats: "Threats or violence",
+        hate_speech: "Hate speech",
+        child_sexual_material: "Sexual material involving children",
+        intimate_images: "Sharing intimate images without consent",
+        fraud: "Fraud",
+        other: "Other illegal content",
+      })[category] ?? category,
     appNotification: (app, text) => `${app}: ${text}`,
     membershipRequest: (actor, group) =>
       group ? `${actor} is asking to join ${group}` : `${actor} is asking to join the group`,
@@ -363,6 +434,24 @@ export default defineMessages({
       `${group ? klIn(group) : "Eqimattami"} ilaasortanngoqqissinnaanngorputit`,
     groupReportResolved: (group) =>
       `Thetami sulisuisa ${group ? klCase(group, "-mik", "-imik") : "eqimattamik"} nalunaaruteqarsimaneq misissorpaat`,
+    // Not yet translated: shown in Danish (`klPending`).
+    contentRemovedByTheta: (isComment, removal, group, category, note) =>
+      `Theta has ${removal === "deleted" ? "deleted" : "hidden"} ${isComment ? "your comment" : "your post"}` +
+      (group ? ` in ${group}` : "") +
+      `. Reason: ${category}` +
+      (note ? `. Note from Theta: ${note}` : ""),
+    groupContentRemovedByTheta: (author, isComment, removal, group, category, note) =>
+      `Theta has ${removal === "deleted" ? "deleted" : "hidden"} ${isComment ? "a comment" : "a post"} by ${author}` +
+      (group ? ` in ${group}` : "") +
+      `. Reason: ${category}` +
+      (note ? `. Note from Theta: ${note}` : ""),
+    contentReportRemoved: (isComment, group) =>
+      `Theta has removed the ${isComment ? "comment" : "post"} you reported` + (group ? ` in ${group}` : ""),
+    contentReportDismissed: (isComment, group) =>
+      `Theta has looked at your report of ${isComment ? "a comment" : "a post"}` +
+      (group ? ` in ${group}` : "") +
+      " and is not removing it. If it breaks the group's rules, you can report it to the group's admins",
+    illegalCategory: (category) => category,
     appNotification: (app, text) => `${app}: ${text}`,
     membershipRequest: (actor, group) =>
       group
@@ -539,5 +628,6 @@ export default defineMessages({
     "callAudio", "callMissed", "callMissedFrom", "callRinging", "callStarted", "callVideo",
     "eventPost", "eventSeriesCreated", "seriesWhen",
     "postShared",
+    "contentRemovedByTheta", "contentReportDismissed", "contentReportRemoved", "groupContentRemovedByTheta", "illegalCategory",
   ],
 });

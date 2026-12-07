@@ -23554,7 +23554,7 @@ export interface paths {
         };
         /**
          * Søg efter en adresse til et kortpunkt.
-         * @description Address search for the pin picker (OSO-1342): a proxy for Dataforsyningen's GSearch `husnummer`. At most 8 hits, each a display `label` and a `point`. A `q` under 2 characters (trimmed) is `[]`. 503 `placesUnavailable` when no token is configured or the provider fails or takes over 5 s. Signed in only.
+         * @description Address search for the pin picker (OSO-1342): a proxy for Klimadatastyrelsen's Bifrost `/resolve`. At most 8 hits, each a display `label` and a `point`. A `q` under 2 characters (trimmed) is `[]`. 503 `placesUnavailable` when no token is configured or the provider fails or takes over 5 s. Signed in only.
          */
         get: {
             parameters: {
@@ -34666,7 +34666,7 @@ export interface paths {
         };
         /**
          * Thetas kø af opslag og kommentarer anmeldt som ulovligt indhold.
-         * @description Site admins only (OSO-1594). Cursor-paged on `(createdAt DESC, id DESC)`. Read-only for now: who reported, the category, their words, which group and where the content is. Not the content, not its author, and no verdict yet (OSO-1595). A report about the reader's own content is never listed to them. A report stays listed after its group, its post or its reporter's account is deleted.
+         * @description Site admins only (OSO-1594). Cursor-paged on `(createdAt DESC, id DESC)`. Who reported, the category, their words, which group and where the content is; and (OSO-1595) its author, the copy of what was reported, the content's state now and the staff's verdict. A report about the reader's own content is never listed to them. A report stays listed after its group, its post or its reporter's account is deleted.
          */
         get: {
             parameters: {
@@ -34796,6 +34796,594 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content-reports/{id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Skjul anmeldt indhold som Theta.
+         * @description Site admins only (OSO-1595). `hide`/`delete`: the content is removed as Theta's (the group's moderators can neither read nor restore it), every pending report it covers is closed (a root's covers its thread), the group's own pending flags on it are closed, and the author, the group's admins and moderators and each reporter are told. The note goes to the author and the group, never to a reporter. `dismiss`: the reports of that content are closed and the reporters told. `unhide`: Theta's hide is undone, nobody is told. `409` when the content is already in that state.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffContentReportVerdictInput"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AdminContentReport"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content-reports/{id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Slet anmeldt indhold som Theta.
+         * @description Site admins only (OSO-1595). `hide`/`delete`: the content is removed as Theta's (the group's moderators can neither read nor restore it), every pending report it covers is closed (a root's covers its thread), the group's own pending flags on it are closed, and the author, the group's admins and moderators and each reporter are told. The note goes to the author and the group, never to a reporter. `dismiss`: the reports of that content are closed and the reporters told. `unhide`: Theta's hide is undone, nobody is told. `409` when the content is already in that state.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffContentReportVerdictInput"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AdminContentReport"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content-reports/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Afvis en anmeldelse af ulovligt indhold.
+         * @description Site admins only (OSO-1595). `hide`/`delete`: the content is removed as Theta's (the group's moderators can neither read nor restore it), every pending report it covers is closed (a root's covers its thread), the group's own pending flags on it are closed, and the author, the group's admins and moderators and each reporter are told. The note goes to the author and the group, never to a reporter. `dismiss`: the reports of that content are closed and the reporters told. `unhide`: Theta's hide is undone, nobody is told. `409` when the content is already in that state.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffContentReportVerdictInput"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AdminContentReport"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/content-reports/{id}/unhide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Vis indhold, Theta har skjult, igen.
+         * @description Site admins only (OSO-1595). `hide`/`delete`: the content is removed as Theta's (the group's moderators can neither read nor restore it), every pending report it covers is closed (a root's covers its thread), the group's own pending flags on it are closed, and the author, the group's admins and moderators and each reporter are told. The note goes to the author and the group, never to a reporter. `dismiss`: the reports of that content are closed and the reporters told. `unhide`: Theta's hide is undone, nobody is told. `409` when the content is already in that state.
+         */
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["StaffContentReportVerdictInput"];
+                };
+            };
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["AdminContentReport"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -48121,6 +48709,9 @@ export interface components {
             category: components["schemas"]["IllegalContentCategoryInput"];
             text?: string | null;
         };
+        StaffContentReportVerdictInput: {
+            note?: string | null;
+        };
         CreateConversationInput: {
             recipientUserIds: EntityId<"user">[];
             bodyMarkdown?: string;
@@ -49729,6 +50320,18 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
             reportedBy: components["schemas"]["UserSummary"] | null;
+            /** @enum {string} */
+            status: "pending" | "handled" | "dismissed";
+            outcome: ("hidden" | "deleted") | null;
+            note: string | null;
+            handledAt: string | null;
+            /** @enum {string} */
+            contentState: "visible" | "hidden" | "staffHidden" | "deleted" | "gone";
+            snapshot: {
+                title: string | null;
+                bodyHtml: string;
+            } | null;
+            author: components["schemas"]["UserSummary"] | null;
         };
         ConversationCapabilities: {
             reply: boolean;
@@ -50049,7 +50652,7 @@ export interface components {
             documentCount: number;
         };
         /** @enum {string} */
-        NotificationType: "unknown" | "reaction" | "membership_approved" | "membership_request" | "group_mention" | "reply" | "invite_accepted" | "event_created" | "event_reminder" | "event_updated" | "event_cancelled" | "event_rsvp" | "event_full" | "content_flagged" | "post_rejected" | "co_comment" | "direct_message" | "dm_report" | "post_created" | "group_comment" | "invite_received" | "media_failed" | "pending_approval" | "event_mention" | "invitee_joined" | "membership_suspended" | "membership_suspension_ended" | "app_notification" | "event_editor_added" | "event_attendance_requested" | "event_attendance_approved" | "event_attendance_declined" | "joined_via_sub_group" | "group_report_resolved" | "event_post";
+        NotificationType: "unknown" | "reaction" | "membership_approved" | "membership_request" | "group_mention" | "reply" | "invite_accepted" | "event_created" | "event_reminder" | "event_updated" | "event_cancelled" | "event_rsvp" | "event_full" | "content_flagged" | "post_rejected" | "co_comment" | "direct_message" | "dm_report" | "post_created" | "group_comment" | "invite_received" | "media_failed" | "pending_approval" | "event_mention" | "invitee_joined" | "membership_suspended" | "membership_suspension_ended" | "app_notification" | "event_editor_added" | "event_attendance_requested" | "event_attendance_approved" | "event_attendance_declined" | "joined_via_sub_group" | "group_report_resolved" | "event_post" | "content_removed_by_theta" | "group_content_removed_by_theta" | "content_report_resolved";
         NotificationTemplate: {
             key: string;
             params: {

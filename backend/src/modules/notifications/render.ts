@@ -343,6 +343,46 @@ export function renderNotification(input: RenderInput): RenderedNotification {
       text = m.groupReportResolved(groupName);
       break;
 
+    /**
+     * OSO-1595: Theta's staff on content reported as illegal. The group's
+     * name is the one the report stored, so a group the reader cannot open
+     * (or one deleted since) still names itself. `is_comment` is stored, not
+     * derived: the author's row of a removed root carries no `rootPostId` to
+     * compare with.
+     */
+    case "contentRemovedByTheta":
+    case "groupContentRemovedByTheta": {
+      const removal = str(d["removal"]) ?? "hidden";
+      const category = m.illegalCategory(str(d["category"]) ?? "other");
+      const named = groupName ?? str(d["group"]);
+      const storedIsComment = d["is_comment"] === true;
+      set("groupName", named);
+      set("removal", removal);
+      set("category", str(d["category"]));
+      set("isComment", storedIsComment);
+      set("reviewNote", reviewNote);
+      set("byTheta", true);
+      if (type === "contentRemovedByTheta") {
+        text = m.contentRemovedByTheta(storedIsComment, removal, named, category, reviewNote);
+      } else {
+        const author = localStoredName(str(d["author_name"]) ?? m.somebody);
+        set("authorName", author);
+        text = m.groupContentRemovedByTheta(author, storedIsComment, removal, named, category, reviewNote);
+      }
+      break;
+    }
+
+    case "contentReportResolved": {
+      const named = groupName ?? str(d["group"]);
+      const storedIsComment = d["is_comment"] === true;
+      const removed = d["outcome"] === "removed";
+      set("groupName", named);
+      set("isComment", storedIsComment);
+      set("outcome", removed ? "removed" : "dismissed");
+      text = removed ? m.contentReportRemoved(storedIsComment, named) : m.contentReportDismissed(storedIsComment, named);
+      break;
+    }
+
     case "membershipRequest":
       set("actorName", actorName);
       set("groupName", groupName);
@@ -840,6 +880,8 @@ export function notificationHref(input: {
    * into the thread.
    */
   if (type === "postRejected") return `/afgoerelser/${input.notificationId}`;
+  // OSO-1595: Theta's decision has the same page, which reads this row.
+  if (type === "contentRemovedByTheta") return `/afgoerelser/${input.notificationId}`;
   // OSO-1495: the parent's members, where the "Kom ind via" tag is.
   if (type === "joinedViaSubGroup" && group) return `${group}/admin/medlemmer`;
   if (type === "membershipRequest" && group) {

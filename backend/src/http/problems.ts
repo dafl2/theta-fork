@@ -266,7 +266,7 @@ const CATALOGUE = {
   searchTimedOut: 503,
   /**
    * ADDRESS SEARCH (OSO-1342): no Dataforsyningen token is configured, or
-   * GSearch answered non-2xx, failed or did not answer within 5 s. The answer
+   * Bifrost answered non-2xx, failed or did not answer within 5 s. The answer
    * is unknown, not "no addresses"; the pin picker offers the area instead.
    */
   placesUnavailable: 503,
@@ -351,9 +351,11 @@ export class Problem extends Error {
       takeover?: ProblemTakeover;
       callId?: number;
       expected?: boolean;
+      /** What went wrong underneath, for the log and Sentry only: never sent to the client. */
+      cause?: unknown;
     } = {},
   ) {
-    super(options.message ?? defaultMessage(code));
+    super(options.message ?? defaultMessage(code), options.cause === undefined ? undefined : { cause: options.cause });
     this.name = "Problem";
     this.code = code;
     this.statusCode = options.status ?? statusForProblem(code);

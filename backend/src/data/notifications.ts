@@ -40,6 +40,7 @@ import {
   groupExists,
   postReadable,
   publishedRow,
+  EVENT_ROW,
 } from "../db/visibility.ts";
 import { packKey, timestampKey, type CursorPosition } from "../http/cursor.ts";
 import {
@@ -3799,7 +3800,7 @@ export async function digestEventsFor(
     isNull(events.deletedAt),
     isNull(events.cancelledAt),
     inMyGroups,
-    eventListed(events.id, events.isPrivate, viewerId),
+    eventListed(events.id, events.isPrivate, viewerId, EVENT_ROW),
     // OSO-1228: an event the member switched off is not listed to them either.
     sql`NOT EXISTS (SELECT 1 FROM event_mutes dmu
                      WHERE dmu.event_id = ${events.id} AND dmu.user_id = ${viewerId})`,

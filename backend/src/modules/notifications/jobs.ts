@@ -13,6 +13,7 @@ import {
   contentRepo,
   dailyStatsRepo,
   discoveryRepo,
+  contentReportsRepo,
   dmsRepo,
   groupCreationRepo,
   signupRequestsRepo,
@@ -2205,6 +2206,7 @@ export async function runPurgeExpiredDataJob(
   idempotencyKeys: number;
   flagSnapshots: number;
   dmReportSnapshots: number;
+  contentReportSnapshots: number;
   uploadsStamped: number;
   uploadsReaped: number;
   filesDeleted: number;
@@ -2252,6 +2254,9 @@ export async function runPurgeExpiredDataJob(
     ),
     dmReportSnapshots: await drain((ctx) =>
       dmsRepo.clearClosedReportSnapshotsForJob(ctx, reportCutoff, batchSize),
+    ),
+    contentReportSnapshots: await drain((ctx) =>
+      contentReportsRepo.clearClosedSnapshotsForJob(ctx, reportCutoff, batchSize),
     ),
     // Before the reaper: a deleted feedback's voice memo and images become
     // unreferenced here, and the reaper stamps them in this same run.
