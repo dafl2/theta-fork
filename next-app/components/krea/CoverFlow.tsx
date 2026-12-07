@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImageCropper } from "@/components/ImageCropper";
 import { CoverPickDialog } from "./CoverPickDialog";
 import { KreaDialog, clearKreaDraft } from "./KreaDialog";
+import { pickedImageUrl } from "@/lib/heic";
 
 /**
  * "SKIFT COVER", FROM THE PRESS TO THE CROPPED PICTURE: the pick step (drop a
@@ -83,7 +84,7 @@ export function CoverFlow({
         onFile={(file) => {
           onClose();
           fromKrea.current = false;
-          setCropping(URL.createObjectURL(file));
+          void pickedImageUrl(file).then(setCropping);
         }}
         onKrea={
           draftKey

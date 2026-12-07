@@ -39,6 +39,7 @@ import { WHO_CHOICES, WHO_PAIRS, type Who } from "@/lib/subGroupWho";
 import { VerificationWall } from "@/components/VerificationSheet";
 import Link from "next/link";
 import { useVerificationGate } from "@/lib/hooks/useVerification";
+import { pickedImageUrl } from "@/lib/heic";
 
 /** Nothing picked yet, or one of the two ways in. */
 type View = "choice" | Path;
@@ -307,7 +308,7 @@ function CreateFlow({
     lock(() => createGroup.mutateAsync(body(), { onSuccess: onCreated }));
   }
 
-  const pickCover = (file: File) => setCropperImage(URL.createObjectURL(file));
+  const pickCover = (file: File) => void pickedImageUrl(file).then(setCropperImage);
 
   const handleCroppedCover = useCallback(
     async (blob: Blob, squareAt?: number) => {

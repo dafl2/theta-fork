@@ -702,3 +702,34 @@ describe("ImageCropper — clicks for what a drag does (WCAG 2.5.7)", () => {
     expect(Number(zoom.value)).toBe(before);
   });
 });
+
+/**
+ * A PICTURE THE BROWSER CANNOT DECODE (OSO-1759) — an iPhone HEIC in Chrome
+ * used to leave an empty box and a Gem that did nothing.
+ */
+describe("ImageCropper — a picture that cannot be opened", () => {
+  let RealImage: typeof Image;
+  beforeEach(() => {
+    RealImage = globalThis.Image;
+    globalThis.Image = class {
+      onload: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      set src(_value: string) {
+        queueMicrotask(() => this.onerror?.());
+      }
+    } as unknown as typeof Image;
+  });
+  afterEach(() => {
+    globalThis.Image = RealImage;
+  });
+
+  it("says so, and Gem cannot be pressed", async () => {
+    const onCrop = vi.fn();
+    render(<ImageCropper src="blob:x" aspect={1} onCrop={onCrop} onCancel={vi.fn()} />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Billedet kan ikke åbnes. Prøv et andet billede, fx et JPG.",
+    );
+    expect(screen.getByRole("button", { name: "Gem" })).toBeDisabled();
+  });
+});

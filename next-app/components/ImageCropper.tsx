@@ -161,6 +161,8 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
   // full width (OSO-371). A soft warning, not a block: a small photo is
   // still better than none.
   const [lowRes, setLowRes] = useState(false);
+  // The browser could not decode the picture (OSO-1759): said, not a blank box.
+  const [failed, setFailed] = useState(false);
   const dragging = useRef(false);
   const lastPos = useRef({ x: 0, y: 0 });
   // Where the square sits along the box, 0-100 of the room it has (OSO-1429).
@@ -281,7 +283,9 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
   // Load image — keyed on the source alone, see above.
   useEffect(() => {
     const img = new Image();
+    img.onerror = () => setFailed(true);
     img.onload = () => {
+      setFailed(false);
       imgRef.current = img;
       setImgSize({ width: img.width, height: img.height });
       // Fit image to fill the viewport
@@ -613,6 +617,12 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
           />
         )}
 
+        {failed && (
+          <p role="alert" className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm text-foreground">
+            {t.loadFailed}
+          </p>
+        )}
+
         {aspect === 1 && (
           <div
             className="absolute inset-0 pointer-events-none"
@@ -809,7 +819,8 @@ export function ImageCropper({ src, aspect, onCrop, onCancel, square, onKrea }: 
         <button
           type="button"
           onClick={twoSteps && !squareStep ? () => goToStep(2) : handleCrop}
-          className={`px-4 py-2.5 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-xl hover:bg-primary-solid-hover transition-colors`}
+          disabled={failed}
+          className={`px-4 py-2.5 text-sm font-medium text-primary-solid-foreground bg-primary-solid ${BUTTON_EDGE} rounded-xl enabled:hover:bg-primary-solid-hover disabled:opacity-50 transition-colors`}
         >
           {twoSteps && !squareStep ? t.nextStep : tc.save}
         </button>

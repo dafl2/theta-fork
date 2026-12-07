@@ -44,6 +44,7 @@ import roleMessages from "@/lib/i18n/messages/cProfile";
 import { linkDrafts, linkProblem, linksBody, linksDiffer, type ProfileLinkDraft } from "@/lib/profileLinks";
 import { NOTICE_MS } from "@/lib/notice";
 import { CoverButton } from "@/components/CoverButton";
+import { pickedImageUrl } from "@/lib/heic";
 
 /**
  * THE PROFILE PAGE, ON /api/v1 AND ADDRESSED BY ID
@@ -318,9 +319,8 @@ export default function ProfileClient({
   const handleAvatarFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    setCropperImage(url);
     e.target.value = "";
+    void pickedImageUrl(file).then(setCropperImage);
   };
 
   // The cover, from `CoverFlow`. Rejects when it is not saved, so a karton it

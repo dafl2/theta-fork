@@ -43,10 +43,13 @@ function Screen({ onCrop, draftKey = "u1-g2", cover }: { onCrop: Parameters<type
   );
 }
 
-const pickFile = (type = "image/png") =>
+/** A picked picture reaches the cropper a tick later: a HEIC is converted first (OSO-1759). */
+const pickFile = async (type = "image/png") => {
   fireEvent.change(document.querySelector('input[type="file"]')!, {
     target: { files: [new File(["x"], "c", { type })] },
   });
+  await act(async () => {});
+};
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
@@ -59,7 +62,7 @@ describe("CoverFlow", () => {
     const onCrop = vi.fn();
     render(<Screen onCrop={onCrop} />);
     press("Skift coverbillede");
-    pickFile();
+    await pickFile();
     // The pick step has made way for the cropper.
     expect(screen.queryByText("Vælg et billede")).toBeNull();
     press("beskaer");
@@ -69,10 +72,10 @@ describe("CoverFlow", () => {
     expect(clearKreaDraft).not.toHaveBeenCalled();
   });
 
-  it("stays on the pick step for a file that is not a picture", () => {
+  it("stays on the pick step for a file that is not a picture", async () => {
     render(<Screen onCrop={vi.fn()} />);
     press("Skift coverbillede");
-    pickFile("application/pdf");
+    await pickFile("application/pdf");
     expect(screen.getByRole("alert")).toHaveTextContent("Det er ikke et billede");
     expect(screen.queryByRole("button", { name: "beskaer" })).toBeNull();
     // Closed and opened again, the complaint is gone.
@@ -123,26 +126,26 @@ describe("CoverFlow", () => {
     expect(clearKreaDraft).toHaveBeenCalledWith("u1-g2", 3);
   });
 
-  it("hands krearummet the cover there is now, to start from (OSO-1650)", () => {
+  it("hands krearummet the cover there is now, to start from (OSO-1650)", async () => {
     render(<Screen onCrop={vi.fn()} cover="/api/v1/media/7/cover" />);
     press("Skift coverbillede");
     press("Lav dit eget i krearummet");
     expect(screen.getByTestId("krea")).toHaveAttribute("data-cover", "/api/v1/media/7/cover");
   });
 
-  it("brings the picture that would not fit the cropper into krearummet", () => {
+  it("brings the picture that would not fit the cropper into krearummet", async () => {
     render(<Screen onCrop={vi.fn()} />);
     press("Skift coverbillede");
-    pickFile();
+    await pickFile();
     press("til krea");
     expect(screen.getByTestId("krea")).toHaveAttribute("data-photo", "blob:picked");
   });
 
-  it("does not offer krearummet to nobody in particular", () => {
+  it("does not offer krearummet to nobody in particular", async () => {
     render(<Screen onCrop={vi.fn()} draftKey={null} />);
     press("Skift coverbillede");
     expect(screen.queryByRole("button", { name: "Lav dit eget i krearummet" })).toBeNull();
-    pickFile();
+    await pickFile();
     expect(screen.queryByRole("button", { name: "til krea" })).toBeNull();
   });
 
@@ -151,7 +154,7 @@ describe("CoverFlow", () => {
     const start = screen.getByRole("button", { name: "Skift coverbillede" });
     start.focus();
     press("Skift coverbillede");
-    pickFile();
+    await pickFile();
     press("fortryd beskaering");
     await waitFor(() => expect(document.activeElement).toBe(start));
   });

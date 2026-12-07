@@ -1,4 +1,5 @@
 import { isThetaError, type Upload, type UploadScope } from "@theta/api-client";
+import { browserReadableImage } from "../heic";
 import { thetaApi, dataOf } from "./theta";
 
 export type { Upload };
@@ -38,7 +39,8 @@ export async function uploadFile(
   }
 ): Promise<Upload> {
   const form = new FormData();
-  form.append("file", file);
+  // An iPhone photo goes up as JPEG: the server cannot read HEIC (OSO-1759).
+  form.append("file", await browserReadableImage(file).catch(() => file));
   form.append("scope", JSON.stringify(scope));
   if (squareAt !== undefined) form.append("squareAt", String(squareAt));
 
