@@ -94,12 +94,12 @@ export default defineMessages({
     categoryLegend: "Imarisami inatsisinik unioqqutitsineq qanoq ittoq?",
     category: (category: IllegalContentCategory) =>
       ({
-        threats: "Sioorasaarineq imaluunniit nakuuserneq",
+        threats: "Sioorasaarineq iml. nakuuserneq",
         hate_speech: "Uumissuilluni oqalunneq",
-        child_sexual_material: "Kinguaassiuutinut tunngasut meeqqanik ilaqartut",
-        intimate_images: "Assinik inummut tunngavallaartunik akuersissuteqanngitsumik siammarterineq",
+        child_sexual_material: "Meeqqanik kinguaassiutitigut kannguttaatsuliornermut tunngasut",
+        intimate_images: "Akuerineqarnani assinik qaninngoornermut tunngasunik siammarterineq",
         fraud: "Peqquserlunneq",
-        other: "Allat inatsisinut akerliusut",
+        other: "Inerteqqutaasut allat",
       })[category],
     more: "Annertunerusumik oqaluttuarit (piumagaanni)",
     moreRequired: "Qanoq inatsisinik unioqqutitsinersoq naatsumik allaguk",

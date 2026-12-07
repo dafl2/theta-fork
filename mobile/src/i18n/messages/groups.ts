@@ -162,7 +162,7 @@ export default defineMessages({
     sortBy: (order) => `Eqimattat tulleriiaakkit: ${order}`,
     sortByPublic: (order) => `Eqimattat tulleriiaakkit: ${order}, tamanut ammasut kisiisa`,
     groupCount: (n, count) => (n === 1 ? `eqimattaq ${count}` : `eqimattat ${count}`),
-    withoutLocation: (count) => `Inissiiffeqanngitsut: ${count}`,
+    withoutLocation: (count) => `Inissiiffissaqanngitsut: ${count}`,
     loading: "Eqimattat aaneqarput",
     loadFailed: "Eqimattat aaneqarsinnaanngillat",
     noneFound: "Eqimattat nassaarineqanngillat",

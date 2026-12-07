@@ -100,9 +100,9 @@ export default defineMessages({
     discardTitle: "Utertitsineq iginiarpiuk?",
     discardBody: "Utertitsinerit suli nassiunneqanngilaq. Maanna matukkukku, annaassavat.",
     discard: "Igiguk",
-    // Not yet translated: Greenlandic readers see the Danish (`klPending` below) until it is.
-    introTitle: "Theta is in beta",
-    introBody: "You may run into bugs here and there. We fix them as we go, so do tell us here when something isn't working.",
+    // Unreviewed Greenlandic drafts (round 4): Greenlandic readers see the Danish (`klPending` below) until reviewed.
+    introTitle: "Theta suli misilinneqarpoq (beta)",
+    introBody: "Kukkunernik naammattuuisinnaavutit. Ingerlaavartumik aaqqittarpavut, taamaattumik iluatsinngitsoqarpat maani oqaluttuutilaartigut.",
     introOk: "Paasivara",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
