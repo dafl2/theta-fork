@@ -9,7 +9,7 @@ import {
 import { readStoredFile } from "../src/modules/feedback/attachments.ts";
 import { settleDirectFilings } from "../src/modules/feedback/direct-to-linear.ts";
 import { HANDLERS, runFeedbackLinearSyncJob, SCHEDULES } from "../src/modules/notifications/jobs.ts";
-import { runOperatorDigestJob } from "../src/modules/operator-digest/job.ts";
+import { runOperatorDigestJob } from "../src/modules/notifications/operator-digest.ts";
 import {
   LinearError,
   setLinearClient,

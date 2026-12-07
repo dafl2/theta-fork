@@ -193,7 +193,7 @@ export const QUEUES = {
   callSweep: "theta.call-sweep",
   /**
    * The operator's morning mail: every feedback and request for the
-   * verification meeting since the last one (`modules/operator-digest`).
+   * verification meeting since the last one (`notifications/operator-digest.ts`).
    * Weekdays at 08:30.
    */
   operatorDigest: "theta.operator-digest",

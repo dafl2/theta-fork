@@ -222,7 +222,7 @@ export async function identityVerificationRoutes(app: FastifyInstance): Promise<
         if (!row) throw new Problem("conflict", { message: t(authMessages).verificationRequestOpen });
         return row;
       });
-      // The operator hears in the weekday morning mail (`modules/operator-digest`).
+      // The operator hears in the weekday morning mail (`notifications/operator-digest.ts`).
       return ok(wireRequest(created));
     },
   });

@@ -1510,6 +1510,18 @@ function excerpt(message: string): { text: string; truncated: boolean } {
   return { text: `${message.slice(0, ALERT_EXCERPT_LIMIT).trimEnd()}…`, truncated: true };
 }
 
+/**
+ * Items quoted per section of the morning mail. The rest are counted, not
+ * quoted: every row is in Theta, and a weekend backlog must not push the mail
+ * past the size at which Gmail cuts it off.
+ */
+const DIGEST_ITEM_LIMIT = 10;
+
+function moreLine(total: number): string {
+  const rest = total - DIGEST_ITEM_LIMIT;
+  return rest > 0 ? `${rest} mere, som ikke er vist her. De står alle i Theta.` : "";
+}
+
 /** One feedback submission, as the morning mail lists it. */
 export interface OperatorDigestFeedback {
   /** The submitter, as the triage screen names them; null for a deleted account. */
@@ -1558,7 +1570,7 @@ function sectionHeading(text: string): string {
 /**
  * THE OPERATOR'S MORNING MAIL: every feedback submission and every request
  * for the verification meeting since the last one, in one message, sent
- * weekdays at 08:30 by `theta.operator-digest` (`modules/operator-digest`).
+ * weekdays at 08:30 by `theta.operator-digest` (`notifications/operator-digest.ts`).
  * It replaced one mail per submission, which interrupted whoever reads
  * `THETA_FEEDBACK_NOTIFY_TO` all day for things that are triaged once a day.
  *
@@ -1580,23 +1592,45 @@ export function buildOperatorDigestEmail(args: {
   verificationRequests: OperatorDigestVerificationRequest[];
 }): ComposedEmail {
   const counts = [
-    args.feedback.length > 0 ? `${args.feedback.length} feedback` : "",
     args.verificationRequests.length === 1
       ? "1 anmodning om verificering"
       : args.verificationRequests.length > 1
         ? `${args.verificationRequests.length} anmodninger om verificering`
         : "",
+    args.feedback.length > 0 ? `${args.feedback.length} feedback` : "",
   ].filter(Boolean);
   const summary = counts.join(" og ");
+  const sentence = `${summary.charAt(0).toUpperCase()}${summary.slice(1)}.`;
 
-  const text: string[] = ["Nyt siden sidst", `${summary[0]!.toUpperCase()}${summary.slice(1)}.`];
-  let html = heading("Nyt siden sidst") + paragraph(`${summary[0]!.toUpperCase()}${summary.slice(1)}.`);
+  const text: string[] = ["Nyt siden sidst", sentence];
+  let html = heading("Nyt siden sidst") + paragraph(sentence);
+
+  // Verification requests go first: there are few of them and each one is a
+  // member waiting, and a mail cut short by Gmail (~102 kB) loses its end.
+  if (args.verificationRequests.length > 0) {
+    const url = appUrl(ADMIN_VERIFICATION_PATH);
+    text.push(`ANMODNINGER OM VERIFICERING (${args.verificationRequests.length})`);
+    html += sectionHeading(`Anmodninger om verificering (${args.verificationRequests.length})`);
+    for (const item of args.verificationRequests.slice(0, DIGEST_ITEM_LIMIT)) {
+      const intro = `${who(item.requesterName, item.requesterEmail)} har ikke MitID og beder om et videomøde. Begrundelse:`;
+      const cut = excerpt(item.reason);
+      text.push(`${intro}\n${cut.text}`);
+      html += paragraph(intro) + quoteHtml(cut.text);
+    }
+    const more = moreLine(args.verificationRequests.length);
+    if (more) {
+      text.push(more);
+      html += paragraph(more);
+    }
+    text.push(`Åbn anmodningerne: ${url}`);
+    html += cta(url, "Åbn anmodningerne", { last: args.feedback.length === 0 });
+  }
 
   if (args.feedback.length > 0) {
     const url = appUrl(ADMIN_FEEDBACK_PATH);
     text.push(`FEEDBACK (${args.feedback.length})`);
     html += sectionHeading(`Feedback (${args.feedback.length})`);
-    for (const item of args.feedback) {
+    for (const item of args.feedback.slice(0, DIGEST_ITEM_LIMIT)) {
       const intro = `${who(item.submitterName, item.submitterEmail)} skrev:`;
       const cut = item.message ? excerpt(item.message) : null;
       const attached = attachmentsLine(item.hasVoice, item.imageCount);
@@ -1611,22 +1645,13 @@ export function buildOperatorDigestEmail(args: {
         fineprint(attached) +
         fineprint(truncated);
     }
-    text.push(`Åbn feedback: ${url}`);
-    html += cta(url, "Åbn feedback", { last: args.verificationRequests.length === 0 });
-  }
-
-  if (args.verificationRequests.length > 0) {
-    const url = appUrl(ADMIN_VERIFICATION_PATH);
-    text.push(`ANMODNINGER OM VERIFICERING (${args.verificationRequests.length})`);
-    html += sectionHeading(`Anmodninger om verificering (${args.verificationRequests.length})`);
-    for (const item of args.verificationRequests) {
-      const intro = `${who(item.requesterName, item.requesterEmail)} har ikke MitID og beder om et videomøde. Begrundelse:`;
-      const cut = excerpt(item.reason);
-      text.push(`${intro}\n${cut.text}`);
-      html += paragraph(intro) + quoteHtml(cut.text);
+    const more = moreLine(args.feedback.length);
+    if (more) {
+      text.push(more);
+      html += paragraph(more);
     }
-    text.push(`Åbn anmodningerne: ${url}`);
-    html += cta(url, "Åbn anmodningerne", { last: true });
+    text.push(`Åbn feedback: ${url}`);
+    html += cta(url, "Åbn feedback", { last: true });
   }
 
   return {

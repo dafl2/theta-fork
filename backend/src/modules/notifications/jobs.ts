@@ -1,7 +1,7 @@
 import { config } from "../../config.ts";
 import { reportError } from "../../sentry.ts";
 import { runCompleteHeldJob } from "./held-sweep.ts";
-import { runOperatorDigestJob } from "../operator-digest/job.ts";
+import { runOperatorDigestJob } from "./operator-digest.ts";
 import { runCallSweep } from "./call-sweep.ts";
 import { runVerificationAnnouncementJob } from "./verification-announcement.ts";
 import { syncLinearStates } from "../feedback/linear-sync.ts";

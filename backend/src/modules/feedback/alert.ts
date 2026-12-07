@@ -4,7 +4,7 @@ import { config } from "../../config.ts";
  * WHERE OPERATOR MAIL GOES, or `null` for "nowhere".
  *
  * Feedback no longer mails the operator on submission: it waits for the
- * weekday morning mail (`modules/operator-digest`), which reads the same
+ * weekday morning mail (`notifications/operator-digest.ts`), which reads the same
  * variable. The illegal-content alert still goes at once and reads it here.
  *
  * NOWHERE IS A SUPPORTED ANSWER, not a misconfiguration to warn about: a dev

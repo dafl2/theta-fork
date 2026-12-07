@@ -6,7 +6,7 @@ import { config, resetConfig } from "../src/config.ts";
 import { clearJwksCache } from "../src/modules/auth/jwt.ts";
 import { runCompleteHeldJob } from "../src/modules/notifications/held-sweep.ts";
 import { runVerificationAnnouncementJob } from "../src/modules/notifications/verification-announcement.ts";
-import { runOperatorDigestJob } from "../src/modules/operator-digest/job.ts";
+import { runOperatorDigestJob } from "../src/modules/notifications/operator-digest.ts";
 import { verificationPolicy } from "../src/modules/verification/policy.ts";
 import { QUEUES } from "../src/modules/notifications/queue.ts";
 import { completeHeld } from "../src/routes/v1/verification-completion.ts";

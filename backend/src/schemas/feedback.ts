@@ -26,7 +26,7 @@ import { entityId, timestamp } from "./common.ts";
  * DS4 is settled: the operator is told, once a day. The plugin emailed the
  * operator from this handler; now `theta.operator-digest` sends one mail every
  * weekday at 08:30 with every submission since the last one
- * (`modules/operator-digest`). The recipient is configuration
+ * (`notifications/operator-digest.ts`). The recipient is configuration
  * (`THETA_FEEDBACK_NOTIFY_TO`, empty for none), and a STAFF submission is not
  * listed, because the people who receive the mail are the people testing the
  * widget.

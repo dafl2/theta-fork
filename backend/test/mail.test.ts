@@ -1123,7 +1123,7 @@ describe("the operator's morning mail", () => {
   it("counts both kinds in the subject and carries both parts", () => {
     const mail = digest([item(), item()], [{ requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "Udlandet" }]);
     expect(mail.kind).toBe("operator_digest");
-    expect(mail.subject).toBe("Theta: 2 feedback og 1 anmodning om verificering");
+    expect(mail.subject).toBe("Theta: 1 anmodning om verificering og 2 feedback");
     expect(mail.text).toContain("Ada Lovelace (ada@example.dk) skrev:");
     expect(mail.text).toContain("Bo (bo@x.dk) har ikke MitID");
     expect(mail.text).toContain("/admin/feedback");
@@ -1174,6 +1174,37 @@ describe("the operator's morning mail", () => {
     expect(long.text).toContain("forkortet");
     expect(long.text).toContain("…");
     expect(long.text.length).toBeLessThan(3000);
+  });
+
+  /** A mail Gmail cuts short loses its end: the few, waiting members go first. */
+  it("lists verification requests before feedback", () => {
+    const mail = digest([item()], [{ requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "Udlandet" }]);
+    expect(mail.text.indexOf("ANMODNINGER OM VERIFICERING")).toBeLessThan(mail.text.indexOf("FEEDBACK ("));
+  });
+
+  /** A weekend backlog is counted past the cap, not quoted. */
+  it("quotes at most ten items per section and counts the rest", () => {
+    const many = Array.from({ length: 13 }, (_, i) => item({ message: `Besked nummer ${i + 1}.` }));
+    const mail = digest(many);
+    expect(mail.text).toContain("FEEDBACK (13)");
+    expect(mail.text).toContain("Besked nummer 10.");
+    expect(mail.text).not.toContain("Besked nummer 11.");
+    expect(mail.text).toContain("3 mere, som ikke er vist her.");
+    expect(digest(many.slice(0, 10)).text).not.toContain("mere, som ikke");
+  });
+
+  it("stays under Gmail's clip at its fullest", () => {
+    // Every item at the excerpt limit, in Danish prose with its two-byte letters.
+    const long = "Når jeg åbner gruppen på min telefon, så forsvinder knappen øverst & ".repeat(30).slice(0, 2000);
+    const mail = digest(
+      Array.from({ length: 50 }, () => item({ message: long, hasVoice: true, imageCount: 3 })),
+      Array.from({ length: 50 }, () => ({ requesterName: "Bo", requesterEmail: "bo@x.dk", reason: long })),
+    );
+    expect(Buffer.byteLength(mail.html)).toBeLessThan(102_000);
+  });
+
+  it("does not throw on an empty morning", () => {
+    expect(() => digest([], [])).not.toThrow();
   });
 
   /** It is operator mail, not member mail: no unsubscribe footer. */

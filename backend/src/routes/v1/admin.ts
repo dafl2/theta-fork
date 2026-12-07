@@ -707,7 +707,7 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
        */
       /**
        * NO MAIL HERE. The operator hears about a member's feedback in the
-       * weekday morning mail (`modules/operator-digest`), which finds the row
+       * weekday morning mail (`notifications/operator-digest.ts`), which finds the row
        * by its empty `operator_alerted_at`; a replay writes no second row, so
        * there is nothing to announce twice.
        */
