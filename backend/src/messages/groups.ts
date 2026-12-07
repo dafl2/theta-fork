@@ -280,7 +280,7 @@ export default defineMessages({
     "ancestorOrParent", "audienceTopLevel", "cannotPromoteSuspended", "cannotSuspendStaff",
     "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
     "followPublicOnly", "groupChatInCall", "groupCreationCodeInvalid", "groupCreationLinkInvalid",
-    "groupReportDuplicate", "hiddenGroupsPerDay", "invalidInviteeEmail", "listedGroupsPerDay", "latLngTogether", "memberSuspended",
+    "groupReportDuplicate", "hiddenGroupsPerDay", "invalidInviteeEmail", "latLngTogether", "listedGroupsPerDay", "memberSuspended",
     "moveNeedsBothAdmin", "noRightToInvite", "notParentMemberFlip", "notSuspended",
     "onlyAdminsDeleteGroupChat", "onlyParentGroupsBroadcast",
     "personalLinkMembersOnly", "pinOutsideDenmark", "rejoinAfterSuspension",

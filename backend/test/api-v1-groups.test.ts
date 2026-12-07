@@ -1170,7 +1170,7 @@ describe("POST /api/v1/groups — per-day caps: listed groups, and Skjulte ones"
    * caps never meet the other tests' groups.
    */
   beforeAll(async () => {
-    for (const [name, admin] of [["listedCap", false], ["subCap", false], ["hiddenCap", false], ["staff", true]] as const) {
+    for (const [name, admin] of [["listedCap", false], ["subCap", false], ["hiddenCap", false], ["staff", true], ["raceCap", false], ["inlineCap", false], ["flipCap", false]] as const) {
       const user = await createUser({ name: uniq(name), admin });
       cookies[name] = await signIn(user.id);
     }
@@ -1223,6 +1223,43 @@ describe("POST /api/v1/groups — per-day caps: listed groups, and Skjulte ones"
     for (let i = 0; i <= LISTED_GROUPS_PER_DAY; i++) {
       expect((await make("staff", {})).statusCode).toBe(201);
     }
+  });
+
+  it("counts parallel requests one after another — a script cannot race past the cap", async () => {
+    const results = await Promise.all(
+      Array.from({ length: LISTED_GROUPS_PER_DAY + 5 }, () => make("raceCap", {})),
+    );
+    const codes = results.map((r) => r.statusCode);
+    expect(codes.filter((c) => c === 201)).toHaveLength(LISTED_GROUPS_PER_DAY);
+    expect(codes.filter((c) => c === 429)).toHaveLength(5);
+  });
+
+  it("counts sub-groups made with their parent in later requests too", async () => {
+    // Two requests of a parent and four listed sub-groups: ten listed groups.
+    for (let i = 0; i < 2; i++) {
+      const subGroups = Array.from({ length: 4 }, () => ({ name: uniq("Under"), privacyLevel: "public_group" }));
+      expect((await make("inlineCap", { subGroups })).statusCode).toBe(201);
+    }
+    expect((await make("inlineCap", {})).statusCode).toBe(429);
+  });
+
+  it("applies the listed cap when a Skjult group is made public or private", async () => {
+    const ids: number[] = [];
+    for (let i = 0; i < LISTED_GROUPS_PER_DAY + 1; i++) {
+      const res = await make("flipCap", { privacyLevel: "secret_group" });
+      expect(res.statusCode).toBe(201);
+      ids.push(res.json<{ data: { id: number } }>().data.id);
+    }
+    for (let i = 0; i < LISTED_GROUPS_PER_DAY; i++) {
+      const flipped = await write("PATCH", `/api/v1/groups/${ids[i]}`, "flipCap", { privacyLevel: i % 2 ? "private_group" : "public_group" });
+      expect(flipped.statusCode).toBe(200);
+    }
+    const refused = await write("PATCH", `/api/v1/groups/${ids[LISTED_GROUPS_PER_DAY]}`, "flipCap", { privacyLevel: "public_group" });
+    expect(refused.statusCode).toBe(429);
+    expect(refusal(refused).code).toBe("rateLimited");
+    // Any other change to a Skjult group is not capped.
+    const renamed = await write("PATCH", `/api/v1/groups/${ids[LISTED_GROUPS_PER_DAY]}`, "flipCap", { name: uniq("Nyt navn") });
+    expect(renamed.statusCode).toBe(200);
   });
 });
 
