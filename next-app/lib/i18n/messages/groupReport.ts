@@ -16,8 +16,8 @@ const REASON_EN: Record<GroupReportReason, string> = {
 // Unreviewed Greenlandic (OSO-1527)
 const REASON_KL: Record<GroupReportReason, string> = {
   spam: "Spam imaluunniit peqquserlunneq",
-  hateful: "Uumissuineq imaluunniit inatsisinut unioqqutitsineq",
-  impersonation: "Allatut inunngorsaarneq",
+  hateful: "Uumissuineq imaluunniit inatsisinik unioqqutitsineq",
+  impersonation: "Inuk allaanerarpoq",
   other: "Allat",
 };
 

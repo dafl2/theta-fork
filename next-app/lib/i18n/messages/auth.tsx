@@ -367,7 +367,7 @@ export default defineMessages({
     signedInAsOtherHeading: "Allatut ilisarnaateqarlutit isersimavutit",
     signedInAsOther: (invited, name) => (
       <>
-        Qaaqqusissut {invited}-mut tunngavoq, kisianni {name}-tut isersimavutit. Qaaqqusissummut kontomik pilersitsiniaruit anigit.
+        Qaaqqusissut uunga tunngavoq: {invited}. Illilli ima isersimavutit: {name}. Qaaqqusissummut kontomik pilersitsiniaruit anigit.
       </>
     ),
     logOutAndSignUp: "Anigit kontomillu pilersitsillutit",
@@ -385,14 +385,14 @@ export default defineMessages({
     lastNames: "Naggat (naggatit)",
     realNameHint: "Atit ilumoortoq atoqqullugu kajumissaarpatsigit",
     openSignupIntro: "Peqataaniaruit kontomik pilersitsigit. Eqimattat sorliit peqataaffigerusunnerlugit nammineq aalajangissavat.",
-    signupCodeSent: (email) => <>{email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut. Kontot naammassiniarlugu maani allaguk.</>,
-    signupCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. Kodimik nutaamik qinnuteqarit.",
+    signupCodeSent: (email) => <>E-mailimik kodimik kisitsisinik arfinilinnik imalimmik uunga nassiussaqarpugut: {email}. Kontot naammassiniarlugu kodi maani allaguk.</>,
+    signupCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. E-mailit arlallit tigusimagukkit kodi nutaanerpaami allassimasoq atoruk. Taamaanngippat kodimik nutaamik qinnuteqarit.",
     creatingAccount: "Konto pilersinneqarpoq…",
     privacyNote: (policy, terms) => (
       <>
-        Kontomik pilersitsiguit {terms("atuinermut piumasaqaatitsinnut")} akuersivutit,
-        paasissutissatillu {policy("namminermut paasissutissat pillugit politikkitsinni")}
-        {" "}allaqqasut malillugit suliarissavavut.
+        Kontomik pilersitsiguit {terms("atuinermut piumasaqaativut")} akuerissavatit,
+        paasissutissatillu {policy("paasissutissat namminermut tunngasut")}
+        {" "}pillugit politikkitsinni allaqqasut malillugit suliarissavavut.
       </>
     ),
     haveAccount: "Kontoqareerpit?",
@@ -446,15 +446,15 @@ export default defineMessages({
     signInHeading: "Theta-mut iserit",
     sendCode: "Kodimik ataasiaannartakkamik nassitigit",
     askCodeHeading: "Kodimik e-mailikkut nassiussititsigit",
-    askCodeIntro: "E-mailit allaguk, taava kodimik isissutissannik nassitsissaagut.",
+    askCodeIntro: "E-mailit allaguk, taava kodimik isernermut atorsinnaasannik nassitsissaagut.",
     sendCodeButton: "Kodimik ataasiaannartakkamik nassiussigit",
     newHere: "Theta-mi nutaajuvit? Kontomik pilersitsigit",
-    codeSent: (email) => <>Najugaq taanna kontoqarfiuppat {email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut.</>,
+    codeSent: (email) => <>Najugaq taanna kontoqarfiuppat e-mailimik kodimik kisitsisinik arfinilinnik imalimmik uunga nassiussaqarpugut: {email}.</>,
     enterCode: "Kodi allaguk",
     continueWithCode: "Nangiguk",
     noMail: (again) => <>E-mail tigusimanngiliuk? {again("Nassiuteqqiguk")}</>,
     back: "Uterit",
-    pitchHeadline: (br) => <>Inuiaqatigiinnit piginneqartoq,{br}iluanaarniutiginngitsoq, inunnut attaveqaatinut pioreersunut taarsiullugu</>,
+    pitchHeadline: (br) => <>Tamat pigisaat,{br}inuit attaveqatigiittarfiisa atuuttut saniatigut periarfissat iluanaarniutaanngitsut</>,
     pitchIntro: "Oqartussaaqataanerup digitalimi atuunnissaa atuutilerseqqitsigu",
     pitchOwned: "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU Computerome-mit ingerlanneqartarpoq, danskit aningaasaateqarfiinit aningaasalersorneqarpoq piginnittuuppullu oqartussaaqataallutik danskit innuttaasut kattuffii.",
     pitchFeatures:

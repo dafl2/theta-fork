@@ -525,18 +525,19 @@ export default defineMessages({
     linkExistingBody: (group) =>
       `Arlaata e-mailit atorlugu Theta-mi kontomik pilersitsiniarsimavoq, kontoqareerputilli. Iserlutit linki ataaniittoq maliguk ${klCase(group, "-milu", "-imilu")} ilaasortanngorlutit.`,
     linkExistingCta: "Ilaasortanngorit",
-    linkExistingFine: "Illiunngiuguit iliuuseqartariaqanngilatit — kontot allannguuteqanngilaq.",
+    linkExistingFine: "Illiunngiuguit iliuuseqartariaqanngilatit. Kontot allannguuteqanngilaq.",
 
-    // Placeholders for the translator (OSO-1713): klPending, so readers get the Danish.
+    // Unreviewed Greenlandic drafts (OSO-1713, round 4): klPending, so readers get the Danish.
+    // The name stays uninflected: the body receives it wrapped in <strong>.
     conversationLinkActivationSubject: (name) =>
-      `Vælg en adgangskode og kom med i ${name ?? "en gruppesamtale"}`,
+      `Isissutissamik toqqaagit peqataalerlutillu: ${name ?? "eqimattami oqaloqatigiinneq"}`,
     conversationLinkActivationBody: (name) =>
-      `Du er inviteret med i ${name === null ? "en gruppesamtale" : `samtalen ${name}`} på Theta. Vælg en adgangskode for at oprette din konto.`,
-    conversationLinkExistingSubject: (name) => `Kom med i ${name ?? "en gruppesamtale"}`,
+      `Theta-mi ${name === null ? "eqimattami oqaloqatigiinnermut qaaqqusaavutit" : `oqaloqatigiinnermut uunga qaaqqusaavutit: ${name}`}. Kontot pilersinniarlugu isissutissamik toqqaagit.`,
+    conversationLinkExistingSubject: (name) => `Peqataalerit: ${name ?? "eqimattami oqaloqatigiinneq"}`,
     conversationLinkExistingBody: (name) =>
-      `Nogen har brugt din e-mailadresse til at oprette en konto på Theta, men du har allerede en. Log ind og følg linket herunder for at komme med i ${name === null ? "en gruppesamtale" : `samtalen ${name}`}.`,
-    conversationLinkExistingCta: "Gå med i samtalen",
-    conversationLinkExistingFine: "Var det ikke dig, behøver du ikke gøre noget. Din konto er uændret.",
+      `Arlaata e-mailit atorlugu Theta-mi kontomik pilersitsiniarsimavoq, kontoqareerputilli. Iserlutit linki ataaniittoq maliguk ${name === null ? "eqimattami oqaloqatigiinnermut peqataalerniarlutit" : `oqaloqatigiinnermut uunga peqataalerniarlutit: ${name}`}.`,
+    conversationLinkExistingCta: "Oqaloqatigiinnermut peqataagit",
+    conversationLinkExistingFine: "Illiunngiuguit iliuuseqartariaqanngilatit. Kontot allannguuteqanngilaq.",
 
     // The name goes into a case ending only in the subject: the body receives
     // it wrapped in <strong>, where `klCase` would read the tag, not the name.
@@ -595,10 +596,10 @@ export default defineMessages({
 
     signupCodeSubject: "Theta-mut e-mailit uppernarsaruk",
     signupCodeHeading: "E-mailit uppernarsaruk",
-    signupCodeBody: "Kontomik pilersitsiffinni quppernermi kodi allaguk:",
-    // Not translated yet (OSO-1741): klPending shows the Danish.
+    signupCodeBody: "Theta-mi kontomik pilersitsiffinni quppernermi kodi allaguk:",
+    // Unreviewed Greenlandic draft (OSO-1741, round 4): klPending shows the Danish.
     signupCodeNoReply:
-      "Du skal ikke svare på denne e-mail. Gå tilbage til Theta, og skriv koden der. Har du fået flere mails, så brug koden fra den nyeste.",
+      "E-mail una akissanngilat. Theta-mut uterit kodilu tassani allaguk. E-mailinik arlalinnik tigusaqarsimaguit kodi e-mailimi nutaanerpaamiittoq atoruk.",
     signupCodeLifetime: (minutes) => `Kodi ${klNum(minutes, "-mi", "-imi")} minuttini atuussinnaavoq ataasiaannartagaallunilu.`,
     signupCodeFine:
       "Theta-mi kontomik nammineq pilersitsisimanngikkuit e-mail una soqutiginngiinnarsinnaavat. Kodeqanngitsumik kontomik pilersitsisoqarsinnaanngilaq.",
@@ -616,10 +617,10 @@ export default defineMessages({
       `Linki ${klNum(minutes, "-mi", "-imi")} minuttini atuuttarpoq ataasiaannartagaallunilu. Nammineerlutit nalunaarsimanngikkuit e-maili una unitsiinnariuk.`,
 
     // OSO-1499, drafted 2026-11-12, code lines OSO-1554; owed a review round.
-    groupCreationSubject: (group) => `${klCase(group, "-mi", "-imi")} eqimattamut nutaamut peqataanerit uppernarsaruk`,
+    groupCreationSubject: (group) => `${klCase(group, "-mik", "-imik")} eqimattamik nutaamik pilersitsinerit uppernarsaruk`,
     groupCreationHeading: "Eqimattat nutaaq uppernarsaruk",
     groupCreationBody: (group) =>
-      `Thetami ${klCase(group, "-mik", "-imik")} pilersitsiniarlutit isissutissat allaguk. Isissaatit kontoqanngikkuillu ilutigisaanik pilersitsissutissavatsigit.`,
+      `Thetami eqimattamik uuminnga pilersitsiniarlutit kodi quppernermi allaguk: ${group}. Isissaatit kontoqanngikkuillu ilutigisaanik pilersitsissutissavatsigit.`,
     groupCreationCodeLifetime: (minutes) => `Kodi ${klNum(minutes, "-mi", "-imi")} minuttini atuuttarpoq.`,
     groupCreationOrLink: "Attaveqaat alla atorpiuk? Taava taarsiullugu attataasaq tooruk.",
     groupCreationOrLinkText: "Attaveqaat alla atorpiuk? Taava taarsiullugu linki tooruk:",
@@ -635,24 +636,24 @@ export default defineMessages({
     emailChangeFine:
       "Qinnuteqarsimanngikkuit e-mail una soqutiginnginnarsinnaavat. Kodi atorneqanngippat allannguuteqassanngilaq.",
 
-    mitidMovedSubject: "Your MitID verification on Theta has been moved",
-    mitidMovedHeading: "Your verification has been moved",
+    mitidMovedSubject: "Theta-mi MitID-ikkut uppernarsaanerit nuunneqarpoq",
+    mitidMovedHeading: "Uppernarsaanerit nuunneqarpoq",
     mitidMovedBody:
-      "The MitID verification on this Theta account has been moved to another account. It was done with " +
-      "the same MitID the account was verified with. This account is therefore no longer verified.",
-    mitidMovedNotYou: "If you didn't move the verification, write to admin@theta.dk.",
-    contentRemovedSubject: (isComment) => (isComment ? "Theta has removed your comment" : "Theta has removed your post"),
+      "Theta-mi kontomi uani MitID-ikkut uppernarsaaneq kontomut allamut nuunneqarpoq. MitID kontop uppernarsarneqarnerani " +
+      "atorneqartoq taannarpiaq atorlugu nuunneqarpoq. Taamaattumik konto una uppernarsagaajunnaarpoq.",
+    mitidMovedNotYou: "Uppernarsaaneq illit nuussimanngikkukku uunga allagit: admin@theta.dk.",
+    contentRemovedSubject: (isComment) => (isComment ? "Theta-p oqaaseqaatit peerpaa" : "Theta-p allagarsiussat peerpaa"),
     contentRemovedHeading: (isComment, removal) =>
-      `${isComment ? "Your comment" : "Your post"} has been ${removal === "deleted" ? "deleted" : "hidden"}`,
+      `${isComment ? "Oqaaseqaatit" : "Allagarsiussat"} ${removal === "deleted" ? "peerneqarpoq" : "isertorneqarpoq"}`,
     contentRemovedBody: (isComment, removal, group) =>
-      `${isComment ? "A comment" : "A post"} you wrote${group ? ` in ${group}` : ""} was reported to Theta ` +
-      `as illegal content. Theta's team has looked at it and has ${removal === "deleted" ? "deleted" : "hidden"} ` +
-      `it, so others can't see it.`,
-    contentRemovedCategory: (category) => `Reason: ${category}`,
-    contentRemovedNote: (note) => `Note from Theta: ${note}`,
-    contentRemovedExcerpt: "What was removed:",
-    contentRemovedCta: "See the decision",
-    contentRemovedReply: "If this is a mistake, reply to this email. We never say who reported it.",
+      `${isComment ? "Oqaaseqaat" : "Allagarsiussaq"} ${group ? `${klCase(group, "-mi", "-imi")} ` : ""}allassimasat imarisami inatsisinik ` +
+      `unioqqutitsinertut Theta-mut nalunaarutigineqarpoq. Theta-p sulisuisa misissoreerpaat ` +
+      `${removal === "deleted" ? "peerlugulu" : "isertorlugulu"}, allanit takuneqarsinnaajunnaarlugu.`,
+    contentRemovedCategory: (category) => `Peqqutaa: ${category}`,
+    contentRemovedNote: (note) => `Theta-p oqaaseqaataa: ${note}`,
+    contentRemovedExcerpt: "Peerneqartoq:",
+    contentRemovedCta: "Aalajangiineq takuuk",
+    contentRemovedReply: "Kukkunerusimappat e-mail una akiuk. Kia nalunaarutiginnissimanersoq oqaatigisanngisaannarparput.",
 
     emailChangedSubject: "E-mailit Thetap allanngortippaa.",
     emailChangedHeading: "E-mailit taarserneqarpoq.",
@@ -663,7 +664,7 @@ export default defineMessages({
 
     staffDmReportSubject: "Theta-mut oqariartuummik nalunaarutiginninneq nutaaq",
     staffDmReportHeading: "Nalunaarutiginninneq utaqqivoq",
-    staffDmReportBody: "Ilaasortap inummit eqimattami peqatiginngisaminit oqariartuut nalunaarutigaa. Nalunaarutiginninnerit taamaattut Theta-mut apuuttarput, eqimattap aqutsisuinut pinnatik.",
+    staffDmReportBody: "Ilaasortamit nalunaarutigineqarpoq oqariartuut, inummit eqimattami peqatiginngisaanit nassiunneqarsimasoq. Nalunaarutiginninnerit taamaattut Thetamukartarput eqimattap aqutsisui taarserlugit.",
     staffDmReportCta: "Nalunaarutiginninnerit ammakkit",
     staffDmReportFine: "E-mail una pivat Theta-mi aqutsisuugavit.",
 
@@ -675,17 +676,19 @@ export default defineMessages({
       `${klCase(date, "-mit", "-imit")} Thetami kinaaneri uppernarsarsimasussaapput tamarmik ilanngussamik, ` +
       "oqaaseqaammik, qisuariaammik oqariartuummillu allassagunik eqimattamilu ilaasortanngorlutik. Uppernarsarneqanngikkaluarlutit suli atuarsinnaavutit.",
     // Placeholders for the translator (OSO-1577): klPending, so readers get the Danish.
-    verificationAnnouncementPassedSubject: "Theta-mi peqataaniaruit uppernarsarneqarsimassaatit",
-    verificationAnnouncementPassedHeading: "Uppernarsaaneq piumasaqaataalissaaq",
+    verificationAnnouncementPassedSubject: "Theta-mi peqataaniaruit maanna uppernarsarneqarsimasariaqarputit",
+    verificationAnnouncementPassedHeading: "Uppernarsaaneq maanna piumasaqaataavoq",
     verificationAnnouncementPassedBody: (date) =>
-      `${date} aallarnerfigalugu Theta-mi kikkut tamarmik kinaassutsiminnik uppernarsaasimassapput.`,
+      `Ulloq ${date} aallarnerfigalugu Theta-mi kikkut tamarmik allagarsiussanik allanniarunik, oqaaseqarniarunik, ` +
+      "qisuariarniarunik, oqariartuutinik nassiussiniarunik eqimattanulluunniit ilaasortanngorniarunik kinaassutsiminnik uppernarsaasimasariaqarput. Suli atuarsinnaavutit.",
     verificationAnnouncementPassedAdmins:
-      "Eqimattamik aqutsisuuvit? Uppernarsarneqarnissavit tungaanut ilaasortanik akuersisinnaanngilatit.",
+      "Eqimattamik aqutsisuuvit? Uppernarsarneqarnissavit tungaanut ilaasortanik akuersisinnaanngilatit, " +
+      "imarisat peersinnaanngilatit eqimattallu inissiiffiinik allanngortitsisinnaanngilatit.",
     verificationAnnouncementHow: "MitID atorlugu minutti ataallugu sivisussuseqarpoq.",
     verificationAnnouncementCta: "Kinaassutsit MitID atorlugu uppernarsaruk",
     verificationAnnouncementFallback:
       "MitID-qanngilatit? Sumiiffinniit videokkut sivikitsumik naapikkumasinnaavatsigut takutillugulu " +
-      "kinaassutsippit uppernarsaataa inuttut normortalik. Tassani aamma normu ataasiaannartagaq kisiat toqqortarparput " +
+      "kinaassutsippit uppernarsaataa inuttut normortalik. Tassani aamma normup kodia utertinneqarsinnaanngitsoq kisiat toqqortarparput, " +
       "normutaviaanngitsoq.",
     verificationAnnouncementAdmins: (date) =>
       `Eqimattamik aqutsisuuvit? ${klCase(date, "-mit", "-imit")} ilaasortanik akuersisinnaanngilatit, peersisinnaanngilatit ` +
@@ -700,10 +703,10 @@ export default defineMessages({
     verificationAnnouncementData:
       "Uppernarsarneqarsimaneq isumaqanngilaq kinaanerit ilisimagipput. Nalunngiinnarparput peqataasutit. Atuiguit " +
       "MitID-mik atit, najukkat imaluunniit inuttut normut pissarsiarineq ajorparput. Normu nalaatsornikkut takkuttoq pisarparput " +
-      "MitID-mut atasoq. Normu taanna toqqorneq ajorparput. Isissutissatut ataasiartakkatut suliarisarparput toqqorlugulu " +
+      "MitID-mut atasoq. Normu taanna toqqorneq ajorparput. Kodimut utertinneqarsinnaanngitsumut allanngortittarparput toqqorlugulu " +
       "kodi kisiat.",
     verificationAnnouncementHash:
-      "Kodi ataasiartagaq (ilisarnarunnaarsagaq iml. hashing) kisitseriaasiuvoq " +
+      "Kodi utertinneqarsinnaanngitsoq (ilisarnarunnaarsagaq iml. hashing) kisitseriaasiuvoq " +
       "naqinnerit arlalippassuit atorlugit normumik allanngortitsisartoq. Normup taassuma kodi taanna tamatigut pilersittarpaa, " +
       "utimulli kodimit normumut kisinneqarsinnaanngitsoq. Kodi taamaallaat uunga atortarparput: MitID taannarpiaq atorlugu " +
       "konto uppernarsartinniarneqarpat takusinnaavarput kodi pigineqareersuusoq itigartitsillutalu.",

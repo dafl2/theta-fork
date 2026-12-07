@@ -42,14 +42,14 @@ const WEIGHTS_KL: Record<GroupRankWeight, string> = {
   activePeopleWeight: "Allattut oqimaassusaat",
   joinsWeight: "Ilaasortat nutaat oqimaassusaat",
   windowDays: "Ullut peqataaneq ilaasortallu nutaat naatsorsorneqartut",
-  dormantDays: "Ullut allaffiunngitsut, eqimattat nipaallisutut naatsorsorneqalersinnagit",
-  dormantMultiplier: "Eqimattat nipaallisut amerleqqutaat",
-  subgroupMultiplier: "Eqimattat ataaniittut amerleqqutaat",
-  nearPostnummer: "Postnormu assigiik ilassutaa",
-  nearKommune: "Kommuuni assigiik ilassutaa",
-  nearRegion: "Nunap immikkoortua assigiik ilassutaa",
+  dormantDays: "Ullut allagarsiussaqanngitsut oqaaseqaateqanngitsullu, eqimattaq nipaatsutut naatsorsorneqalertinnagu",
+  dormantMultiplier: "Eqimattamut nipaatsumut amerlisaat",
+  subgroupMultiplier: "Eqimattap ataaniittumut amerlisaat",
+  nearPostnummer: "Allakkeriviup normuata assigiinneranut ilassut",
+  nearKommune: "Kommunip assigiinneranut ilassut",
+  nearRegion: "Nunap immikkoortuata assigiinneranut ilassut",
   peopleYouKnowWeight: "Ilisarisimasatit oqimaassusaat",
-  knownGroupMaxMembers: "Eqimattat annerpaat, ilaasortaasa imminnut ilisimasutut naatsorsorneqarfiat",
+  knownGroupMaxMembers: "Eqimattaq anginerpaaq, ilaasortat imminnut ilisarisimasutut naatsorsorneqarfiat",
 };
 
 /**
@@ -186,14 +186,14 @@ export default defineMessages({
     liftJoins: (days) => `Ullut ${days} kingulliit ilaasortanik nutaanik pissarsivoq.`,
     liftNear: "Ilinnut qanittumiippoq: allakkeriviup normunnut, kommuninnut imaluunniit nunap immikkoortuani najugaqarfinnut. Profilinni sumiiffiit malillugu toqqagaavoq.",
     liftKnown: (max) =>
-      `Ilisarisimasatit ilaasortaapput. Taakku tassaapput inuit eqimattami ${max} inorlugit ilaasortalimmi peqatigisatit. Eqimattani tamanut ammasuni taamaallaat peqataasunik kisitsisoqartarpoq, taamaammat eqimattami matoqqasumi ilaasortat qanoq amerlatiginersut ilisimaneqanngilaq.`,
+      `Ilisarisimasatit ilaasortaapput. Taakku tassaapput inuit eqimattami ${max} inorlugit ilaasortalimmi peqatigisatit. Eqimattani tamanut ammasuni taamaallaat peqataasunik kisitsisoqartarpoq, taamaammat eqimattami matoqqasumi kikkut ilaasortaanersut paasineqarsinnaanngilaq.`,
     lowersHeading: "Eqimattamik ammut nusutsisartut",
     lowerFew: "Ilaasortai ikittuinnaapput.",
     lowerSubgroup: "Eqimattap ataaniittuuvoq, eqimattami ilaasortaaffiginngisanni.",
     lowerDormant: (days) => `Ulluni ${klCase(days, "-ni", "-ini")} allagarsiussaqarnanilu oqaaseqaateqanngilaq.`,
     goodToKnowHeading: "Qujanarpoq paasillugu",
     neverHidden: "Eqimattat isertuunneqanngillat. Inassutip tulleriissaarineq kisiat aalajangersartarpaa.",
-    privateSame: "Eqimattaq matoqqasoq ilaasortanut, sammisanut qanissutsimullu pointinik pissarsisarpoq, soorlu eqimattaq tamanut ammasoq. Ilisarisimasatit kisimik eqimattani matoqqasuni naatsorsorneqanngillat.",
+    privateSame: "Eqimattaq matoqqasoq ilaasortanut, sammisanut qanissutsimullu pointinik pissarsisarpoq, soorlu eqimattaq tamanut ammasoq. Taamaallaat ilisarisimasatit eqimattani matoqqasuni pointinik pilersitsineq ajorput.",
     ownLast: "Eqimattat peqataaffigisatit kingullerpaajupput, taamaammat suli ilisarisimalinngisatit siulliullugit takussavatit.",
     search:
       "Ujaasigaangavit eqimattat allatappit aallartissutaannik taaguutillit siulliullutik saqqummertarput. Tulliullutik saqqummertarput taaguummi oqaatsimik aallartissutillit imaluunniit taaguutip ilaaniittortallit. Kingulliullutik saqqummertarput taamaallaat nassuiaammiittut imaluunniit inissisimaffimmiittut. Taakkunani pingasuni tamani pointit tulleriinnernut aalajangiisuusarput. Eqimattat peqataaffigisatit kingulliullutik saqqummertarput, aamma ujarlernerni.",

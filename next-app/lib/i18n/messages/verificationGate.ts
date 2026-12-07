@@ -188,7 +188,7 @@ export default defineMessages({
       "MitID atorsinnaanngikkukku videokkut sivikitsumik uppernarsaatissavatsigit. Passinni biilernermulluunniit allagartanni inuttut normut allassimasoq assiliissummut takutissavat. Nassissanngilatsigut. Ullut 7-it tikillugit ingerlasinnaapput utertigineqarnissannut, qinnuteqaatilli piaartumik suliariniartarpagut.",
     reasonLabel: "Sooq MitID atorsinnaanngiliuk?",
     consentLabel:
-      "Akueraara Thetap naapinnermi inuup normora takussagaa taamaallaallu kodi ataasiartagaq toqqussagaa, normu taanna kontonut marlunnut uppernarsaataannginniassammat.",
+      "Akueraara Thetap naapinnermi inuup normora takussagaa taamaallaallu taassuma kodia utertinneqarsinnaanngitsoq toqqussagaa, normu taanna kontonut marlunnut uppernarsaataannginniassammat.",
     send: "Qinnuteqaat nassiuguk",
     sending: "Nassiunneqarpoq…",
     back: "MitID-mut uterit",

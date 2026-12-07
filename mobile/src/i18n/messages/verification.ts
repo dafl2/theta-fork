@@ -154,7 +154,7 @@ export default defineMessages({
     heldJoinNoName: "Ilaasortanngorusunnerit toqqorneqarpoq ingerlateqqinneqarumaarlunilu uppernarsarneqarniariaruit.",
     gatedHint: "Uppernarsarneqarsimanissat piumasaqaataavoq",
     heldButton: "Uppernarsaanissamik utaqqivoq",
-    heldCreation: "Uppernarsarneqaruit peqatigiinnerit erniinnaq pilersinneqassaaq.",
+    heldCreation: "Uppernarsarneqarniariaruit peqatigiinnerit ingerlaannaq pilersinneqassaaq.",
     noMitid: "MitID-qanngilatit?",
     whyLink: "Sooq kinaassusera uppernarsartariaqarpara?",
     mitidPromise:
@@ -167,7 +167,7 @@ export default defineMessages({
     reasonLabel: "Sooq MitID atorsinnaanngiliuk?",
     reasonPlaceholder: "Oqaatsit marlussuit naammapput",
     consentShort: "CPR-mik misissuinissamut akuersivunga",
-    consentLabel: "Akuersaarpara Thetap naapinnermi inuttut normora takussagaa, normullu kodia ataasiartagaq kisiat toqqussagaa, taamaalioraanni normu taanna kontoni marlunni uppernarsaatitut atorneqarsinnaassanngimmat.",
+    consentLabel: "Akuersaarpara Thetap naapinnermi inuttut normora takussagaa, normullu kodia utertinneqarsinnaanngitsoq kisiat toqqussagaa, taamaalioraanni normu taanna kontoni marlunni uppernarsaatitut atorneqarsinnaassanngimmat.",
     send: "Qinnuteqaat nassiuguk",
     sending: "Nassiunneqarpoq…",
     sendFailed: "Qinnuteqaat nassiunneqanngilaq. Misileeqqigit.",
@@ -203,10 +203,10 @@ export default defineMessages({
     createdToast: (group: string) => `${group} pilersinneqarpoq.`,
     verifiedByTheta: "Theta-mit uppernarsagaq",
     dmThetaVerified: "Theta-mit uppernarsagaq",
-    heldConversationJoin: (name: string) => `You join ${name} as soon as you're verified.`,
-    heldConversation: (name: string) => `Your invitation to ${name}`,
-    undoConversationJoin: (name: string) => `Undo your invitation to ${name}`,
-    joinedConversationToast: (name: string) => `You're now in ${name}.`,
+    heldConversationJoin: (name: string) => `Uppernarsarneqarniariaruit uunga peqataalissaatit: ${name}.`,
+    heldConversation: (name: string) => `Uunga qaaqqusaanerit: ${name}`,
+    undoConversationJoin: (name: string) => `Peqqissimigit: qaaqqusaanerit (${name})`,
+    joinedConversationToast: (name: string) => `Maanna uani peqataavutit: ${name}.`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [

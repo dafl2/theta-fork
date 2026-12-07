@@ -71,7 +71,7 @@ export default defineMessages({
     sendTo: "Nalunaarutiginninneq aqutsisunut nassiuguk, eqimattat:",
     chooseGroup: "Eqimattamik toqqaagit",
     sendToStaff: "Nalunaarutiginninneq Theta-mut ingerlavoq",
-    staffNote: "Eqimattat avitseqatigiissutigineq ajorpasi, taamaammat Thetami sulisut misissuissapput, eqimattami aqutsisuunngitsut.",
+    staffNote: "Eqimattat avitseqatigiissutigineq ajorpasi, taamaammat eqimattap aqutsisui taarserlugit Thetami sulisut misissuissapput.",
     reason: "Pissutaasoq",
     reasonPlaceholder: "Pissutaasoq, kissaatigigukku...",
     blockAndHide: "Nassiussisoq assersoruk oqaloqatigiinnerlu isertoruk",
@@ -82,7 +82,7 @@ export default defineMessages({
     nothingToReport: (name) =>
       `${name ?? "Inuk"} ilinnut allassimanngilaq, taamaammallu nalunaarutigisassaqanngilaq.`,
     staffSee: (name) =>
-      `Thetami oqariartuutit ${name ? `${klCase(name, "-p", "-ip")}` : "inuup"} nassiussai kisimik takuneqartarput. Oqaloqatigiinnerup sinnera allanut matoqqasuuvoq.`,
+      `Thetami oqariartuutit ${name ? `${klCase(name, "-p", "-ip")}` : "inuup"} ilinnut nassiussai kisimik takuneqartarput. Oqaloqatigiinnerup sinnera allanut matoqqasuuvoq.`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: ["staffSee", "staffNote"],

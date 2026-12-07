@@ -144,14 +144,14 @@ export default defineMessages({
     // Not yet reviewed in Greenlandic (OSO-1016 experiment; review: OSO-1031) — Danish until it is.
     groupChatCannotBeLeft: "Eqimattami oqaloqatigiinnermi ilaasortaasussaavutit. Nipangersissinnaavat.",
     selfCannotBeLeft: "Allattukkatit qimanneqarsinnaanngillat.",
-    // Placeholders for the translator (OSO-1713): klPending, so readers get the Danish.
-    inviteLinkOnlyGroups: "Kun gruppesamtaler kan have et invitationslink",
-    inviteLinkNotAllowed: "Du kan ikke lave et invitationslink til denne samtale",
-    cannotRemoveHere: "Du kan ikke fjerne deltagere fra denne samtale",
-    cannotRemoveSelf: "Du kan ikke fjerne dig selv. Forlad samtalen i stedet.",
-    unnamedGroupConversation: "en gruppesamtale",
+    // Unreviewed Greenlandic drafts (OSO-1713, round 4): klPending, so readers get the Danish.
+    inviteLinkOnlyGroups: "Eqimattami oqaloqatigiinnerit kisimik qaaqqusissummut linkeqarsinnaapput",
+    inviteLinkNotAllowed: "Oqaloqatigiinnermut uunga qaaqqusissummut linkimik pilersitsisinnaanngilatit",
+    cannotRemoveHere: "Oqaloqatigiinnermi uani peqataasut peersinnaanngilatit",
+    cannotRemoveSelf: "Imminut peersinnaanngilatit. Taarsiullugu oqaloqatigiinneq qimaguk.",
+    unnamedGroupConversation: "eqimattami oqaloqatigiinneq",
     silentGroupNeedsMessage: (names) =>
-      `Du har ikke skrevet med ${names} før. Skriv en første besked for at starte samtalen.`,
+      `${names} siornatigut allaffigisimanngilatit. Oqaloqatigiinneq aallartinniarlugu oqariartuummik siullermik allagit.`,
     reportNoTarget: "Sorleq nalunaarutiginiarnerlugu toqqaruk",
     reportSelf: "Imminut nalunaarutigisinnaanngilatit",
     reportDuplicate: "Inuk una oqaloqatigiinnermi matumani nalunaarutigereerpat",

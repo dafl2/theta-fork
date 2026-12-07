@@ -191,9 +191,9 @@ export default defineMessages({
       "Angajoqqaat eqimmattaanni aqutsisut kisimik eqimmattat ataaniittunik pilersitsisinnaapput.",
     // Draft, not yet through a kl review round; klPending.
     listedGroupsPerDay: (n) =>
-      `Ullormut eqimattat annerpaamik ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
+      `Ullormut annerpaamik eqimattat tamanut ammasut matoqqasulluunniit ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
     hiddenGroupsPerDay: (n) =>
-      `Ullormut eqimattat isertorlugit annerpaamik ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
+      `Ullormut annerpaamik eqimattat toqqortat ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
     onlyAdminsChangeSettings: "Eqimattat aqutsisuisa kisimik inissiiffiit allanngortissinnaavaat.",
     onlyAdminsDelete: "Eqimattat aqutsisuisa kisimik eqimattat peersinnaavaat.",
     deleteSubgroupsFirst: "Eqimmatta peertinnagit eqimmattat ataaniittut piikkit nuutillugilluunniit.",
@@ -205,7 +205,7 @@ export default defineMessages({
     onlyAdminsBroadcast: "Eqimattanut aqutsisut kisimik ataatsikkut nassiussisinnaapput.",
     onlyParentGroupsBroadcast: "Eqimattaq qullerpaaq kisimi ataatsikkut nassiussaqarsinnaavoq.",
     audienceTopLevel: "Eqimattat ataaniittut kisimik kikkunnut atuunnersut toqqarsinnaavaat.",
-    ancestorOrParent: "ancestor imaluunniit parent ataasiinnaq atoruk.",
+    ancestorOrParent: "ancestor imaluunniit parent ataaseq kisiat atoruk.",
     notParentMemberFlip: (parent: string) =>
       `${klCase(parent, "-mi", "-imi")} ilaasortaanngilatit, taamaammat eqimattaq ilaasortanut taamaallaat atuuttussanngortissinnaanngilat.`,
     moveNeedsBothAdmin: "Eqimattani marluusuni aqutsisuussaatit.",
@@ -242,10 +242,10 @@ export default defineMessages({
     answerQuestion: "Apeqqut akineqassaaq.",
     answerAllQuestions: "Apeqqutit tamarmik akineqassapput.",
 
-    noRightToInvite: "Du kan ikke invitere til denne gruppe.",
-    userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
+    noRightToInvite: "Eqimattamut uunga qaaqqusisinnaanngilatit.",
+    userExpelled: "Inuk una eqimattamit peersinneqarsimavoq. Aqutsisup kisimi qaaqqoqqissinnaavaa.",
     tooManyInvitations: (max: number) =>
-      `Du kan højst sende ${max} invitationer i timen. Grænsen er der, så ingen kan bruge Theta til at sende spam. Prøv igen om en time.`,
+      `Nalunaaquttap akunneranut annerpaamik qaaqqusissutit ${max} nassiussinnaavatit. Killiliineq pissuteqarpoq Theta spam-inik nassiussinermut atorneqaqqunagu. Nalunaaquttap akunnera ataaseq qaangiuppat misileeqqigit.`,
     emailOrPerson: "E-mail imaluunniit inuk taaguk.",
     userBanned: "Atuisoq una eqimattamit anisitaanikuuvoq.",
     userAlreadyMember: "Atuisoq una eqimattani ilaasortaareerpoq.",
@@ -262,8 +262,8 @@ export default defineMessages({
     // Not yet translated (group chat; review: OSO-1031) — English until it is.
     onlyAdminsGroupChat: "Eqimattami aqutsisut kisimik eqimattani oqallinneq qamissinnaavaat.",
     // Drafts for the translator (OSO-1693); klPending, so readers get the Danish.
-    onlyAdminsDeleteGroupChat: "Eqimattami aqutsisut kisimik eqimattami oqallinneq peerisinnaavaat.",
-    groupChatInCall: "Maannakkut eqimattami oqallinnermi sianerneqarpoq. Naammassippat eqimattami oqallinneq peerneqarsinnaavoq.",
+    onlyAdminsDeleteGroupChat: "Eqimattap aqutsisuisa kisimik eqimattami oqaloqatigiinneq peersinnaavaat.",
+    groupChatInCall: "Maannakkut eqimattami oqaloqatigiinnermi sianertoqarpoq. Naammassippat eqimattami oqaloqatigiinneq peerneqarsinnaavoq.",
     cannotInvite: "Maannakkut Theta-mut inunnik nutaanik qaaqqusisinnaanngilatit.",
     recommendOwnGroupsOnly: "Eqimattat nammineq ilaasortaaffigisatit kisiisa inassutigisinnaavatit.",
     descriptionTooLong: (n) => `Nassuiaat naqinnernik ${n} sinnerlugit imaqarsinnaanngilaq.`,

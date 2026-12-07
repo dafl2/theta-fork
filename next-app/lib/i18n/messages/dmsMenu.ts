@@ -153,7 +153,7 @@ export default defineMessages({
     addSeesHistory: (names) =>
       `${klCase(joinList(names, "aamma"), "-mi", "-imi")} siornatigut oqariartuutit oqaloqatigiinnermiittut tamarmik takuneqarsinnaapput.`,
     addAnyway: "Taamaattoq ilannguguk",
-    newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
+    newGroupChatInstead: "Taarsiullugu eqimattami oqaloqatigiinnermik nutaamik pilersitsigit",
     addAsRequest: (names) =>
       `${klCase(joinList(names, "aamma"), "-p", "-ip")} oqaloqatigiinnersi qinnuteqaatitut paasissavaa, siornatigut allaffigeqatigiissimannginnassi.`,
 

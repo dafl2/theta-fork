@@ -149,15 +149,15 @@ export default defineMessages({
     activeMemberOfAll: "Eqimattanitamani ppisussamik ilisiffiusuni ilaasortatut peqataassaatit.",
     notIsoDate: "ulloq ISO 8601 malillugu allanneqassaaq",
     publicAndPrivate: "Pisussaq tamanut ammasuujutigaluni matoqqasuusinnaanngilaq.",
-    // Not yet translated: shown in Danish (klPending).
-    groupsRequired: "Vælg mindst én gruppe, eller opret begivenheden uden gruppe.",
+    // Unreviewed Greenlandic drafts (round 4): shown in Danish (klPending).
+    groupsRequired: "Eqimattamik minnerpaamik ataatsimik toqqaagit, imaluunniit pisussaq eqimattaqanngitsoq pilersiguk.",
     grouplessShape:
-      "En begivenhed uden gruppe er åben for alle med linket. Den kan ikke være privat, gentages eller have en arrangerende gruppe eller en tilmeldingsgruppe.",
-    listedNeedsGroupless: "Kun en begivenhed uden gruppe kan vises på Theta.",
-    grouplessStaysGroupless: "En begivenhed uden gruppe kan ikke lægges i en gruppe.",
-    cannotRemoveAttendees: "Du kan ikke fjerne deltagere fra denne begivenhed.",
-    cannotRemoveAuthor: "Den, der oprettede begivenheden, kan ikke fjernes.",
-    removedFromEvent: "Arrangørerne har fjernet dig fra begivenheden.",
+      "Pisussaq eqimattaqanngitsoq linkeqartunut tamanut ammavoq. Matoqqasuusinnaanngilaq, uteqqiattuusinnaanngilaq, eqimattamillu aaqqissuussisoqarsinnaanani nalunaartunullu eqimattaqarsinnaanani.",
+    listedNeedsGroupless: "Pisussaq eqimattaqanngitsoq kisimi Theta-mi takutinneqarsinnaavoq.",
+    grouplessStaysGroupless: "Pisussaq eqimattaqanngitsoq eqimattamut ilineqarsinnaanngilaq.",
+    cannotRemoveAttendees: "Pisussami uani peqataasut peersinnaanngilatit.",
+    cannotRemoveAuthor: "Pisussamik pilersitsisoq peerneqarsinnaanngilaq.",
+    removedFromEvent: "Aaqqissuussisut pisussamit peerpaatsit.",
     openSignupNeedsPublic:
       "Ammasumik nalunaarneq pisussamut tamanut ammasumut taamaallaat atorsinnaavoq, eqimattami allagarsiussanik pisussanillu tamanut ammasunik akuersisumi.",
     signupGroupNeedsOpenSignup: "Nalunaartut nalunaarneq ammasuuppat taamaallaat eqimattamut ilaasortanngorsinnaapput.",
@@ -171,7 +171,7 @@ export default defineMessages({
     cannotManageEditors: "Pisussami uani aaqqissuisunik ilanngussisinnaanallu peersisinnaanngilatit.",
     cannotChangeGroups: "Pisussamik aaqqissuisup eqimattat sorliit taamaallaat pisoqarfiussarnersut allanngortisinnaavai.",
     editorNotMember: "Aaqqissuisoq pisussap eqimattaasa ilaannut ilaasortaasariaqarpoq.",
-    editorNotAttendee: "En medarrangør skal have svaret, at de deltager eller er interesserede.",
+    editorNotAttendee: "Aaqqissuisoq peqataanerminik soqutiginninnerminilluunniit akisimasariaqarpoq.",
     hostGroupNotAdmin: "Eqimattap aqutsisuisa kisimik pisussap aaqqissuussisua allanngortissinnaavaat.",
     hostGroupLeaving: "Eqimattaq pisussamik aaqqissuussisuuvoq. Eqimattaq peertinnagu aaqqissuussisoq taarseruk.",
     approvalRequired:

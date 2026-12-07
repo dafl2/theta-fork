@@ -174,7 +174,7 @@ export default defineMessages({
     cannotReportOwn: "Illit imarisannittut nalunaarutigisinnaanngilatit.",
     moderatorsActDirectly: "Nakkutilliisut nalunaarutiginninnatik toqqaannartumik iliuuseqartarput.",
     alreadyReported: "Imarisaq una nalunaarutigereerpat.",
-    illegalOtherNeedsText: "Suna inatsisini unioqqutinneqarnersoq pillugu naatsumik allagit Alla toqqarlugu",
+    illegalOtherNeedsText: "Suna inatsisini unioqqutinneqarnersoq pillugu naatsumik allagit »Inerteqqutaasut allat« toqqarukku.",
     onlyModeratorsEditWords: "Oqaatsit allattorsimaffiat nakkutilliisut kisimik aaqqissorsinnaavaat.",
     wordAlreadyListed: "Oqaaseq allattorsimaffimmeereerpoq.",
     reportAlreadyResolved: "Nalunaarutiginninneq suliarineqareerpoq.",

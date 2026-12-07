@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 import type { AdminContentReport, ReportedContentFilter } from "@/lib/api/contentReports";
 
 type ContentState = AdminContentReport["contentState"];
@@ -128,8 +128,69 @@ export default defineMessages({
     videoDescription: (n: number) => `Video ${n}:`,
   },
   en,
-  // Not yet translated: Greenlandic readers see the Danish (`klPending`).
-  kl: { ...en },
+  // Unreviewed Greenlandic (round 4 drafts): shown in Danish until reviewed (klPending).
+  // The words are cModeration's: *isertuuguk*, *peeruk*, *nalunaarsugaq*, *allattoq*.
+  kl: {
+    hide: "Isertuuguk",
+    delete: "Peeruk",
+    dismiss: "Itigartiguk",
+    unhide: "Takuteqqiguk",
+    hideTitle: "Theta sinnerlugu isertuuguk",
+    deleteTitle: "Theta sinnerlugu peeruk",
+    dismissTitle: "Nalunaarutiginninneq itigartiguk",
+    unhideTitle: "Takuteqqiguk",
+    hideHint:
+      "Allattup kisimi suli takusinnaavaa. Eqimattap aqutsisuisa takuteqqissinnaanngilaat. Allattoq, eqimattap aqutsisui nalunaarutiginnittullu nalunaarfigineqassapput.",
+    deleteHint:
+      "Tamanut peerneqassaaq. Assinga ataaniittoq Theta-p toqqortarissavaa. Allattoq, eqimattap aqutsisui nalunaarutiginnittullu nalunaarfigineqassapput.",
+    dismissHint: "Imarisaq peerneqassanngilaq. Nalunaarutiginnittut ilisimatinneqassapput Theta-p taanna peernianngikkaa.",
+    unhideHint: "Eqimattami takuneqarsinnaaleqqissaaq. Nalunaarfigineqartoqassanngilaq.",
+    noteLabel: "Nalunaarsugaq (piumagaanni)",
+    noteHint: "Allattup eqimattallu aqutsisuisa nalunaarsugaq takussavaat. Nalunaarutiginnittunit takuneqassanngilaq.",
+    failed: "Iluatsinngilaq. Misileeqqigit.",
+    // The buttons' names: the button's own word first (WCAG 2.5.3).
+    hideFor: (what) => `Isertuuguk: ${what}`,
+    deleteFor: (what) => `Peeruk: ${what}`,
+    dismissFor: (what) => `Itigartiguk: ${what} pillugu nalunaarutiginninneq`,
+    unhideFor: (what) => `Takuteqqiguk: ${what}`,
+    thePost: "allagarsiussaq",
+    theComment: "oqaaseqaat",
+    author: (name) => `${klCase(name, "-mit", "-imit")} allanneqarpoq`,
+    anonymousAuthor: "Ateqanngitsumit allanneqarpoq",
+    reported: "Nalunaarutigineqartoq",
+    noCopy: "Assingaqanngilaq: Theta-p assinginik toqqorsilernera sioqqullugu imarisaq piujunnaarsimavoq.",
+    state: (state) =>
+      ({
+        visible: "Eqimattami takuneqarsinnaavoq",
+        hidden: "Eqimattamit isertorneqarpoq",
+        staffHidden: "Theta-mit isertorneqarpoq",
+        deleted: "Peerneqarpoq",
+        gone: "Eqimattaq peqatigalugu piujunnaarpoq",
+      })[state],
+    closed: (closed) =>
+      ({ hidden: "Theta-mit isertorneqarpoq", deleted: "Theta-mit peerneqarpoq", dismissed: "Itigartinneqarpoq" })[closed],
+    noteShown: (note) => `Nalunaarsugaq: ${note}`,
+    // The report page's filter and list. "Opslag i …" as cSearch's postInGroup, Vis mere/mindre as cRichContent's.
+    filterLabel: "Nalunaarutiginninnerit takutikkit",
+    filter: (filter) =>
+      ({ open: "Ammasut", hidden: "Isertorneqartut", deleted: "Peerneqartut", dismissed: "Itigartitat", all: "Tamarmik" })[filter],
+    empty: (filter) =>
+      ({
+        open: "Nalunaarutiginninnernik ammasoqanngilaq",
+        hidden: "Imarisanik isertorneqartoqanngilaq",
+        deleted: "Imarisanik peerneqartoqanngilaq",
+        dismissed: "Nalunaarutiginninnernik itigartitanik peqanngilaq",
+        all: "Suli inatsisinik unioqqutitsinermik nalunaarutiginninneqanngilaq",
+      })[filter],
+    postIn: (group) => `Allagarsiussaq ${klCase(group, "-mi", "-imi")}`,
+    commentIn: (group) => `Oqaaseqaat ${klCase(group, "-mi", "-imi")}`,
+    reportCount: (n) => (n === 1 ? "Nalunaarutiginninneq 1" : `Nalunaarutiginninnerit ${n}`),
+    reportBy: (name, category) => `${name}: ${category}`,
+    showMore: "Takusassat ilakkit",
+    showLess: "Naatsunngortiguk",
+    pictureDescription: (n) => `Asseq ${n}:`,
+    videoDescription: (n) => `Video ${n}:`,
+  },
   klPending: [
     "anonymousAuthor", "author", "closed", "delete", "deleteFor", "deleteHint", "deleteTitle", "dismiss",
     "dismissFor", "dismissHint", "dismissTitle", "failed", "hide", "hideFor", "hideHint", "hideTitle",
