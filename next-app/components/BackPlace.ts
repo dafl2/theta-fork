@@ -16,7 +16,7 @@ import search from "@/lib/i18n/messages/search";
 import backPlace from "@/lib/i18n/messages/cBackPlace";
 import auth from "@/lib/i18n/messages/auth";
 import { knownPerson } from "@/lib/hooks/knownPerson";
-import { routeBefore } from "@/lib/routeHistory";
+import { routeBefore, titleOf } from "@/lib/routeHistory";
 
 /** A path segment as written, decoded where it can be: a hand-typed `%` is not a crash. */
 function decodedSegment(raw: string): string {
@@ -90,7 +90,8 @@ export function useBackPlace(fallback: Place): Place {
     // A group's page, or one of its tabs or posts: the group is where it goes.
     const group = behind.match(/^\/grupper\/([^/]+)/);
     if (group) return knownGroup(queryClient, decodedSegment(group[1]))?.name ?? tKind.group;
-    return tBack.previousPage;
+    // Any other page: the name its tab had when it was left (OSO-1923).
+    return titleOf(behind) ?? tBack.previousPage;
   })();
   return { href: behind, label };
 }
