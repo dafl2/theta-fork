@@ -690,6 +690,23 @@ describe("sanctioning the author from the queue", () => {
     expect(screen.queryByRole("button", { name: /Handlinger for/ })).not.toBeInTheDocument();
   });
 
+  it("takes the menu away when a re-read finds the author gone", async () => {
+    serveQueue([flaggedPost(17, 8123)]);
+    serveAuthor({ liftSuspension: true });
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+    await screen.findByRole("button", { name: "Handlinger for Bo" });
+
+    // Lifting the suspension of somebody who left deletes their row.
+    server.use(
+      http.get("*/api/v1/groups/aarhus/members/7", () =>
+        HttpResponse.json({ error: { code: "notFound", message: "" } }, { status: 404 }),
+      ),
+    );
+    await queryClient.invalidateQueries({ queryKey: ["v1", "members", "aarhus"] });
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Handlinger for/ })).not.toBeInTheDocument());
+  });
+
   it("draws no menu when the viewer may do nothing to the author", async () => {
     serveQueue([flaggedPost(17, 8123)]);
     serveAuthor({});

@@ -602,7 +602,7 @@ function FlagCard({
               "Anonym" there would be a claim about a post that may not be
               anonymous at all, so the header is the label alone. */}
           {content.showAuthor ? (
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {/* The letter comes from the DISPLAY NAME now — `username` is gone
                   from the wire (O-21/O-22) and was what the old avatar fell back
                   to. An anonymous post has no author row at all. */}
@@ -815,9 +815,12 @@ const STATUS_STYLES: Record<FlagStatus, string> = {
  */
 function AuthorSanctions({ groupRef, author }: { groupRef: string; author: { id: number; name: string | null } }) {
   const tp = useT(people);
-  const member = useV1Member(groupRef, author.id).data;
+  const read = useV1Member(groupRef, author.id);
+  const member = read.data;
   const [action, setAction] = useState<MemberAction | null>(null);
-  if (!member || !canSanction(member.can)) return null;
+  // A failed re-read keeps the old row in `data`: once they are gone (a lifted
+  // suspension of somebody who left deletes the row), so is the menu.
+  if (read.isError || !member || !canSanction(member.can)) return null;
   return (
     <span className="ml-auto">
       <MemberActionMenu name={author.name ?? tp.unknownPerson} can={member.can} onAction={setAction} />

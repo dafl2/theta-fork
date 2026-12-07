@@ -346,12 +346,13 @@ function AuthorActions({ slug, author }: { slug: string; author: UserSummary }) 
   const tm = useT(m);
   const tc = useT(common);
   const push = useAdminPush(slug);
-  const member = useQuery({
+  const read = useQuery({
     queryKey: [...adminKey(slug), "member", author.id],
     queryFn: async () => (await api.member(slug, author.id)).data,
     retry: (n, e) => !refused(e) && n < 2,
-  }).data;
-  const can = member?.can;
+  });
+  // A failed re-read keeps the old row: once they are gone, so is the button.
+  const can = read.isError ? undefined : read.data?.can;
   if (!can || !(can.ban || can.expel || can.suspend || can.liftSuspension)) return null;
   return (
     <View style={styles.authorActions}>

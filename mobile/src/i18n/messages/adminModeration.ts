@@ -51,9 +51,9 @@ export default defineMessages({
     keepTitle: "Behold opslag?",
     keepConfirm: "Behold opslag",
     hide: "Skjul",
-    /** A card's Behold / Skjul / Slet, said with what it acts on (WCAG 2.4.6): "Skjul opslaget fra Luke". */
     /** The ⋯ beside a flagged item's author: opens their member screen, where the group's sanctions are. */
     authorActions: (name: string) => `Handlinger for ${name}`,
+    /** A card's Behold / Skjul / Slet, said with what it acts on (WCAG 2.4.6): "Skjul opslaget fra Luke". */
     actOn: (action: string, kind: "post" | "comment" | null, name: string | null): string =>
       `${action} ${kind === "comment" ? "kommentaren" : kind === "post" ? "opslaget" : "indholdet"}${name ? ` fra ${name}` : ""}`,
     hideTitle: "Skjul opslag?",
@@ -223,8 +223,8 @@ export default defineMessages({
     keepTitle: "Allagarsiussaq atatiinnarpiuk?",
     keepConfirm: "Ilanngussaq tigummiinnaruk",
     hide: "Takutinnagu",
-    // Unreviewed Greenlandic (OSO-1339): the button's own words first (WCAG 2.5.3), then the name.
     authorActions: (name) => `Iliuutsit: ${name}`,
+    // Unreviewed Greenlandic (OSO-1339): the button's own words first (WCAG 2.5.3), then the name.
     actOn: (action, _kind, name) => (name ? `${action}: ${name}` : action),
     hideTitle: "Allagarsiussaq takutinnagu?",
     hideBody: "Allagarsiussaq allanit tamanit takuneqarsinnaanngilaq, taamaallaalli allattup nakkutilliisuullu takusinnaavaat.",
