@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { buildServer } from "../src/server.ts";
+import { HIDDEN_GROUPS_PER_DAY, LISTED_GROUPS_PER_DAY } from "../src/routes/v1/groups.ts";
 import { ANONYMOUS, mediaRepo, withData } from "../src/data/index.ts";
 import { cachedGroupLocationFacets, forgetGroupLocationFacets } from "../src/modules/groups/location-facet-cache.ts";
 import { cursorFingerprint, encodeCursor } from "../src/http/cursor.ts";
@@ -1159,6 +1160,69 @@ describe("POST /api/v1/groups/{ref}/posts — a dismissed link preview travels",
       { "idempotency-key": nextKey() },
     );
     expect(res.statusCode).toBe(422);
+  });
+});
+
+describe("POST /api/v1/groups — per-day caps: listed groups, and Skjulte ones", () => {
+  /**
+   * 2026-12-07: one account made 118 public groups in an hour, named after
+   * parties, the royal house and companies. Fresh users of their own, so the
+   * caps never meet the other tests' groups.
+   */
+  beforeAll(async () => {
+    for (const [name, admin] of [["listedCap", false], ["subCap", false], ["hiddenCap", false], ["staff", true]] as const) {
+      const user = await createUser({ name: uniq(name), admin });
+      cookies[name] = await signIn(user.id);
+    }
+  });
+  const make = (who: string, body: Record<string, unknown>) =>
+    write("POST", "/api/v1/groups", who, { name: uniq("Gruppe"), ...body });
+  const refusal = (res: { json: <T>() => T }) => res.json<{ error: { code: string; message: string } }>().error;
+
+  it(`refuses the ${LISTED_GROUPS_PER_DAY + 1}th listed group with 429, while Skjulte ones still go through`, async () => {
+    for (let i = 0; i < LISTED_GROUPS_PER_DAY; i++) {
+      const privacyLevel = i % 2 ? "private_group" : "public_group"; // private groups are listed too
+      expect((await make("listedCap", { privacyLevel })).statusCode).toBe(201);
+    }
+    const refused = await make("listedCap", {});
+    expect(refused.statusCode).toBe(429);
+    expect(refusal(refused).code).toBe("rateLimited");
+    expect(refusal(refused).message).toContain(String(LISTED_GROUPS_PER_DAY));
+    // A Skjult group is not in the lists: its own, larger cap.
+    expect((await make("listedCap", { privacyLevel: "secret_group" })).statusCode).toBe(201);
+  });
+
+  it("counts a listed sub-group, the ones made in the same request included", async () => {
+    const parent = await make("subCap", {});
+    expect(parent.statusCode).toBe(201);
+    const parentGroupId = parent.json<{ data: { id: number } }>().data.id;
+    for (let i = 1; i < LISTED_GROUPS_PER_DAY - 1; i++) {
+      expect((await make("subCap", { parentGroupId })).statusCode).toBe(201);
+    }
+    // One left: a group with one listed sub-group asks for two.
+    const two = await make("subCap", { subGroups: [{ name: uniq("Under"), privacyLevel: "public_group" }] });
+    expect(two.statusCode).toBe(429);
+    // ...but with a Skjult sub-group it asks for one listed and one hidden.
+    const mixed = await make("subCap", { subGroups: [{ name: uniq("Under"), privacyLevel: "secret_group" }] });
+    expect(mixed.statusCode).toBe(201);
+    expect((await make("subCap", { parentGroupId })).statusCode).toBe(429);
+  });
+
+  it(`refuses the ${HIDDEN_GROUPS_PER_DAY + 1}th Skjult group with 429`, async () => {
+    for (let i = 0; i < HIDDEN_GROUPS_PER_DAY; i++) {
+      expect((await make("hiddenCap", { privacyLevel: "secret_group" })).statusCode).toBe(201);
+    }
+    const refused = await make("hiddenCap", { privacyLevel: "secret_group" });
+    expect(refused.statusCode).toBe(429);
+    expect(refusal(refused).message).toContain(String(HIDDEN_GROUPS_PER_DAY));
+    // The listed cap is untouched by them.
+    expect((await make("hiddenCap", {})).statusCode).toBe(201);
+  });
+
+  it("does not cap Theta's own staff", async () => {
+    for (let i = 0; i <= LISTED_GROUPS_PER_DAY; i++) {
+      expect((await make("staff", {})).statusCode).toBe(201);
+    }
   });
 });
 

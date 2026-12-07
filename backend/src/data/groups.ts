@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { refuseHeldBack } from "./identity-verification.ts";
 import { alias, type PgColumn } from "drizzle-orm/pg-core";
 import {
@@ -950,6 +950,37 @@ export interface NewGroup {
   customEmojisWhoCanAdd?: "members" | "admins_only" | undefined;
   /** Absent = the column's default (on). */
   allowPublicPosts?: boolean | undefined;
+}
+
+/**
+ * How many groups `userId` created since `since`, split by whether the lists
+ * show them: `listed` (public and private, sub-groups too) and `hidden`
+ * (Skjult, `secret_group`). Groups keep no creator column; `createGroup`
+ * writes the creator's admin membership in the same transaction, so its
+ * `created_at` (`now()`, fixed per transaction) is exactly the group's.
+ * Feeds the per-day caps on `POST /groups`.
+ */
+export async function countGroupsCreatedSince(
+  ctx: DataContext,
+  userId: number,
+  since: Date,
+): Promise<{ listed: number; hidden: number }> {
+  const rows = await ctx.tx
+    .select({
+      listed: sql<number>`count(*) filter (where ${groups.privacyLevel} <> 'secret_group')::int`,
+      hidden: sql<number>`count(*) filter (where ${groups.privacyLevel} = 'secret_group')::int`,
+    })
+    .from(memberships)
+    .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .where(
+      and(
+        eq(memberships.userId, userId),
+        eq(memberships.role, "admin"),
+        eq(memberships.createdAt, groups.createdAt),
+        gte(groups.createdAt, since),
+      ),
+    );
+  return { listed: rows[0]?.listed ?? 0, hidden: rows[0]?.hidden ?? 0 };
 }
 
 /**

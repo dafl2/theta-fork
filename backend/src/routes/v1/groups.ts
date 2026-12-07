@@ -101,6 +101,10 @@ import httpMessages from "../../messages/http.ts";
 import { requireParticipation } from "../../modules/groups/suspension.ts";
 import { refuseReviewAccount } from "../../modules/users/review-account.ts";
 
+/** The per-day caps on new groups (`POST /groups`): ones the lists show, and Skjulte ones. */
+export const LISTED_GROUPS_PER_DAY = 10;
+export const HIDDEN_GROUPS_PER_DAY = 50;
+
 /**
  * THE GROUP PAGE — spec §4.2, "the single best slice to prove the pipeline"
  *
@@ -1143,6 +1147,28 @@ export async function groupCatalogueRoutes(app: FastifyInstance): Promise<void> 
       const created = await request.data(async (ctx) => {
         const make = async (): Promise<Group> => {
           await refuseReviewAccount(ctx, user.id);
+          /**
+           * NEW GROUPS A DAY (2026-12-07): one account made 118 public groups in
+           * an hour, named after parties, the royal house and companies, the
+           * night Theta was in the news. What hurts is the lists, so the tight
+           * cap is on groups they show (public and private, sub-groups too):
+           * `LISTED_GROUPS_PER_DAY`. Skjulte groups are only seen by their
+           * members: `HIDDEN_GROUPS_PER_DAY`. The sub-groups made in the same
+           * request count, each by its own privacy. Theta's staff are not capped.
+           */
+          if (!user.admin && !user.moderator) {
+            const asked = [body.privacyLevel ?? "public_group", ...(body.subGroups ?? []).map((sg) => sg.privacyLevel)];
+            const newHidden = asked.filter((p) => p === "secret_group").length;
+            const newListed = asked.length - newHidden;
+            const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
+            const made = await groupsRepo.countGroupsCreatedSince(ctx, user.id, since);
+            if (newListed > 0 && made.listed + newListed > LISTED_GROUPS_PER_DAY) {
+              throw new Problem("rateLimited", { message: t(groupMessages).listedGroupsPerDay(LISTED_GROUPS_PER_DAY) });
+            }
+            if (newHidden > 0 && made.hidden + newHidden > HIDDEN_GROUPS_PER_DAY) {
+              throw new Problem("rateLimited", { message: t(groupMessages).hiddenGroupsPerDay(HIDDEN_GROUPS_PER_DAY) });
+            }
+          }
           const privacy: Privacy = body.privacyLevel ?? "public_group";
           let parentId: number | null = null;
           let audience: GroupAudience | undefined;
