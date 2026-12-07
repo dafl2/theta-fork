@@ -14,6 +14,7 @@ import notifications from "@/lib/i18n/messages/notifications";
 import linkPreview from "@/lib/i18n/messages/cLinkPreview";
 import search from "@/lib/i18n/messages/search";
 import backPlace from "@/lib/i18n/messages/cBackPlace";
+import auth from "@/lib/i18n/messages/auth";
 import { knownPerson } from "@/lib/hooks/knownPerson";
 import { routeBefore } from "@/lib/routeHistory";
 
@@ -60,6 +61,7 @@ export function useBackPlace(fallback: Place): Place {
   const tKind = useT(linkPreview);
   const tSearch = useT(search);
   const tBack = useT(backPlace);
+  const tAuth = useT(auth);
   const here = pathname ?? (typeof window === "undefined" ? null : window.location.pathname);
   const behind = here == null ? null : routeBefore(here);
   if (behind == null) return fallback;
@@ -68,6 +70,8 @@ export function useBackPlace(fallback: Place): Place {
     if (behind === "/feed") return tFeed.title;
     if (behind === "/beskeder") return tDms.heading;
     if (behind === "/inviter") return tInviter.title;
+    if (behind === "/login/opret-konto") return tAuth.createAccount;
+    if (behind === "/login" || behind === "/login/log-ind") return tAuth.signInTitle;
     if (behind === "/notifikationer") return tNotifications.title;
     const conversation = behind.match(/^\/beskeder\/(\d+)$/);
     if (conversation) {

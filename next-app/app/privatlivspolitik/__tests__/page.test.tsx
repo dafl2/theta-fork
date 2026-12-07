@@ -2,6 +2,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import PrivatlivspolitikPage from "../page";
 
+// The back chip reads the app's route history and query cache: its own concern, not the text's.
+vi.mock("@/components/StepBackChip", () => ({ StepBackChip: () => null }));
+
 const lang = vi.hoisted(() => ({ locale: "da" }));
 vi.mock("@/lib/i18n/server", () => ({ getLocale: async () => lang.locale }));
 beforeEach(() => {

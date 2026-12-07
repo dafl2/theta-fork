@@ -17,6 +17,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { SignupPrivacyNote } from "@/components/SignupPrivacyNote";
+import { useSignupDraft } from "@/lib/hooks/useSignupDraft";
 import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/invitations";
 import auth from "@/lib/i18n/messages/auth";
@@ -61,9 +62,11 @@ function PersonalInviteContent() {
   const link = usePublicPersonalInviteLink(token);
   const register = useRegisterViaPersonalInviteLink(token);
 
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  // Kept while they read the terms or the policy (OSO-1923).
+  const draft = useSignupDraft();
+  const { value: firstName, setValue: setFirstName } = draft.firstName;
+  const { value: lastName, setValue: setLastName } = draft.lastName;
+  const { value: email, setValue: setEmail } = draft.email;
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
@@ -145,7 +148,10 @@ function PersonalInviteContent() {
           register.mutate(
             { firstName: firstName.trim(), lastName: lastName.trim(), email: email.trim() },
             {
-              onSuccess: () => setSent(true),
+              onSuccess: () => {
+                draft.forget();
+                setSent(true);
+              },
               onError: (err) =>
                 setError(
                   isThetaError(err, "notFound")

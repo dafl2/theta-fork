@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cn } from "@/components/ui/cn";
 import { ABOUT_COLUMN_CLASS } from "@/app/om/aboutColumn";
 import { Item, Mail, Section } from "./parts";
+import { StepBackChip } from "@/components/StepBackChip";
 
 /**
  * THE PRIVACY POLICY IN ENGLISH, shown when Theta is in English: a
@@ -17,6 +18,7 @@ export function PolicyEn({ updated }: { updated: string }) {
         lang="en"
         className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}
       >
+        <StepBackChip />
         <section className="bg-surface rounded-card border border-border p-6">
           <h1 className="text-2xl font-bold text-foreground native:sr-only">
             Privacy policy for Theta

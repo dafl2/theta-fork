@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StepBackChip } from "@/components/StepBackChip";
 import { cn } from "@/components/ui/cn";
 import { ABOUT_COLUMN_CLASS } from "@/app/om/aboutColumn";
 import { getLocale } from "@/lib/i18n/server";
@@ -61,6 +62,8 @@ export default async function PrivatlivspolitikPage() {
         lang="da"
         className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}
       >
+        {/* Back to the form they came from, filled in as they left it (OSO-1923). */}
+        <StepBackChip />
         {/* As the accessibility statement: the page's name heads its first card, and in
             the app it is the header's above (mobile WebScreen), so the card drops it there
             and starts with its date. */}
