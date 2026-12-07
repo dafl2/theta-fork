@@ -435,21 +435,24 @@ export function eventListed(
   viewerId: ViewerId,
   row?: EventRowColumns,
 ): SQL {
-  const throughAnyGroup = sql`EXISTS (
-    SELECT 1 FROM event_groups eg
-    WHERE eg.event_id = ${eventIdColumn}
-      AND ${groupVisible(sql`eg.group_id`, viewerId)}
-  )`;
+  // BOTH GROUP ARMS ARE SETS read once per statement by a definer function
+  // (2026-12-07). Read inline, `event_groups` runs its RLS policy
+  // (`app_can_see_event OR app_event_is_public`) on every row of the table
+  // once the planner hashes the arm: 450 ms of a 2.2 s list on the launch
+  // evening. `app_group_event_ids` (drizzle/0184) is `groupVisible` over
+  // `event_groups`, for the viewer passed in (NULL included:
+  // `publiclyVisibleEvents` asks for a stranger inside a signed-in session);
+  // `app_viewer_member_event_ids` (0168) is `effectiveMembership` over it, for
+  // the session's viewer, which is this one: the membership arm is never
+  // asked for anybody else. For the rows they return, the policy's own group
+  // arm admits the row, so skipping it changes no answer.
+  const throughAnyGroup = sql`${eventIdColumn} IN (SELECT app_group_event_ids(${viewerId}::bigint))`;
 
   if (viewerId == null) {
     return sql`(NOT ${isPrivateColumn} AND ${throughAnyGroup})`;
   }
 
-  const throughMembership = sql`EXISTS (
-    SELECT 1 FROM event_groups eg
-    WHERE eg.event_id = ${eventIdColumn}
-      AND ${effectiveMembership(sql`eg.group_id`, viewerId)}
-  )`;
+  const throughMembership = sql`${eventIdColumn} IN (SELECT app_viewer_member_event_ids())`;
 
   // OSO-1643: a GROUPLESS event has no groups, so its group arms are false;
   // its inside is its organizers' and its attendees' (`eventAttendee`, which
@@ -602,10 +605,17 @@ export function removedFromEvent(eventIdColumn: PgColumn | SQL, viewerId: number
  * typed it into a signup form. Turning `invite_only` off withdraws the arm;
  * the list itself is kept until it is purged.
  *
- * `event_invitees` is read under the viewer's RLS, whose policy admits a
- * reader their OWN address's rows (and editors the whole list). RLS twin:
- * `app_viewer_is_invited`, in both `app_event_visible` and `app_can_see_event`.
- * Self-contained, like `eventAttendee`.
+ * IT ASKS `app_viewer_is_invited`, the RLS twin itself (2026-12-07). It
+ * used to read `event_invitees` inline, under the viewer's RLS — and that
+ * policy is `app_can_manage_event(event_id) OR <own address>`, so the planner
+ * hashed the lookup and ran `app_can_manage_event` on EVERY invitation row
+ * before matching the address: 318 rows, 1.2 s of a 2.2 s event list on the
+ * launch evening. The twin is SECURITY DEFINER and probes
+ * `event_invitees (event_id, email)` for the one event; same rule (an active,
+ * non-staged, undeleted account; `lower(btrim(email))`; invite-only now), and
+ * by construction the same answer `app_event_visible` and `app_can_see_event`
+ * give. With the row in hand the cheap `invite_only` column goes first, so
+ * only an invite-only event pays for the call.
  */
 export function eventInvited(
   eventIdColumn: PgColumn | SQL,
@@ -613,27 +623,8 @@ export function eventInvited(
   row?: EventRowColumns,
 ): SQL {
   if (viewerId == null) return sql`false`;
-  if (row) {
-    return sql`(${row.inviteOnly} AND EXISTS (
-    SELECT 1 FROM event_invitees evi
-      JOIN users eviu ON eviu.id = ${viewerId}
-     WHERE evi.event_id = ${eventIdColumn}
-       AND evi.email = lower(btrim(eviu.email))
-       AND eviu.active
-       AND NOT eviu.staged
-       AND eviu.deleted_at IS NULL
-  ))`;
-  }
-  return sql`EXISTS (
-    SELECT 1 FROM event_invitees evi
-      JOIN events evie ON evie.id = evi.event_id AND evie.invite_only
-      JOIN users eviu ON eviu.id = ${viewerId}
-     WHERE evi.event_id = ${eventIdColumn}
-       AND evi.email = lower(btrim(eviu.email))
-       AND eviu.active
-       AND NOT eviu.staged
-       AND eviu.deleted_at IS NULL
-  )`;
+  if (row) return sql`(${row.inviteOnly} AND app_viewer_is_invited(${eventIdColumn}))`;
+  return sql`app_viewer_is_invited(${eventIdColumn})`;
 }
 
 /**
@@ -693,17 +684,14 @@ export function eventPublic(
   isPrivateColumn: PgColumn | SQL,
   row?: EventRowColumns,
 ): SQL {
+  // The group test is `app_event_is_public` itself, the RLS twin (definer,
+  // index probes for the one event), behind the two cheap columns. Read
+  // inline, `event_groups`' RLS policy ran on every row of the table once the
+  // planner hashed the EXISTS: 410 ms of a 2.2 s list (2026-12-07).
   return sql`((
     ${isPublicColumn}
     AND NOT ${isPrivateColumn}
-    AND EXISTS (
-      SELECT 1 FROM event_groups epg
-        JOIN groups epgg ON epgg.id = epg.group_id
-       WHERE epg.event_id = ${eventIdColumn}
-         AND epgg.deleted_at IS NULL
-         AND epgg.allow_public_posts
-         AND (epgg.parent_id IS NULL OR epgg.audience = 'open')
-    )
+    AND app_event_is_public(${eventIdColumn})
   ) OR ${grouplessEvent(eventIdColumn, row)})`;
 }
 
