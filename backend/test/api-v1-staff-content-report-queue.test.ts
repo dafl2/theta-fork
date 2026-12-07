@@ -5,6 +5,7 @@ import { contentReportsRepo } from "../src/data/index.ts";
 import { withData } from "../src/data/context.ts";
 import { buildServer } from "../src/server.ts";
 import {
+  admin,
   closeFactories,
   createGroup,
   createMembership,
@@ -99,5 +100,132 @@ describe("the pictures of a reported post", () => {
       contentReportsRepo.staffAttachmentsFor(ctx, [postId]),
     );
     expect(byPost.size).toBe(0);
+  });
+});
+
+type Item = {
+  postId: number;
+  state: string;
+  contentState: string;
+  snapshot: { bodyHtml: string } | null;
+  attachments: Record<string, unknown>[];
+  reports: { id: number; status: string; reportedBy: { id: number } | null }[];
+};
+
+async function queue(who: SeededUser, query = ""): Promise<Item[]> {
+  const res = await req("GET", `/admin/content-reports?limit=100${query}`, who);
+  expect(res.statusCode).toBe(200);
+  return dataOf(res) as Item[];
+}
+
+const itemOf = (items: Item[], postId: number) => items.find((i) => Number(i.postId) === postId);
+
+describe("the queue", () => {
+  it("groups the reports of one post into one item, newest report first", async () => {
+    const postId = await post();
+    const other = await post();
+    const a = await report(postId, reporterA);
+    const b = await report(postId, reporterB);
+    const c = await report(postId, reporterC);
+    await report(other, reporterA);
+
+    const items = await queue(staff, "&state=open");
+    const item = itemOf(items, postId)!;
+    expect(item.reports.map((r) => Number(r.id))).toEqual([c, b, a]);
+    expect(item.state).toBe("open");
+    expect(itemOf(items, other)!.reports).toHaveLength(1);
+    expect(items.filter((i) => Number(i.postId) === postId)).toHaveLength(1);
+  });
+
+  it("starts on the open ones and filters by what closed them", async () => {
+    const [open, hidden, deleted, dismissed] = [await post(), await post(), await post(), await post()];
+    await report(open);
+    const verdicts: [number, string][] = [
+      [hidden, "hide"],
+      [deleted, "delete"],
+      [dismissed, "dismiss"],
+    ];
+    for (const [postId, verdict] of verdicts) {
+      const id = await report(postId);
+      expect((await req("POST", `/admin/content-reports/${id}/${verdict}`, staff, {})).statusCode).toBe(200);
+    }
+    const ids = (items: Item[]) =>
+      items.map((i) => Number(i.postId)).filter((id) => [open, hidden, deleted, dismissed].includes(id));
+
+    expect(ids(await queue(staff))).toEqual([open]);
+    expect(ids(await queue(staff, "&state=hidden"))).toEqual([hidden]);
+    expect(ids(await queue(staff, "&state=deleted"))).toEqual([deleted]);
+    expect(ids(await queue(staff, "&state=dismissed"))).toEqual([dismissed]);
+    expect(ids(await queue(staff, "&state=all")).sort()).toEqual([open, hidden, deleted, dismissed].sort());
+  });
+
+  it("is open again when reported after a dismissal, and keeps the dismissed report", async () => {
+    const postId = await post();
+    const first = await report(postId, reporterA);
+    expect((await req("POST", `/admin/content-reports/${first}/dismiss`, staff, {})).statusCode).toBe(200);
+    const second = await report(postId, reporterB);
+
+    const item = itemOf(await queue(staff), postId)!;
+    expect(item.state).toBe("open");
+    expect(item.reports.map((r) => [Number(r.id), r.status])).toEqual([
+      [second, "pending"],
+      [first, "dismissed"],
+    ]);
+  });
+
+  it("serves the pictures signed, ready ones only, and none once the post is deleted", async () => {
+    const postId = await post();
+    await attachUpload(postId, await createUpload(), 0);
+    const waiting = await createUpload();
+    await admin`UPDATE uploads SET status = 'processing' WHERE id = ${waiting}`;
+    await attachUpload(postId, waiting, 1);
+    await report(postId);
+
+    const before = itemOf(await queue(staff), postId)!;
+    expect(before.attachments).toHaveLength(1);
+    expect(JSON.stringify(before.attachments[0])).toContain("sig=");
+
+    const del = await app.inject({
+      method: "DELETE",
+      url: `/api/v1/posts/${postId}`,
+      headers: { ...CLIENT, cookie: cookies[author.id]! },
+    });
+    expect(del.statusCode).toBeLessThan(300);
+    const after = itemOf(await queue(staff), postId)!;
+    expect(after.attachments).toEqual([]);
+    expect(after.contentState).toBe("deleted");
+    expect(after.snapshot?.bodyHtml).toContain("Et opslag");
+  });
+
+  it("lists a report whose group was deleted", async () => {
+    const doomed = await createGroup({ privacyLevel: "private_group", slug: uniq("doomed"), name: "Væk" });
+    await createMembership(author.id, doomed.id);
+    await createMembership(reporterA.id, doomed.id);
+    const postId = await createPost({ groupId: doomed.id, authorId: author.id, bodyRaw: "Snart væk" });
+    await report(postId);
+    await admin`DELETE FROM groups WHERE id = ${doomed.id}`;
+
+    const item = itemOf(await queue(staff), postId)!;
+    expect(item.contentState).toBe("gone");
+    expect(item.attachments).toEqual([]);
+  });
+
+  it("refuses a cursor from another filter", async () => {
+    const res = await req("GET", "/admin/content-reports?limit=1&state=all", staff);
+    const cursor = JSON.parse(res.body).meta?.nextCursor ?? JSON.parse(res.body).page?.nextCursor;
+    expect(cursor).toBeTruthy();
+    const other = await req("GET", `/admin/content-reports?limit=1&state=open&cursor=${encodeURIComponent(cursor)}`, staff);
+    expect(other.statusCode).toBe(400);
+  });
+
+  it("never lists the reader's own content", async () => {
+    const own = await createPost({ groupId: group.id, authorId: staff.id, bodyRaw: "Staffs eget" });
+    await createMembership(staff.id, group.id);
+    await report(own);
+    expect(itemOf(await queue(staff, "&state=all"), own)).toBeUndefined();
+  });
+
+  it("is the staff's alone", async () => {
+    expect((await req("GET", "/admin/content-reports", groupAdmin)).statusCode).toBe(403);
   });
 });

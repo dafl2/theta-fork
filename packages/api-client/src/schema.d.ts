@@ -34666,13 +34666,14 @@ export interface paths {
         };
         /**
          * Thetas kø af opslag og kommentarer anmeldt som ulovligt indhold.
-         * @description Site admins only (OSO-1594). Cursor-paged on `(createdAt DESC, id DESC)`. Who reported, the category, their words, which group and where the content is; and (OSO-1595) its author, the copy of what was reported, the content's state now and the staff's verdict. A report about the reader's own content is never listed to them. A report stays listed after its group, its post or its reporter's account is deleted.
+         * @description Site admins only (OSO-1594). One item per reported post or comment, with every report on it newest first, filtered by `state` (`open` by default: any report pending; else what closed the last one; `all`), cursor-paged on `(lastReportedAt DESC, postId DESC)`. Each item has its author, the copy of what was reported, the content's state now and its pictures as they are now, signed (none once it is gone). A report about the reader's own content is never listed to them. A report stays listed after its group, its post or its reporter's account is deleted.
          */
         get: {
             parameters: {
                 query?: {
                     cursor?: string;
                     limit?: number;
+                    state?: components["schemas"]["ReportedContentStateInput"] | "all";
                 };
                 header?: never;
                 path?: never;
@@ -34687,7 +34688,7 @@ export interface paths {
                     };
                     content: {
                         "application/json": {
-                            data: components["schemas"]["AdminContentReport"][];
+                            data: components["schemas"]["AdminReportedContent"][];
                             page: components["schemas"]["Page"];
                             meta: components["schemas"]["ResponseMeta"];
                         };
@@ -48709,6 +48710,8 @@ export interface components {
             category: components["schemas"]["IllegalContentCategoryInput"];
             text?: string | null;
         };
+        /** @enum {string} */
+        ReportedContentStateInput: "open" | "hidden" | "deleted" | "dismissed";
         StaffContentReportVerdictInput: {
             note?: string | null;
         };
@@ -50332,6 +50335,43 @@ export interface components {
                 bodyHtml: string;
             } | null;
             author: components["schemas"]["UserSummary"] | null;
+        };
+        /** @enum {string} */
+        ReportedContentState: "open" | "hidden" | "deleted" | "dismissed";
+        AdminContentReportEntry: {
+            id: EntityId<"contentReport">;
+            category: components["schemas"]["IllegalContentCategory"];
+            text: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            reportedBy: components["schemas"]["UserSummary"] | null;
+            /** @enum {string} */
+            status: "pending" | "handled" | "dismissed";
+            outcome: ("hidden" | "deleted") | null;
+            note: string | null;
+            handledAt: string | null;
+        };
+        AdminReportedContent: {
+            postId: EntityId<"post">;
+            /** @enum {string} */
+            kind: "post" | "comment";
+            permalink: string;
+            group: {
+                id: EntityId<"group">;
+                name: string;
+            };
+            author: components["schemas"]["UserSummary"] | null;
+            /** @enum {string} */
+            contentState: "visible" | "hidden" | "staffHidden" | "deleted" | "gone";
+            snapshot: {
+                title: string | null;
+                bodyHtml: string;
+            } | null;
+            attachments: components["schemas"]["Attachment"][];
+            state: components["schemas"]["ReportedContentState"];
+            /** Format: date-time */
+            lastReportedAt: string;
+            reports: components["schemas"]["AdminContentReportEntry"][];
         };
         ConversationCapabilities: {
             reply: boolean;

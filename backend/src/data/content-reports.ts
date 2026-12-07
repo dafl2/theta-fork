@@ -126,40 +126,93 @@ export async function createReport(
   return rows[0] ?? null;
 }
 
-/**
- * The staff queue, newest first, cursor-paged on `(createdAt DESC, id DESC)`
- * as the other two. NEVER A REPORT ABOUT ITS READER: a site admin's own post
- * may be the one reported, and they would otherwise read who reported it.
- * (`IS DISTINCT FROM`: an erased author is NULL, and that report is listed.)
- */
-export async function listReportsPage(
-  ctx: DataContext,
-  opts: { limit: number; after: CursorPosition | null },
-): Promise<{ rows: ContentReportRow[]; hasMore: boolean; last: CursorPosition | null }> {
-  const conditions = [sql`${contentReports.reportedUserId} IS DISTINCT FROM ${ctx.viewer.id}`];
-  if (opts.after) {
-    conditions.push(
-      sql`(
-        ${contentReports.createdAt} < ${opts.after.key}::timestamptz
-        OR (${contentReports.createdAt} = ${opts.after.key}::timestamptz
-            AND ${contentReports.id} < ${opts.after.id})
-      )`,
-    );
-  }
-  const rows = await ctx.tx
-    .select({ ...columns, sortKey: sql<string>`${contentReports.createdAt}::text`.as("sort_key") })
-    .from(contentReports)
-    .where(and(...conditions))
-    .orderBy(desc(contentReports.createdAt), desc(contentReports.id))
-    .limit(opts.limit + 1);
+/** Where an item in the staff queue stands: open, or what closed it. */
+export type ReportedContentState = "open" | "hidden" | "deleted" | "dismissed";
+export const REPORTED_CONTENT_STATES = ["open", "hidden", "deleted", "dismissed"] as const;
 
-  const hasMore = rows.length > opts.limit;
-  const page = hasMore ? rows.slice(0, opts.limit) : rows;
+export interface ReportedContentItem {
+  postId: number;
+  lastReportedAt: Date;
+  state: ReportedContentState;
+  /** Every report on it, newest first. */
+  reports: ContentReportRow[];
+}
+
+/**
+ * THE STAFF QUEUE, ONE ITEM PER REPORTED POST OR COMMENT, newest report first,
+ * cursor-paged on `(lastReportedAt DESC, postId DESC)`.
+ *
+ * An item is `open` while any report on it is pending. Otherwise it takes the
+ * report closed last: `hidden` or `deleted` by its outcome, `dismissed` when
+ * that was dismissed. A report closed by hand with no outcome counts as
+ * `deleted`: those were closed after the group's admin deleted the content.
+ * `all` lists every item.
+ *
+ * NEVER A REPORT ABOUT ITS READER: a site admin's own post may be the one
+ * reported, and they would otherwise read who reported it. (`IS DISTINCT
+ * FROM`: an erased author is NULL, and that report is listed.)
+ */
+export async function listReportedContentPage(
+  ctx: DataContext,
+  opts: { state: ReportedContentState | "all"; limit: number; after: CursorPosition | null },
+): Promise<{ items: ReportedContentItem[]; hasMore: boolean; last: CursorPosition | null }> {
+  const mine = sql`${contentReports.reportedUserId} IS DISTINCT FROM ${ctx.viewer.id}`;
+  const stateFilter = opts.state === "all" ? sql`TRUE` : sql`state = ${opts.state}`;
+  const cursor = opts.after
+    ? sql`(last_at < ${opts.after.key}::timestamptz OR (last_at = ${opts.after.key}::timestamptz AND post_id < ${opts.after.id}))`
+    : sql`TRUE`;
+  const heads = (await ctx.tx.execute(sql`
+    WITH items AS (
+      SELECT ${contentReports.postId} AS post_id,
+             max(${contentReports.createdAt}) AS last_at,
+             CASE WHEN bool_or(${contentReports.status} = 'pending') THEN 'open'
+                  ELSE (array_agg(
+                          CASE WHEN ${contentReports.status} = 'dismissed' THEN 'dismissed'
+                               ELSE COALESCE(${contentReports.outcome}, 'deleted') END
+                          ORDER BY ${contentReports.handledAt} DESC NULLS LAST, ${contentReports.id} DESC))[1]
+             END AS state
+        FROM ${contentReports}
+       WHERE ${mine}
+       GROUP BY ${contentReports.postId}
+    )
+    SELECT post_id, last_at, last_at::text AS sort_key, state
+      FROM items
+     WHERE ${stateFilter} AND ${cursor}
+     ORDER BY last_at DESC, post_id DESC
+     LIMIT ${opts.limit + 1}`)) as unknown as {
+    post_id: number | string;
+    last_at: Date | string;
+    sort_key: string;
+    state: ReportedContentState;
+  }[];
+
+  const hasMore = heads.length > opts.limit;
+  const page = [...heads].slice(0, opts.limit);
+  const postIds = page.map((h) => Number(h.post_id));
+  const rows =
+    postIds.length === 0
+      ? []
+      : await ctx.tx
+          .select(columns)
+          .from(contentReports)
+          .where(and(inArray(contentReports.postId, postIds), mine))
+          .orderBy(desc(contentReports.createdAt), desc(contentReports.id));
+  const byPost = new Map<number, ContentReportRow[]>();
+  for (const row of rows) {
+    const list = byPost.get(row.postId) ?? [];
+    list.push(row);
+    byPost.set(row.postId, list);
+  }
   const tail = page[page.length - 1];
   return {
-    rows: page.map(({ sortKey: _sortKey, ...rest }) => rest),
+    items: page.map((h) => ({
+      postId: Number(h.post_id),
+      lastReportedAt: new Date(h.last_at),
+      state: h.state,
+      reports: byPost.get(Number(h.post_id)) ?? [],
+    })),
     hasMore,
-    last: tail === undefined ? null : { unpinned: false, key: timestampKey(tail.sortKey), id: tail.id },
+    last: tail === undefined ? null : { unpinned: false, key: timestampKey(tail.sort_key), id: Number(tail.post_id) },
   };
 }
 
