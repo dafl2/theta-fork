@@ -164,9 +164,9 @@ export default defineMessages({
     dmReadOnly: "You need to be verified before you can reply.",
     dmVerify: "Get verified",
   },
-  // A first draft (2026-11-30) for the translator. Every key is in klPending,
-  // so readers see the Danish until she has approved it: a wrong sentence
-  // about CPR numbers and consent must not reach anyone.
+  // Reviewed by the translator in round 3 (2026-12). A text about CPR numbers
+  // or consent that she has not approved stays in klPending: a wrong sentence
+  // about them must not reach anyone.
   kl: {
     // The sheet
     sheetTitle: "Illiunerit uppernarsaruk",

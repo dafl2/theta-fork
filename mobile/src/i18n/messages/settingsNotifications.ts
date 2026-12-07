@@ -225,7 +225,6 @@ export default defineMessages({
     digestFooter: "E-mail ullup pisuinik tamakkiisumik takutitsisoq",
     digestToggle: "Ullormut eqikkaaneq pissarsiariuk",
     digestTime: "Piffissaq",
-    // Unreviewed Greenlandic (OSO-1339)
     quietAndDigest: "Akunnerit nipaallisimaarfiit ullormillu eqikkaaneq",
     newsHeading: "Theta pillugu nutaarsiassat",
     newsToggle: "Theta pillugu nutaarsiassat e-mailikkut",

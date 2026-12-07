@@ -263,10 +263,8 @@ export default defineMessages({
     boldTextIntro: "Allakkat tamarmik erseqqinnerulissapput, atuaruminarsillutik.",
     boldTextFromPhone: "Ikeqqavoq, pissutaalluni oqarasuaatip inissiiffiini Erseqqissakkamik allataq ikumammat.",
     highContrastHeading: "Assigiinngissut annerusoq",
-    // Unreviewed Greenlandic (OSO-1300).
     highContrastIntro: "Naqinnerit qasertut qernertunngussapput (taarnerusup qaamanertai) allattallu erseqqinnerulerlutik. Sinai erseqqississapput linkillu erseqqissagaalerlutik. Qaamasumut taartumullu atuuppoq.",
     highContrastFromPhone: "Ikumavoq oqarasuaammi inissinneqarsimammat assigiinngissutsip erseqqinnerulernissaanut.",
-    // Unreviewed Greenlandic (OSO-1339)
     sampleHeading: "Allatat qalipaatillu assersuutitaat",
     sampleName: "Karen Holm",
     sampleTime: "Minuttit tallimat qaangiupput",

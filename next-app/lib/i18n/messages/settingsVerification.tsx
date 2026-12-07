@@ -74,6 +74,6 @@ export default defineMessages({
     notVerified: "Suli uppernarsarneqanngilaq",
     notVerifiedHint: "Profilinni ilisarnaammik piniarlutit kinaassutsit uppernarsaruk",
     intro: "Illiunerit MitID atorlugu uppernarsaruk. Taamaaliornikkut profilini salloqittaatit ikinnerulissapput, konto ataaseq inummut ataatsimut aamma nakkutigineqarnak toqqissisimasinnaalissaatit, kinaanerit paasitinngikkaluarlugu.",
-    introMore: "Sooq taamaannersoq paasissutissallu ilinnut tunngasut qanoq pisarnerigut atuakkit.",
+    introMore: "Sooq taamaannersoq paasissutissallu ilinnut tunngasut qanoq pisarnerigut atuakkit",
   },
 });

@@ -228,7 +228,6 @@ export default defineMessages({
     youAnonymous: "Illit (ateqanngitsutut)",
     onlyVisibleToYou: "Illit kisivit takusinnaasat",
     broadcastFrom: (group) => `${group}: ataatsikkut nassiussaq`,
-    // Unreviewed Greenlandic (OSO-1600).
     postBy: (name) => `${klCase(name, "-p", "-ip")} allagarsiussaa`,
     postByTitled: (name, title) => (title ? `${klCase(name, "-p", "-ip")} allagarsiussaa: ${title}` : `${klCase(name, "-p", "-ip")} allagarsiussaa`),
     // Unreviewed.
@@ -267,17 +266,14 @@ export default defineMessages({
     videoFailedNothingElse: "Video suliarineqarsinnaanngilaq allagarsiussarlu allamik imaqanngilaq.",
     videoFailedRemoveIt: "Video suliarineqarsinnaanngilaq. Peeruk, taava allagarsiussaq saqqummiunneqassaaq.",
 
-    // Unreviewed Greenlandic (OSO-1339): as Native's (mobile/src/i18n/messages/post.ts).
     postActions: (name) => `${klCase(name, "-mi", "-imi")} allagarsiussaq pillugu iliuutsit`,
     whatIsTheProblem: "Suna ajornartorsiutaava?",
     optionalReason: "Pissutaa (piumagaanni)...",
     sending: "Nassiunneqarpoq...",
     sendReport: "Nalunaarutiginninneq nassiuguk",
     goToPost: "Allagarsiussamukarit",
-    // Unreviewed Greenlandic (OSO-1047).
     messageParticipants: "Peqataasunut allagit",
     reported: "Nalunaarutigineqarpoq ✓",
-    // Unreviewed Greenlandic (2026-11-30, OSO-1640): eventOrganizers' mute, about the post.
     muteNotifications: "Allagarsiussaq nalunaarutinit ilaajunnaarsiguk",
     unmuteNotifications: "Allagarsiussaq pillugu nalunaarutit ikikkit",
     notificationsFailed: "Nalunaarutit allanngortinneqarsinnaanngillat. Misileeqqigit.",
@@ -288,7 +284,6 @@ export default defineMessages({
     moreShareOptions: "Toqqagassat allat…",
     shareToGroup: "Eqimattanut siammaruk",
     sendAsMessage: "Oqariartuutitut nassiuguk",
-    // Unreviewed Greenlandic (OSO-1311): Native's dm.ts, *oqariartuut* and *nassiuguk* as above.
     sendPostAsMessage: "Allagarsiussaq oqariartuutitut nassiuguk",
     sendGroupAsMessage: "Eqimattaq oqariartuutitut nassiuguk",
     sendMessageLabel: "Oqariartuut",

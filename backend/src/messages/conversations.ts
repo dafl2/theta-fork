@@ -130,24 +130,19 @@ export default defineMessages({
   },
   kl: {
     noSharedGroup: "Eqimattami peqatigisatit kisiissa avitseqatigisinnaavatit.",
-    // Unreviewed Greenlandic (OSO-1341).
     recipientSharedGroupsOnly: "Uuma eqimattani ataatsimoorfiusuni oqariartuutit taamaallaat pissarsiarisinnaavai",
-    // Unreviewed Greenlandic (OSO-1576).
     recipientsSharedGroupsOnly: (names) =>
       `${klCase(join(names, "aamma"), "-mi", "-imi")} taamaallaat oqariartuutit eqimattani ataatsimoorfiusuneersut tiguneqarsinnaapput`,
-    // Unreviewed Greenlandic (OSO-1576).
     noSharedGroupWith: (names) =>
       `${join(names, "aamma")} allaffigisinnaavat eqimattami peqatigiikkussi.`,
     tooManyParticipants: (max) => `Oqaloqatigiinnermi peqataasut ${max}-t sinnersinnaanngilaat`,
     noRecipient: "Tigusisussamik ikinnerpaamik ataatsimik toqqaagit.",
-    // Unreviewed Greenlandic (OSO-1047).
     noPostParticipants: "Allagarsiussami peqataasunik allanik allaffigisinnaasaqanngilatit",
     // English until translated: no guessed Greenlandic (OSO-1630).
     acceptBeforeAdding: "Peqataasunik ilanngussitinnak oqaloqatigiinneq akueriuk",
     onlyGroupsNamed: "Oqaloqatigiinnerit arlalinnit peqataaffigineqartut kisimik atserneqarsinnaapput",
     // Not yet reviewed in Greenlandic (OSO-1016 experiment; review: OSO-1031) — Danish until it is.
     groupChatCannotBeLeft: "Eqimattami oqaloqatigiinnermi ilaasortaasussaavutit. Nipangersissinnaavat.",
-    // Unreviewed Greenlandic (2026-10-21).
     selfCannotBeLeft: "Allattukkatit qimanneqarsinnaanngillat.",
     // Placeholders for the translator (OSO-1713): klPending, so readers get the Danish.
     inviteLinkOnlyGroups: "Kun gruppesamtaler kan have et invitationslink",

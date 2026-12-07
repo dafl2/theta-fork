@@ -48,6 +48,6 @@ export default defineMessages({
     failed: "Iluatsinngilaq. Misileeqqigit.",
     password: "Isissutissat",
     proofIntro: (email) => `${klCase(email, "-mi", "-imi")} nassiussiffissanniittoq kodi atorlugu kinaanerit uppernarsaqqaaruk.`,
-    sendProofCode: "Kode maanna nassiussiffissatut atukkannut nassiuguk.",
+    sendProofCode: "Kodi maanna nassiussiffissatut atukkannut nassiuguk",
   },
 });

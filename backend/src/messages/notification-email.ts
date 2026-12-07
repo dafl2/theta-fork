@@ -106,9 +106,7 @@ export default defineMessages({
     bundleIntro: "Aaku arajutsisatit.",
     seeAllNotifications: "Nalunaarutit tamaasa takukkit",
     openTheta: "Theta ammaruk",
-    // Unreviewed Greenlandic (OSO-1050).
     openConversation: "Oqaloqatigiinneq ammaruk",
-    // Unreviewed Greenlandic (OSO-1365).
     newMessagesFrom: (names, n) =>
       `${nameList(names, "aamma", (k) => `allat ${k}`)}: ${n === 1 ? "oqariartuut 1 nutaaq" : `oqariartuutit ${n} nutaat`}`,
     moreComments: (n) => (n === 1 ? "+ aamma una 1" : `+ aamma ukua ${n}`),
@@ -131,7 +129,6 @@ export default defineMessages({
     digestTomorrow: (clock) => `aqagu ${clock}`,
     digestClock: (hh, mm) => `nal. ${hh}.${mm}`,
     digestDate: (day, month, clock) => `${day}. ${DA_MONTHS[month - 1]} ${clock}`,
-    // Unreviewed Greenlandic (OSO-1130).
     openInTheta: "Theta-mi ammaruk",
     images: (n) => (n === 1 ? "asseq 1" : `assit ${n}`),
     moreImages: (n) => (n === 1 ? "+ aamma asseq 1" : `+ aamma assit ${n}`),

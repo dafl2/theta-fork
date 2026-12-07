@@ -126,5 +126,6 @@ export default defineMessages({
     "data2Title",
     "data2Body",
     "data4Body",
+    "data1Body",
   ],
 });

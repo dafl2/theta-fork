@@ -70,7 +70,6 @@ export default defineMessages({
     reported: (reporter, group) => `${reporter} reported ${group}`,
     deletedGroup: "a deleted group",
   },
-  // Unreviewed Greenlandic (OSO-1527)
   kl: {
     reportGroup: "Eqimattaq nalunaarutigiuk",
     shareGroup: "Eqimattaq siammaruk",

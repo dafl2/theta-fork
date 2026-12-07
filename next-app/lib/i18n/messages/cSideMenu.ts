@@ -47,13 +47,11 @@ export default defineMessages({
     moved: (name, place, of) => `${name} moved to place ${place} of ${of}`,
   },
   kl: {
-    // Unreviewed Greenlandic (OSO-1505): qaaqqusissut (glossary), connect.ts's Akuersigit / Itigartiguk.
     invitationTo: (name) => `${klCase(name, "-mut", "-imut")} qaaqqusissut`,
     acceptInvite: "Akueriuk",
     declineInvite: "Itigartiguk",
     inviteFailed: "Iluatsinngilaq. Misileeqqigit.",
     mainMenu: "Menu pingaarneq",
-    // Unreviewed Greenlandic (OSO-1054); "Eqimattat misissukkit" is feed.tsx's exploreGroups.
     allGroups: "Eqimattat misissukkit",
     allEvents: "Pisussat misissukkit",
     admin: "Aqutsineq",

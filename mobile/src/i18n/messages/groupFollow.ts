@@ -24,7 +24,6 @@ export default defineMessages({
     followingGroup: (group) => `${group}, following`,
     followFailed: "That didn't work. Please try again.",
   },
-  // Unreviewed Greenlandic (OSO-1524)
   kl: {
     follow: "Eqimattaq malinnaaffigiuk",
     unfollow: "Malinnaajunnaarit",

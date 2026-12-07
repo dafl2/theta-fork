@@ -33,7 +33,6 @@ export default defineMessages({
     toConversation: (name) => `Send in the conversation with ${name}`,
     toGroup: (name) => `Write a post in ${name}`,
   },
-  // Unreviewed Greenlandic (OSO-1585)
   kl: {
     title: "Theta-mi siammaruk",
     where: "Sumi siammarniarpiuk?",

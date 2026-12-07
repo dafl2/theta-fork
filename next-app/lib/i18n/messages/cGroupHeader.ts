@@ -126,7 +126,6 @@ export default defineMessages({
     privacy: (level) => PRIVACY_KL[level],
     // The app's reviewed word for the tab (mobile group.ts `tab`).
     tabDiscussion: "Allagarsiussat",
-    // Unreviewed Greenlandic / English (OSO-1031).
     tabGroupChat: "Eqimattat oqaloqatigiinnerat",
     groupChatUnread: (n) => (n === 1 ? "Oqariartuut atuarneqarsimanngitsoq 1" : `Oqariartuutit atuarneqarsimanngitsut ${n}`),
     tabAbout: "Pillugu",
@@ -154,7 +153,6 @@ export default defineMessages({
     requestSent: "Qinnuteqaat nassiunneqarpoq",
     sendingRequest: "Qinnuteqaat nassiunneqarpoq...",
     joining: "Ilaasortanngortinneqarpoq...",
-    // Unreviewed Greenlandic (OSO-1353)
     invited: "Qaaqqusaavoq",
     requestToJoin: "Ilanngunnissamut qinnuteqarit",
     join: "Ilaasortanngorit",

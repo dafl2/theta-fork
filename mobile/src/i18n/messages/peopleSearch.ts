@@ -21,7 +21,6 @@ export default defineMessages({
         signedOut: "You're signed out of Theta",
       })[why],
   },
-  // Unreviewed Greenlandic (OSO-1172).
   kl: {
     failed: (why) =>
       ({

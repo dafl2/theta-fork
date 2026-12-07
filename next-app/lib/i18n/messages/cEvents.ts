@@ -259,7 +259,6 @@ export default defineMessages({
     createdEvent: "pisussamik pilersitsivoq",
     // Unreviewed.
     newEventInGroup: "Eqimattami pisussaq nutaaq",
-    // Unreviewed Greenlandic (OSO-1612).
     eventActions: "Pisussamut iliuutsit",
     // OSO-1283: judgement, for the next kl review round (docs/i18n/glossary-kl.md).
     createdSeries: "pisussamik uteqqiattumik pilersitsivoq",

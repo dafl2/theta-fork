@@ -108,7 +108,6 @@ export default defineMessages({
     step3Title: "Isersimasut takukkit",
     step3Body: "Takkutissaaq isertoqarpallu nalunaarfigineqassaatit.",
     createLink: "Linkimi qaaqqusissutit suliariuk",
-    // Unreviewed Greenlandic (OSO-1532)
     cannotInvite: "Qaaqqusissutinut linkinik pilersitsisinnaanngilatit.",
     myLinks: "Linkitit",
     couldNotLoad: "Linkitit aaneqarsinnaanngillat.",

@@ -125,7 +125,6 @@ export default defineMessages({
     addFailed: "Peqataasut ilanngunneqarsinnaanngillat. Misileeqqigit.",
 
     whomToReport: "Kina nalunaarutiginiarpiuk?",
-    // Unreviewed Greenlandic (2026-11-30, OSO-1640): "lyd" is the glossary's nipi.
     unmute: "Nipaa ikiguk",
     mute: "Nipaa qamiguk",
     unmuteUntil: (time, weekday) => `Nipaa ikiguk (${weekday ? `${weekday} ` : ""}${time} tikillugu qaminngavoq)`,
@@ -136,7 +135,6 @@ export default defineMessages({
           ? "Nalunaaquttap akunnerani ataatsimi"
           : `Nalunaaquttap akunnerini ${hours}-ni`,
     rowActions: (title) => `Oqaloqatigiinnermut iliuutsit: ${title}`,
-    // Unreviewed Greenlandic (OSO-1612).
     postCardPush: "Allagarsiussat nutaat pillugit nalunaarutit",
     rename: "Oqaloqatigiinnerup aqqa allanngortiguk",
     giveName: "Oqaloqatigiinneq atseruk",
@@ -152,12 +150,10 @@ export default defineMessages({
     nameField: "Oqaloqatigiinnerup aqqa",
     adding: "Ilanngunneqarpoq…",
     selectAllFrom: (group) => `${group}: ilaasortat tamaasa toqqakkit`,
-    // Unreviewed Greenlandic (2026-11-23).
     addSeesHistory: (names) =>
       `${klCase(joinList(names, "aamma"), "-mi", "-imi")} siornatigut oqariartuutit oqaloqatigiinnermiittut tamarmik takuneqarsinnaapput.`,
     addAnyway: "Taamaattoq ilannguguk",
     newGroupChatInstead: "Taarsiullugu eqimattatut oqaloqatigiinnermik nutaamik pilersitsigit",
-    // Unreviewed Greenlandic (OSO-1576).
     addAsRequest: (names) =>
       `${klCase(joinList(names, "aamma"), "-p", "-ip")} oqaloqatigiinnersi qinnuteqaatitut paasissavaa, siornatigut allaffigeqatigiissimannginnassi.`,
 
@@ -165,10 +161,8 @@ export default defineMessages({
     blockBody: (name) =>
       `${name ? klCase(name, "-p", "-ip") : "Inuup"} oqariartuutinik nassissinnaajunnaarpaatit oqaloqatigiinnerlu oqariartuutinit peerneqassaaq. Mattusimaneqarneq ugguuna iluarsisinnaavat.`,
     leaveTitle: "Oqaloqatigiinneq qimanniarpiuk?",
-    // Unreviewed Greenlandic (2026-10-21).
     leaveBody:
       "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq nalunaarutinillu tassanngaanit pissarsissanngilatit. Inuit taakku allaffigeqqikkukkit oqaloqatigiinneq uterfigeqqissavat.",
-    // Unreviewed Greenlandic (2026-10-21).
     leaveBodyDirect:
       "Oqaloqatigiinneq oqariartuutinnit peerneqassaaq nalunaarutinillu pissarsisarunnaassaatit. Inuk taanna allaffigeqqinniarukku oqaloqatigiinnermut uteqqissaatit.",
     block: "Assersoruk",

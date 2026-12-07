@@ -81,17 +81,14 @@ export default defineMessages({
     private: "Matoqqasoq",
     anonymous: "Ateqanngitsoq",
     inGroup: (group) => `${klCase(group, "-mi", "-imi")}`,
-    // Unreviewed Greenlandic: "opslag" is the glossary's allagarsiussaq (the web's cSearch).
     postInGroup: (group) => `Allagarsiussaq ${klCase(group, "-mi", "-imi")}`,
     searching: "Utaqqilaarit…",
-    // Unreviewed Greenlandic (OSO-1117).
     failed: "Ajutoorpoq, sooq taamaannersoq naluarput. Utoqqatserpugut.",
     resultsFor: (term) => `“${term}”${klCase(term, "-mi", "-imi").slice(term.length)} inernerit`,
     noResults: (query) => `“${query}” ujarlerfigalugu nassaartoqanngilaq`,
     results: (n) => (n === 1 ? "inerneq 1" : `inernerit ${n}`),
     showMore: "Inernerit arlaqarnerusut takutikkit",
     showResults: "Inernerit takutikkit", // Unreviewed Greenlandic (OSO-1339)
-    // Unreviewed Greenlandic (OSO-1282).
     scopedTo: (group) => `${klCase(group, "-mi", "-imi")} ujarlerit`,
     removeScope: (group) => `${klCase(group, "-mi", "-imi")} killilersuineq peeruk`,
     searchGroup: "Eqimattami ujarlerit",

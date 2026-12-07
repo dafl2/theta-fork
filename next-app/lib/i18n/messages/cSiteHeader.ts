@@ -70,12 +70,10 @@ export default defineMessages({
     closeMenu: "Menu matujuk",
     searchPlaceholder: "Eqimattani, allagarsiussani, pisussani inunnilu ujarlerit",
     searchSuggestions: "Siunnersuutit",
-    // Unreviewed Greenlandic
     searchShowAll: "Inernerit tamaasa takutikkit",
     messages: "Oqariartuutit",
     notifications: "Nalunaarutit",
     unreadInHeading: (count) => `(atuarneqanngitsut ${count})`,
-    // Unreviewed Greenlandic (OSO-642), from `unreadInHeading` and cDms' `unreadConversations`.
     notificationsUnread: (n) => (n === 1 ? "Nalunaarutit, atuarneqanngitsoq 1" : `Nalunaarutit, atuarneqanngitsut ${n}`),
     messagesUnread: (n) =>
       n === 1 ? "Oqariartuutit, oqaloqatigiinneq 1 atuarneqanngitsoq" : `Oqariartuutit, oqaloqatigiinnerit ${n} atuarneqanngitsut`,

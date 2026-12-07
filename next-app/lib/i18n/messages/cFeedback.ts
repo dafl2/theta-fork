@@ -77,7 +77,6 @@ export default defineMessages({
     modeText: "Allagaq",
     modeVoice: "Nipi",
     placeholder: "Theta maannamut qanoq isumaqarfigaajuk?",
-    // Unreviewed Greenlandic (OSO-1339). As cKrea.
     removePhoto: (n: number) => `Asseq ${n} peeruk`,
     addImage: "Assimik ilanngussigit",
     orPaste: "· imaluunniit Ctrl+V atorlugu ikkuguk",

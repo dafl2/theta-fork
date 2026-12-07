@@ -327,9 +327,7 @@ export default defineMessages({
     loading: "Utaqqilaarit…",
     email: "E-mail",
     password: "Isissutissaq",
-    // Unreviewed Greenlandic (OSO-1074): common's "show" with "isissutissaq".
     showPassword: "Isissutissaq takutiguk",
-    // Unreviewed Greenlandic (OSO-1339): the three below are the field's name + "takutiguk".
     showCurrentPassword: "Isissutissaq maanna atorneqartoq takutiguk",
     showNewPassword: "Isissutissaq nutaaq takutiguk",
     showRepeatedPassword: "Isissutissaq nutaaq uppernarsagaq takutiguk",
@@ -341,7 +339,6 @@ export default defineMessages({
 
     signInTitle: "Iserit",
     forgotPassword: "Isissutissara puigorpara",
-    // Unreviewed Greenlandic (OSO-1369): "E-mailip adressia" as scopeEmail has it.
     invalidCredentials: "Isissut ajutoorpoq. E-mailip allassimanera isissutissarlu misissukkit.",
     signingIn: "Isertinneqarputit…",
     signIn: "Iserit",
@@ -357,7 +354,6 @@ export default defineMessages({
     signUpTitle: "Kontomik pilersitsigit",
     validatingInvite: "Qaaqqusissut misissorneqarpoq…",
     invalidInviteHeading: "Qaaqqusissut atorsinnaanngitsoq",
-    // Unreviewed Greenlandic (2026-11-27): the first sentence as before, then "you can still create an account".
     invalidInvite: "Qaaqqusissut una atorsinnaanngilaq imaluunniit atorneqareerpoq. Taamaattoq qaaqqusissut atornagu kontomik pilersitsisinnaavutit.",
     confirmationSent: (email) => (
       <>
@@ -388,7 +384,6 @@ export default defineMessages({
     firstNames: "Ateq (atit)",
     lastNames: "Naggat (naggatit)",
     realNameHint: "Atit ilumoortoq atoqqullugu kajumissaarpatsigit",
-    // Unreviewed Greenlandic (2026-11-27, open sign-up).
     openSignupIntro: "Peqataaniaruit kontomik pilersitsigit. Eqimattat sorliit peqataaffigerusunnerlugit nammineq aalajangissavat.",
     signupCodeSent: (email) => <>{email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut. Kontot naammassiniarlugu maani allaguk.</>,
     signupCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. Kodimik nutaamik qinnuteqarit.",

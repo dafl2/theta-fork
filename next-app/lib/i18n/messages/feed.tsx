@@ -58,7 +58,6 @@ export default defineMessages({
     newPosts: (n) => (n === 1 ? "allagarsiussaq nutaaq 1" : `allagarsiussat nutaat ${n}`),
     noGroupsHeading: "Eqimattanut ilaanngilatit",
     noGroupsIntro: "Peqatigiinnerit ilinnut naleqquttut nassaarikkit, imaluunniit nammineq aallartitsigit. Alloriarnerit ukua atorlugit aallartigit:",
-    // Unreviewed Greenlandic (OSO-1339): glossary *tikilluaqqusissut* (welcome), *Isertoruk* (hide).
     hideWelcome: "Tikilluaqqusissut isertuuguk",
     editProfile: "Profilit aaqqissoruk",
     editProfileHint: "Asseq ilannguguk ilinnullu oqaluttuarilaarlutit",

@@ -215,7 +215,6 @@ export default defineMessages({
   },
   kl: {
     title: "Nalunaarutit - inissiiffiit",
-    // Unreviewed Greenlandic (OSO-1339).
     overrideHeading: "Eqimattanut immikkut inissiiffik",
     chooseGroup: "Eqimattat toqqakkit",
     noGroups: "Suli eqimattani ilaasortaanngilatit.",

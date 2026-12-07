@@ -270,7 +270,6 @@ export default defineMessages({
     details: "Nassuiaat",
     groups: "Aaqqissuussisut",
     attendees: "Peqataasut",
-    // Unreviewed Greenlandic (OSO-1339): *Takutikkit* (show them); *immersoruk* (fill it in), as "Profilit immersoruk".
     showAttendees: "Peqataasut takutikkit",
     requiredField: (label) => `${label.replace(/\s*\*$/, "")}, immersortariaqarpoq`,
     goingTab: (n) => `Peqataasut (${n})`,

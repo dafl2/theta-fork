@@ -108,7 +108,6 @@ export default defineMessages({
     // *Nuuguk*; "the arrow keys" as *tasterit pilit* (keys, arrows) is a guess.
     panLabel: "Asseq. Tuugassat qarsuusallit atorlugit nuuguk",
     zoom: "Zoom",
-    // Unreviewed Greenlandic (2026-11-16, OSO-1339): as Native's crop buttons (glossary *Nuuguk*, *qummut / ammut*).
     zoomIn: "Allisiguk",
     zoomOut: "Millisiguk",
     moveUp: "Asseq qummut nuuguk",
@@ -125,7 +124,6 @@ export default defineMessages({
     playGif: "GIF isiginnaaruk",
     squarePreview: "Allattorsimaffimmi ima isikkoqassaaq",
     untitled: "Ateqanngitsoq",
-    // Unreviewed Greenlandic (2026-11-24, OSO-1589): *tunuliaqut* (background) and *qalipaat* (colour, cKrea's *qalipaatilimmik*).
     fill: "Tunuliaqutip qalipaataa",
     fillName: (key) => FILL_KL[key],
     // Unreviewed Greenlandic (2026-11-24, OSO-1571): groupCreate's wizardStepOf and wizardNext,
@@ -139,7 +137,6 @@ export default defineMessages({
     previous: "Asseq siulianiittoq",
     next: "Assip tullia",
     showImage: (n, total) => `Asseq ${n}/${total} takutiguk`,
-    // Unreviewed Greenlandic (2026-11-11).
     playVideo: (n, total) => `Video ${n}/${total} isiginnaaruk`,
     position: (n, total) => `Asseq ${n}/${total}`,
     anonymous: "Ateqanngitsoq",

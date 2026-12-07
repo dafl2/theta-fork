@@ -35,7 +35,6 @@ export default defineMessages({
     organizerOf: (title) => `Organizer of ${title}`,
     askedToJoin: (title) => `Has asked to join ${title}`,
   },
-  // Unreviewed Greenlandic (OSO-1341).
   kl: {
     whoCanMessageHeading: "Kia allaffigisinnaavaatit",
     whoCanMessageEveryone: "Tamarmik",
@@ -48,4 +47,6 @@ export default defineMessages({
     organizerOf: (title) => `${klCase(title, "-mik", "-imik")} aaqqissuussisoq`,
     askedToJoin: (title) => `${klCase(title, "-mi", "-imi")} peqataaniarluni qinnuteqarsimavoq`,
   },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: ["whoCanMessageHelp"],
 });

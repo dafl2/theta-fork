@@ -70,7 +70,6 @@ export default defineMessages({
     sendMessage: "Nalunaarummik nassiussigit",
 
     nudgeTitle: "Profilit naammassiuk",
-    // Unreviewed Greenlandic (OSO-1339): glossary *eqqaasitsissut* (reminder), *Isertoruk* (hide).
     hideNudge: "Profili pillugu eqqaasitsissut isertoruk",
     nudgeIntro: "Peqatigiinnermi allat ilisarisinnaanerulissavaatsit.",
     gapName: "Atit naggatillu",

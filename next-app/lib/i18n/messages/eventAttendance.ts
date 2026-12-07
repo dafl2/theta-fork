@@ -119,10 +119,9 @@ export default defineMessages({
     sending: "Nassiunneqarpoq…",
     cancel: "Unitsiguk",
 
-    pendingHeading: "Qinnuteqaatinni utaqqisaapput aaqqissuisut akissuteqarnissaat.",
+    pendingHeading: "Qinnuteqaatinni utaqqisaapput aaqqissuisut akissuteqarnissaat",
     yourNote: "Allagaaqqat",
     withdrawRequest: "Qinnuteqaat tunuartiguk",
-    // Unreviewed Greenlandic (2026-10-30).
     otherEmailHint:
       "E-maili alla isersimaffiginngisat atorlugu qaaqqusaavit? Taamaappat Thetap qaaqqusissut takusinnaanngilaa. Aaqqissuussisut akissutaat utaqqiuk iml. toqqarlugit attavigikkit.",
     withdrawing: "Tunuartinneqarpoq…",

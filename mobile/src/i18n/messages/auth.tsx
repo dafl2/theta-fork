@@ -178,7 +178,6 @@ export default defineMessages({
     checkEmail: "E-mailit takujuk",
     invitationHeld: "Qaaqqusaavutit. Iserit, taava kingorna ammassaaq.",
     invitationNewcomer: "Theta-mi nutaajuvit? Qaaqqusissut atorlugu kontomik pilersitsigit",
-    // Unreviewed Greenlandic (OSO-1257), logged in docs/i18n/glossary-kl.md.
     publicLinkHeld: (kind) =>
       ({
         group: "Eqimattamut linki ammarpat. Iseruit ammassaaq.",
@@ -191,7 +190,6 @@ export default defineMessages({
     changeEmail: "E-mail alla atoruk",
     codeResent: "E-mailimik nutaamik nassiussaqarpugut.",
     privacyPolicy: "Namminermut paasissutissat pillugit politikki",
-    // Unreviewed Greenlandic (2026-11-27, the app's front door): the web's lines, and the glossary's words.
     pitchHeadline: "Tamat pigisaat, inuit attaveqatigiittarfiisa atuuttut saniatigut periarfissat iluanaarniutaanngitsut",
     pitchOwned: "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU-mi Computerome-miippoq toqqorneqartarluni, danskit aningaasaateqarfiinit aningaasalersugaavoq danskitullu innuttaassusillit kattuffiinit peqatigiillutik pigisaraat.",
     pitchFeatures:
@@ -244,7 +242,6 @@ export default defineMessages({
         loggedOut: "Anisinneqarputit. Iseqqigit.",
         loginBroken: "Iserniarneq iluatsinngilaq. Iseqqigit.",
         accountDeleted: "Kontot peerneqarpoq.",
-        // Unreviewed Greenlandic (the web's linkRetiredTitle + linkRetiredIntro); `notice` is on klPending.
         linkRetired: "Linki atorsinnaajunnaarpoq. Taarsiullugu e-mailimit kodi atorlugu iserit.",
       })[n],
   },

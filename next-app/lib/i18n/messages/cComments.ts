@@ -97,15 +97,12 @@ export default defineMessages({
   kl: {
     gapComments: (n) => (n === 1 ? "oqaaseqaat 1" : `oqaaseqaatit ${n}`),
     gapReplies: (n) => `Akissutit takukkit (${n})`,
-    // Unreviewed Greenlandic (OSO-1411)
     gapEarlier: (n) => (n === 1 ? "Takutiguk siuliani oqaaseqaat 1" : `Takutikkit siuliani oqaaseqaatit ${n}`),
     newSince: (n) => (n === 1 ? "nutaaq 1" : `nutaat ${n}`),
-    // Unreviewed Greenlandic (OSO-642)
     newCommentsArrived: (n) => (n === 1 ? "Oqaaseqaat nutaaq 1" : `Oqaaseqaatit nutaat ${n}`),
     loadingComments: "Oqaaseqaatit aaneqarput",
     commentsHeading: (n) => `Oqaaseqaatit (${n})`,
     anonymous: "Ateqanngitsoq",
-    // Unreviewed Greenlandic (OSO-1263)
     newComment: "Nutaaq",
 
     writeReply: "Akissummik allagit",

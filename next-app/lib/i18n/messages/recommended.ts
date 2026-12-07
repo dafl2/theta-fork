@@ -214,7 +214,7 @@ export default defineMessages({
     legendA: (days) => `ullut ${days} kingulliit allagarsiussanik oqaaseqaatinilluunniit allattut amerlassusaat`,
     legendJ: (days) => `ullut ${days} kingulliit ilaasortat nutaat amerlassusaat`,
     legendK: (max) =>
-      `eqimattami ilisarisimasappit amerlassusaat: inuit eqimattami ${max} inorlugit ilaasortallip ataani peqatigisatigisatit. Tamatigut 0-iuvoq eqimattami matoqqasumi`,
+      `eqimattami ilisarisimasappit amerlassusaat: inuit eqimattami ${max} inorlugit ilaasortallip ataani peqatigisatit. Tamatigut 0-iuvoq eqimattami matoqqasumi`,
     legendDormant: (days) =>
       `»Nipaatsoq« isumaqarpoq ulluni ${days} ilanngussamik oqaaseqaammilluunniit allattoqarsimannginnera.`,
     legendSubgroup: "»Eqimattap ataaniittoq« isumaqarpoq eqimattap ilaasortaaffiginngisavit ataaniittoq.",

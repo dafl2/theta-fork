@@ -180,12 +180,9 @@ export default defineMessages({
     sortRecommended: "Innersuussat",
     sortLargest: "Annerpaat",
     sortNewest: "Nutaanerpaat",
-    // Unreviewed Greenlandic (2026-11-04).
     sortNearest: "Qaninnerpaat",
-    // Unreviewed Greenlandic (2026-11-05, OSO-1430).
     publicOnly: "Eqimattat tamanut ammasut kisimik",
     howRecommendedWorks: "Innersuussat imatut atuuttarput",
-    // Unreviewed Greenlandic (2026-11-05, OSO-1430): *toqqarpaa*, chooses.
     filterGroups: "Eqimattat immikkoortitikkit",
     filterGroupsPublic: "Eqimattat immikkoortitikkit: tamanut ammasut kisiisa",
     nearYou: "Eqqanni",
@@ -201,14 +198,12 @@ export default defineMessages({
     loadingMap: "Nunap assinga aaneqarpoq…",
     mapFailed: "Nunap assinga aaneqarsinnaanngilaq.",
     noPlacesYet: "Suli eqimattat inissiiffimmik toqqaasimanngillat.",
-    // Unreviewed Greenlandic (2026-11-05, OSO-1430).
     noPublicPlacesYet: "Suli eqimattat tamanut ammasut inissiiffimmik toqqaasimanngillat.",
     groupWord: () => "eqimattat",
     openGroup: (name) => klCase(name, "-mukarit", "-imukarit"),
     showNearestResult: "Inerneq qaninneq takutiguk",
     // Unreviewed Greenlandic (2026-10-26): the old map line's "inissiiffeqanngitsut".
     withoutLocation: (_n, count) => `${klCase(count, "-mut", "-imut")} inissiiffissaqanngilaq`,
-    // Unreviewed Greenlandic (2026-10-27): "eqimattat ataaniittut" as in cSubGroups.
     subGroupWord: () => "eqimattat ataaniittut",
     subGroupsWithoutLocation: (n, count) => (n === 1 ? `Eqimattap ataaniittoq ${count} inissiiffeqanngilaq` : `Eqimattat ataaniittut ${count} inissiiffeqanngillat`),
 

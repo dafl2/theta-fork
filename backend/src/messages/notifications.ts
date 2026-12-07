@@ -538,5 +538,6 @@ export default defineMessages({
   klPending: [
     "callAudio", "callMissed", "callMissedFrom", "callRinging", "callStarted", "callVideo",
     "eventPost", "eventSeriesCreated", "seriesWhen",
+    "postShared",
   ],
 });

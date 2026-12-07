@@ -125,7 +125,6 @@ export default defineMessages({
     inviteFailed: "That did not work",
   },
   kl: {
-    // Unreviewed Greenlandic (OSO-1054); the web's exploreGroups (feed.tsx).
     allGroups: "Eqimattat misissukkit",
     reorder: "Tulleriiaarnera allanngortiguk",
     reorderDone: "Naammassiuk",
@@ -157,7 +156,6 @@ export default defineMessages({
     filterGroupsPublic: "Eqimattat immikkoortitikkit: tamanut ammasut kisiisa",
     privacy: (p) => ({ public_group: "Tamanut ammasoq", private_group: "Matoqqasoq", secret_group: "Toqqortaq" })[p],
     map: "Nunap assinga",
-    // Unreviewed Greenlandic (2026-10-26): the web's /grupper words.
     grid: "Allattorsimaffik",
     viewLabel: "Takutitsineq",
     view: "Takutitsineq",
@@ -168,7 +166,6 @@ export default defineMessages({
     loading: "Eqimattat aaneqarput",
     loadFailed: "Eqimattat aaneqarsinnaanngillat",
     noneFound: "Eqimattat nassaarineqanngillat",
-    // Unreviewed Greenlandic (the web's, 2026-11-04).
     nearYou: "Eqqanni",
     inYourArea: "Sumiiffinni",
     nearApproximate: "Sumiiffippit qeqqata tungaani",
@@ -181,7 +178,6 @@ export default defineMessages({
     admin: "Aqutsineq",
     manageGroup: (name) => `${name} aquguk`,
     manageGroupWaiting: (name, n) => `Aqutsineq ${name}, ${n} ${n === 1 ? "utaqqivoq" : "utaqqipput"}`,
-    // Unreviewed Greenlandic (OSO-1511): the web side menu's (next-app cSideMenu, OSO-1505).
     invitationTo: (name) => `${name}-mut qaaqqusissut`,
     acceptInvite: "Akueriuk",
     declineInvite: "Itigartiguk",

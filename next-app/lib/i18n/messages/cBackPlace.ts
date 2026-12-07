@@ -9,7 +9,6 @@ export default defineMessages({
     previousPage: "Previous page",
   },
   kl: {
-    // Unreviewed Greenlandic (OSO-1532): "qupperneq", as in "Aqutsinermut qupperneq".
     previousPage: "Qupperneq siulianiittoq",
   },
 });

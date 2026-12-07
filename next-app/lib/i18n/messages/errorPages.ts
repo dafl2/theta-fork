@@ -14,7 +14,6 @@ export default defineMessages({
     errorBody: "The page couldn't be shown. Try again, or go to the front page.",
     home: "Go to the front page",
   },
-  // Unreviewed Greenlandic (OSO-1205), but `home`, which is `invitations.goToFeed`.
   kl: {
     notFoundTitle: "Qupperneq nassaassaanngilaq",
     notFoundBody: "Sumunngartuunera kukkusumik allassimavoq imaluunniit qupperneq nuunneqarsimanngikkuni peerneqarsimavoq.",

@@ -291,11 +291,9 @@ export default defineMessages({
     authorIsTold: "Allattoq aalajangiineq pillugu nalunaarfigineqassaaq.",
     citeRule: " Malittarisassaq unioqqutinneqartoq innersuussutigisinnaavat.",
     breaksRule: "Malittarisassamik unioqqutitsineq? (pisariaqanngitsoq)",
-    // Unreviewed Greenlandic (OSO-1311): the web's (lib/i18n/messages/cReport.ts).
     cannotReport: "Una nalunaarutigisinnaanngilat.",
     optionalReason: "Pissutaa (piumagaanni)...",
     anonymous: "Ateqanngitsoq",
-    // Unreviewed Greenlandic (OSO-1263)
     newComment: "Nutaaq",
     youAnonymous: "Illit (ateqanngitsutut)",
     writtenByBot: "AI-bottimit allanneqarpoq, inummit allanneqanngilaq",
@@ -341,9 +339,7 @@ export default defineMessages({
     fromGroup: (name) => `${klCase(name, "-mit", "-imit")}`,
     edited: "aaqqissorneqarpoq",
     pinned: "Nipputitsitaq",
-    // Unreviewed Greenlandic (OSO-1339): commentActions' pattern, with the name after it.
     postActions: (name) => `${klCase(name, "-mi", "-imi")} allagarsiussanut iliuutsit`,
-    // Unreviewed Greenlandic (2026-11-16, OSO-1339): postActions' pattern with *oqaaseqaat*, comment.
     commentActions: (name) => `Oqaaseqaammut iliuutsit: ${name}`,
     publishedWhenVideoReady: "Video piareerpat saqqummiunneqassaaq",
     videoFailedOnly: "Video suliarineqarsinnaanngilaq, allagarsiussarlu taannaannarmik imaqarpoq.",
@@ -353,7 +349,6 @@ export default defineMessages({
     commentVideoFailedRemove: "Video suliarineqarsinnaanngilaq. Peeruk, taava oqaaseqaat saqqummiunneqassaaq.",
     gapComments: (n) => (n === 1 ? "oqaaseqaat 1" : `oqaaseqaatit ${n}`),
     gapReplies: (n) => `Akissutit takukkit (${n})`,
-    // Unreviewed Greenlandic (OSO-1411), as the web's.
     gapEarlier: (n) => (n === 1 ? "Siusinnerusukkut oqaaseqaatit takuuk" : `Siusinnerusukkut oqaaseqaatit ${n} takukkit`),
     newSince: (n) => (n === 1 ? "nutaaq 1" : `nutaat ${n}`),
     commentDeleted: "Oqaaseqaat una peerneqarpoq",
@@ -391,15 +386,11 @@ export default defineMessages({
     holdForOther: "Qisuariarneq alla toqqarniarlugu tigummiuk",
     chooseReaction: "Qisuariarneq toqqaruk",
     reactionPill: (emoji, n) => `${emoji} ${n}`,
-    // Unreviewed Greenlandic (2026-11-23, OSO-1339): *amerlanerit* (more), *takutikkit* (show).
     morePills: "Takusassat ilakkit",
     morePillsLabel: (n) => `Qisuariarnerit allat ${n} takutikkit`,
     // Unreviewed Greenlandic (OSO-1339).
-    // Unreviewed Greenlandic (OSO-1339).
     pillHint: "Kikkut qisuariarsimanersut takutippai",
-    // Unreviewed Greenlandic (OSO-1339).
     addMine: "Qisuariarnitit ilanngutikkit",
-    // Unreviewed Greenlandic (OSO-1339).
     removeMine: "Qisuariaatit peeruk",
     shareImage: "Asseq siammaruk",
     image: "Asseq",

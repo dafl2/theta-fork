@@ -562,7 +562,6 @@ export default defineMessages({
     loginFine:
       "Isernissamut qinnuteqarsimanngikkuit e-mail una soqutiginngiinnarsinnaavat. Kodeqanngitsut isersinnaanngillat.",
 
-    // Unreviewed Greenlandic (2026-11-27, open sign-up): built from the login mail's lines.
     signupCodeSubject: "Theta-mut e-mailit uppernarsaruk",
     signupCodeHeading: "E-mailit uppernarsaruk",
     signupCodeBody: "Kontomik pilersitsiffinni quppernermi kodi allaguk:",

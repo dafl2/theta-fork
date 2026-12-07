@@ -182,10 +182,8 @@ export default defineMessages({
     sidebarCardGroupsRequired: "Pick at least one group for the card.",
   },
   kl: {
-    // Unreviewed Greenlandic (OSO-1524)
     followPublicOnly: "Taamaallaat eqimattat tamanut ammasut malinnaaffigisinnaavatit.",
     followMember: "Eqimattami ilaasortaareerputit tamaasalu pisareerlugit.",
-    // Unreviewed Greenlandic (OSO-1527)
     groupReportDuplicate: "Eqimattaq nalunaarutigereerpat. Theta-p sulisui misissuipput.",
     memberToPost: "Ilanngussillutit allanniaruit eqimattamut ilaasortaasiaqarputit.",
     groupNotFound: "Eqimattaq nassaarineqanngilaq.",

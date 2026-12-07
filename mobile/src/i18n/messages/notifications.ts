@@ -64,7 +64,6 @@ export default defineMessages({
     loading: "Nalunaarutit aaneqarput",
     loadFailed: "Nalunaarutit aaneqarsinnaanngillat",
     empty: "Nalunaaruteqanngilaq suli",
-    // Unreviewed Greenlandic (2026-11-27, OSO-1339): the web's notifications.showLabel.
     showLabel: "Nalunaarutit takutikkit",
     noUnread: "Nalunaarutinik atuarneqanngitsunik peqanngilaq",
     loadingMore: "Suli aaneqarput…",

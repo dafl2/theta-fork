@@ -84,4 +84,6 @@ export default defineMessages({
     staffSee: (name) =>
       `Thetami oqariartuutit ${name ? `${klCase(name, "-p", "-ip")}` : "inuup"} nassiussai kisimik takuneqartarput. Oqaloqatigiinnerup sinnera allanut matoqqasuuvoq.`,
   },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: ["staffSee", "staffNote"],
 });

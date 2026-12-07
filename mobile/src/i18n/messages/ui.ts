@@ -94,7 +94,6 @@ export default defineMessages({
     squareA11yHint: "Igalaajusaaraq qummut ammulluunniit pisiguk.",
     squarePreview: "Allattorsimaffimmi ima isikkoqassaaq",
     untitled: "Ateqanngitsoq",
-    // Unreviewed Greenlandic (OSO-1074); the web's showPassword (auth.tsx).
     showPassword: "Isissutissaq takutiguk",
   },
 });

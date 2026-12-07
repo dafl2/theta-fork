@@ -59,7 +59,6 @@ export default defineMessages({
     deleteFailed: "Nalunaarut peerneqarsinnaanngilaq. Misileeqqigit.",
     futureOnly: "Maannamiit nalunaarutisiannut atuuppoq.",
     categoryEverywhere: (type) => `${type} (sumi tamaani)`,
-    // Unreviewed Greenlandic (2026-11-30): the app's words (mobile, OSO-1640).
     turnOffFor: "Makkunaniittut qamikkit",
     push: "Push",
     inApp: "App-imi",

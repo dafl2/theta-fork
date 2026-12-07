@@ -62,7 +62,6 @@ export default defineMessages({
     thanks: "Thanks for your report",
     receipt: "Theta's team will look at it. You'll get a notification when it has been handled.",
   },
-  // Unreviewed Greenlandic (OSO-1527)
   kl: {
     reportGroup: "Eqimattaq nalunaarutigiuk",
     shareGroup: "Eqimattaq siammaruk",
