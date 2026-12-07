@@ -36081,6 +36081,154 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/groups/{ref}/hidden-posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Gruppens skjulte opslag og kommentarer.
+         * @description Everything the group's moderators have hidden, posts and comments, however it was hidden: a verdict in the queue or the post's own menu. Newest hide first, cursor-paged on `(hiddenAt DESC, id DESC)`, no `total` (D4). Each row says who hid it, when and why, embeds the content as the queue does, and carries `can.unhide` for `POST /posts/{id}/unhide`. A post held by approval mode, one hidden by Theta's staff and a deleted one are not listed. A non-moderator gets a 404 byte-identical to the queue's.
+         */
+        get: {
+            parameters: {
+                query?: {
+                    cursor?: string;
+                    limit?: number;
+                };
+                header?: never;
+                path: {
+                    /** @description Group id or slug */
+                    ref: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description Default Response */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": {
+                            data: components["schemas"]["HiddenPost"][];
+                            page: components["schemas"]["Page"];
+                            meta: components["schemas"]["ResponseMeta"];
+                        };
+                    };
+                };
+                /** @description Default Response */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                401: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                403: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                409: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                413: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                415: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                422: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                429: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                502: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+                /** @description Default Response */
+                503: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["Error"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/flags/{id}/dismiss": {
         parameters: {
             query?: never;
@@ -51476,6 +51624,19 @@ export interface components {
             rule: components["schemas"]["GroupRuleRef"] | null;
             reportedRule: components["schemas"]["GroupRuleRef"] | null;
             can: components["schemas"]["FlagCapabilities"];
+        };
+        HiddenPostCapabilities: {
+            unhide: boolean;
+        };
+        HiddenPost: {
+            id: EntityId<"post">;
+            group: components["schemas"]["GroupSummary"];
+            /** Format: date-time */
+            hiddenAt: string;
+            reason: string | null;
+            hiddenBy: components["schemas"]["UserSummary"] | null;
+            content: components["schemas"]["FlaggedContent"] | null;
+            can: components["schemas"]["HiddenPostCapabilities"];
         };
         BannedWordCapabilities: {
             delete: boolean;
