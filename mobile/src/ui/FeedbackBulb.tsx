@@ -57,7 +57,9 @@ export function useCoversIntro(on: boolean) {
  * Never in the store screenshots. The web preview has no SecureStore: it
  * shows the intro once per load.
  */
-const INTRO_KEY = "theta.feedbackIntroSeen";
+// A new key when the bubble says something new (2026-12-07: Theta is in beta), so a phone that
+// closed the old one sees it once more.
+const INTRO_KEY = "theta.feedbackIntroSeen.beta";
 let introSeen: boolean | null = null;
 function isIntroSeen() {
   if (introSeen === null) {
