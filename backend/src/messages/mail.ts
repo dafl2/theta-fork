@@ -148,6 +148,20 @@ export default defineMessages({
       "MitID-verificeringen på denne Theta-konto er flyttet til en anden konto. Det er sket med det " +
       "samme MitID, som kontoen blev verificeret med. Denne konto er derfor ikke længere verificeret.",
     mitidMovedNotYou: "Var det ikke dig, der flyttede verificeringen, så skriv til admin@theta.dk.",
+    contentRemovedSubject: (isComment: boolean): string =>
+      isComment ? "Theta har fjernet din kommentar" : "Theta har fjernet dit opslag",
+    contentRemovedHeading: (isComment: boolean, removal: string) =>
+      `${isComment ? "Din kommentar" : "Dit opslag"} er ${removal === "deleted" ? "slettet" : "skjult"}`,
+    contentRemovedBody: (isComment: boolean, removal: string, group: string | null) =>
+      `${isComment ? "En kommentar" : "Et opslag"}, du har skrevet${group ? ` i ${group}` : ""}, er blevet ` +
+      `anmeldt til Theta som ulovligt indhold. Thetas team har set på det og har ` +
+      `${removal === "deleted" ? "slettet" : "skjult"} det, så andre ikke kan se det.`,
+    contentRemovedCategory: (category: string) => `Årsag: ${category}`,
+    contentRemovedNote: (note: string) => `Note fra Theta: ${note}`,
+    contentRemovedExcerpt: "Det fjernede indhold:",
+    contentRemovedCta: "Se afgørelsen",
+    contentRemovedReply:
+      "Er det en fejl, så svar på denne mail. Vi fortæller aldrig, hvem der har anmeldt.",
 
     emailChangedSubject: "Din e-mailadresse på Theta er ændret",
     emailChangedHeading: "Din e-mailadresse er ændret",
@@ -369,6 +383,18 @@ export default defineMessages({
       "The MitID verification on this Theta account has been moved to another account. It was done with " +
       "the same MitID the account was verified with. This account is therefore no longer verified.",
     mitidMovedNotYou: "If you didn't move the verification, write to admin@theta.dk.",
+    contentRemovedSubject: (isComment) => (isComment ? "Theta has removed your comment" : "Theta has removed your post"),
+    contentRemovedHeading: (isComment, removal) =>
+      `${isComment ? "Your comment" : "Your post"} has been ${removal === "deleted" ? "deleted" : "hidden"}`,
+    contentRemovedBody: (isComment, removal, group) =>
+      `${isComment ? "A comment" : "A post"} you wrote${group ? ` in ${group}` : ""} was reported to Theta ` +
+      `as illegal content. Theta's team has looked at it and has ${removal === "deleted" ? "deleted" : "hidden"} ` +
+      `it, so others can't see it.`,
+    contentRemovedCategory: (category) => `Reason: ${category}`,
+    contentRemovedNote: (note) => `Note from Theta: ${note}`,
+    contentRemovedExcerpt: "What was removed:",
+    contentRemovedCta: "See the decision",
+    contentRemovedReply: "If this is a mistake, reply to this email. We never say who reported it.",
 
     emailChangedSubject: "Your email address on Theta has changed",
     emailChangedHeading: "Your email address has changed",
@@ -617,6 +643,18 @@ export default defineMessages({
       "The MitID verification on this Theta account has been moved to another account. It was done with " +
       "the same MitID the account was verified with. This account is therefore no longer verified.",
     mitidMovedNotYou: "If you didn't move the verification, write to admin@theta.dk.",
+    contentRemovedSubject: (isComment) => (isComment ? "Theta has removed your comment" : "Theta has removed your post"),
+    contentRemovedHeading: (isComment, removal) =>
+      `${isComment ? "Your comment" : "Your post"} has been ${removal === "deleted" ? "deleted" : "hidden"}`,
+    contentRemovedBody: (isComment, removal, group) =>
+      `${isComment ? "A comment" : "A post"} you wrote${group ? ` in ${group}` : ""} was reported to Theta ` +
+      `as illegal content. Theta's team has looked at it and has ${removal === "deleted" ? "deleted" : "hidden"} ` +
+      `it, so others can't see it.`,
+    contentRemovedCategory: (category) => `Reason: ${category}`,
+    contentRemovedNote: (note) => `Note from Theta: ${note}`,
+    contentRemovedExcerpt: "What was removed:",
+    contentRemovedCta: "See the decision",
+    contentRemovedReply: "If this is a mistake, reply to this email. We never say who reported it.",
 
     emailChangedSubject: "E-mailit Thetap allanngortippaa.",
     emailChangedHeading: "E-mailit taarserneqarpoq.",
@@ -696,6 +734,8 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
+    "contentRemovedBody", "contentRemovedCategory", "contentRemovedCta", "contentRemovedExcerpt",
+    "contentRemovedHeading", "contentRemovedNote", "contentRemovedReply", "contentRemovedSubject",
     "accountCodeBody", "accountCodeFine", "accountCodeHeading", "accountCodeLifetime",
     "accountCodeSubject", "conversationLinkActivationBody", "conversationLinkActivationSubject",
     "conversationLinkExistingBody", "conversationLinkExistingCta", "conversationLinkExistingFine",

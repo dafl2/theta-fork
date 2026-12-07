@@ -256,7 +256,7 @@ function cardPostSql(alias: string, viewer: number, extra: SQL): SQL {
     SELECT 1 FROM posts pcp
      WHERE pcp.id = ${a}.post_id
        AND pcp.deleted_at IS NULL
-       AND ${heldPostVisible(sql`pcp.hidden_at`, sql`pcp.author_id`, sql`pcp.group_id`, { id: viewer })}
+       AND ${heldPostVisible(sql`pcp.hidden_at`, sql`pcp.staff_hidden_at`, sql`pcp.author_id`, sql`pcp.group_id`, { id: viewer })}
        ${extra}))`;
 }
 

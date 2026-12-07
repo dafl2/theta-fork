@@ -87,6 +87,9 @@ describe("the type registry", () => {
       joinedViaSubGroup: 1032,
       groupReportResolved: 1033,
       eventPost: 1034,
+      contentRemovedByTheta: 1035,
+      groupContentRemovedByTheta: 1036,
+      contentReportResolved: 1037,
     });
   });
 

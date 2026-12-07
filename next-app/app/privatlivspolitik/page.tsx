@@ -33,9 +33,9 @@ import { PolicyEn } from "./PolicyEn";
  * The processor list is also the sub-processor register the Bunny rollout
  * runbook points at (theta-internal/port/bunny-rollout.md).
  */
-const UPDATED = "23. november 2026";
+const UPDATED = "7. december 2026";
 /** The same day, in the English text. */
-const UPDATED_EN = "23 November 2026";
+const UPDATED_EN = "7 December 2026";
 
 export async function generateMetadata(): Promise<Metadata> {
   return (await getLocale()) === "en"
@@ -225,7 +225,8 @@ export default async function PrivatlivspolitikPage() {
               <strong>Anmeldt indhold:</strong> anmelder nogen et opslag, en
               kommentar eller en besked, gemmer vi en kopi, som moderatorerne og
               Thetas administratorer kan se — også hvis det bagefter bliver
-              slettet.
+              slettet. Indhold, der er anmeldt til Theta som ulovligt, gemmes
+              for Thetas team, også hvis kontoen slettes.
             </li>
             <li>
               <strong>Anonyme opslag:</strong> dit navn vises ikke, men Theta

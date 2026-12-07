@@ -314,6 +314,10 @@ describe("GET /api/v1/openapi.json", () => {
     expect(Object.keys(doc.paths).sort()).toEqual([
       "/admin/calls",
       "/admin/content-reports",
+      "/admin/content-reports/{id}/delete",
+      "/admin/content-reports/{id}/dismiss",
+      "/admin/content-reports/{id}/hide",
+      "/admin/content-reports/{id}/unhide",
       "/admin/dm-reports",
       "/admin/dm-reports/counts",
       "/admin/dm-reports/{id}",

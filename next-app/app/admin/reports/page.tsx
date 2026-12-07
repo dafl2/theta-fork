@@ -13,6 +13,7 @@ import {
 } from "@/lib/hooks/useStaffDmReports";
 import { getStaffContentReports, type AdminContentReport } from "@/lib/api/contentReports";
 import illegalMessages from "@/lib/i18n/messages/illegalReport";
+import { ContentReportVerdict } from "./ContentReportVerdict";
 import { getStaffGroupReports, resolveStaffGroupReport, type AdminGroupReport } from "@/lib/api/groupReports";
 import { TimeAgo } from "@/components/TimeAgo";
 import Link from "next/link";
@@ -128,7 +129,7 @@ export default function AdminReportsPage() {
   );
 }
 
-/** The reports of illegal content, newest first: read, not closed (OSO-1595 brings the verdicts). */
+/** The reports of illegal content, newest first, each with Theta's verdict (OSO-1595). */
 function ContentReports() {
   const ti = useT(illegalMessages);
   const td = useT(dmQueueMessages);
@@ -149,6 +150,7 @@ function ContentReports() {
         {reports.map((report) => (
           <li key={report.id} className="p-4">
             <ContentReportHead report={report} />
+            <ContentReportVerdict report={report} />
           </li>
         ))}
       </ul>

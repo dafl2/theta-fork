@@ -850,6 +850,12 @@ export function moderatesGroup(
  */
 export function heldPostVisible(
   hiddenAtColumn: PgColumn | SQL,
+  /**
+   * `posts.staff_hidden_at` (OSO-1595): a hide by Theta's staff. The author
+   * still reads it; the group's moderators do not, because the verdict is not
+   * theirs to review or undo.
+   */
+  staffHiddenAtColumn: PgColumn | SQL,
   authorIdColumn: PgColumn | SQL,
   groupIdColumn: PgColumn | SQL,
   viewer: { id: ViewerId },
@@ -869,7 +875,7 @@ export function heldPostVisible(
     : sql``;
   return sql`(${notHeld}
     OR ${authorIdColumn} = ${viewer.id}
-    OR ${moderatesGroup(groupIdColumn, viewer)}${eventModerator})`;
+    OR (${staffHiddenAtColumn} IS NULL AND (${moderatesGroup(groupIdColumn, viewer)}${eventModerator})))`;
 }
 
 /**
@@ -921,6 +927,7 @@ export function heldPostVisibleSql(
   const t = sql.raw(alias);
   return heldPostVisible(
     sql`${t}.hidden_at`,
+    sql`${t}.staff_hidden_at`,
     sql`${t}.author_id`,
     sql`${t}.group_id`,
     { id: viewerId },

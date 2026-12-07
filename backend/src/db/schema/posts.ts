@@ -167,6 +167,13 @@ export const posts = pgTable(
 
     hiddenAt: ts(),
     hiddenReason: text(),
+    /**
+     * A HIDE BY THETA'S STAFF (OSO-1595, drizzle/0182). Set beside `hiddenAt`,
+     * never instead of it: every reader that withholds a hidden post withholds
+     * this one. It only narrows who still reads it: the author and the staff,
+     * not the group's moderators, and only the staff undo it.
+     */
+    staffHiddenAt: ts(),
 
     deletedAt: ts(),
     deletedById: fk().references(() => users.id, { onDelete: "set null" }),

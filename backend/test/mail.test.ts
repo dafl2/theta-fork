@@ -23,6 +23,7 @@ import {
   buildMitidMovedEmail,
   buildEventSignupEmail,
   buildIllegalContentReportEmail,
+  buildContentRemovedEmail,
   buildStaffDmReportEmail,
   buildThetaVerifiedEmail,
   buildVerificationAnnouncementEmail,
@@ -844,6 +845,16 @@ describe("templates", () => {
       buildStaffDmReportEmail({ to: "a@x.test" }),
       // The operator's alert for a report of illegal content (OSO-1594).
       buildIllegalContentReportEmail({ to: "drift@theta.test", subject: "comment", category: "hate_speech" }),
+      buildContentRemovedEmail({
+        to: "forfatter@theta.test",
+        isComment: false,
+        removal: "hidden",
+        group: "Vitser",
+        category: "Hadtale",
+        note: "Antisemitisme",
+        excerpt: "En grim vits",
+        decisionPath: "/afgoerelser/1",
+      }),
       // Mandatory verification's announcement (OSO-1577); its operator alert is in the morning mail above.
       buildVerificationAnnouncementEmail({ to: "a@x.test", date: "15. januar 2027" }),
       buildThetaVerifiedEmail({ to: "a@x.test", joined: ["G"], requested: [], created: [] }),

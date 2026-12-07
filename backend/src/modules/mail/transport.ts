@@ -60,7 +60,8 @@ export type EmailKind =
   | "verification_request"
   | "verification_announcement"
   | "theta_verified"
-  | "operator_digest";
+  | "operator_digest"
+  | "content_removed";
 
 /** A fully composed message. Nothing downstream of this rewrites it. */
 export interface OutgoingEmail {

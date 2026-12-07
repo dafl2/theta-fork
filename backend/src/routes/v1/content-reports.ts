@@ -27,8 +27,14 @@ import {
   AdminContentReportSchema,
   ContentReportReceiptSchema,
   CreateContentReportBodySchema,
+  StaffVerdictBodySchema,
   type AdminContentReport,
 } from "../../schemas/content-reports.ts";
+import {
+  dismissReport,
+  removeReportedContent,
+  unhideReportedContent,
+} from "../../modules/moderation/staff-removal.ts";
 
 /**
  * ULOVLIGT INDHOLD — OSO-1594 (grilled with Niels 24 Nov 2026, OSO-1587).
@@ -57,6 +63,7 @@ import {
 const REPORTS_PER_DAY = 20;
 
 const PostIdParams = z.object({ id: z.coerce.number().int().positive() });
+const ReportIdParams = z.object({ id: z.coerce.number().int().positive() });
 
 const QueueQuery = z.strictObject({ ...paginationFields });
 
@@ -159,11 +166,12 @@ export async function contentReportRoutes(app: FastifyInstance): Promise<void> {
     summary: "Thetas kø af opslag og kommentarer anmeldt som ulovligt indhold.",
     description:
       "Site admins only (OSO-1594). Cursor-paged on `(createdAt DESC, id " +
-      "DESC)`. Read-only for now: who reported, the category, their words, " +
-      "which group and where the content is. Not the content, not its " +
-      "author, and no verdict yet (OSO-1595). A report about the reader's own " +
-      "content is never listed to them. A report stays listed after its " +
-      "group, its post or its reporter's account is deleted.",
+      "DESC)`. Who reported, the category, their words, which group and " +
+      "where the content is; and (OSO-1595) its author, the copy of what was " +
+      "reported, the content's state now and the staff's verdict. A report " +
+      "about the reader's own content is never listed to them. A report " +
+      "stays listed after its group, its post or its reporter's account is " +
+      "deleted.",
     schema: { querystring: QueueQuery },
     response: { collection: AdminContentReportSchema },
     handler: async (request) => {
@@ -182,6 +190,65 @@ export async function contentReportRoutes(app: FastifyInstance): Promise<void> {
       );
     },
   });
+
+  /**
+   * THE STAFF'S VERDICTS (OSO-1595, modules/moderation/staff-removal.ts).
+   * `hide` and `delete` remove the content as Theta's, close every pending
+   * report it covers (for a root, its whole thread), and tell the author (bell
+   * and email), the group's admins and moderators, and each reporter.
+   * `dismiss` closes the reports on that content and tells the reporters.
+   * `unhide` undoes Theta's hide and tells nobody. Already in that state is a
+   * `409`. Each answers with the report as the queue now shows it.
+   */
+  const verdicts = [
+    { path: "hide", summary: "Skjul anmeldt indhold som Theta." },
+    { path: "delete", summary: "Slet anmeldt indhold som Theta." },
+    { path: "dismiss", summary: "Afvis en anmeldelse af ulovligt indhold." },
+    { path: "unhide", summary: "Vis indhold, Theta har skjult, igen." },
+  ] as const;
+  for (const verdict of verdicts) {
+    defineRoute(app, {
+      method: "POST",
+      url: `/admin/content-reports/:id/${verdict.path}`,
+      visibility: STAFF,
+      tier: "internal",
+      summary: verdict.summary,
+      description:
+        "Site admins only (OSO-1595). `hide`/`delete`: the content is removed " +
+        "as Theta's (the group's moderators can neither read nor restore it), " +
+        "every pending report it covers is closed (a root's covers its " +
+        "thread), the group's own pending flags on it are closed, and the " +
+        "author, the group's admins and moderators and each reporter are told. " +
+        "The note goes to the author and the group, never to a reporter. " +
+        "`dismiss`: the reports of that content are closed and the reporters " +
+        "told. `unhide`: Theta's hide is undone, nobody is told. `409` when " +
+        "the content is already in that state.",
+      schema: { params: ReportIdParams, body: StaffVerdictBodySchema },
+      response: { data: AdminContentReportSchema },
+      handler: async (request) => {
+        requireSiteAdmin(request);
+        const reportId = request.params.id;
+        const note = (request.body?.note ?? "").trim() || null;
+        const item = await request.data(async (ctx) => {
+          if (verdict.path === "hide" || verdict.path === "delete") {
+            await removeReportedContent(ctx, request.log, {
+              reportId,
+              action: verdict.path === "hide" ? "hidden" : "deleted",
+              note,
+            });
+          } else if (verdict.path === "dismiss") {
+            await dismissReport(ctx, { reportId, note });
+          } else {
+            await unhideReportedContent(ctx, { reportId });
+          }
+          const row = await contentReportsRepo.findReport(ctx, reportId);
+          if (!row) throw new Problem("notFound");
+          return (await serialize(ctx, [row]))[0]!;
+        });
+        return ok(item);
+      },
+    });
+  }
 }
 
 /** The content's own page: its thread's, with the comment named when it is one. */
@@ -196,8 +263,19 @@ function permalinkOf(row: ContentReportRow): string {
 async function serialize(ctx: DataContext, rows: ContentReportRow[]): Promise<AdminContentReport[]> {
   const users = await usersRepo.userSummariesByIds(
     ctx,
-    rows.map((r) => r.reportedById).filter((id): id is number => id != null),
+    rows
+      .flatMap((r) => [r.reportedById, r.reportedUserId])
+      .filter((id): id is number => id != null),
   );
+  const states = await contentReportsRepo.staffPostStates(ctx, [...new Set(rows.map((r) => r.postId))]);
+  const contentState = (postId: number): AdminContentReport["contentState"] => {
+    const s = states.get(postId);
+    if (!s) return "gone";
+    if (s.deletedAt) return "deleted";
+    if (s.staffHiddenAt) return "staffHidden";
+    if (s.hiddenAt) return "hidden";
+    return "visible";
+  };
   return rows.map((row) => ({
     id: row.id,
     kind: row.kind,
@@ -208,5 +286,18 @@ async function serialize(ctx: DataContext, rows: ContentReportRow[]): Promise<Ad
     text: row.body,
     createdAt: row.createdAt.toISOString(),
     reportedBy: row.reportedById == null ? null : (users.get(row.reportedById) ?? null),
+    status: row.status,
+    outcome: row.outcome,
+    note: row.note,
+    handledAt: row.handledAt ? row.handledAt.toISOString() : null,
+    contentState: contentState(row.postId),
+    snapshot:
+      row.snapshotBodyHtml == null ? null : { title: row.snapshotTitle, bodyHtml: row.snapshotBodyHtml },
+    // An anonymous post's author is never served, to the staff either (OSO-1663),
+    // nor when the post is gone and that cannot be told.
+    author:
+      row.reportedUserId == null || states.get(row.postId)?.isAnonymous !== false
+        ? null
+        : (users.get(row.reportedUserId) ?? null),
   }));
 }
