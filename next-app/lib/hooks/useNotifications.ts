@@ -7,6 +7,7 @@ import {
   useQuery,
   useQueryClient,
   type QueryClient,
+  type QueryKey,
 } from "@tanstack/react-query";
 import type { components, Page } from "@theta/api-client";
 import { thetaApi, dataOf, pollablePageOf } from "@/lib/api/theta";
@@ -64,6 +65,12 @@ export const notificationsKey = ["v1", "notifications"] as const;
 const listKey = (unreadOnly: boolean) =>
   unreadOnly ? ([...notificationsKey, "unread"] as const) : notificationsKey;
 
+/**
+ * The bell dropdown's own unread list (`useBellNotifications`): apart from the
+ * Ulæste tab's, because the dropdown throws it away when it closes.
+ */
+export const bellUnreadKey = [...notificationsKey, "unread", "bell"] as const;
+
 /** The cadence to use until the server has named one (D12). */
 const FALLBACK_POLL_MS = 5_000;
 
@@ -91,12 +98,13 @@ const EMPTY_PAGE: Page<Notification> = {
 export function useNotifications({
   enabled = true,
   unreadOnly = false,
-}: { enabled?: boolean; unreadOnly?: boolean } = {}) {
+  queryKey = listKey(unreadOnly),
+}: { enabled?: boolean; unreadOnly?: boolean; queryKey?: QueryKey } = {}) {
   const seen = useRef(new Map<string, { state: string; page: Page<Notification> }>());
   const pollAfterMs = useRef<number | null>(null);
 
   return useInfiniteQuery({
-    queryKey: listKey(unreadOnly),
+    queryKey,
     initialPageParam: null as string | null,
     queryFn: async ({ pageParam }) => {
       const key = `${unreadOnly}:${pageParam ?? ""}`;
