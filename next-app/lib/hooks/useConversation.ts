@@ -381,7 +381,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
    * back with a document before its images die.
    */
   const refresh = useCallback(
-    async (target: ThreadStore, index: number): Promise<boolean> => {
+    async (target: ThreadStore, index: number, signal?: AbortSignal): Promise<boolean> => {
       const segment = target.segments[index];
       const result = await getMessages(id, {
         ...(segment.anchor === null ? {} : { after: segment.anchor }),
@@ -389,7 +389,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
         ...(segment.state ? { ifChanged: segment.state } : {}),
       });
       target.pollAfterMs = result.pollAfterMs;
-      if (!current(target)) return false;
+      if (!current(target) || signal?.aborted) return false;
       if (result.unchanged) {
         if (result.state) segment.state = result.state;
         return false;
@@ -427,7 +427,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
    * one tile per `limit` messages, not one per message.
    */
   const catchUp = useCallback(
-    async (target: ThreadStore): Promise<boolean> => {
+    async (target: ThreadStore, signal?: AbortSignal): Promise<boolean> => {
       let changed = false;
       for (let i = 0; i < MAX_CATCHUP_PAGES; i++) {
         const tail = target.segments[target.segments.length - 1];
@@ -437,7 +437,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
         if (from === null) break;
         const result = await getMessages(id, { after: from, limit });
         target.pollAfterMs = result.pollAfterMs;
-        if (!current(target) || result.unchanged) break;
+        if (!current(target) || signal?.aborted || result.unchanged) break;
         if (result.data.items.length === 0) {
           tail.hasMore = false;
           break;
@@ -458,8 +458,14 @@ export function useConversationThread(id: number, limit = 50, around: number | n
 
   const query = useQuery({
     queryKey: conversationMessagesKey(id),
-    queryFn: async (): Promise<ThreadView> => {
+    queryFn: async ({ signal }): Promise<ThreadView> => {
       const target = threadStore(queryClient, id);
+      // A read react-query has cancelled carries on over the network, but it
+      // writes nothing into the tiling. Sending invalidates the thread, which
+      // cancels the tick in flight and starts a read that has the message; an
+      // older tick landing first must not change the tile that read writes to,
+      // or the message waits for the next tick (2026-12-07).
+      const live = (t: ThreadStore) => current(t) && !signal.aborted;
 
       if (target.segments.length === 0 && target.around !== null) {
         // Opened at a found message: from a few before it, one tile on — not
@@ -467,12 +473,12 @@ export function useConversationThread(id: number, limit = 50, around: number | n
         const at = target.around;
         const before = await getMessages(id, { before: at + 1, limit: AROUND_BEFORE });
         target.pollAfterMs = before.pollAfterMs;
-        if (!current(target) || before.unchanged) return publish(target);
+        if (!live(target) || before.unchanged) return publish(target);
         const first = before.data.items[0];
         const anchor = first ? first.id - 1 : at - 1;
         const result = await getMessages(id, { after: anchor, limit });
         target.pollAfterMs = result.pollAfterMs;
-        if (!current(target) || result.unchanged) return publish(target);
+        if (!live(target) || result.unchanged) return publish(target);
         target.around = null;
         target.readAround = at;
         target.segments = [
@@ -494,7 +500,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
         // after this is `?after=`.
         const result = await getMessages(id, { limit });
         target.pollAfterMs = result.pollAfterMs;
-        if (!current(target) || result.unchanged) return publish(target);
+        if (!live(target) || result.unchanged) return publish(target);
         target.segments = [
           {
             anchor:
@@ -505,14 +511,14 @@ export function useConversationThread(id: number, limit = 50, around: number | n
             hasMore: result.data.hasMore,
           },
         ];
-        await catchUp(target);
+        await catchUp(target, signal);
         return publish(target);
       }
 
       // The live tile, every tick. Away from the newest, nothing is paged
       // forward until the reader asks (`loadNewer`).
-      let changed = await refresh(target, target.segments.length - 1);
-      if (!target.away && (await catchUp(target))) changed = true;
+      let changed = await refresh(target, target.segments.length - 1, signal);
+      if (!target.away && (await catchUp(target, signal))) changed = true;
 
       // And one older tile, swept round-robin — one extra conditional request
       // per tick however much history is loaded. Their signatures expire on
@@ -521,7 +527,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
       if (older > 0) {
         const index = target.sweep % older;
         target.sweep = index + 1;
-        if (await refresh(target, index)) changed = true;
+        if (await refresh(target, index, signal)) changed = true;
       }
 
       return changed ? publish(target) : target.view;
