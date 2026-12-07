@@ -138,12 +138,8 @@ export default defineMessages({
     comments: (n) => (n === 1 ? "oqaaseqaat 1" : `oqaaseqaatit ${n}`),
     reactions: (n) => (n === 1 ? "qisuariarneq 1" : `qisuariarnerit ${n}`),
     videos: (n) => (n === 1 ? "video 1" : `videot ${n}`),
-    audio: (n) => (n === 1 ? "nipinik fili 1" : `nipinik filit ${n}`),
+    audio: (n) => (n === 1 ? "nipip filia 1" : `nipip filii ${n}`),
     newCommentsOn: (name) => `${klCase(name, "-p", "-ip")} allagarsiussaanut oqaaseqaatit nutaat`,
     imageAlt: "Allagarsiussami asseq",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "audio",
-  ],
 });

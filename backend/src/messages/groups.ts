@@ -209,7 +209,7 @@ export default defineMessages({
     audienceTopLevel: "Eqimattat ataaniittut kisimik kikkunnut atuunnersut toqqarsinnaavaat.",
     ancestorOrParent: "ancestor imaluunniit parent ataasiinnaq atoruk.",
     notParentMemberFlip: (parent: string) =>
-      `${klCase(parent, "-mi", "-imi")} ilaasortaanngilatit, taamaattumik eqimattaq ilaasortanut kisimi atuuttussanngortissinnaanngilat.`,
+      `${klCase(parent, "-mi", "-imi")} ilaasortaanngilatit, taamaammat eqimattaq ilaasortanut taamaallaat atuuttussanngortissinnaanngilat.`,
     moveNeedsBothAdmin: "Eqimattani marluusuni aqutsisuussaatit.",
     theParentGroup: "Eqimattaq pingaarneq",
     detachNeedsPrivacy: "Eqimattaq tamanut ammasuussanersoq, matoqqasuussanersoq toqqortaassanersorluunniit toqqaruk.",
@@ -278,7 +278,7 @@ export default defineMessages({
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "ancestorOrParent", "groupChatInCall", "hiddenGroupsPerDay", "latLngTogether",
-    "listedGroupsPerDay", "noRightToInvite", "notParentMemberFlip", "onlyAdminsDeleteGroupChat",
-    "tooManyInvitations", "userExpelled",
+    "listedGroupsPerDay", "noRightToInvite", "onlyAdminsDeleteGroupChat", "tooManyInvitations",
+    "userExpelled",
   ],
 });

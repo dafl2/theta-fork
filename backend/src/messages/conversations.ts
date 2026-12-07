@@ -134,10 +134,10 @@ export default defineMessages({
     recipientSharedGroupsOnly: "Uuma eqimattani ataatsimoorfiusuni oqariartuutit taamaallaat pissarsiarisinnaavai",
     // Unreviewed Greenlandic (OSO-1576).
     recipientsSharedGroupsOnly: (names) =>
-      `${join(names, "aamma")} eqimattani ataatsimoorfiusuni inunnit kisimi oqariartuutinik tigusisarput.`,
+      `${klCase(join(names, "aamma"), "-mi", "-imi")} taamaallaat oqariartuutit eqimattani ataatsimoorfiusuneersut tiguneqarsinnaapput`,
     // Unreviewed Greenlandic (OSO-1576).
     noSharedGroupWith: (names) =>
-      `${join(names, "aamma")} eqimattami peqatigigukkit kisimi allaffigisinnaavatit.`,
+      `${join(names, "aamma")} allaffigisinnaavat eqimattami peqatigiikkussi.`,
     tooManyParticipants: (max) => `Oqaloqatigiinnermi peqataasut ${max}-t sinnersinnaanngilaat`,
     noRecipient: "Tigusisussamik ikinnerpaamik ataatsimik toqqaagit.",
     // Unreviewed Greenlandic (OSO-1047).
@@ -197,8 +197,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "searchTooShort", "noSharedGroupWith", "recipientsSharedGroupsOnly", "cannotRemoveHere",
-    "cannotRemoveSelf", "inviteLinkNotAllowed", "inviteLinkOnlyGroups", "silentGroupNeedsMessage",
-    "unnamedGroupConversation",
+    "searchTooShort", "cannotRemoveHere", "cannotRemoveSelf", "inviteLinkNotAllowed",
+    "inviteLinkOnlyGroups", "silentGroupNeedsMessage", "unnamedGroupConversation",
   ],
 });

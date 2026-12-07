@@ -1,4 +1,4 @@
-import { defineMessages } from "../lib/i18n.ts";
+import { defineMessages, klNum } from "../lib/i18n.ts";
 
 /** Events, sign-ups and an event's discussion. */
 export default defineMessages({
@@ -183,12 +183,11 @@ export default defineMessages({
     notInviteOnly: "Pisussaq qaaqqusissummik piumasaqanngilaq.",
     messageOnlyOnDecline: "Taamaallaat itigartitsinermi oqariartuut nassiunneqarsinnaavoq.",
     inviteeEmailInvalid: "E-mailip allassimanera atorsinnaanngilaq.",
-    tooManyInvitees: (n) => `Allattorsimaffik e-mailip najugaanik ${n} sinnerlugit imaqarsinnaanngilaq.`,
+    tooManyInvitees: (n) => `Allattorsimaffimmi e-mailit allassimaffii annerpaamik ${klNum(n, "-t", "-it")} ilaasinnaapput.`,
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
     "cannotRemoveAttendees", "cannotRemoveAuthor", "editorNotAttendee", "grouplessShape",
     "grouplessStaysGroupless", "groupsRequired", "listedNeedsGroupless", "removedFromEvent",
-    "tooManyInvitees",
   ],
 });
