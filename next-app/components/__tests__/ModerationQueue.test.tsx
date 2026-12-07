@@ -657,6 +657,30 @@ describe("sanctioning the author from the queue", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("says why when the sanction is refused", async () => {
+    serveQueue([flaggedPost(17, 8123)]);
+    serveAuthor({ ban: true });
+    server.use(
+      http.post("*/api/v1/groups/aarhus/members/7/ban", () =>
+        HttpResponse.json({ error: { code: "forbidden", message: "Du kan ikke udelukke Bo." } }, { status: 403 }),
+      ),
+      http.get("*/api/v1/groups/aarhus/members/7/removal-preview", () =>
+        HttpResponse.json({ data: { alsoLeaves: [] }, meta: { requestId: "r" } }),
+      ),
+    );
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    fireEvent.click(await screen.findByRole("button", { name: "Handlinger for Bo" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Udeluk permanent" }));
+    fireEvent.change(screen.getByLabelText(/Begrundelse/), { target: { value: "Spam" } });
+    const confirm = screen.getByRole("button", { name: "Udeluk" });
+    await waitFor(() => expect(confirm).toBeEnabled());
+    fireEvent.click(confirm);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Du kan ikke udelukke Bo.");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+  });
+
   it("draws no menu when the author is no longer a member", async () => {
     serveQueue([flaggedPost(17, 8123)]);
     render(<ModerationQueue groupRef="aarhus" />, { wrapper });

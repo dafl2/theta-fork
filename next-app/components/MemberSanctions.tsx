@@ -10,6 +10,8 @@ import tree from "@/lib/i18n/messages/cSubGroupTree";
 import people from "@/lib/i18n/messages/dms";
 import { ActionMenu, ActionMenuItem } from "@/components/ui/ActionMenu";
 import { Field } from "@/components/ui/Field";
+import common from "@/lib/i18n/messages/common";
+import { errorText } from "@/lib/errors";
 
 /**
  * A GROUP'S SANCTIONS ON ONE MEMBER: the ⋮ menu and its dialog, shared by
@@ -77,6 +79,9 @@ export function MemberSanctionDialog({
   const [reason, setReason] = useState("");
   const { ban, expel, liftSuspension } = useMemberActions(slug);
   const isPending = ban.isPending || expel.isPending || liftSuspension.isPending;
+  // A refusal (they left meanwhile, a moderator became an admin) says why.
+  const error = ban.error ?? expel.error ?? liftSuspension.error;
+  const tc = useT(common);
 
   function onConfirm() {
     const done = { onSuccess: onClose };
@@ -172,6 +177,11 @@ export function MemberSanctionDialog({
             />
           )}
         </Field>
+        )}
+        {error && (
+          <p role="alert" className="text-sm text-destructive-muted-foreground">
+            {errorText(error, tc.somethingWentWrongTryAgain)}
+          </p>
         )}
       </DialogBody>
       {/* Closing is the ✕ in the header, as in every dialog with a title. */}
