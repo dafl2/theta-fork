@@ -1049,6 +1049,7 @@ export function buildSignupCodeEmail(args: { to: string; code: string }): Compos
       m.signupCodeBody,
       args.code,
       m.signupCodeLifetime(LOGIN_CODE_TTL_MINUTES),
+      m.signupCodeNoReply,
       m.signupCodeFine,
     ].join("\n\n"),
     html: layout(
@@ -1056,6 +1057,7 @@ export function buildSignupCodeEmail(args: { to: string; code: string }): Compos
         paragraph(m.signupCodeBody) +
         oneTimeCode(args.code) +
         paragraph(m.signupCodeLifetime(LOGIN_CODE_TTL_MINUTES)) +
+        paragraph(m.signupCodeNoReply) +
         fineprint(m.signupCodeFine),
       { settingsFooter: false },
     ),

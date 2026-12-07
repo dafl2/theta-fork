@@ -118,7 +118,7 @@ describe("open sign-up", () => {
     await fillAndSend();
     fireEvent.change(screen.getByLabelText("Indtast kode"), { target: { value: "000000" } });
     fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("Koden er forkert eller udløbet. Bed om en ny kode.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Koden er forkert eller udløbet. Har du fået flere mails, så brug koden fra den nyeste. Ellers bed om en ny kode.");
     expect(routerReplace).not.toHaveBeenCalled();
   });
 
