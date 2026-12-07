@@ -116,6 +116,14 @@ eq(L.mitidRefusal(null, "app.x.y", 1, at), "flowExpired");
 eq(L.mitidRefusal(rec, "app.x.z", 1, at), "stateMismatch");
 eq(L.mitidRefusal(rec, undefined, 1, at), "stateMismatch");
 eq(L.mitidRefusal(rec, "app.x.y", 2, at), "flowExpired");
+// Android: Theta back in front with no link yet (the member came back by the
+// icon or the app list, the MitID tab still open behind): the prompt shows only
+// while THIS flow is live and unanswered.
+eq(L.mitidStillOpen(rec, "app.x.y", at), true);
+eq(L.mitidStillOpen({ ...rec, outcome: Promise.resolve("verified") }, "app.x.y", at), false, "a link already came");
+eq(L.mitidStillOpen(rec, "app.x.z", at), false, "another flow started meanwhile");
+eq(L.mitidStillOpen(null, "app.x.y", at), false, "the flow was forgotten");
+eq(L.mitidStillOpen(rec, "app.x.y", rec.startedAt + 15 * 60_000), false, "past its 15 minutes: starting over is all that is left");
 eq(L.mitidRefusal(rec, "app.x.y", undefined, at), "flowExpired");
 eq(L.mitidRefusal({ ...rec, startedAt: at - 15 * 60_000 }, "app.x.y", 1, at), "flowExpired");
 eq(L.mitidRefusal({ ...rec, startedAt: at + 60_000 }, "app.x.y", 1, at), "flowExpired");

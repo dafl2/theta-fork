@@ -21,7 +21,7 @@ import { profileKey } from "../profile/hooks";
 import { MITID_RETURN, mitidLink } from "../shell/routes";
 import { useToast } from "../ui/Toast";
 import common from "../i18n/messages/common";
-import { mitidEarlier, mitidFailure, mitidRefusal, mitidReturn, type MitidFlowRecord, type MitidMessage } from "./logic";
+import { mitidEarlier, mitidFailure, mitidRefusal, mitidReturn, mitidStillOpen, type MitidFlowRecord, type MitidMessage } from "./logic";
 
 /**
  * MITID IN A NATIVE AUTH SESSION (OSO-846). MitID refuses to run in an
@@ -200,8 +200,36 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
     showRef.current = show;
   }, [show]);
 
+  // `start` again from the prompt below, which `start` itself shows.
+  const startRef = useRef<(web?: WebStart) => Promise<void>>(async () => {});
+
+  /**
+   * ANDROID: THETA IS IN FRONT AGAIN, AND NO LINK CAME (`dismiss` with no link).
+   * The MitID tab runs in a task of its own, so it is still open behind Theta:
+   * the member came back by the icon or the app list, often after approving in
+   * the MitID app, and saw nothing, so they gave up. A link on its way arrives
+   * within a moment (the tab's own redirect also brings Theta in front), so
+   * after a pause they are told, if this flow is still open and unanswered:
+   * how to get back to the tab, or start over. Starting over keeps this
+   * attempt answerable (`earlier`), so a link from the old tab still counts.
+   */
+  const promptStillOpen = useCallback(
+    (state: string, web?: WebStart) => {
+      setTimeout(() => {
+        if (AppState.currentState !== "active" || running.current || !mitidStillOpen(getRecord(), state, Date.now())) return;
+        Alert.alert(tm.stillOpenTitle, tm.stillOpenBody, [
+          { text: tc.close, style: "cancel" },
+          { text: tm.startOver, onPress: () => void startRef.current(web) },
+        ]);
+      }, STILL_OPEN_AFTER_MS);
+    },
+    [tm, tc],
+  );
+
   const start = useCallback(
     async (web?: WebStart) => {
+      // The flow this tap began, for the prompt above.
+      let begun: string | undefined;
       // null: Android's `dismiss` with no link yet — the record waits for a late one, which `take` shows.
       const flow = async (): Promise<Outcome | null> => {
         let authorizeUrl: string, state: string;
@@ -211,6 +239,7 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
           return err instanceof ApiError && err.status === 404 ? "unavailable" : apiFailed("start", err);
         }
         setRecord({ state, userId: meId!, startedAt: Date.now(), web, earlier });
+        begun = state;
         // Fixture mode (Maestro on a simulator) cannot finish a real MitID login:
         // it skips the browser and pretends Idura answered with a code.
         if (FIXTURES) return handleReturn(`${MITID_RETURN}?code=fixture&state=${encodeURIComponent(state)}`, true)!.outcome;
@@ -244,13 +273,17 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
         // A flow that ended without taking a link forgets it — an abandoned one must not complete later.
         if (r !== null && !record?.outcome) setRecord(null);
         if (r !== null) show(r, web);
+        else if (begun) promptStillOpen(begun, web);
       } finally {
         running.current = false;
         setBusy(false);
       }
     },
-    [api, meId, handleReturn, show],
+    [api, meId, handleReturn, show, promptStillOpen],
   );
+  useEffect(() => {
+    startRef.current = start;
+  }, [start]);
 
   // Every return link, and the one that cold-started the app (kept until now).
   useEffect(() => {
@@ -270,6 +303,9 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
 
   return useMemo(() => ({ busy, start }), [busy, start]);
 }
+
+/** How long a link on its way may take after Theta is in front again, before the member is told the tab is still open. */
+const STILL_OPEN_AFTER_MS = 3000;
 
 /** `409 cprAlreadyBound` with an offer to move the verification here (OSO-1606), or null. */
 function takeoverOf(err: unknown): Outcome | null {
