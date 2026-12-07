@@ -97,7 +97,10 @@ export default defineMessages({
     // mail whether or not the address has one — there, the code signs it in.
     signupCodeSubject: "Bekræft din e-mail til Theta",
     signupCodeHeading: "Bekræft din e-mail",
-    signupCodeBody: "Skriv koden på siden, hvor du opretter din konto:",
+    signupCodeBody: "Skriv koden i Theta, på siden hvor du opretter din konto:",
+    // OSO-1741: people answered the mail with the code, thinking that confirmed it.
+    signupCodeNoReply:
+      "Du skal ikke svare på denne e-mail. Gå tilbage til Theta, og skriv koden der. Har du fået flere mails, så brug koden fra den nyeste.",
     signupCodeLifetime: (minutes: number) => `Koden virker i ${minutes} minutter og kan kun bruges én gang.`,
     signupCodeFine:
       "Har du ikke selv oprettet en konto på Theta, kan du roligt ignorere denne e-mail. Der bliver ikke oprettet nogen konto uden koden.",
@@ -322,7 +325,9 @@ export default defineMessages({
 
     signupCodeSubject: "Confirm your email for Theta",
     signupCodeHeading: "Confirm your email",
-    signupCodeBody: "Enter the code on the page where you're creating your account:",
+    signupCodeBody: "Enter the code in Theta, on the page where you're creating your account:",
+    signupCodeNoReply:
+      "There's no need to reply to this email. Go back to Theta and enter the code there. If you got more than one email, use the code from the newest.",
     signupCodeLifetime: (minutes) => `The code works for ${minutes} minutes and can only be used once.`,
     signupCodeFine:
       "If you didn't create an account on Theta yourself, you can safely ignore this email. No account is created without the code.",
@@ -565,6 +570,9 @@ export default defineMessages({
     signupCodeSubject: "Theta-mut e-mailit uppernarsaruk",
     signupCodeHeading: "E-mailit uppernarsaruk",
     signupCodeBody: "Kontomik pilersitsiffinni quppernermi kodi allaguk:",
+    // Not translated yet (OSO-1741): klPending shows the Danish.
+    signupCodeNoReply:
+      "Du skal ikke svare på denne e-mail. Gå tilbage til Theta, og skriv koden der. Har du fået flere mails, så brug koden fra den nyeste.",
     signupCodeLifetime: (minutes) => `Kodi ${klNum(minutes, "-mi", "-imi")} minuttini atuussinnaavoq ataasiaannartagaallunilu.`,
     signupCodeFine:
       "Theta-mi kontomik nammineq pilersitsisimanngikkuit e-mail una soqutiginngiinnarsinnaavat. Kodeqanngitsumik kontomik pilersitsisoqarsinnaanngilaq.",
@@ -697,5 +705,7 @@ export default defineMessages({
     "verificationAnnouncementFallback",
     "groupCreationSubject",
     "groupCreationBody",
+    "signupCodeNoReply",
+    "signupCodeBody",
   ],
 });
