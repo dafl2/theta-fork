@@ -130,9 +130,7 @@ export default defineMessages({
   en,
   // Unreviewed Greenlandic (round 4 drafts): shown in Danish until reviewed (klPending).
   // The words are cModeration's: *isertuuguk*, *peeruk*, *nalunaarsugaq*, *allattoq*.
-  // The report filters and counts came later and have no draft yet.
   kl: {
-    ...en,
     hide: "Isertuuguk",
     delete: "Peeruk",
     dismiss: "Itigartiguk",
@@ -172,6 +170,26 @@ export default defineMessages({
     closed: (closed) =>
       ({ hidden: "Theta-mit isertorneqarpoq", deleted: "Theta-mit peerneqarpoq", dismissed: "Itigartinneqarpoq" })[closed],
     noteShown: (note) => `Nalunaarsugaq: ${note}`,
+    // The report page's filter and list. "Opslag i …" as cSearch's postInGroup, Vis mere/mindre as cRichContent's.
+    filterLabel: "Nalunaarutiginninnerit takutikkit",
+    filter: (filter) =>
+      ({ open: "Ammasut", hidden: "Isertorneqartut", deleted: "Peerneqartut", dismissed: "Itigartitat", all: "Tamarmik" })[filter],
+    empty: (filter) =>
+      ({
+        open: "Nalunaarutiginninnernik ammasoqanngilaq",
+        hidden: "Imarisanik isertorneqartoqanngilaq",
+        deleted: "Imarisanik peerneqartoqanngilaq",
+        dismissed: "Nalunaarutiginninnernik itigartitanik peqanngilaq",
+        all: "Suli inatsisinik unioqqutitsinermik nalunaarutiginninneqanngilaq",
+      })[filter],
+    postIn: (group) => `Allagarsiussaq ${klCase(group, "-mi", "-imi")}`,
+    commentIn: (group) => `Oqaaseqaat ${klCase(group, "-mi", "-imi")}`,
+    reportCount: (n) => (n === 1 ? "Nalunaarutiginninneq 1" : `Nalunaarutiginninnerit ${n}`),
+    reportBy: (name, category) => `${name}: ${category}`,
+    showMore: "Takusassat ilakkit",
+    showLess: "Naatsunngortiguk",
+    pictureDescription: (n) => `Asseq ${n}:`,
+    videoDescription: (n) => `Video ${n}:`,
   },
   klPending: [
     "anonymousAuthor", "author", "closed", "delete", "deleteFor", "deleteHint", "deleteTitle", "dismiss",
