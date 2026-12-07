@@ -108,7 +108,6 @@ export default defineMessages({
     step3Title: "Isersimasut takukkit",
     step3Body: "Takkutissaaq isertoqarpallu nalunaarfigineqassaatit.",
     createLink: "Linkimi qaaqqusissutit suliariuk",
-    // Unreviewed Greenlandic (OSO-1532)
     cannotInvite: "Qaaqqusissutinut linkinik pilersitsisinnaanngilatit.",
     myLinks: "Linkitit",
     couldNotLoad: "Linkitit aaneqarsinnaanngillat.",
@@ -130,7 +129,7 @@ export default defineMessages({
     label: "Linkip aqqa (piumagaanni)",
     labelPlaceholder: "Ass. sanilikka",
     recommend: "Eqimattanik inassuteqarit",
-    membersOnly: "Ilaasortanut kisimi, inassutigineqarsinnaanngilaq",
+    membersOnly: "Taamaallaat ilaasortanut, inassutigineqarsinnaanngilaq",
     groupsFixed: "Kingusinnerusukkut eqimattat allanngortinneqarsinnaanngillat. Inassutaannaavoq - namminneq ilaasortanngussapput. eqimattallu matoqqasut suli akuersisussaapput.",
     groupsFailed: "Eqimattatit aaneqarsinnaanngillat.",
     create: "Linki pilersiguk",
@@ -139,12 +138,8 @@ export default defineMessages({
     madeNoUrl: "Linki pilersinneqarpoq - Thetamut qaaqqorusutannit assilisinnaavat.",
     linkLabel: "Qaaqqusissummut linki",
     withGroup: "Eqimattaq una aqqutigalugu Thetamut qaaqqusigit.",
-    notifySignups: "Kontomik pilersitsisoqarnerani nalunaarut",
+    notifySignups: "Kontomik pilersitsineq pillugu nalunaarut",
     notifySignupsHint: "Linki atorlugu kontomik pilersitsisoqarpat nalunaarfigineqassaatit.",
     couldNotSaveNotify: "Inissiiffik toqqorneqarsinnaanngilaq.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "cannotInvite", "couldNotSaveNotify", "membersOnly", "notifySignups", "notifySignupsHint",
-  ],
 });

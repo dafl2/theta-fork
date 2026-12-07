@@ -215,7 +215,6 @@ export default defineMessages({
   },
   kl: {
     title: "Nalunaarutit - inissiiffiit",
-    // Unreviewed Greenlandic (OSO-1339).
     overrideHeading: "Eqimattanut immikkut inissiiffik",
     chooseGroup: "Eqimattat toqqakkit",
     noGroups: "Suli eqimattani ilaasortaanngilatit.",
@@ -232,9 +231,9 @@ export default defineMessages({
     pushInactiveNote:
       "Push attaveqaammi uani ikissimanngilaq, taamaammat Push-imut attataasani quleriinni attaveqaatinut allanut nalunaarsimanitit kisimik atuupput.",
     enableOnThisDevice: "Uani ikeqqatiguk",
-    pushBlockedHow: "Assersorneqarsimapput – browserivit inissiiffiini nittartakkamut uunga akuerikkit.",
-    pushUnsupportedHow: "iPhone-imi iPad-imilu Theta siullermik Safari-mi Siammaruk aqqutigalugu saqqaanut ilanngukkiuk.",
-    pushAppHow: "Theta oqarasuaatip inissiiffiini nalunaarutinik nassiussisinnaatitaanersoq misissoruk, app-ilu ammaqqiguk.",
+    pushBlockedHow: "Mattussaavutit - nittartakkavit browseriata inissiiffiini akuerissavatit.",
+    pushUnsupportedHow: "iPhone-mi iPad-imilu angerlarsimaffinnit Theta aatsaat ilanngussinnaavat Safarimi Del-menu aqqutigalugu.",
+    pushAppHow: "Theta oqarasuaatip inissiiffiini nalunaarutinik nassiussisinnaatitaanersoq misissoruk, app-ilu ammaqqillugu.",
     columnPush: "Push",
     columnEmail: "E-mail",
     // Unreviewed Greenlandic (2026-11-11, OSO-1298): *app-imi* as in
@@ -286,7 +285,7 @@ export default defineMessages({
 
     quietHoursHeading: "Akunnerit nipaatsut",
     quietHoursIntro: "Piffissami matumani push-nalunaaruteqassanngilaq",
-    quietHoursToggle: "Akunnerit nipaatsut ikikkit",
+    quietHoursToggle: "Akunnerit nipaallisimaarfiit",
     from: "Aallartiffia",
     to: "Naaffia",
     hourOption: (hh) => `nal. ${hh}:00`,
@@ -300,7 +299,7 @@ export default defineMessages({
     newsHint:
       "E-mail tigusaqassaatit, nutaamik saqqummiussigaangatta imaluunniit suliniummi pingaarutilimmik allanngortitsigaangatta. Qaammammut marloriarluni annerpaamik. Qaqugukkulluunniit qamissinnaavat.",
 
-    overridesHeading: "Eqimattat namminneq inissiiffeqartut",
+    overridesHeading: "Eqimattat namminneq inissiiffillit",
     overridesIntro: "Eqimattanut ataatsinut nalunaarutinut inissiiffiit allanngortikkusuppigit?",
     unknownGroup: "Eqimattaq ilisimaneqanngitsoq",
     channelInherit: "Inissiiffikka malillugit",
@@ -318,9 +317,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "columnInApp", "editOverride", "inAppFor", "overridesHeading", "pushAppHow",
-    "pushMeans", "emailMeans", "inAppMeans", "allOffNote",
-    "pushBlockedHow", "pushUnsupportedHow", "quietHoursHeading", "quietHoursToggle",
-    "newsHeading", "newsToggle", "newsHint",
+    "pushMeans", "emailMeans", "inAppMeans", "allOffNote", "quietHoursHeading", "newsHeading",
+    "newsToggle", "newsHint",
   ],
 });

@@ -77,7 +77,6 @@ export default defineMessages({
     modeText: "Allagaq",
     modeVoice: "Nipi",
     placeholder: "Theta maannamut qanoq isumaqarfigaajuk?",
-    // Unreviewed Greenlandic (OSO-1339). As cKrea.
     removePhoto: (n: number) => `Asseq ${n} peeruk`,
     addImage: "Assimik ilanngussigit",
     orPaste: "· imaluunniit Ctrl+V atorlugu ikkuguk",
@@ -93,8 +92,4 @@ export default defineMessages({
     keepWriting: "Allannerit nangiguk",
     sendClientInfo: (info) => `Paasissutissat teknikkimut tunngasut ilanngullugit nassiukkit: ${info}`,
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "removePhoto", "underDevelopment",
-  ],
 });

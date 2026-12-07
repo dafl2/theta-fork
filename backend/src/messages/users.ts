@@ -64,8 +64,8 @@ export default defineMessages({
       "Theta-mi aqutsisuuvutit kingulleq. Kontot peertinnagu alla " +
       "aqutsisunngortiguk.",
     invalidLocation: "Inissiiffik atorsinnaanngitsoq.",
-    invalidLink: "Nittartakkap najugaa allaguk, soorlu eksempel.dk.",
-    linkTooLong: (n) => `Najugaq takivallaarpoq (annerpaamik naqinnerit ${n}).`,
+    invalidLink: "Nittartakkap sumiiffia allaguk, assersuutigalugu assersuut.dk.",
+    linkTooLong: (n) => `Sumiiffia takivallaarpoq (naqinnerit ${n} amerlanerpaamik).`,
     tooManyLinks: (n) => `Linkit ${n} sinnerlugit pisinnaanngilatit.`,
 
     exportAlreadyOrdered: "Zip-filimik qinnuteqareerputit. Piareerpat e-mailimik pissaatit.",
@@ -78,11 +78,6 @@ export default defineMessages({
 
     searchTypesEmpty: "Suussuseq minnerpaamik ataaseq taaguk, imaluunniit uuttuut ilanngunnagu.",
     searchUnknownType: (type) => `Suussuseq ilisimaneqanngitsoq: ${type}.`,
-    // Unreviewed Greenlandic
     searchPerTypeNoCursor: "perType quppernermik ataatsimik tunniussivoq, cursor atorlugu qupperneqarsinnaanngilaq.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "invalidLink", "linkTooLong", "searchPerTypeNoCursor", "tooManyLinks",
-  ],
 });
