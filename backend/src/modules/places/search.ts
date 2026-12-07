@@ -21,6 +21,7 @@ import { roundPoint, type Point } from "./areas.ts";
 
 const TIMEOUT_MS = 5_000;
 const MAX_HITS = 8;
+const PIN_KINDS = ["entrance", "unit", "street"];
 
 // UTM zone 32N on GRS80 (ETRS89, within a metre of WGS84 here) back to
 // degrees: Krüger's series to the third order, far finer than a pin's six decimals.
@@ -91,6 +92,11 @@ export async function searchPlaces(q: string, fetchImpl: typeof fetch = fetch): 
 
   const hits: PlaceHit[] = [];
   for (const raw of matches) {
+    // An address (`entrance`, `unit`) or a road, whose point is its middle: a
+    // town or an area would be a pin anywhere inside it, and the pin picker
+    // offers areas as areas already.
+    const refs = (raw as { refs?: Record<string, unknown> } | null)?.refs ?? {};
+    if (!PIN_KINDS.some((kind) => kind in refs)) continue;
     const label = (raw as { result?: unknown } | null)?.result;
     const coordinates = (raw as { point?: { coordinates?: unknown } } | null)?.point?.coordinates;
     // Six decimals, as a stored pin is (roundPoint): a picked hit then equals what is saved.

@@ -89,6 +89,16 @@ describe("searchPlaces", () => {
     expect(hits.map((h) => h.label)).toEqual(["Rådhuspladsen 1, 1550 København V"]);
   });
 
+  it("keeps addresses and roads, not towns or areas", async () => {
+    const [first] = JSON.parse(FIXTURE).matches;
+    const as = (kind: string, result: string) => ({ ...first, ref: { kind, id: "x" }, refs: { [kind]: "x" }, result });
+    const body = JSON.stringify({
+      matches: [as("city", "Odense C"), as("kommune", "Odense"), as("postcode", "5000"), as("street", "Vestergade, 5000 Odense C"), as("unit", "Vestergade 1, 1. th, 5000 Odense C"), first],
+    });
+    const hits = await searchPlaces("Odense", ok(body) as unknown as typeof fetch);
+    expect(hits.map((h) => h.label)).toEqual(["Vestergade, 5000 Odense C", "Vestergade 1, 1. th, 5000 Odense C", "Rådhuspladsen 1, 1550 København V"]);
+  });
+
   it("returns [] when nothing matches", async () => {
     expect(await searchPlaces("Xyzzy", ok(JSON.stringify({ input: "Xyzzy", matches: [] })) as unknown as typeof fetch)).toEqual([]);
   });
