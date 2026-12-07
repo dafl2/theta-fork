@@ -70,7 +70,7 @@ export default defineMessages({
     and: "aamma",
     failedCancelled: "Uppernarsaaneq unitsippat. Kissaatigigukku misileeqqissinnaavutit.",
     failedTaken: "Ilaasortaaneq Theta-mi kontomut allamut atareerpoq.",
-    failedOther: "Uppernarsaaneq iluatsinngilaq. Erniinnaq misileeqqikkina.",
+    failedOther: "Uppernarsaaneq iluatsinngilaq. Sivikitsumik utaqqigit misileeqqillutillu.",
     dismiss: "Nalunaarut matuguk",
     badgeTitle: (shortName) => `${klCase(shortName, "-mit", "-imit")} uppernarsarneqarpoq`,
     sectionHeading: "Ilaasortaaffiit",

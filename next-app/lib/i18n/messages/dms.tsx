@@ -299,7 +299,7 @@ export default defineMessages({
     searchingMessages: "Oqariartuutini ujaasisoqarpoq…",
     searchFailed: "Oqariartuutini ujaasisoqarsinnaanngilaq",
     messageHits: (n, more) => (more ? `Oqariartuutit ${n} sinnerlugit` : n === 1 ? "Oqariartuut 1" : `Oqariartuutit ${n}`),
-    messageGone: "Oqariartuut peereersimavoq",
+    messageGone: "Oqariartuut piujunnaarpoq",
     showLabel: "Oqaloqatigiinnerit takutikkit",
     noMatches: "Oqaloqatigiinnernik naapertuuttoqanngilaq",
     noUnread: "Oqariartuutinik atuarneqanngitsunik peqanngilaq",
@@ -375,7 +375,7 @@ export default defineMessages({
     notFound: "Oqaloqatigiinneq pinngilaq",
     threadFailed: "Oqaloqatigiinneq aaneqarsinnaanngilaq. Misileeqqigit.",
     loadOlder: "Oqariartuutit pisoqaanerusut aakkit",
-    loadNewer: "Hent nyere beskeder",
+    loadNewer: "Oqariartuutit nutaanerusut aakkit",
 
     replyingTo: (name) => `Akineqartoq: ${name}`,
     // Unreviewed Greenlandic (OSO-1698).
@@ -383,17 +383,17 @@ export default defineMessages({
     cancelReply: "Akissut unitsiguk",
     // Unreviewed Greenlandic (OSO-1698).
     quoteGone: "Oqariartuut peerneqarpoq",
-    quoteNoWords: "Ilanngussaq",
+    quoteNoWords: "Kakkiussaq",
     // Unreviewed Greenlandic (OSO-1698).
     repliedYouTo: (to) => `${to} akivat`,
-    repliedToYou: (from) => `${from}-p akivaatit`,
-    repliedTo: (from, to) => `${from}-p ${to} akivaa`,
+    repliedToYou: (from) => `${klCase(from, "-p", "-ip")} akivaatit`,
+    repliedTo: (from, to) => `${klCase(from, "-p", "-ip")} ${to} akivaa`,
     repliedYouSelf: "Imminut akivutit",
     repliedSelf: (from) => `${from} imminut akivoq`,
     repliedGoneYou: "Oqariartuut akivat",
-    repliedGone: (from) => `${from}-p oqariartuut akivaa`,
-    quoteLabel: (to, text) => `Akissut, ${to}: ${text}`,
-    quoteLabelYou: (text) => `Akissut, illit: ${text}`,
+    repliedGone: (from) => `${klCase(from, "-p", "-ip")} oqariartuut akivaa`,
+    quoteLabel: (to, text) => `${klCase(to, "-mut", "-imut")} akissut: ${text}`,
+    quoteLabelYou: (text) => `Ilinnut akissut: ${text}`,
 
     composerPlaceholder: "Oqariartuummik allagit",
     composerLabel: "Oqariartuummik allagit",

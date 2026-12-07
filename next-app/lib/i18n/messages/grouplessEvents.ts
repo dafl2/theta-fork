@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /**
  * OSO-1643, events with no group: the form's Begivenhedstype "Personlig"
@@ -60,33 +60,34 @@ export default defineMessages({
     youWereRemoved: "The organisers have removed you from this event, so you can't sign up.",
     findAttendee: "Find someone attending",
   },
-  // Not yet translated: shown in Danish (klPending).
+  // Unreviewed Greenlandic (round 4 drafts): shown in Danish until reviewed (klPending).
   kl: {
-    eventType: "Begivenhedstype",
-    personal: "Personlig",
-    groupEvent: "Gruppebegivenhed",
-    eventTypeInfo: "Hvad er forskellen?",
+    eventType: "Pisussap suussusia",
+    personal: "Namminerisaq",
+    groupEvent: "Eqimattami pisussaq",
+    eventTypeInfo: "Qanoq assigiinngissuteqarpat?",
     personalExplained:
-      "Personlig: Du er selv arrangør, og begivenheden hører ikke til en gruppe. Alle med linket kan se den og tilmelde sig, og du vælger, om den også vises på Theta.",
+      "Namminerisaq: Illit nammineq aaqqissuussisuuvutit, pisussarlu eqimattamut atanngilaq. Linkimik pigisallit tamarmik takusinnaavaat nalunaarsinnaallutillu, Theta-milu aamma takutinneqassanersoq illit aalajangissavat.",
     groupEventExplained:
-      "Gruppebegivenhed: Begivenheden hører til en af dine grupper, og gruppens medlemmer kan se den og tilmelde sig.",
-    groupSearch: "Søg efter en gruppe",
-    visibility: "Hvem kan finde den?",
-    linkOnly: "Kun dem med linket",
-    showOnTheta: "Vis på Theta",
-    visibilityNote: "Kun dem med linket kan finde begivenheden, medmindre du viser den på Theta.",
-    removeFromEvent: "Fjern fra begivenheden",
-    removeNamed: (name) => `Fjern ${name} fra begivenheden`,
-    removeTitle: (name) => `Fjern ${name} fra begivenheden?`,
-    removeBody: "Personen kan ikke tilmelde sig igen eller være med i diskussionen. Du kan fortryde det under Fjernet.",
-    removing: "Fjerner...",
-    removedTab: "Fjernet",
-    noneRemoved: "Du har ikke fjernet nogen.",
-    undo: "Fortryd",
-    undoNamed: (name) => `Fortryd at ${name} blev fjernet`,
-    failed: "Det lykkedes ikke. Prøv igen.",
-    youWereRemoved: "Arrangørerne har fjernet dig fra begivenheden, så du kan ikke tilmelde dig.",
-    findAttendee: "Find en deltager",
+      "Eqimattami pisussaq: Pisussaq eqimattavit ilaannut atavoq, eqimattallu ilaasortaasa takusinnaavaat nalunaarsinnaallutillu.",
+    groupSearch: "Eqimattamik ujarlerit",
+    visibility: "Kikkut nassaarisinnaavaat?",
+    linkOnly: "Linkimik pigisallit kisimik",
+    showOnTheta: "Theta-mi takutiguk",
+    visibilityNote: "Linkimik pigisallit kisimik pisussaq nassaarisinnaavaat, Theta-mi takutinngikkukku.",
+    removeFromEvent: "Pisussamit peeruk",
+    // The icon button's name: its title's words first (WCAG 2.5.3).
+    removeNamed: (name) => `Pisussamit peeruk: ${name}`,
+    removeTitle: (name) => `${name} pisussamit peerniarpiuk?`,
+    removeBody: "Inuk nalunaaqqissinnaanngilaq oqallinnermilu peqataasinnaanani. Peerneqartut ataanni peqqissimisinnaavutit.",
+    removing: "Peerneqarpoq...",
+    removedTab: "Peerneqartut",
+    noneRemoved: "Peerneqartoqanngilaq.",
+    undo: "Peqqissimigit",
+    undoNamed: (name) => `Peqqissimigit: ${klCase(name, "-p", "-ip")} peerneqarnera`,
+    failed: "Iluatsinngilaq. Misileeqqigit.",
+    youWereRemoved: "Aaqqissuussisut pisussamit peerpaatsit, taamaattumik nalunaarsinnaanngilatit.",
+    findAttendee: "Peqataasumik ujarlerit",
   },
   // Greenlandic not yet reviewed: shown in Danish.
   klPending: [

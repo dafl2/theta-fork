@@ -189,12 +189,12 @@ export default defineMessages({
     youAreInvitedTo: "Uunga qaaqqusaavutit:",
     invitedBy: "Qaaqqusisoq:",
     signInToTheta: "Theta-mut iserit",
-    newToTheta: "Theta-mi nutaaviit? Kontomik pilersitsigit",
+    newToTheta: "Theta-mi nutaajuvit? Kontomik pilersitsigit",
     acceptInvitation: "Qaaqqusissut akueriuk",
     noThanks: "Naamik, qujanaq",
     // Unreviewed Greenlandic: *uppernarsaruk* as in the MitID texts.
-    mitidRequiredTitle: "Eqimattat kinaanerit uppernarsarnissaanik piumasaqarput",
-    mitidRequiredBody: "MitID atorlugu kinaanerit uppernarsaruk",
+    mitidRequiredTitle: "Eqimattap uppernarsarneqarsimanissat piumasaraa",
+    mitidRequiredBody: "Illiunerit MitID atorlugu uppernarsaruk",
 
     invitedTo: (group) => `Uunga qaaqqusaavutit: ${group}`,
     ogDescription: "Ilaasortanngorniarlutit linki tooruk.",

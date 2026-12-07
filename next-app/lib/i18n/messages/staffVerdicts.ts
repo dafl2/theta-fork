@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 import type { AdminContentReport } from "@/lib/api/contentReports";
 
 type ContentState = AdminContentReport["contentState"];
@@ -90,8 +90,49 @@ export default defineMessages({
     noteShown: (note: string) => `Note: ${note}`,
   },
   en,
-  // Not yet translated: Greenlandic readers see the Danish (`klPending`).
-  kl: { ...en },
+  // Unreviewed Greenlandic (round 4 drafts): shown in Danish until reviewed (klPending).
+  // The words are cModeration's: *isertuuguk*, *peeruk*, *nalunaarsugaq*, *allattoq*.
+  kl: {
+    hide: "Isertuuguk",
+    delete: "Peeruk",
+    dismiss: "Itigartiguk",
+    unhide: "Takuteqqiguk",
+    hideTitle: "Theta sinnerlugu isertuuguk",
+    deleteTitle: "Theta sinnerlugu peeruk",
+    dismissTitle: "Nalunaarutiginninneq itigartiguk",
+    unhideTitle: "Takuteqqiguk",
+    hideHint:
+      "Allattup kisimi suli takusinnaavaa. Eqimattap aqutsisuisa takuteqqissinnaanngilaat. Allattoq, eqimattap aqutsisui nalunaarutiginnittullu nalunaarfigineqassapput.",
+    deleteHint:
+      "Tamanut peerneqassaaq. Assinga ataaniittoq Theta-p toqqortarissavaa. Allattoq, eqimattap aqutsisui nalunaarutiginnittullu nalunaarfigineqassapput.",
+    dismissHint: "Imarisaq peerneqassanngilaq. Nalunaarutiginnittut ilisimatinneqassapput Theta-p taanna peernianngikkaa.",
+    unhideHint: "Eqimattami takuneqarsinnaaleqqissaaq. Nalunaarfigineqartoqassanngilaq.",
+    noteLabel: "Nalunaarsugaq (piumagaanni)",
+    noteHint: "Allattup eqimattallu aqutsisuisa nalunaarsugaq takussavaat. Nalunaarutiginnittunit takuneqassanngilaq.",
+    failed: "Iluatsinngilaq. Misileeqqigit.",
+    // The buttons' names: the button's own word first (WCAG 2.5.3).
+    hideFor: (what) => `Isertuuguk: ${what}`,
+    deleteFor: (what) => `Peeruk: ${what}`,
+    dismissFor: (what) => `Itigartiguk: ${what} pillugu nalunaarutiginninneq`,
+    unhideFor: (what) => `Takuteqqiguk: ${what}`,
+    thePost: "allagarsiussaq",
+    theComment: "oqaaseqaat",
+    author: (name) => `${klCase(name, "-mit", "-imit")} allanneqarpoq`,
+    anonymousAuthor: "Ateqanngitsumit allanneqarpoq",
+    reported: "Nalunaarutigineqartoq",
+    noCopy: "Assingaqanngilaq: Theta-p assinginik toqqorsilernera sioqqullugu imarisaq piujunnaarsimavoq.",
+    state: (state) =>
+      ({
+        visible: "Eqimattami takuneqarsinnaavoq",
+        hidden: "Eqimattamit isertorneqarpoq",
+        staffHidden: "Theta-mit isertorneqarpoq",
+        deleted: "Peerneqarpoq",
+        gone: "Eqimattaq peqatigalugu piujunnaarpoq",
+      })[state],
+    closed: (closed) =>
+      ({ hidden: "Theta-mit isertorneqarpoq", deleted: "Theta-mit peerneqarpoq", dismissed: "Itigartinneqarpoq" })[closed],
+    noteShown: (note) => `Nalunaarsugaq: ${note}`,
+  },
   klPending: [
     "anonymousAuthor", "author", "closed", "delete", "deleteFor", "deleteHint", "deleteTitle", "dismiss",
     "dismissFor", "dismissHint", "dismissTitle", "failed", "hide", "hideFor", "hideHint", "hideTitle",
