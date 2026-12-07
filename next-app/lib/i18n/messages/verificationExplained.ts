@@ -123,5 +123,8 @@ export default defineMessages({
   },
   klPending: [
     "data6Body",
+    "data2Title",
+    "data2Body",
+    "data4Body",
   ],
 });

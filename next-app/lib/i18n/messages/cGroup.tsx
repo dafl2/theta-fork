@@ -172,11 +172,11 @@ export default defineMessages({
     groupCardFor: (name) => `Eqimattap allagartaa: ${name}`,
 
     sortGroups: "Eqimattat tulleriiaakkit",
-    sortGroupsBy: (order: string) => `Eqimattat ${klCase(order, "-mut", "-imut")} immikkoortitikkit`,
+    sortGroupsBy: (order: string) => `Eqimattat tulleriiaakkit: ${order}`,
     // Unreviewed Greenlandic (2026-11-05, OSO-1430): "Anbefalet" from Ordbogen's
     // *anbefale* = innersuussivoq; "kun offentlige" as the glossary's
     // *tamanut ammasut* + *kisimi* ("Kun for medlemmer": Ilaasortanut kisimi).
-    sortGroupsByPublic: (order: string) => `Eqimattat ${klCase(order, "-mut", "-imut")} immikkoortitikkit, tamanut ammasut kisiisa`,
+    sortGroupsByPublic: (order: string) => `Eqimattat tulleriiaakkit: ${order}, tamanut ammasut kisiisa`,
     sortRecommended: "Innersuussat",
     sortLargest: "Annerpaat",
     sortNewest: "Nutaanerpaat",

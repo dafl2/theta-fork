@@ -192,8 +192,8 @@ export default defineMessages({
     heldHeading: "Uppernarsarneqarnissannik utaqqineq",
     heldGroup: (group: string) => `${klCase(group, "-mi", "-imi")} ilaasortanngornissannik kissaateqarnerit`,
     undo: "Peqqissimigit",
-    undoJoin: (group: string) => `${klCase(group, "-mi", "-imi")} ilaasortanngorniarnerit peqqissimissutigiuk`,
-    undoCreation: (name: string) => `${klCase(name, "-mik", "-imik")} pilersitsineq peqqissimissutigiuk`,
+    undoJoin: (group: string) => `Peqqissimigit: ${klCase(group, "-mi", "-imi")} ilaasortanngorniarnerit`,
+    undoCreation: (name: string) => `Peqqissimigit: ${klCase(name, "-mik", "-imik")} pilersitsineq`,
     undoFailed: "Peqqissimissutigineqarsinnaanngilaq. Misileeqqigit.",
     heldGroupCreation: (name: string) => `${klCase(name, "-mik", "-imik")} pilersitsineq`,
     heldFooter: "Uppernarsarneqarniariaruit immineerluni aaqqissaaq.",
@@ -212,5 +212,6 @@ export default defineMessages({
   klPending: [
     "heldConversationJoin", "heldConversation", "joinedConversationToast", "undoConversationJoin",
     "heldCreation",
+    "consentLabel",
   ],
 });

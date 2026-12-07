@@ -580,7 +580,7 @@ export default defineMessages({
     eventSignupNewFine: (hours) =>
       `Linki ${klNum(hours, "-mi", "-imi")} nalunaaquttap akunnerini atuutissaaq. Nammineq nalunaarsimanngikkuit e-maili unitsiinnassavat. Susoqarnavianngilaq.`,
     eventSignupExistingFine: (minutes) =>
-      `Linki ${klNum(minutes, "-p", "-ip")} minuttiini atuuttarpoq ataasiaannartagaallunilu. Nammineerlutit nalunaarsimanngikkuit e-maili una unitsiinnariuk.`,
+      `Linki ${klNum(minutes, "-mi", "-imi")} minuttini atuuttarpoq ataasiaannartagaallunilu. Nammineerlutit nalunaarsimanngikkuit e-maili una unitsiinnariuk.`,
 
     // OSO-1499, drafted 2026-11-12, code lines OSO-1554; owed a review round.
     groupCreationSubject: (group) => `${klCase(group, "-mi", "-imi")} eqimattamut nutaamut peqataanerit uppernarsaruk`,
@@ -628,7 +628,7 @@ export default defineMessages({
     verificationAnnouncementHeading: "Uppernarsaaneq piumasaqaataalissaaq",
     verificationAnnouncementBody: (date) =>
       `${klCase(date, "-mit", "-imit")} Thetami kinaaneri uppernarsarsimasussaapput tamarmik ilanngussamik, ` +
-      "oqaaseqaammik, qisuariaammik oqariartuummillu allassagunik gruppemilu ilaasortanngorlutik. Uppernarsarneqanngikkaluarlutit suli atuarsinnaavutit.",
+      "oqaaseqaammik, qisuariaammik oqariartuummillu allassagunik eqimattamilu ilaasortanngorlutik. Uppernarsarneqanngikkaluarlutit suli atuarsinnaavutit.",
     // Placeholders for the translator (OSO-1577): klPending, so readers get the Danish.
     verificationAnnouncementPassedSubject: "Theta-mi peqataaniaruit uppernarsarneqarsimassaatit",
     verificationAnnouncementPassedHeading: "Uppernarsaaneq piumasaqaataalissaaq",
@@ -643,7 +643,7 @@ export default defineMessages({
       "kinaassutsippit uppernarsaataa inuttut normortalik. Tassani aamma normu ataasiaannartagaq kisiat toqqortarparput " +
       "normutaviaanngitsoq.",
     verificationAnnouncementAdmins: (date) =>
-      `Eqimattamik aqutsisuuvit? ${klCase(date, "-mit", "-imit")} ilaasortanik akuersisinnaanngilat, peersisinnaanngilatit ` +
+      `Eqimattamik aqutsisuuvit? ${klCase(date, "-mit", "-imit")} ilaasortanik akuersisinnaanngilatit, peersisinnaanngilatit ` +
       "uppernarsarneqartinnallu imarisami eqimattamilu inissiiffissanik allanngortitsisinnaanak.",
     verificationAnnouncementWhyTitle: "Sooq uppernarsaaneq pisariaqarpa?",
     verificationAnnouncementWhy:
@@ -693,5 +693,10 @@ export default defineMessages({
     "verificationAnnouncementPassedAdmins", "verificationAnnouncementPassedBody",
     "verificationAnnouncementPassedHeading", "verificationAnnouncementPassedSubject",
     "staffDmReportBody",
+    "verificationAnnouncementHash",
+    "verificationAnnouncementData",
+    "verificationAnnouncementFallback",
+    "groupCreationSubject",
+    "groupCreationBody",
   ],
 });

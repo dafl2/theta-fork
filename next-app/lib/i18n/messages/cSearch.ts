@@ -42,7 +42,7 @@ export default defineMessages({
     postInGroup: (group) => `Allagarsiussaq ${klCase(group, "-mi", "-imi")}`,
     // Unreviewed Greenlandic (OSO-1583): "kommentar" is the glossary's oqaaseqaat.
     commentInGroup: (group) => `Oqaaseqaat ${klCase(group, "-mi", "-imi")}`,
-    commentOn: (post) => `“${post}”-imut oqaaseqaat`,
+    commentOn: (post) => `“${post}”${klCase(post, "-mut", "-imut").slice(post.length)} oqaaseqaat`,
     group: "Eqimattaq",
     event: "Pisussaq",
     anonymous: "Ateqanngitsoq",

@@ -213,8 +213,8 @@ export default defineMessages({
     heldGroupsIntro: "Peqatigiinnerit makku uppernarsarneqariaruit pilersinneqassapput:",
     meetingHeading: "MitID atornagu uppernarsaaneq",
     withdraw: "Peqqissimigit",
-    withdrawJoin: (group) => `${klCase(group, "-mut", "-imut")} ilaasortanngorniarnerit peqqissimissutigiuk`,
-    withdrawGroup: (name) => `${klCase(name, "-mik", "-imik")} pilersitsiniarneq peqqissimissutigiuk`,
+    withdrawJoin: (group) => `Peqqissimigit: ${klCase(group, "-mut", "-imut")} ilaasortanngorniarnerit`,
+    withdrawGroup: (name) => `Peqqissimigit: ${klCase(name, "-mik", "-imik")} pilersitsiniarneq`,
     withdrawFailed: "Peqqissimissutigineqarsinnaanngilaq. Misileeqqigit.",
     // After MitID
     joinedGroups: "Maanna uani ilaasortaavutit:",
@@ -241,4 +241,6 @@ export default defineMessages({
     dmReadOnly: "Akissuteqarniaruit uppernarsarneqaqqaartariaqarputit.",
     dmVerify: "Uppernarsartigit",
   },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: ["consentLabel"],
 });

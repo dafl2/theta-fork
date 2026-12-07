@@ -148,7 +148,7 @@ export default defineMessages({
     dismiss: "Matujuk",
 
     organizedBy: (names) => `Aaqqissuussisoq: ${names}`,
-    seatsLeft: (n) => (n === 1 ? "Inissat nunngutaat" : `${klNum(n, "-t", "-it")} inissat nunngutaat`),
+    seatsLeft: (n) => `${klNum(n, "-t", "-it")} inissat nunngutaat`,
     youAreInterested: "Soqutiginnittutut nalunaarsorneqarputit",
     signUpInterested: "Soqutiginnittutut nalunaarsoringa",
     signingUpAs: "Ateq una atorlugu nalunaarniarputit:",

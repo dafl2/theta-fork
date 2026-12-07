@@ -342,7 +342,7 @@ export default defineMessages({
     addCard: "+ Allakkamik ilanngussigit",
     editCard: (title) => `${title} aaqqissoruk`,
     // Unreviewed Greenlandic (OSO-1339): starts with the button's own words, as it must (WCAG 2.5.3).
-    showMoreOf: (title) => `${klCase(title, "-mi", "-imi")} amerlanerit takutikkit`,
+    showMoreOf: (title) => `Amerlanerit takukkit: ${title}`,
     showLessOf: (title) => `Naalisiguk: ${title}`,
     info: "Piviusut",
     parentGroup: "Eqimattaq pingaarneq",

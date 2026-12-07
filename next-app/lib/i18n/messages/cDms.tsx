@@ -98,8 +98,8 @@ export default defineMessages({
     dismissReport: "Nalunaarutiginninneq itigartiguk",
     // Unreviewed Greenlandic (OSO-1339): built from existing kl words, the button's own words first. "pillugu" = about,
     // "-p/-ip … nalunaarutiginninnera" = their report (as `reported`).
-    markHandledOf: (name) => `${klCase(name, "-mik", "-imik")} nalunaarutiginninneq suliarineqareersimasutut nalunaaqutseruk`,
-    dismissReportOf: (name) => `${klCase(name, "-p", "-ip")} nalunaarutigineqarnera itigartiguk`,
+    markHandledOf: (name) => `Suliarineqareersutut nalunaaqutseruk: ${klCase(name, "-p", "-ip")} nalunaarutigineqarnera`,
+    dismissReportOf: (name) => `Nalunaarutiginninneq itigartiguk: ${klCase(name, "-p", "-ip")} nalunaarutigineqarnera`,
     markHandledBy: (name) =>
       `Suliarineqareersutut nalunaaqutseruk: ${klCase(name, "-p", "-ip")} nalunaarutiginninnera`,
     dismissReportBy: (name) => `${klCase(name, "-mi", "-imi")} nalunaarutiginninneq itigartiguk`,

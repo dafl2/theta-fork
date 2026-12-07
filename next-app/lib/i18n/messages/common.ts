@@ -141,4 +141,6 @@ export default defineMessages({
     languageEnglish: "English",
     languageGreenlandic: "Kalaallisut",
   },
+  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
+  klPending: ["signOutUnconfirmed"],
 });

@@ -86,5 +86,5 @@ export default defineMessages({
     loadFailed: "Ilaasortaaffiit aaneqarsinnaanngillat.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: ["removeConfirmBody"],
+  klPending: ["removeConfirmBody", "failedOther"],
 });
