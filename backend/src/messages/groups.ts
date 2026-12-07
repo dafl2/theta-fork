@@ -12,6 +12,10 @@ export default defineMessages({
     groupNotFound: "Gruppen blev ikke fundet.",
     onlyParentAdminsCreateSubgroups:
       "Kun forældregruppens administratorer kan oprette undergrupper.",
+    listedGroupsPerDay: (n: number) =>
+      `Du kan højst oprette ${n} offentlige eller private grupper i døgnet. Prøv igen senere.`,
+    hiddenGroupsPerDay: (n: number) =>
+      `Du kan højst oprette ${n} skjulte grupper i døgnet. Prøv igen senere.`,
     onlyAdminsChangeSettings: "Kun gruppens administratorer kan ændre indstillingerne.",
     onlyAdminsDelete: "Kun gruppens administratorer kan slette gruppen.",
     deleteSubgroupsFirst: "Slet eller flyt gruppens undergrupper, før du sletter gruppen.",
@@ -100,6 +104,10 @@ export default defineMessages({
     groupNotFound: "Group not found.",
     onlyParentAdminsCreateSubgroups:
       "Only the parent group's admins can create subgroups.",
+    listedGroupsPerDay: (n) =>
+      `You can create at most ${n} public or private groups a day. Try again later.`,
+    hiddenGroupsPerDay: (n) =>
+      `You can create at most ${n} hidden groups a day. Try again later.`,
     onlyAdminsChangeSettings: "Only the group's admins can change the settings.",
     onlyAdminsDelete: "Only the group's admins can delete the group.",
     deleteSubgroupsFirst: "Delete or move the group's subgroups before you delete the group.",
@@ -183,6 +191,11 @@ export default defineMessages({
     groupNotFound: "Eqimattaq nassaarineqanngilaq.",
     onlyParentAdminsCreateSubgroups:
       "Angajoqqaat eqimmattaanni aqutsisut kisimik eqimmattat ataaniittunik pilersitsisinnaapput.",
+    // Draft, not yet through a kl review round; klPending.
+    listedGroupsPerDay: (n) =>
+      `Ullormut eqimattat annerpaamik ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
+    hiddenGroupsPerDay: (n) =>
+      `Ullormut eqimattat isertorlugit annerpaamik ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
     onlyAdminsChangeSettings: "Eqimattat aqutsisuisa kisimik inissiiffiit allanngortissinnaavaat.",
     onlyAdminsDelete: "Eqimattat aqutsisuisa kisimik eqimattat peersinnaavaat.",
     deleteSubgroupsFirst: "Eqimmatta peertinnagit eqimmattat ataaniittut piikkit nuutillugilluunniit.",
@@ -267,7 +280,7 @@ export default defineMessages({
     "ancestorOrParent", "audienceTopLevel", "cannotPromoteSuspended", "cannotSuspendStaff",
     "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
     "followPublicOnly", "groupChatInCall", "groupCreationCodeInvalid", "groupCreationLinkInvalid",
-    "groupReportDuplicate", "invalidInviteeEmail", "latLngTogether", "memberSuspended",
+    "groupReportDuplicate", "hiddenGroupsPerDay", "invalidInviteeEmail", "latLngTogether", "listedGroupsPerDay", "memberSuspended",
     "moveNeedsBothAdmin", "noRightToInvite", "notParentMemberFlip", "notSuspended",
     "onlyAdminsDeleteGroupChat", "onlyParentGroupsBroadcast",
     "personalLinkMembersOnly", "pinOutsideDenmark", "rejoinAfterSuspension",

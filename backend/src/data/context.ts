@@ -214,16 +214,14 @@ export async function cancellable<T>(
  * `request.data()` and a write done in another protects nothing.
  */
 /**
- * THE REGISTRY IS EMPTY TODAY. Its only entry was the remote-account
- * subscription cap, and that feature was removed (ruling O-23); the mechanism
- * is kept because the next cap will need it and because
- * `src/http/idempotency.ts` reasons against it. `LockScopeId` is therefore
- * `never` until an entry is added, which is the honest type: with no declared
- * namespace there is no valid call, and adding one line here re-enables the
- * function without weakening the "every caller declares its own namespace"
- * rule above.
+ * THE REGISTRY. Its first entry was the remote-account subscription cap,
+ * removed with that feature (ruling O-23); the per-day group caps
+ * (2026-12-07) are the next. Every caller declares its own namespace here.
  */
-export const LockScope = {} as const satisfies Record<string, number>;
+export const LockScope = {
+  /** The per-day caps on new groups (`POST /groups`, and a Skjult group made listed). */
+  groupCreation: 1,
+} as const satisfies Record<string, number>;
 
 export type LockScopeId = (typeof LockScope)[keyof typeof LockScope];
 
