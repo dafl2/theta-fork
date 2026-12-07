@@ -191,6 +191,12 @@ export const QUEUES = {
    * (OSO-1655, experiment `calls`) — `call-sweep.ts`. Every minute.
    */
   callSweep: "theta.call-sweep",
+  /**
+   * The operator's morning mail: every feedback and request for the
+   * verification meeting since the last one (`notifications/operator-digest.ts`).
+   * Weekdays at 08:30.
+   */
+  operatorDigest: "theta.operator-digest",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

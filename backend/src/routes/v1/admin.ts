@@ -42,7 +42,6 @@ import { withLocale, t } from "../../lib/i18n.ts";
 import { displayName } from "../../modules/users/display-name.ts";
 import { avatarObject } from "../../http/serialize.ts";
 import { serializeAdminStats } from "../../modules/discovery/serialize.ts";
-import { notifyFeedbackReceived } from "../../modules/feedback/alert.ts";
 import {
   pushRepliesToLinear,
   syncLinearStates,
@@ -468,9 +467,9 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       "not refused, and the receipt reports the stored list. NO `Location` " +
       "header: there is deliberately no `GET /feedback/{id}` — reading a " +
       "submission back is triage, and triage is `/admin/feedbacks`. " +
-      "A submission from a NON-STAFF member queues one alert to the " +
-      "operator address (`THETA_FEEDBACK_NOTIFY_TO`, empty to disable); a " +
-      "replay under the same key does not queue a second. The row is still " +
+      "A submission from a NON-STAFF member is listed in the operator's " +
+      "weekday morning mail (08:30, `THETA_FEEDBACK_NOTIFY_TO`, empty to " +
+      "disable), once, however often it is replayed. The row is still " +
       "the record and `GET /admin/feedbacks` is still how it is read. " +
       "EXCEPT for the submitters in `THETA_FEEDBACK_DIRECT_TO_LINEAR_USER_IDS` " +
       "(when Linear is configured): no row is written, the receipt's `id` " +
@@ -707,26 +706,10 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
        * operation §2.13 does not list.
        */
       /**
-       * THE OPERATOR ALERT — AFTER THE COMMIT, AND ONLY FOR A REAL SUBMISSION
-       * DS4's note above used to end "no email is sent"; it is sent now, and
-       * `modules/feedback/alert.ts` holds both halves of what DS4 said had to
-       * be decided first — who receives it, and that a staff submission does
-       * not trigger it.
-       *
-       * ENQUEUED AFTER `request.data()` COMMITS, which is `outbox.ts`'s rule
-       * and applies here in its ordinary direction: the mail is ABOUT the row,
-       * so a rollback after the enqueue would announce a submission that does
-       * not exist. (The admin REPLY route inverts this and says at length why;
-       * that inversion is about `repliedAt`, which has no counterpart here.)
-       *
-       * NOT ON A REPLAY. A retried request under the same `Idempotency-Key`
-       * returns the first request's receipt — there is no second submission,
-       * so there is nothing to announce, and a client retrying through a flaky
-       * connection must not mail the operator once per attempt.
-       *
-       * NOT AWAITED FOR ITS RESULT: `notifyFeedbackReceived` never throws and
-       * decides for itself whether there is anything to send. The submitter's
-       * 201 does not depend on it either way.
+       * NO MAIL HERE. The operator hears about a member's feedback in the
+       * weekday morning mail (`notifications/operator-digest.ts`), which finds the row
+       * by its empty `operator_alerted_at`; a replay writes no second row, so
+       * there is nothing to announce twice.
        */
       if (!created.replay && direct) {
         const { rowInput, source } = direct;
@@ -736,16 +719,6 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
             withData({ id: user.id, isStaff: user.admin || user.moderator }, (ctx) =>
               discoveryRepo.createFeedbackWithUploads(ctx, rowInput),
             ),
-          request.log,
-        );
-      } else if (!created.replay) {
-        await notifyFeedbackReceived(
-          {
-            submitter: user,
-            message,
-            hasVoice: voiceUploadId != null,
-            imageCount: imageUploadIds.length,
-          },
           request.log,
         );
       }

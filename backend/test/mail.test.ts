@@ -6,7 +6,7 @@ import {
   BRAND,
   buildActivationEmail,
   buildExistingUserInviteEmail,
-  buildFeedbackReceivedEmail,
+  buildOperatorDigestEmail,
   buildFeedbackReplyEmail,
   buildConversationLinkActivationEmail,
   buildConversationLinkExistingUserEmail,
@@ -26,7 +26,6 @@ import {
   buildStaffDmReportEmail,
   buildThetaVerifiedEmail,
   buildVerificationAnnouncementEmail,
-  buildVerificationRequestEmail,
   buildGroupCreationConfirmEmail,
   buildSignupCodeEmail,
   deliverEmail,
@@ -823,13 +822,12 @@ describe("templates", () => {
       // The TENTH — the operator alert. It is the only one here whose reader
       // is us, and it is held to the same design pass as the rest: a member's
       // mail and ours should not be able to drift apart.
-      buildFeedbackReceivedEmail({
+      buildOperatorDigestEmail({
         to: "drift@theta.test",
-        submitterName: "Ada",
-        submitterEmail: "ada@example.dk",
-        message: "Knappen virker ikke.",
-        hasVoice: false,
-        imageCount: 0,
+        feedback: [
+          { submitterName: "Ada", submitterEmail: "ada@example.dk", message: "Knappen virker ikke.", hasVoice: false, imageCount: 0 },
+        ],
+        verificationRequests: [{ requesterName: "Ada", requesterEmail: "a@x.test", reason: "Jeg har ikke MitID." }],
       }),
       // The ELEVENTH — the account-deletion receipt (OSO-692).
       buildAccountDeletedEmail({ to: "a@x.test" }),
@@ -846,13 +844,7 @@ describe("templates", () => {
       buildStaffDmReportEmail({ to: "a@x.test" }),
       // The operator's alert for a report of illegal content (OSO-1594).
       buildIllegalContentReportEmail({ to: "drift@theta.test", subject: "comment", category: "hate_speech" }),
-      // Mandatory verification's two (OSO-1577): the operator's alert and the announcement.
-      buildVerificationRequestEmail({
-        to: "drift@theta.test",
-        requesterName: "Ada",
-        requesterEmail: "a@x.test",
-        reason: "Jeg har ikke MitID.",
-      }),
+      // Mandatory verification's announcement (OSO-1577); its operator alert is in the morning mail above.
       buildVerificationAnnouncementEmail({ to: "a@x.test", date: "15. januar 2027" }),
       buildThetaVerifiedEmail({ to: "a@x.test", joined: ["G"], requested: [], created: [] }),
       // A MitID verification moved to another account (OSO-1606): the notice to the one it left.
@@ -1108,81 +1100,116 @@ describe("templates", () => {
 });
 
 /**
- * THE OPERATOR ALERT — the one template whose recipient is us
+ * THE OPERATOR'S MORNING MAIL: the one template whose reader is us.
  *
- * The staff rule and the recipient live in `modules/feedback/alert.ts`, and
- * the route that calls it is pinned in `test/api-v1-admin.test.ts`. What is
- * left here is what the message itself must never do: leak markup a member
- * typed into our inbox, grow without bound, or quote a truncated message
- * without saying it was truncated.
+ * Which rows it lists is pinned in `test/api-v1-admin.test.ts` and
+ * `test/verification-required.test.ts`. What is left here is what the message
+ * itself must never do: leak markup a member typed into our inbox, grow
+ * without bound, or quote a truncated message without saying so.
  */
-describe("the feedback alert", () => {
-  const alert = (over: Partial<Parameters<typeof buildFeedbackReceivedEmail>[0]> = {}) =>
-    buildFeedbackReceivedEmail({
-      to: "drift@theta.test",
-      submitterName: "Ada Lovelace",
-      submitterEmail: "ada@example.dk",
-      message: "Knappen virker ikke",
-      hasVoice: false,
-      imageCount: 0,
-      ...over,
-    });
+describe("the operator's morning mail", () => {
+  type Feedback = Parameters<typeof buildOperatorDigestEmail>[0]["feedback"][number];
+  const item = (over: Partial<Feedback> = {}): Feedback => ({
+    submitterName: "Ada Lovelace",
+    submitterEmail: "ada@example.dk",
+    message: "Knappen virker ikke",
+    hasVoice: false,
+    imageCount: 0,
+    ...over,
+  });
+  const digest = (feedback: Feedback[] = [item()], verificationRequests: { requesterName: string; requesterEmail: string; reason: string }[] = []) =>
+    buildOperatorDigestEmail({ to: "drift@theta.test", feedback, verificationRequests });
 
-  it("names the submitter in the subject and carries both parts", () => {
-    const mail = alert();
-    expect(mail.kind).toBe("feedback_received");
-    expect(mail.subject).toContain("Ada Lovelace");
-    expect(mail.subject).toContain("ada@example.dk");
-    expect(mail.text.length).toBeGreaterThan(0);
+  it("counts both kinds in the subject and carries both parts", () => {
+    const mail = digest([item(), item()], [{ requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "Udlandet" }]);
+    expect(mail.kind).toBe("operator_digest");
+    expect(mail.subject).toBe("Theta: 1 anmodning om verificering og 2 feedback");
+    expect(mail.text).toContain("Ada Lovelace (ada@example.dk) skrev:");
+    expect(mail.text).toContain("Bo (bo@x.dk) har ikke MitID");
+    expect(mail.text).toContain("/admin/feedback");
+    expect(mail.text).toContain("/admin/verificering");
     expect(mail.html).toContain("<!doctype html>");
+    expect(digest([], [
+      { requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "a" },
+      { requesterName: "Cy", requesterEmail: "cy@x.dk", reason: "b" },
+    ]).subject).toBe("Theta: 2 anmodninger om verificering");
   });
 
   /** A member with no name is still somebody the operator can answer. */
-  it("falls back to the address when the account has no name", () => {
-    expect(alert({ submitterName: null }).subject).toContain("ada@example.dk");
-    expect(alert({ submitterName: "   " }).subject).toContain("ada@example.dk");
+  it("falls back to the address, and names a deleted account as such", () => {
+    expect(digest([item({ submitterName: "   " })]).text).toContain("ada@example.dk skrev:");
+    expect(digest([item({ submitterName: null, submitterEmail: null })]).text).toContain("En slettet konto skrev:");
   });
 
   it("escapes what the member typed", () => {
-    const mail = alert({ message: '<img src=x onerror=alert(1)>' });
+    const mail = digest([item({ message: "<img src=x onerror=alert(1)>" })], [
+      { requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "<b>hej</b>" },
+    ]);
     expect(mail.html).not.toContain("<img src=x");
+    expect(mail.html).not.toContain("<b>hej");
     expect(mail.html).toContain("&lt;img");
   });
 
-  /** Line breaks survive into the quote, as they do in the reply template. */
+  /** Line breaks survive into the quote. */
   it("keeps the shape of a multi-line report", () => {
-    const mail = alert({ message: "Første linje\nAnden linje" });
+    const mail = digest([item({ message: "Første linje\nAnden linje" })]);
     expect(mail.html).toContain("Første linje<br>Anden linje");
     expect(mail.text).toContain("Første linje\nAnden linje");
   });
 
   it("counts attachments rather than attaching them", () => {
-    expect(alert({ hasVoice: true, imageCount: 0 }).text).toContain("Vedhæftet: en stemmebesked.");
-    expect(alert({ hasVoice: false, imageCount: 1 }).text).toContain("Vedhæftet: 1 skærmbillede.");
-    expect(alert({ hasVoice: true, imageCount: 3 }).text).toContain(
+    expect(digest([item({ hasVoice: true })]).text).toContain("Vedhæftet: en stemmebesked.");
+    expect(digest([item({ imageCount: 1 })]).text).toContain("Vedhæftet: 1 skærmbillede.");
+    expect(digest([item({ hasVoice: true, imageCount: 3 })]).text).toContain(
       "Vedhæftet: en stemmebesked og 3 skærmbilleder.",
     );
-    expect(alert({ hasVoice: false, imageCount: 0 }).text).not.toContain("Vedhæftet");
+    expect(digest().text).not.toContain("Vedhæftet");
+    expect(digest([item({ message: null, hasVoice: true })]).text).toContain("Ingen skrevet besked.");
   });
 
-  /**
-   * A 40 kB message pasted into the widget must not become a 40 kB email — and
-   * the cut has to be VISIBLE, or an operator answers the half they were shown
-   * believing it was the whole.
-   */
+  /** A 40 kB message must not become a 40 kB email, and the cut must be visible. */
   it("truncates a huge message and says that it did", () => {
-    const short = alert({ message: "x".repeat(2000) });
-    expect(short.text).not.toContain("forkortet");
-
-    const long = alert({ message: "x".repeat(2001) });
+    expect(digest([item({ message: "x".repeat(2000) })]).text).not.toContain("forkortet");
+    const long = digest([item({ message: "x".repeat(2001) })]);
     expect(long.text).toContain("forkortet");
     expect(long.text).toContain("…");
     expect(long.text.length).toBeLessThan(3000);
   });
 
+  /** A mail Gmail cuts short loses its end: the few, waiting members go first. */
+  it("lists verification requests before feedback", () => {
+    const mail = digest([item()], [{ requesterName: "Bo", requesterEmail: "bo@x.dk", reason: "Udlandet" }]);
+    expect(mail.text.indexOf("ANMODNINGER OM VERIFICERING")).toBeLessThan(mail.text.indexOf("FEEDBACK ("));
+  });
+
+  /** A weekend backlog is counted past the cap, not quoted. */
+  it("quotes at most ten items per section and counts the rest", () => {
+    const many = Array.from({ length: 13 }, (_, i) => item({ message: `Besked nummer ${i + 1}.` }));
+    const mail = digest(many);
+    expect(mail.text).toContain("FEEDBACK (13)");
+    expect(mail.text).toContain("Besked nummer 10.");
+    expect(mail.text).not.toContain("Besked nummer 11.");
+    expect(mail.text).toContain("3 mere, som ikke er vist her.");
+    expect(digest(many.slice(0, 10)).text).not.toContain("mere, som ikke");
+  });
+
+  it("stays under Gmail's clip at its fullest", () => {
+    // Every item at the excerpt limit, in Danish prose with its two-byte letters.
+    const long = "Når jeg åbner gruppen på min telefon, så forsvinder knappen øverst & ".repeat(30).slice(0, 2000);
+    const mail = digest(
+      Array.from({ length: 50 }, () => item({ message: long, hasVoice: true, imageCount: 3 })),
+      Array.from({ length: 50 }, () => ({ requesterName: "Bo", requesterEmail: "bo@x.dk", reason: long })),
+    );
+    expect(Buffer.byteLength(mail.html)).toBeLessThan(102_000);
+  });
+
+  it("does not throw on an empty morning", () => {
+    expect(() => digest([], [])).not.toThrow();
+  });
+
   /** It is operator mail, not member mail: no unsubscribe footer. */
   it("offers no unsubscribe footer", () => {
-    expect(alert().html).not.toContain("/email-indstillinger/");
+    expect(digest().html).not.toContain("/email-indstillinger/");
   });
 });
 

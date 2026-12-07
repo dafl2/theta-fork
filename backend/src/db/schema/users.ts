@@ -590,6 +590,8 @@ export const feedbacks = pgTable(
     repliedAt: ts(),
     /** "iOS 26.0 · app 1.4.2" — only when the member ticked to send it (OSO-794). */
     clientInfo: text(),
+    /** When the operator's morning mail covered it (drizzle/0181); NULL until then. */
+    operatorAlertedAt: ts(),
     repliedById: fk().references((): AnyPgColumn => users.id, {
       onDelete: "set null",
     }),

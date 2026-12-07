@@ -14,8 +14,9 @@ import {
 /**
  * AN ILLEGAL-CONTENT REPORT MAILS THE OPERATOR AT ONCE (OSO-1594).
  *
- * The recipient is the feedback alert's (`THETA_FEEDBACK_NOTIFY_TO`), as for
- * a verification request: the same person reads all three. The mail carries
+ * The recipient is the morning mail's (`THETA_FEEDBACK_NOTIFY_TO`), which
+ * lists feedback and verification requests: the same person reads both, but
+ * this one cannot wait for the morning. The mail carries
  * what kind of content, the category and the queue's address; never the
  * content, the reporter's words or a name.
  *

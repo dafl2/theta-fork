@@ -22006,7 +22006,7 @@
     "/feedback": {
       "post": {
         "summary": "Send feedback: tekst, en stemmebesked og skærmbilleder.",
-        "description": "Requires an `Idempotency-Key` (D13 names `feedback` explicitly). Attachments are UPLOAD IDS, not URLs (§1.11): each must be owned by the submitter and scoped `feedback`, else `422 attachmentNotOwned` naming the field. A submission with no message and no attachments is `422 bodyEmpty`. A repeated `imageUploadIds` entry is DEDUPLICATED, not refused, and the receipt reports the stored list. NO `Location` header: there is deliberately no `GET /feedback/{id}` — reading a submission back is triage, and triage is `/admin/feedbacks`. A submission from a NON-STAFF member queues one alert to the operator address (`THETA_FEEDBACK_NOTIFY_TO`, empty to disable); a replay under the same key does not queue a second. The row is still the record and `GET /admin/feedbacks` is still how it is read. EXCEPT for the submitters in `THETA_FEEDBACK_DIRECT_TO_LINEAR_USER_IDS` (when Linear is configured): no row is written, the receipt's `id` is `null`, and the submission is filed as a Linear issue after the response — voice memo transcribed first — falling back to an ordinary row if Linear refuses.",
+        "description": "Requires an `Idempotency-Key` (D13 names `feedback` explicitly). Attachments are UPLOAD IDS, not URLs (§1.11): each must be owned by the submitter and scoped `feedback`, else `422 attachmentNotOwned` naming the field. A submission with no message and no attachments is `422 bodyEmpty`. A repeated `imageUploadIds` entry is DEDUPLICATED, not refused, and the receipt reports the stored list. NO `Location` header: there is deliberately no `GET /feedback/{id}` — reading a submission back is triage, and triage is `/admin/feedbacks`. A submission from a NON-STAFF member is listed in the operator's weekday morning mail (08:30, `THETA_FEEDBACK_NOTIFY_TO`, empty to disable), once, however often it is replayed. The row is still the record and `GET /admin/feedbacks` is still how it is read. EXCEPT for the submitters in `THETA_FEEDBACK_DIRECT_TO_LINEAR_USER_IDS` (when Linear is configured): no row is written, the receipt's `id` is `null`, and the submission is filed as a Linear issue after the response — voice memo transcribed first — falling back to an ordinary row if Linear refuses.",
         "requestBody": {
           "required": true,
           "content": {
@@ -29022,7 +29022,7 @@
     "/me/verification-request": {
       "post": {
         "summary": "Bed om et videomøde for at blive verificeret af Theta.",
-        "description": "OSO-1577: for somebody without MitID. `reason` says why; `consent` must be `true` (Theta sees the CPR number in the meeting and stores only a one-way code of it) and its time is recorded. The operator is mailed and arranges the meeting by e-mail. One open request per account: a second is `409 conflict`, as is asking when already verified.",
+        "description": "OSO-1577: for somebody without MitID. `reason` says why; `consent` must be `true` (Theta sees the CPR number in the meeting and stores only a one-way code of it) and its time is recorded. The operator is told in the weekday morning mail and arranges the meeting by e-mail. One open request per account: a second is `409 conflict`, as is asking when already verified.",
         "requestBody": {
           "required": true,
           "content": {

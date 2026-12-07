@@ -1,6 +1,7 @@
 import { config } from "../../config.ts";
 import { reportError } from "../../sentry.ts";
 import { runCompleteHeldJob } from "./held-sweep.ts";
+import { runOperatorDigestJob } from "./operator-digest.ts";
 import { runCallSweep } from "./call-sweep.ts";
 import { runVerificationAnnouncementJob } from "./verification-announcement.ts";
 import { syncLinearStates } from "../feedback/linear-sync.ts";
@@ -2472,6 +2473,9 @@ export const SCHEDULES: { queue: QueueName; cron: string }[] = [
   { queue: QUEUES.completeHeld, cron: "*/10 * * * *" },
   // OSO-1655: pg-boss's finest resolution; a ring lasts 60 s (spec §5.1).
   { queue: QUEUES.callSweep, cron: "* * * * *" },
+  // Monday to Friday at 08:30, in THETA_LOCAL_TIME_ZONE like every schedule
+  // here: what came in since the last one, in one mail.
+  { queue: QUEUES.operatorDigest, cron: "30 8 * * 1-5" },
 ];
 
 /** The handler for each queue, by name. Exported so a test can drive them. */
@@ -2554,4 +2558,5 @@ export const HANDLERS: Record<
   [QUEUES.verificationAnnouncement]: (data) => runVerificationAnnouncementJob(data),
   [QUEUES.completeHeld]: () => runCompleteHeldJob(),
   [QUEUES.callSweep]: () => runCallSweep(),
+  [QUEUES.operatorDigest]: () => runOperatorDigestJob(),
 };

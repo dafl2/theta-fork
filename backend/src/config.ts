@@ -336,8 +336,9 @@ const schema = z.object({
    * shared inbox, a ticket address) must be able to move it without changing
    * what members see when they hit reply.
    *
-   * ONLY NON-STAFF SUBMISSIONS ARE ANNOUNCED — see `POST /feedback`. Staff
-   * testing the widget is not news to the person who would receive this.
+   * FEEDBACK AND VERIFICATION REQUESTS ARRIVE ONCE A DAY: the weekday 08:30
+   * morning mail (`notifications/operator-digest.ts`), non-staff feedback only. An
+   * illegal-content report is still mailed at once.
    */
   THETA_FEEDBACK_NOTIFY_TO: z.string().default(""),
   /**
