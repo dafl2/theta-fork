@@ -672,3 +672,40 @@ describe("a message sent while a tick is in flight", () => {
     expect(ids(result.current.messages)).toEqual([40, 41, 42, 43]);
   });
 });
+
+describe("a tick cancelled after it has written", () => {
+  /**
+   * Leaving the conversation cancels a tick in flight. If its live tile had
+   * already taken a new message and its token, the next tick reads
+   * `unchanged` on that token, and the message must still be drawn then.
+   */
+  it("draws what it wrote on the next tick, though that tick reads unchanged", async () => {
+    getMessagesMock.mockResolvedValueOnce(fetched(page([40, 41, 42]), "s1"));
+    const first = renderHook(() => useConversationThread(1), { wrapper });
+    await waitFor(() => expect(first.result.current.messages.length).toBe(3));
+
+    // The live tile reads 43 and that more follow; the catch-up read hangs.
+    getMessagesMock.mockResolvedValueOnce(fetched(page([40, 41, 42, 43], { hasMore: true }), "s2"));
+    let releaseCatchUp: (() => void) | null = null;
+    getMessagesMock.mockImplementationOnce(
+      () => new Promise((resolve) => (releaseCatchUp = () => resolve(fetched(page([]), "s3")))),
+    );
+    void queryClient.refetchQueries({ queryKey: conversationMessagesKey(1) });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(releaseCatchUp).not.toBeNull();
+
+    // The reader leaves, which cancels the tick, and it lands afterwards.
+    first.unmount();
+    await act(async () => {
+      releaseCatchUp?.();
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // Back in the conversation: the tick reads `unchanged` on the new token.
+    const second = renderHook(() => useConversationThread(1), { wrapper });
+    await tick();
+    expect(ids(second.result.current.messages)).toContain(43);
+  });
+});

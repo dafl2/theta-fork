@@ -430,6 +430,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
     async (target: ThreadStore, signal?: AbortSignal): Promise<boolean> => {
       let changed = false;
       for (let i = 0; i < MAX_CATCHUP_PAGES; i++) {
+        if (signal?.aborted) break;
         const tail = target.segments[target.segments.length - 1];
         if (!tail?.hasMore) break;
         const from =
@@ -466,6 +467,10 @@ export function useConversationThread(id: number, limit = 50, around: number | n
       // older tick landing first must not change the tile that read writes to,
       // or the message waits for the next tick (2026-12-07).
       const live = (t: ThreadStore) => current(t) && !signal.aborted;
+      // The signal is NOT passed to `getMessages`: a cancelled read runs to its
+      // end, where it publishes what it wrote before it was cancelled. Thrown
+      // out mid-tick instead, a tile could hold a new token and a message the
+      // view never got, and the next tick would read `unchanged` on it.
 
       if (target.segments.length === 0 && target.around !== null) {
         // Opened at a found message: from a few before it, one tile on — not
@@ -500,7 +505,10 @@ export function useConversationThread(id: number, limit = 50, around: number | n
         // after this is `?after=`.
         const result = await getMessages(id, { limit });
         target.pollAfterMs = result.pollAfterMs;
-        if (!live(target) || result.unchanged) return publish(target);
+        // A cancelled first read is still the thread while nothing else has
+        // read it (leaving and coming straight back): its page is kept.
+        if (!current(target) || result.unchanged) return publish(target);
+        if (signal.aborted && target.segments.length > 0) return publish(target);
         target.segments = [
           {
             anchor:
@@ -524,7 +532,7 @@ export function useConversationThread(id: number, limit = 50, around: number | n
       // per tick however much history is loaded. Their signatures expire on
       // their own clocks; the live tile's token says nothing about them.
       const older = target.segments.length - 1;
-      if (older > 0) {
+      if (older > 0 && !signal.aborted) {
         const index = target.sweep % older;
         target.sweep = index + 1;
         if (await refresh(target, index, signal)) changed = true;
