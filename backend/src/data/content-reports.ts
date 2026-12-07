@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { contentReports, groups, ILLEGAL_CONTENT_CATEGORIES } from "../db/schema/index.ts";
 import { timestampKey, type CursorPosition } from "../http/cursor.ts";
+import type { AttachmentRow } from "./content.ts";
 import type { DataContext } from "./context.ts";
 
 export { ILLEGAL_CONTENT_CATEGORIES };
@@ -230,6 +231,68 @@ export async function staffPostStates(
       },
     ]),
   );
+}
+
+/**
+ * The reported posts' attachments as they are now, ready ones only, read past
+ * RLS for a site admin (`app_staff_post_attachments`, drizzle/0183). Empty for
+ * anybody else, and for a post that is gone. Nothing of them is copied.
+ */
+export async function staffAttachmentsFor(
+  ctx: DataContext,
+  postIds: readonly number[],
+): Promise<Map<number, AttachmentRow[]>> {
+  const byPost = new Map<number, AttachmentRow[]>();
+  if (postIds.length === 0) return byPost;
+  const rows = (await ctx.tx.execute(sql`
+    SELECT id, post_id, upload_id, position, kind, status, host, url, filename, extension, content_type,
+           filesize, width, height, duration_seconds, waveform, unplayable, alt_text
+      FROM app_staff_post_attachments(${idArray(postIds)})`)) as unknown as {
+    id: number | string;
+    post_id: number | string;
+    upload_id: number | string;
+    position: number;
+    kind: AttachmentRow["kind"];
+    status: AttachmentRow["status"];
+    host: AttachmentRow["host"];
+    url: string;
+    filename: string;
+    extension: string | null;
+    content_type: string | null;
+    filesize: number | string;
+    width: number | null;
+    height: number | null;
+    duration_seconds: number | null;
+    waveform: number[] | null;
+    unplayable: boolean;
+    alt_text: string | null;
+  }[];
+  for (const r of rows) {
+    const postId = Number(r.post_id);
+    const list = byPost.get(postId) ?? [];
+    list.push({
+      id: Number(r.id),
+      postId,
+      uploadId: Number(r.upload_id),
+      position: r.position,
+      kind: r.kind,
+      status: r.status,
+      host: r.host,
+      url: r.url,
+      filename: r.filename,
+      extension: r.extension,
+      contentType: r.content_type,
+      filesize: Number(r.filesize),
+      width: r.width,
+      height: r.height,
+      durationSeconds: r.duration_seconds,
+      waveform: r.waveform,
+      unplayable: r.unplayable === true,
+      altText: r.alt_text,
+    });
+    byPost.set(postId, list);
+  }
+  return byPost;
 }
 
 /** Hide or delete as Theta. `false` when it was already removed by Theta or deleted. */
