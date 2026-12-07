@@ -16,7 +16,7 @@ export const FAQ_TOPICS = [
   },
   { topic: "t3", questions: ["t3q1", "t3q2", "t3q3"] },
   { topic: "t4", questions: ["t4q1", "t4q2", "t4q3", "t4q4", "t4q5"] },
-  { topic: "t5", questions: ["t5q1", "t5q2", "t5q3", "t5q4"] },
+  { topic: "t5", questions: ["t5q1", "t5q2", "t5q3", "t5q4", "t5q5"] },
   {
     topic: "t6",
     questions: [
@@ -110,6 +110,9 @@ export default defineMessages({
     t5q4: "Kan man så slet ikke være anonym?",
     t5q4a:
       "Jo. Du kan stadig deltage anonymt i et medborgerhus, hvis medborgerhuset tillader det – ligesom i Facebookgrupper.\n\nMen ingen har hidtil “turdet” bygge en platform, hvor man faktisk skal stå ved, hvem man er, og hvad man gør. Hvis vi skal være en platform for demokratisk debat og for fysiske og digitale fællesskaber for alle danskere (også de yngste), skal vi passe bedre på hinanden. Begge dele skal kunne eksistere – men de (ansvars)“frie” platforme findes allerede i stort tal. Vi tror, at rigtig mange danskere hungrer efter en platform med mere tryghed og sikkerhed for, at der sidder en medborger i den anden ende.",
+    t5q5: "Er mine data krypteret?",
+    t5q5a:
+      "Ja, på flere måder:\n\n- **På vej til og fra Theta:** Al trafik mellem din telefon eller computer og Theta er krypteret (HTTPS). Det samme gælder forbindelserne mellem Thetas servere og databasen.\n- **På serverne:** Alle Thetas diske i datacentret er krypteret. Det gælder databasen og alle de billeder, videoer og filer, der bliver delt på Theta. Billeder, videoer og filer bliver desuden krypteret hver for sig med platformspecifikke nøgler.\n- **Private beskeder:** Beskeder, samtalenavne og uddrag i notifikationer er krypteret i databasen med en nøgle for hver samtale. Nøglerne ligger i et separat nøglesystem, som logger, hver gang en nøgle bliver hentet.\n- **Backup:** Vores backups bliver krypteret, før de forlader datacentret, så virksomheden, der opbevarer dem, ikke kan læse dem.\n\nDit brugernavn og din mailadresse ligger på de krypterede diske, men er ikke krypteret særskilt i databasen. Dit navn bliver vist på Theta, og vi skal kunne sende dig mails.\n\nPrivate beskeder er ikke end-to-end-krypteret, som fx i Signal. Theta skal kunne læse dem for at vise dem til dig og sende notifikationer. Anmelder nogen en besked, kan moderatorerne og Thetas administratorer se en kopi af den.\n\nDu kan læse mere i vores [privatlivspolitik](/privatlivspolitik), og koden ligger åbent på [github.com/osogdata/theta](https://github.com/osogdata/theta).",
     t6: "Teknologien",
     t6q1: "Hvorfor kalder I Theta en “digital infrastruktur”?",
     t6q1a:
@@ -221,6 +224,9 @@ export default defineMessages({
     t5q4: "So can’t you be anonymous at all?",
     t5q4a:
       "Yes, you can. You can still take part anonymously in a community centre if that community centre allows it, just like in Facebook groups.\n\nBut until now nobody has “dared” to build a platform where you actually have to stand by who you are and what you do. If we are to be a platform for democratic debate and for physical and digital communities for all Danes (including the youngest), we have to take better care of each other. Both must be able to exist, but the (accountability-)“free” platforms already exist in large numbers. We believe a great many Danes are hungry for a platform with more safety and the assurance that there is a fellow citizen at the other end.",
+    t5q5: "Is my data encrypted?",
+    t5q5a:
+      "Yes, in several ways:\n\n- **On the way to and from Theta:** All traffic between your phone or computer and Theta is encrypted (HTTPS). So are the connections between Theta’s servers and the database.\n- **On the servers:** All of Theta’s disks in the data centre are encrypted. That covers the database and every picture, video and file shared on Theta. Pictures, videos and files are also encrypted one by one with platform-specific keys.\n- **Private messages:** Messages, conversation names and the excerpts in notifications are encrypted in the database with one key per conversation. The keys live in a separate key system that logs every time a key is fetched.\n- **Backups:** Our backups are encrypted before they leave the data centre, so the company that stores them cannot read them.\n\nYour username and email address sit on the encrypted disks, but are not encrypted separately in the database. Your name is shown on Theta, and we need to be able to send you emails.\n\nPrivate messages are not end-to-end encrypted, as they are in Signal, for example. Theta has to be able to read them to show them to you and send notifications. If someone reports a message, the moderators and Theta’s admins can see a copy of it.\n\nYou can read more in our [privacy policy](/privatlivspolitik), and the code is open at [github.com/osogdata/theta](https://github.com/osogdata/theta).",
     t6: "The technology",
     t6q1: "Why do you call Theta “digital infrastructure”?",
     t6q1a:
@@ -333,6 +339,9 @@ export default defineMessages({
     t5q4: "Taava ateqanngitsuusinnaanngivippunga?",
     t5q4a:
       "Naamik. Innuttaasut katersortarfianni ateqanngitsutut suli peqataasinnaavutit, katersortarfiup akuerippagu, Facebookimi eqimattani pisartutut.\n\nKisianni maannamut kinaluunniit “sapersimanngilaq” platformimik sanaartornissaq, tassani kinaanerlutit iliuuserisatillu ilumut akisussaaffigisariaqarlugit. Demokratiskiusumik oqallinnermut timikkullu digitalikkullu peqatigiinnernut danskit tamarmik (aamma inuusunnerpaat) platformiussagutta, imminnut paarilluarnerusariaqarpugut. Marluullutik atuussinnaassapput, kisianni platformit (akisussaaffimmit) “namminersortut” amerlaqisut pioreerput. Upperaarput danskit amerlaqisut platformimik toqqissisimanarnerusumik, akiani innuttaaqataasoqartoq qularnaannerusumik, kissaateqartut.",
+    t5q5: "Paasissutissakka kryptereqarpat?",
+    t5q5a:
+      "Aap, arlalinnik periaaseqarluta:\n\n- **Theta-mut Theta-millu ingerlanerini:** Oqarasuaatit qarasaasiallu Theta-llu akornanni attaveqarneq tamarmi kryptereqarpoq (HTTPS). Taamaattarpoq aamma Theta-p serveriisa databasillu akornanni attaveqarneq.\n- **Serverini:** Theta-p diskii datacenterimiittut tamarmik kryptereqarput. Tassani ilaapput databasi aammalu assit, videot fiilillu Theta-mi avitseqatigiissutigineqartut tamarmik. Assit, videot fiilillu aamma ataasiakkaarlugit kryptereqartarput platformimut immikkut ittunik kodenik.\n- **Allagarsiat namminersortut:** Allagarsiat, oqaloqatigiinnerit aqqi nalunaarutinilu ilaat databasimi kryptereqarput oqaloqatigiinnermut ataatsimut kode ataaseq atorlugu. Kodet immikkut kodenut toqqorsivimmiipput, kode aallerneqartillugu tamatigut nalunaarsuisumi.\n- **Backup:** Backupivut datacenterimit aallartinnginnerini kryptereqartarput, taamaalilluni suliffeqarfiup toqqorsisup atuarsinnaanngilai.\n\nAtuisutut atiit e-mailillu adressia diskini kryptereqartuniipput, kisianni databasimi immikkut kryptereqanngillat. Atiit Theta-mi takutinneqartarpoq, e-mailinillu nassiussisinnaasariaqarpugut.\n\nAllagarsiat namminersortut end-to-end-imik kryptereqanngillat, soorlu ass. Signal-imi. Theta-p atuarsinnaasariaqarpai takutissinnaajumallugit nalunaarutinillu nassiussisinnaajumalluni. Allagarsiaq nalunaarutigineqarpat, moderatorit Theta-llu aqutsisui assilineranik takusinnaapput.\n\nPaasisaqarnerorusukkuit [paasissutissat namminersortut pillugit politikkimut](/privatlivspolitik) atuarsinnaavutit, koderlu ammasumik [github.com/osogdata/theta](https://github.com/osogdata/theta)-mi takuneqarsinnaavoq.",
     t6: "Teknologii",
     t6q1: "Sooq Theta “attaveqaasersuutitut digitaliusutut” taaguarisiuk?",
     t6q1a:
@@ -421,6 +430,8 @@ export default defineMessages({
     "t5q3a",
     "t5q4",
     "t5q4a",
+    "t5q5",
+    "t5q5a",
     "t6",
     "t6q1",
     "t6q1a",
