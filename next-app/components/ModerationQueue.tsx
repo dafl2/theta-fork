@@ -17,6 +17,8 @@ import { unhidePost } from "@/lib/api/posts";
 import { groupPostsPrefix, invalidateGroupDocuments } from "@/lib/hooks/useGroupPage";
 import { homeFeedKey } from "@/lib/hooks/useHomeFeed";
 import { commentsKey } from "@/lib/hooks/useComments";
+import { postKey } from "@/lib/hooks/useFeedItem";
+import { eventPostsPrefix } from "@/lib/hooks/useEvents";
 import { useGroupRules } from "@/lib/hooks/useGroupRules";
 import type { GroupRule } from "@/lib/api/groupRules";
 import { useInfiniteScrollRef } from "@/lib/hooks/useInfiniteScrollRef";
@@ -229,8 +231,19 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
       queryClient.invalidateQueries({ queryKey: ["v1", "moderation-queue", String(groupRef)] });
       queryClient.invalidateQueries({ queryKey: groupPostsPrefix });
       queryClient.invalidateQueries({ queryKey: homeFeedKey });
+      queryClient.invalidateQueries({ queryKey: eventPostsPrefix });
+      queryClient.invalidateQueries({ queryKey: postKey(row.id) });
       if (row.content?.state === "comment") {
-        queryClient.invalidateQueries({ queryKey: commentsKey(row.content.comment.rootPostId) });
+        const rootId = row.content.comment.rootPostId;
+        queryClient.invalidateQueries({ queryKey: commentsKey(rootId) });
+        queryClient.invalidateQueries({ queryKey: postKey(rootId) });
+      }
+    },
+    // A 409 or 404 means another moderator got there first: re-read the list,
+    // so the row with a button that can only fail goes away.
+    onError: (error) => {
+      if (isThetaError(error)) {
+        queryClient.invalidateQueries({ queryKey: ["v1", "moderation-queue", String(groupRef)] });
       }
     },
   });

@@ -12,6 +12,7 @@ import { timestampKey, type CursorPosition } from "../http/cursor.ts";
 import type { DataContext } from "./context.ts";
 import { flagInGroupQueue } from "../db/visibility.ts";
 import { HELD_REASON } from "./content.ts";
+import { rootPostIdSql } from "./thread.ts";
 
 /**
  * MODERATION — the queue, the verdicts and the wordlist (spec §2.11)
@@ -307,7 +308,8 @@ export interface HiddenPostPage {
  *
  * Left out: a post approval mode is HOLDING (it waits in "Afventer", and is not
  * a moderator's decision), one Theta's staff hid (the group's moderators may
- * not read it, and only the staff undo it), and a deleted one. The scope is the
+ * not read it, and only the staff undo it), and a deleted one, or a comment
+ * whose top post is deleted or staff-hidden. The scope is the
  * queue's: the group's own posts, and posts in events shared in it.
  *
  * Keyset-paged on `(hidden_at DESC, id DESC)`, the sort key read as `::text`
@@ -324,6 +326,12 @@ export async function listHiddenPostsPage(
     sql`${posts.deletedAt} IS NULL`,
     sql`${posts.staffHiddenAt} IS NULL`,
     sql`${posts.hiddenReason} IS DISTINCT FROM ${HELD_REASON}`,
+    // A comment goes with its thread: one under a deleted top post, or one
+    // Theta's staff hid, is gone for the moderators too, and its "Vis igen"
+    // could never succeed. A root the viewer cannot read walks to NULL.
+    sql`EXISTS (SELECT 1 FROM posts rp
+                 WHERE rp.id = ${rootPostIdSql(posts.id)}
+                   AND rp.deleted_at IS NULL AND rp.staff_hidden_at IS NULL)`,
   ];
   if (input.after) {
     where.push(

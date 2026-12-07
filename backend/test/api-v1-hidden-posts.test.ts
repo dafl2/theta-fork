@@ -188,6 +188,17 @@ describe("GET /api/v1/groups/{ref}/hidden-posts", () => {
     expect(data[0].content.comment.rootPostId).toBe(rootId);
     expect(data[0].reason).toBe("Skjult af en moderator");
     expect(data[0].can).toEqual({ unhide: true });
+
+    // A hidden comment goes with its thread when the top post is deleted or
+    // Theta's staff hide it: "Vis igen" could never succeed there.
+    for (const rootChange of ["deleted_at = now()", "hidden_at = now(), staff_hidden_at = now()"]) {
+      const root = await createPost({ groupId: g.id, authorId: author.id, bodyRaw: "Rod 2" });
+      const child = await createPost({ groupId: g.id, authorId: member.id, bodyRaw: "Svar", parentId: root });
+      expect((await post(`/api/v1/posts/${child}/hide`, moderator)).statusCode).toBe(200);
+      await admin.unsafe(`UPDATE posts SET ${rootChange} WHERE id = ${Number(root)}`);
+      const ids = (await hiddenList(g)).data.map((row: { id: number }) => row.id);
+      expect(ids).not.toContain(child);
+    }
   });
 
   it("pages newest hide first, and lists a hide from before anyone was recorded", async () => {
