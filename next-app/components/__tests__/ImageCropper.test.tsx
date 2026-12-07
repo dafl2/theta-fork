@@ -677,8 +677,10 @@ describe("croppedFile", () => {
 });
 
 describe("ImageCropper — keyboard", () => {
-  it("lets the picture be reached and the zoom be named (WCAG 2.1.1, 4.1.2)", () => {
-    render(<ImageCropper src="blob:x" aspect={16 / 9} onCrop={vi.fn()} onCancel={vi.fn()} />);
+  stubCanvas();
+
+  it("lets the picture be reached and the zoom be named (WCAG 2.1.1, 4.1.2)", async () => {
+    await renderLoaded(16 / 9);
     const picture = screen.getByRole("application", { name: "Billedet. Flyt det med piletasterne" });
     expect(picture).toHaveAttribute("tabindex", "0");
     expect(fireEvent.keyDown(picture, { key: "ArrowLeft" })).toBe(false);
@@ -731,5 +733,19 @@ describe("ImageCropper — a picture that cannot be opened", () => {
       "Billedet kan ikke åbnes. Prøv et andet billede, fx et JPG.",
     );
     expect(screen.getByRole("button", { name: "Gem" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Zoom ind" })).toBeNull();
+  });
+});
+
+/** A picked file: the window is there at once, saying it is loading (OSO-1759). */
+describe("ImageCropper — a picked file still being read", () => {
+  it("says Indlæser billede…, with only Gem (off) and ✕ below", async () => {
+    // The picture never finishes loading in jsdom: the window stays in its waiting state.
+    const file = new File(["x"], "foto.jpg", { type: "image/jpeg" });
+    render(<ImageCropper src={file} aspect={1} onCrop={vi.fn()} onCancel={vi.fn()} />);
+
+    expect(screen.getAllByText("Indlæser billede…").length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: "Gem" })).toBeDisabled();
+    expect(screen.queryByRole("button", { name: "Zoom ind" })).toBeNull();
   });
 });

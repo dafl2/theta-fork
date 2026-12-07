@@ -39,7 +39,6 @@ import { WHO_CHOICES, WHO_PAIRS, type Who } from "@/lib/subGroupWho";
 import { VerificationWall } from "@/components/VerificationSheet";
 import Link from "next/link";
 import { useVerificationGate } from "@/lib/hooks/useVerification";
-import { pickedImageUrl } from "@/lib/heic";
 
 /** Nothing picked yet, or one of the two ways in. */
 type View = "choice" | Path;
@@ -193,7 +192,7 @@ function CreateFlow({
   const [place, setPlace] = useState<Answers["place"]>({ baseLocation: null, point: null });
   const [coverImageUploadId, setCoverImageUploadId] = useState<EntityId<"upload"> | null>(null);
   const [coverPreviewUrl, setCoverPreviewUrl] = useState<string | null>(null);
-  const [cropperImage, setCropperImage] = useState<string | null>(null);
+  const [cropperImage, setCropperImage] = useState<File | null>(null);
   // No rows until "+ Tilføj …"; empty rows are not sent.
   const [rules, setRules] = useState<Rule[]>([]);
   const [questions, setQuestions] = useState<string[]>([]);
@@ -308,7 +307,7 @@ function CreateFlow({
     lock(() => createGroup.mutateAsync(body(), { onSuccess: onCreated }));
   }
 
-  const pickCover = (file: File) => void pickedImageUrl(file).then(setCropperImage);
+  const pickCover = (file: File) => setCropperImage(file);
 
   const handleCroppedCover = useCallback(
     async (blob: Blob, squareAt?: number) => {

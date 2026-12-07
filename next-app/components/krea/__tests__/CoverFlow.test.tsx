@@ -6,11 +6,11 @@ import { CoverFlow } from "../CoverFlow";
 // The cropper and the craft room draw on canvases jsdom does not have. What
 // matters here is what the flow does with what they hand back.
 vi.mock("@/components/ImageCropper", () => ({
-  ImageCropper: ({ onCrop, onCancel, onKrea }: { onCrop: (b: Blob, at?: number) => void; onCancel: () => void; onKrea?: () => void }) => (
+  ImageCropper: ({ onCrop, onCancel, onKrea }: { onCrop: (b: Blob, at?: number) => void; onCancel: () => void; onKrea?: (photo: string | null) => void }) => (
     <div>
       <button type="button" onClick={() => onCrop(new Blob(["x"], { type: "image/jpeg" }), 40)}>beskaer</button>
       <button type="button" onClick={onCancel}>fortryd beskaering</button>
-      {onKrea && <button type="button" onClick={onKrea}>til krea</button>}
+      {onKrea && <button type="button" onClick={() => onKrea("blob:picked")}>til krea</button>}
     </div>
   ),
 }));
@@ -43,13 +43,10 @@ function Screen({ onCrop, draftKey = "u1-g2", cover }: { onCrop: Parameters<type
   );
 }
 
-/** A picked picture reaches the cropper a tick later: a HEIC is converted first (OSO-1759). */
-const pickFile = async (type = "image/png") => {
+const pickFile = (type = "image/png") =>
   fireEvent.change(document.querySelector('input[type="file"]')!, {
     target: { files: [new File(["x"], "c", { type })] },
   });
-  await act(async () => {});
-};
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
@@ -62,7 +59,7 @@ describe("CoverFlow", () => {
     const onCrop = vi.fn();
     render(<Screen onCrop={onCrop} />);
     press("Skift coverbillede");
-    await pickFile();
+    pickFile();
     // The pick step has made way for the cropper.
     expect(screen.queryByText("Vælg et billede")).toBeNull();
     press("beskaer");
@@ -72,10 +69,10 @@ describe("CoverFlow", () => {
     expect(clearKreaDraft).not.toHaveBeenCalled();
   });
 
-  it("stays on the pick step for a file that is not a picture", async () => {
+  it("stays on the pick step for a file that is not a picture", () => {
     render(<Screen onCrop={vi.fn()} />);
     press("Skift coverbillede");
-    await pickFile("application/pdf");
+    pickFile("application/pdf");
     expect(screen.getByRole("alert")).toHaveTextContent("Det er ikke et billede");
     expect(screen.queryByRole("button", { name: "beskaer" })).toBeNull();
     // Closed and opened again, the complaint is gone.
@@ -126,26 +123,26 @@ describe("CoverFlow", () => {
     expect(clearKreaDraft).toHaveBeenCalledWith("u1-g2", 3);
   });
 
-  it("hands krearummet the cover there is now, to start from (OSO-1650)", async () => {
+  it("hands krearummet the cover there is now, to start from (OSO-1650)", () => {
     render(<Screen onCrop={vi.fn()} cover="/api/v1/media/7/cover" />);
     press("Skift coverbillede");
     press("Lav dit eget i krearummet");
     expect(screen.getByTestId("krea")).toHaveAttribute("data-cover", "/api/v1/media/7/cover");
   });
 
-  it("brings the picture that would not fit the cropper into krearummet", async () => {
+  it("brings the picture that would not fit the cropper into krearummet", () => {
     render(<Screen onCrop={vi.fn()} />);
     press("Skift coverbillede");
-    await pickFile();
+    pickFile();
     press("til krea");
     expect(screen.getByTestId("krea")).toHaveAttribute("data-photo", "blob:picked");
   });
 
-  it("does not offer krearummet to nobody in particular", async () => {
+  it("does not offer krearummet to nobody in particular", () => {
     render(<Screen onCrop={vi.fn()} draftKey={null} />);
     press("Skift coverbillede");
     expect(screen.queryByRole("button", { name: "Lav dit eget i krearummet" })).toBeNull();
-    await pickFile();
+    pickFile();
     expect(screen.queryByRole("button", { name: "til krea" })).toBeNull();
   });
 
@@ -154,7 +151,7 @@ describe("CoverFlow", () => {
     const start = screen.getByRole("button", { name: "Skift coverbillede" });
     start.focus();
     press("Skift coverbillede");
-    await pickFile();
+    pickFile();
     press("fortryd beskaering");
     await waitFor(() => expect(document.activeElement).toBe(start));
   });
