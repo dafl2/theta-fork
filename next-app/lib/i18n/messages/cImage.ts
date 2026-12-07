@@ -114,7 +114,6 @@ export default defineMessages({
     // *Nuuguk*; "the arrow keys" as *tasterit pilit* (keys, arrows) is a guess.
     panLabel: "Asseq. Tuugassat qarsuusallit atorlugit nuuguk",
     zoom: "Zoom",
-    // Unreviewed Greenlandic (2026-11-16, OSO-1339): as Native's crop buttons (glossary *Nuuguk*, *qummut / ammut*).
     zoomIn: "Allisiguk",
     zoomOut: "Millisiguk",
     moveUp: "Asseq qummut nuuguk",
@@ -131,13 +130,12 @@ export default defineMessages({
     playGif: "GIF isiginnaaruk",
     squarePreview: "Allattorsimaffimmi ima isikkoqassaaq",
     untitled: "Ateqanngitsoq",
-    // Unreviewed Greenlandic (2026-11-24, OSO-1589): *tunuliaqut* (background) and *qalipaat* (colour, cKrea's *qalipaatilimmik*).
     fill: "Tunuliaqutip qalipaataa",
     fillName: (key) => FILL_KL[key],
     // Unreviewed Greenlandic (2026-11-24, OSO-1571): groupCreate's wizardStepOf and wizardNext,
     // glossary *saqqaani asseq* (cover) and squarePreview's *allattorsimaffimmi* (in the list).
-    stepCover: "Alloriarneq 1 / 2: Saqqaani asseq",
-    stepSquare: "Alloriarneq 2 / 2: Allattorsimaffimmi asseq",
+    stepCover: "Alloriarneq 1, 2-ni: Saqqaani asseq",
+    stepSquare: "Alloriarneq 2, 2-ni: Allattorsimaffimmi asseq",
     nextStep: "Tullianut",
 
     viewer: "Assinik takutitsineq",
@@ -145,7 +143,6 @@ export default defineMessages({
     previous: "Asseq siulianiittoq",
     next: "Assip tullia",
     showImage: (n, total) => `Asseq ${n}/${total} takutiguk`,
-    // Unreviewed Greenlandic (2026-11-11).
     playVideo: (n, total) => `Video ${n}/${total} isiginnaaruk`,
     position: (n, total) => `Asseq ${n}/${total}`,
     anonymous: "Ateqanngitsoq",
@@ -153,9 +150,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "fill", "fillName", "loadFailed", "loadingImage", "moveDown", "moveLeft", "moveRight", "moveUp", "nextStep", "panLabel",
-    "pauseGif", "playGif", "playVideo", "position", "squareDown", "squareHint", "squareLabel",
-    "squareLeft", "squarePreview", "squareRight", "squareUp", "stepCover", "stepSquare",
-    "untitled", "zoom", "zoomIn", "zoomOut",
+    "fillName", "loadFailed", "loadingImage",
   ],
 });

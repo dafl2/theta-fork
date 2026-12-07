@@ -317,7 +317,6 @@ export default defineMessages({
     leaveFailed: "Eqimattaq qimassinnaanngilat.",
     role: (role) => ({ admin: "Aqutsisoq", moderator: "Nakkutilliisoq", member: "Ilaasortaq" })[role],
     requestSent: "Qinnuteqaat nassiunneqarpoq",
-    // Unreviewed Greenlandic (OSO-1353)
     invited: "Qaaqqusaavutit",
     requestToJoin: "Ilanngunnissamut qinnuteqarit",
     join: "Ilaasortanngorit.",
@@ -326,7 +325,6 @@ export default defineMessages({
     inviteTo: (group: string) => `${group}-mut qaaqqusissut nassiuguk`,
     administration: "Aqutsineq",
     membership: "Ilaasortaavutit – eqimattaq qimaguk", // Unreviewed Greenlandic (OSO-1339): as "Eqimattaq qimaguk"
-    // Unreviewed Greenlandic (OSO-1031).
     groupChatTab: "Eqimattat oqaloqatigiinnerat",
     awaitingReview: (n) => (n === 1 ? "Misissugassaq 1" : `Misissugassat ${n}`),
     notificationsFromGroup: "Eqimattamit nalunaarutit.",
@@ -341,10 +339,9 @@ export default defineMessages({
     // Not yet through a kl review round (OSO-594): docs/i18n/glossary-kl.md.
     addCard: "+ Allakkamik ilanngussigit",
     editCard: (title) => `${title} aaqqissoruk`,
-    // Unreviewed Greenlandic (OSO-1339): starts with the button's own words, as it must (WCAG 2.5.3).
     showMoreOf: (title) => `Amerlanerit takukkit: ${title}`,
     showLessOf: (title) => `Naalisiguk: ${title}`,
-    info: "Paasissutissat",
+    info: "Piviusut",
     parentGroup: "Eqimattaq pingaarneq",
     subgroupsHeading: "Eqimattat ataaniittut",
     allSubgroups: (n) => `Eqimattat ataaniittut tamaasa takukkit (${n})`,
@@ -395,7 +392,6 @@ export default defineMessages({
     loadingSubgroups: "Eqimattat ataaniittut aaneqarput",
     noSubgroupsMatch: (q) => `Eqimattani ataaniittuni “${klCase(q, "-mik", "-imik")}” ateqartoqanngilaq.`,
     noSubgroupsYet: "Suli eqimattat ataaniittunik peqanngilaq.",
-    // Unreviewed Greenlandic (OSO-1512): the web's cSubGroups.noneYet.
     noSubgroupsCreateHint: "Eqimattaq aaqqissuunniarlugu eqimattamik ataaniittumik pilersitsigit.",
     goToPost: "Allagarsiussamukarit",
     galleryIntro: "Maani assit videollu oqallinnerni siammarneqarsimasut nassaassaapput.",
@@ -426,9 +422,9 @@ export default defineMessages({
     noEmojisYet: (canAdd) => `Nammineq emojeqanngilaq suli${canAdd ? " — siulleq qulaani ilisiuk" : ""}`,
     noEmojisMatch: "Ujaasinermi emojinik tulluartoqanngilaq.",
     imageUploadFailed: "Asseq ikkunneqarsinnaanngilaq. Misileeqqigit.",
-    emojiCreateFailed: "Emoji pilersinneqarsinnaanngilaq. Ateq allanit atorneqanngitsoq atorsinnaasorlu misissoruk",
+    emojiCreateFailed: "Emoji pilersinneqarsinnaanngilaq. Aqqata immikkuullarinnera atorsinnaassusaalu misissukkit.",
     chooseOtherImage: "Assimik allamik toqqaagit",
-    yourEmojis: "Emojitit",
+    yourEmojis: "Emojisitit",
     reuseEmoji: (code) => `:${code}: atoruk`,
     chooseImage: "Assimik toqqaagit",
     shortcode: "Emojip aqqa",
@@ -437,10 +433,4 @@ export default defineMessages({
     creating: "Pilersinneqarpoq...",
     add: "Ilanngukkiuk",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "addCard", "allSubgroups", "editCard", "emojiCreateFailed", "emojisIntro", "info", "invited",
-    "membership", "newPostInGroup", "noSubgroupsCreateHint", "parentGroup", "reuseEmoji",
-    "shortcode", "shortcodeHelp", "showLessOf", "showMoreOf", "theGroupsBot", "yourEmojis",
-  ],
 });
