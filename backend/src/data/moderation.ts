@@ -436,18 +436,18 @@ export async function insertFlag(
  * queue only ever drew the buttons on pending rows, which is why nobody saw
  * it — the C21 class again.
  *
- * `WHERE status = 'pending'` closes it, and it has to be INSIDE the statement.
- * A read-then-check-then-write leaves a window in which two moderators both
- * read `pending` and both act, which is exactly what
- * `test/concurrency.test.ts` exists to catch; the conditional UPDATE makes the
- * second one match zero rows and the route answer `409 conflict`.
+ * The pending rows are read `FOR UPDATE`, so the check holds until the write.
+ * A plain read-then-write leaves a window in which two moderators both read
+ * `pending` and both act, which is exactly what `test/concurrency.test.ts`
+ * exists to catch; with the lock the second waits, finds the flag closed, and
+ * the route answers `409 conflict`.
  *
  * `false` = it did not apply, because the flag is not pending (or is not
  * visible, or does not exist — the caller has already distinguished those).
  */
 export async function reviewFlagIfPending(
   ctx: DataContext,
-  flagId: number,
+  flag: { id: number; postId: number },
   patch: {
     status: Exclude<FlagStatus, "pending">;
     reviewedById: number;
@@ -456,14 +456,28 @@ export async function reviewFlagIfPending(
     ruleId?: number | null;
   },
 ): Promise<boolean> {
-  const rows = await ctx.tx
+  /**
+   * ONE VERDICT ANSWERS EVERY OPEN REPORT ON THE SAME POST OR COMMENT. The
+   * queue shows one card per reported thing, so the other reports are closed
+   * with the same ruling instead of asking about it again.
+   *
+   * Locked in id order first, so two moderators ruling on two reports of one
+   * post queue behind each other instead of deadlocking; the lock waits out
+   * the first verdict, and the second then finds its flag closed (409).
+   */
+  const pending = await ctx.tx
+    .select({ id: moderationFlags.id })
+    .from(moderationFlags)
+    .where(and(eq(moderationFlags.postId, flag.postId), eq(moderationFlags.status, "pending")))
+    .orderBy(asc(moderationFlags.id))
+    .for("update");
+  const ids = pending.map((r) => r.id);
+  if (!ids.includes(flag.id)) return false;
+  await ctx.tx
     .update(moderationFlags)
     .set({ ...patch, reviewedAt: new Date() })
-    .where(
-      and(eq(moderationFlags.id, flagId), eq(moderationFlags.status, "pending")),
-    )
-    .returning({ id: moderationFlags.id });
-  return rows.length > 0;
+    .where(inArray(moderationFlags.id, ids));
+  return true;
 }
 
 /**

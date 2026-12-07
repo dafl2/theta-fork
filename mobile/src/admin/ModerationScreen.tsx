@@ -31,7 +31,7 @@ import common from "../i18n/messages/common";
 import m from "../i18n/messages/adminModeration";
 import type { Flag, FlagStatus } from "./api";
 import { adminKey, refused, useAdminGroup, useAfterAction, usePaged, useAdminPush } from "./hooks";
-import { FLAG_TABS, flagBody, reporterLabel } from "./logic";
+import { FLAG_TABS, flagBody, groupFlags, reporterLabel } from "./logic";
 import { QueueState, failText, useOpenVerdict, type Verdict } from "./ui";
 import { Chip } from "../ui/Chip";
 import { useUpdateGroup } from "./settings/hooks";
@@ -77,9 +77,9 @@ export function ModerationScreen({ slug: route }: { slug: string }) {
           onRetry={() => void list.query.refetch()}
         />
       ) : (
-        list.rows.map((flag) => (
-          <Section key={flag.id}>
-            <FlagCard slug={slug} flag={flag} rules={rules} onVerdict={openVerdict} />
+        groupFlags(list.rows).map((reports) => (
+          <Section key={reports[0]!.id}>
+            <FlagCard slug={slug} reports={reports} rules={rules} onVerdict={openVerdict} />
           </Section>
         ))
       )}
@@ -201,7 +201,9 @@ function FlagMedia({ attachments }: { attachments: Attachment[] }) {
   );
 }
 
-function FlagCard({ slug, flag, rules, onVerdict }: { slug: string; flag: Flag; rules: GroupRule[]; onVerdict: (v: Verdict) => void }) {
+/** Every report on one post or comment, newest first; the first leads (its buttons, its ruling). */
+function FlagCard({ slug, reports, rules, onVerdict }: { slug: string; reports: Flag[]; rules: GroupRule[]; onVerdict: (v: Verdict) => void }) {
+  const flag = reports[0]!;
   const t = useTheme();
   const api = useApi();
   const { openPath } = useShell();
@@ -215,7 +217,7 @@ function FlagCard({ slug, flag, rules, onVerdict }: { slug: string; flag: Flag; 
     onVerdict({
       ...v,
       placeholder: tm.noteOptional,
-      initialRuleId: flag.reportedRule?.id ?? null,
+      initialRuleId: reports.find((r) => r.reportedRule)?.reportedRule?.id ?? null,
       errorText: (e) => failText(e, tm.actionFailed, tm.alreadyHandled),
       run: async (note, ruleId) => {
         try {
@@ -236,14 +238,19 @@ function FlagCard({ slug, flag, rules, onVerdict }: { slug: string; flag: Flag; 
   const tone = flag.status === "pending" ? "warn" : flag.status === "dismissed" ? "green" : flag.status === "post_deleted" ? "danger" : "plain";
   return (
     <View style={styles.card}>
-      <View style={styles.meta}>
-        <Chip label={tm.flagStatus(flag.status)} tone={tone} />
-        <Text style={[styles.small, { color: t.muted, flex: 1 }]}>
-          {reporterLabel(flag, tm)}
-          {flag.reportedRule ? tm.ruleRef(flag.reportedRule.position, flag.reportedRule.title) : ""}
-          {flag.reason ? ` · ${flag.reason}` : ""}
-        </Text>
-        <Text style={[styles.small, { color: t.subtle }]}>{timeAgo(flag.createdAt, locale)}</Text>
+      {/* Every report on it, one line each: one case, one verdict. */}
+      <View style={{ gap: 4 }}>
+        {reports.map((r, i) => (
+          <View key={r.id} style={styles.meta}>
+            {i === 0 && <Chip label={tm.flagStatus(flag.status)} tone={tone} />}
+            <Text style={[styles.small, { color: t.muted, flex: 1 }]}>
+              {reporterLabel(r, tm)}
+              {r.reportedRule ? tm.ruleRef(r.reportedRule.position, r.reportedRule.title) : ""}
+              {r.reason ? ` · ${r.reason}` : ""}
+            </Text>
+            <Text style={[styles.small, { color: t.subtle }]}>{timeAgo(r.createdAt, locale)}</Text>
+          </View>
+        ))}
       </View>
 
       {body && (

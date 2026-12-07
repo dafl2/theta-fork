@@ -35942,7 +35942,7 @@ export interface paths {
         };
         /**
          * Gruppens modereringskø, med det anmeldte indhold indlejret.
-         * @description Cursor-paged on `(createdAt DESC, id DESC)`; `?status=` defaults to `pending` and accepts `all`. NO `total` (D4) — the count already has a home on `Group.pendingCounts.flags`. Each row embeds what was reported as a discriminated union: a live post, a live comment, or a removed row whose attachments and reactions are no longer readable. A non-moderator gets a 404 byte-identical to a group with no queue.
+         * @description Cursor-paged on `(createdAt DESC, id DESC)`; `?status=` defaults to `pending` and accepts `all`. NO `total` (D4) — the count already has a home on `Group.pendingCounts.flags`. Each row embeds what was reported as a discriminated union: a live post, a live comment, or a removed row whose attachments and reactions are no longer readable. Several flags can name the same post or comment; a verdict on any of them closes every pending one with the same ruling. A non-moderator gets a 404 byte-identical to a group with no queue.
          */
         get: {
             parameters: {

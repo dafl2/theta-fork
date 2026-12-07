@@ -449,6 +449,34 @@ describe("who reported the flagged content", () => {
   });
 });
 
+describe("several reports of the same content", () => {
+  it("are one card listing every reporter, and one verdict on the newest", async () => {
+    const ane = { id: 8, name: "Ane", avatar: AVATAR, isBot: false } as unknown as Flag["reportedBy"];
+    serveQueue([
+      flaggedPost(41, 8140),
+      { ...flaggedPost(40, 8141), reason: "Andet opslag" },
+      { ...flaggedPost(39, 8140), reportedBy: ane, reason: "Upassende" },
+    ]);
+    const dismissed: string[] = [];
+    server.use(
+      http.post("*/api/v1/flags/:id/dismiss", ({ params }) => {
+        dismissed.push(String(params.id));
+        return HttpResponse.json({ data: flaggedPost(Number(params.id), 8140), meta: { requestId: "r" } });
+      }),
+    );
+    const { container } = render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    expect(await screen.findByText("Anmeldt af Ane")).toBeInTheDocument();
+    expect(screen.getByText("Upassende")).toBeInTheDocument();
+    // Two cards for two posts, and every report keeps its anchor.
+    expect(screen.getAllByText("et anmeldt opslag")).toHaveLength(2);
+    for (const id of [39, 40, 41]) expect(container.querySelector(`#anmeldelse-${id}`)).not.toBeNull();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Behold opslaget fra Bo" })[0]!);
+    await waitFor(() => expect(dismissed).toEqual(["41"]));
+  });
+});
+
 /**
  * A FAILED READ IS NOT AN EMPTY QUEUE.
  *
