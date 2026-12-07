@@ -130,7 +130,7 @@ export default defineMessages({
     signIn: "Iserit",
     signOut: "Anigit",
     signOutUnconfirmedTitle: "Imaassinnaavoq anisimanngitsutit",
-    signOutUnconfirmed: "Anisimanersutit uppernarsarsinnaanngilarput. Imaassinnaavoq atuuffimmi uaniittutit suli. Erniinnaq misileeqqikkina.",
+    signOutUnconfirmed: "Anisimanersutit uppernarsarsinnaanngilarput. Imaassinnaavoq atuuffimmi uaniittutit suli. Sivikitsumik utaqqillutit misileeqqigit.",
     signOutStillUnconfirmed: "Suli iluatsinngilaq.",
 
     languageHeading: "Oqaatsit · Sprog · Language",

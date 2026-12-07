@@ -203,7 +203,7 @@ export default defineMessages({
     openGroup: (name) => klCase(name, "-mukarit", "-imukarit"),
     showNearestResult: "Inerneq qaninneq takutiguk",
     // Unreviewed Greenlandic (2026-10-26): the old map line's "inissiiffeqanngitsut".
-    withoutLocation: (_n, count) => `${klCase(count, "-mut", "-imut")} inissiiffissaqanngilaq`,
+    withoutLocation: (n, count) => (n === 1 ? `Eqimattaq ${count} inissiiffissaqanngilaq` : `Eqimattat ${count} inissiiffissaqanngillat`),
     subGroupWord: () => "eqimattat ataaniittut",
     subGroupsWithoutLocation: (n, count) => (n === 1 ? `Eqimattap ataaniittoq ${count} inissiiffeqanngilaq` : `Eqimattat ataaniittut ${count} inissiiffeqanngillat`),
 
