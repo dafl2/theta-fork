@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { StepBackChip } from "@/components/StepBackChip";
 import { ABOUT_COLUMN_CLASS } from "@/app/om/aboutColumn";
 import { cn } from "@/components/ui/cn";
 import { PRIVACY_CONTACT_EMAIL, PRIVACY_POLICY_PATH } from "@/lib/privacy";
@@ -38,6 +39,8 @@ export default function VilkaarForBrugPage() {
     <div className="min-h-screen bg-ground">
       {/* Danish only, whatever language Theta is shown in (WCAG 3.1.1). */}
       <article lang="da" className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}>
+        {/* Back to the form they came from, filled in as they left it (OSO-1923). */}
+        <StepBackChip />
         <section className="bg-surface rounded-card border border-border p-6">
           <h1 className="text-2xl font-bold text-foreground">Vilkår for brug af Theta</h1>
           <p className="text-sm text-muted-foreground mt-2">Senest opdateret {UPDATED}</p>

@@ -16,6 +16,7 @@ import { useLogout } from "@/lib/hooks/useLogout";
 import { Button } from "@/components/ui/Button";
 import { useTitle } from "@/lib/hooks/useTitle";
 import { SignupPrivacyNote } from "@/components/SignupPrivacyNote";
+import { useSignupDraft } from "@/lib/hooks/useSignupDraft";
 import { MitidButton } from "@/components/MitidButton";
 import { Input } from "@/components/ui/Input";
 import { Field } from "@/components/ui/Field";
@@ -90,9 +91,11 @@ function SignupForm() {
   const logOut = useLogout(null);
 
   // Two halves, stored as such (OSO-430) — no client ever splits a name again.
-  const [firstName, setFirstName] = useState("");
-  const [lastName, setLastName] = useState("");
-  const [email, setEmail] = useState("");
+  // Kept while they read the terms or the policy, which open in this tab (OSO-1923).
+  const draft = useSignupDraft();
+  const { value: firstName, setValue: setFirstName } = draft.firstName;
+  const { value: lastName, setValue: setLastName } = draft.lastName;
+  const { value: email, setValue: setEmail } = draft.email;
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   /** The field the server's refusal is about ("email" when the address is taken): the error goes under it. */
@@ -211,6 +214,8 @@ function SignupForm() {
     setLoading(true);
     try {
       const me = await redeemSignupCode(email, code, requestKey);
+      // The account is made: what was typed is not kept for the next person in this tab.
+      draft.forget();
       // To the feed, where a new account's welcome posts stand (`WelcomePosts`),
       // an invitation's groups and all, as the app does — or, from an open
       // link, into its group (or back to the link, which says the join is kept).
@@ -280,6 +285,7 @@ function SignupForm() {
         ...(inviteToken ? { inviteToken } : {}),
       });
 
+      draft.forget();
       if (registration.requiresActivation) {
         setSuccess(true);
         return;
