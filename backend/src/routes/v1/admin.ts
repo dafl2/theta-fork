@@ -467,9 +467,9 @@ export async function adminRoutes(app: FastifyInstance): Promise<void> {
       "not refused, and the receipt reports the stored list. NO `Location` " +
       "header: there is deliberately no `GET /feedback/{id}` — reading a " +
       "submission back is triage, and triage is `/admin/feedbacks`. " +
-      "A submission from a NON-STAFF member queues one alert to the " +
-      "operator address (`THETA_FEEDBACK_NOTIFY_TO`, empty to disable); a " +
-      "replay under the same key does not queue a second. The row is still " +
+      "A submission from a NON-STAFF member is listed in the operator's " +
+      "weekday morning mail (08:30, `THETA_FEEDBACK_NOTIFY_TO`, empty to " +
+      "disable), once, however often it is replayed. The row is still " +
       "the record and `GET /admin/feedbacks` is still how it is read. " +
       "EXCEPT for the submitters in `THETA_FEEDBACK_DIRECT_TO_LINEAR_USER_IDS` " +
       "(when Linear is configured): no row is written, the receipt's `id` " +
