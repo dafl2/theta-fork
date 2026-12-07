@@ -95,6 +95,7 @@ describe("searchPlaces", () => {
     const fetchImpl = vi.fn(async () => new Response("boom", { status: 500 }));
     await expect(searchPlaces("Rådhus", fetchImpl as unknown as typeof fetch)).rejects.toMatchObject({
       code: "placesUnavailable",
+      cause: { message: "GSearch 500" },
     });
   });
 
@@ -104,7 +105,23 @@ describe("searchPlaces", () => {
     });
     await expect(searchPlaces("Rådhus", fetchImpl as unknown as typeof fetch)).rejects.toMatchObject({
       code: "placesUnavailable",
+      cause: { message: "GSearch unreachable: TimeoutError" },
     });
+  });
+
+  it("says why in the cause, without the token or the address", async () => {
+    const refused = Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNRESET" } });
+    const cases: [() => Promise<Response>, string][] = [
+      [async () => new Response("slow down", { status: 429 }), "GSearch 429"],
+      [async () => new Response("<html>", { status: 200 }), "GSearch 200: body SyntaxError"],
+      [async () => new Response("{}", { status: 200 }), "GSearch 200: not a JSON list"],
+      [async () => Promise.reject(refused), "GSearch unreachable: TypeError ECONNRESET"],
+    ];
+    for (const [impl, why] of cases) {
+      const err = await searchPlaces("Vestergade 12", vi.fn(impl) as unknown as typeof fetch).catch((e: Error) => e);
+      expect(err).toMatchObject({ code: "placesUnavailable", cause: { message: why } });
+      expect(String((err as Error).cause)).not.toMatch(/test-token|Vestergade/);
+    }
   });
 
   it("answers placesUnavailable without a token, and does not fetch", async () => {

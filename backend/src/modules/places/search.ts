@@ -41,6 +41,16 @@ function toPoint(value: unknown): Point | null {
   return null;
 }
 
+/**
+ * The reason goes to the log and Sentry as the problem's cause (THETA-APP-2D:
+ * thousands of "virker ikke lige nu" and no way to tell a 429 from a timeout).
+ * Built from the status or the error's name only: never the URL, which
+ * carries the token and the typed address.
+ */
+function unavailable(why: string): Problem {
+  return new Problem("placesUnavailable", { cause: new Error(why) });
+}
+
 export type PlaceHit = { label: string; point: Point };
 
 export async function searchPlaces(q: string, fetchImpl: typeof fetch = fetch): Promise<PlaceHit[]> {
@@ -56,15 +66,18 @@ export async function searchPlaces(q: string, fetchImpl: typeof fetch = fetch): 
   url.searchParams.set("srid", "4326");
   url.searchParams.set("token", token);
 
-  let body: unknown;
+  let res: Response;
   try {
-    const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
-    if (!res.ok) throw new Error(`GSearch ${res.status}`);
-    body = await res.json();
-  } catch {
-    throw new Problem("placesUnavailable");
+    res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  } catch (e) {
+    const code = (e as { cause?: { code?: unknown } }).cause?.code;
+    throw unavailable(`GSearch unreachable: ${(e as Error).name}${typeof code === "string" ? ` ${code}` : ""}`);
   }
-  if (!Array.isArray(body)) throw new Problem("placesUnavailable");
+  if (!res.ok) throw unavailable(`GSearch ${res.status}`);
+  // The timeout covers the body too: a stalled one is a TimeoutError, not a bad answer.
+  const body: unknown = await res.json().catch((e: Error) => e);
+  if (body instanceof Error) throw unavailable(`GSearch ${res.status}: body ${body.name}`);
+  if (!Array.isArray(body)) throw unavailable(`GSearch ${res.status}: not a JSON list`);
 
   const hits: PlaceHit[] = [];
   for (const raw of body) {
