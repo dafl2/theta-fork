@@ -3,34 +3,34 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { STAFF_CONTENT_REPORTS_KEY } from "@/lib/hooks/useStaffDmReports";
-import { decideContentReport, type AdminContentReport, type StaffVerdictAction } from "@/lib/api/contentReports";
+import { decideContentReport, type AdminReportedContent, type StaffVerdictAction } from "@/lib/api/contentReports";
 import { Button, SUCCESS_BUTTON } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Textarea } from "@/components/ui/Textarea";
-import { unlinkHashtags } from "@/components/PostHtml";
-import { personNameIn } from "@/app/beskeder/participants";
-import { useLocale, useT } from "@/lib/i18n/client";
+import { useT } from "@/lib/i18n/client";
 import m from "@/lib/i18n/messages/staffVerdicts";
 
 /**
- * THETA'S VERDICT ON A REPORTED POST OR COMMENT (OSO-1595), under its row on
- * `/admin/reports`: the copy of what was reported, who wrote it, where it
- * stands now, and Skjul / Slet / Afvis while the report is open, or "Vis
- * igen" on content Theta hid. Each asks first, with a note that goes to the
- * author and the group's admins and never to the reporter.
+ * THETA'S VERDICT ON A REPORTED POST OR COMMENT (OSO-1595), at the foot of its
+ * card on `/admin/reports`: Skjul / Slet / Afvis while a report on it is open,
+ * or "Vis igen" on content Theta hid. Each asks first, with a note that goes
+ * to the author and the group's admins and never to the reporters. A verdict
+ * acts on the content, so it closes every open report on it; it is sent with
+ * the newest open report's id (the newest report's, for "Vis igen").
  */
-export function ContentReportVerdict({ report }: { report: AdminContentReport }) {
+export function ContentReportVerdict({ item }: { item: AdminReportedContent }) {
   const t = useT(m);
-  const name = personNameIn(useLocale());
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState<StaffVerdictAction | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const what = report.kind === "comment" ? t.theComment : t.thePost;
+  const what = item.kind === "comment" ? t.theComment : t.thePost;
+  const openReport = item.reports.find((r) => r.status === "pending");
+  const reportId = (openReport ?? item.reports[0])?.id;
 
   const decide = useMutation({
     mutationFn: (action: StaffVerdictAction) =>
-      decideContentReport(report.id, action, action === "unhide" ? null : note.trim() || null),
+      decideContentReport(reportId!, action, action === "unhide" ? null : note.trim() || null),
     onSuccess: () => {
       setAsking(null);
       setNote("");
@@ -45,8 +45,8 @@ export function ContentReportVerdict({ report }: { report: AdminContentReport })
     setAsking(action);
   };
 
-  const pending = report.status === "pending";
-  const removable = pending && (report.contentState === "visible" || report.contentState === "hidden");
+  const pending = openReport !== undefined;
+  const removable = pending && (item.contentState === "visible" || item.contentState === "hidden");
   const dialog = asking
     ? {
         hide: { title: t.hideTitle, hint: t.hideHint, label: t.hide },
@@ -58,38 +58,6 @@ export function ContentReportVerdict({ report }: { report: AdminContentReport })
 
   return (
     <div className="mt-3 space-y-2">
-      <div className="flex flex-wrap items-center gap-2 text-xs">
-        <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground">
-          {t.state(report.contentState)}
-        </span>
-        {report.status !== "pending" && (
-          <span className="rounded-full bg-muted px-2 py-0.5 font-medium text-muted-foreground">
-            {report.status === "dismissed" ? t.closed("dismissed") : report.outcome ? t.closed(report.outcome) : null}
-          </span>
-        )}
-        <span className="text-subtle-foreground">
-          {report.author ? t.author(name(report.author)) : t.anonymousAuthor}
-        </span>
-      </div>
-
-      <div>
-        <p className="text-xs font-medium text-subtle-foreground mb-1">{t.reported}</p>
-        {report.snapshot ? (
-          <div className="text-sm text-foreground bg-surface rounded-lg p-3 border border-border max-h-40 overflow-y-auto">
-            {report.snapshot.title && <p className="font-semibold mb-1">{report.snapshot.title}</p>}
-            <div
-              /* The post's own sanitized HTML, as ModerationQueue shows it. */
-              className="prose prose-sm dark:prose-invert prose-p:my-1 prose-headings:my-2 theta-emoji-scale"
-              dangerouslySetInnerHTML={{ __html: unlinkHashtags(report.snapshot.bodyHtml) }}
-            />
-          </div>
-        ) : (
-          <p className="text-sm text-subtle-foreground">{t.noCopy}</p>
-        )}
-      </div>
-
-      {report.note && <p className="text-sm text-muted-foreground">{t.noteShown(report.note)}</p>}
-
       <div className="flex flex-wrap gap-2">
         {removable && (
           <>
@@ -106,7 +74,7 @@ export function ContentReportVerdict({ report }: { report: AdminContentReport })
             {t.dismiss}
           </Button>
         )}
-        {report.contentState === "staffHidden" && (
+        {item.contentState === "staffHidden" && reportId !== undefined && (
           <button
             type="button"
             onClick={() => ask("unhide")}
@@ -130,18 +98,18 @@ export function ContentReportVerdict({ report }: { report: AdminContentReport })
       >
         {asking !== "unhide" && (
           <>
-            <label htmlFor={`verdict-note-${report.id}`} className="block text-sm font-medium text-foreground">
+            <label htmlFor={`verdict-note-${item.postId}`} className="block text-sm font-medium text-foreground">
               {t.noteLabel}
             </label>
             <Textarea
-              id={`verdict-note-${report.id}`}
+              id={`verdict-note-${item.postId}`}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              aria-describedby={`verdict-note-hint-${report.id}`}
+              aria-describedby={`verdict-note-hint-${item.postId}`}
               maxLength={1000}
               rows={3}
             />
-            <p id={`verdict-note-hint-${report.id}`} className="text-xs text-subtle-foreground">
+            <p id={`verdict-note-hint-${item.postId}`} className="text-xs text-subtle-foreground">
               {t.noteHint}
             </p>
           </>

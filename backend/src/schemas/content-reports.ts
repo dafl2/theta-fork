@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { ILLEGAL_CONTENT_CATEGORIES } from "../data/content-reports.ts";
+import { ILLEGAL_CONTENT_CATEGORIES, REPORTED_CONTENT_STATES } from "../data/content-reports.ts";
 import { entityId, timestamp } from "./common.ts";
+import { AttachmentSchema } from "./posts.ts";
 import { UserSummarySchema } from "./user.ts";
 
 /**
@@ -75,6 +76,49 @@ export const AdminContentReportSchema = z
     author: UserSummarySchema.nullable(),
   })
   .meta({ id: "AdminContentReport" });
+
+/** Where an item in the staff queue stands: open, or what closed it. */
+export const ReportedContentStateSchema = z.enum(REPORTED_CONTENT_STATES).meta({ id: "ReportedContentState" });
+
+/** One report inside an item of the staff queue. */
+export const AdminContentReportEntrySchema = AdminContentReportSchema.pick({
+  id: true,
+  category: true,
+  text: true,
+  createdAt: true,
+  reportedBy: true,
+  status: true,
+  outcome: true,
+  note: true,
+  handledAt: true,
+}).meta({ id: "AdminContentReportEntry" });
+
+/**
+ * A reported post or comment in Theta's staff queue (`/admin/reports`), with
+ * every report on it. The pictures are the content's as it is now, read for
+ * the staff and signed; none once it is gone. Nothing of them is copied.
+ */
+export const AdminReportedContentSchema = z
+  .object({
+    postId: entityId("post"),
+    kind: z.enum(["post", "comment"]),
+    permalink: z.string(),
+    group: z.object({ id: entityId("group"), name: z.string() }),
+    /** Who wrote it; `null` once their account is erased, and always for an anonymous post. */
+    author: UserSummarySchema.nullable(),
+    contentState: AdminContentReportSchema.shape.contentState,
+    /** The copy taken with its newest report that has one. */
+    snapshot: AdminContentReportSchema.shape.snapshot,
+    attachments: z.array(AttachmentSchema),
+    /** `open` while a report on it is pending; else what closed the last one. */
+    state: ReportedContentStateSchema,
+    lastReportedAt: timestamp(),
+    /** Newest first. */
+    reports: z.array(AdminContentReportEntrySchema),
+  })
+  .meta({ id: "AdminReportedContent" });
+
+export type AdminReportedContent = z.infer<typeof AdminReportedContentSchema>;
 
 /** The staff's verdict on a report (OSO-1595). The note goes to the author and the group's admins, never to the reporter. */
 export const StaffVerdictBodySchema = z

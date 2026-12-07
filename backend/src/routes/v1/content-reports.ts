@@ -25,11 +25,16 @@ import { groupPath } from "../../modules/groups/path.ts";
 import { notifyIllegalContentReported } from "../../modules/moderation/illegal-report-alert.ts";
 import {
   AdminContentReportSchema,
+  AdminReportedContentSchema,
   ContentReportReceiptSchema,
   CreateContentReportBodySchema,
   StaffVerdictBodySchema,
+  ReportedContentStateSchema,
   type AdminContentReport,
+  type AdminReportedContent,
 } from "../../schemas/content-reports.ts";
+import { serializeAttachment } from "../../modules/content/serialize.ts";
+import type { ReportedContentItem } from "../../data/content-reports.ts";
 import {
   dismissReport,
   removeReportedContent,
@@ -65,7 +70,11 @@ const REPORTS_PER_DAY = 20;
 const PostIdParams = z.object({ id: z.coerce.number().int().positive() });
 const ReportIdParams = z.object({ id: z.coerce.number().int().positive() });
 
-const QueueQuery = z.strictObject({ ...paginationFields });
+const QueueQuery = z.strictObject({
+  ...paginationFields,
+  /** Starts on the open ones. */
+  state: z.union([ReportedContentStateSchema, z.literal("all")]).default("open"),
+});
 
 export async function contentReportRoutes(app: FastifyInstance): Promise<void> {
   defineRoute(app, {
@@ -165,24 +174,27 @@ export async function contentReportRoutes(app: FastifyInstance): Promise<void> {
     tier: "internal",
     summary: "Thetas kø af opslag og kommentarer anmeldt som ulovligt indhold.",
     description:
-      "Site admins only (OSO-1594). Cursor-paged on `(createdAt DESC, id " +
-      "DESC)`. Who reported, the category, their words, which group and " +
-      "where the content is; and (OSO-1595) its author, the copy of what was " +
-      "reported, the content's state now and the staff's verdict. A report " +
-      "about the reader's own content is never listed to them. A report " +
-      "stays listed after its group, its post or its reporter's account is " +
-      "deleted.",
+      "Site admins only (OSO-1594). One item per reported post or comment, " +
+      "with every report on it newest first, filtered by `state` (`open` by " +
+      "default: any report pending; else what closed the last one; `all`), " +
+      "cursor-paged on `(lastReportedAt DESC, postId DESC)`. Each item has " +
+      "its author, the copy of what was reported, the content's state now " +
+      "and its pictures as they are now, signed (none once it is gone). A " +
+      "report about the reader's own content is never listed to them. A " +
+      "report stays listed after its group, its post or its reporter's " +
+      "account is deleted.",
     schema: { querystring: QueueQuery },
-    response: { collection: AdminContentReportSchema },
+    response: { collection: AdminReportedContentSchema },
     handler: async (request) => {
       requireSiteAdmin(request);
       const limit = limitOf(request.query);
-      const fingerprint = cursorFingerprint("staffContentReports", request.viewer.id ?? 0);
+      const state = request.query.state;
+      const fingerprint = cursorFingerprint("staffReportedContent", state, request.viewer.id ?? 0);
       const after = request.query.cursor ? decodeCursor(request.query.cursor, fingerprint) : null;
 
       const result = await request.data(async (ctx) => {
-        const page = await contentReportsRepo.listReportsPage(ctx, { limit, after });
-        return { page, items: await serialize(ctx, page.rows) };
+        const page = await contentReportsRepo.listReportedContentPage(ctx, { state, limit, after });
+        return { page, items: await serializeItems(ctx, page.items) };
       });
       return okPage(
         result.items,
@@ -260,7 +272,8 @@ function permalinkOf(row: ContentReportRow): string {
   return row.kind === "post" ? page : `${page}#kommentar-${row.postId}`;
 }
 
-async function serialize(ctx: DataContext, rows: ContentReportRow[]): Promise<AdminContentReport[]> {
+/** The people and the posts' states a set of reports needs. */
+async function lookups(ctx: DataContext, rows: ContentReportRow[]) {
   const users = await usersRepo.userSummariesByIds(
     ctx,
     rows
@@ -276,28 +289,73 @@ async function serialize(ctx: DataContext, rows: ContentReportRow[]): Promise<Ad
     if (s.hiddenAt) return "hidden";
     return "visible";
   };
-  return rows.map((row) => ({
+  // An anonymous post's author is never served, to the staff either (OSO-1663),
+  // nor when the post is gone and that cannot be told.
+  const author = (row: ContentReportRow) =>
+    row.reportedUserId == null || states.get(row.postId)?.isAnonymous !== false
+      ? null
+      : (users.get(row.reportedUserId) ?? null);
+  const reporter = (row: ContentReportRow) =>
+    row.reportedById == null ? null : (users.get(row.reportedById) ?? null);
+  const snapshot = (row: ContentReportRow) =>
+    row.snapshotBodyHtml == null ? null : { title: row.snapshotTitle, bodyHtml: row.snapshotBodyHtml };
+  return { contentState, author, reporter, snapshot };
+}
+
+function entryOf(row: ContentReportRow, reporter: (row: ContentReportRow) => AdminContentReport["reportedBy"]) {
+  return {
     id: row.id,
-    kind: row.kind,
-    postId: row.postId,
-    permalink: permalinkOf(row),
-    group: { id: row.groupId, name: row.groupName },
     category: row.category,
     text: row.body,
     createdAt: row.createdAt.toISOString(),
-    reportedBy: row.reportedById == null ? null : (users.get(row.reportedById) ?? null),
+    reportedBy: reporter(row),
     status: row.status,
     outcome: row.outcome,
     note: row.note,
     handledAt: row.handledAt ? row.handledAt.toISOString() : null,
+  };
+}
+
+async function serialize(ctx: DataContext, rows: ContentReportRow[]): Promise<AdminContentReport[]> {
+  const { contentState, author, reporter, snapshot } = await lookups(ctx, rows);
+  return rows.map((row) => ({
+    ...entryOf(row, reporter),
+    kind: row.kind,
+    postId: row.postId,
+    permalink: permalinkOf(row),
+    group: { id: row.groupId, name: row.groupName },
     contentState: contentState(row.postId),
-    snapshot:
-      row.snapshotBodyHtml == null ? null : { title: row.snapshotTitle, bodyHtml: row.snapshotBodyHtml },
-    // An anonymous post's author is never served, to the staff either (OSO-1663),
-    // nor when the post is gone and that cannot be told.
-    author:
-      row.reportedUserId == null || states.get(row.postId)?.isAnonymous !== false
-        ? null
-        : (users.get(row.reportedUserId) ?? null),
+    snapshot: snapshot(row),
+    author: author(row),
   }));
+}
+
+/**
+ * The queue's items. The pictures are always signed: a staff reader is never
+ * the anonymous public, and a private group's file must not go out unsigned.
+ */
+async function serializeItems(ctx: DataContext, items: ReportedContentItem[]): Promise<AdminReportedContent[]> {
+  const rows = items.flatMap((item) => item.reports);
+  const { contentState, author, reporter, snapshot } = await lookups(ctx, rows);
+  const attachments = await contentReportsRepo.staffAttachmentsFor(ctx, items.map((item) => item.postId));
+  return items.flatMap((item) => {
+    const newest = item.reports[0];
+    if (!newest) return [];
+    const copy = item.reports.find((r) => r.snapshotBodyHtml != null) ?? newest;
+    return [
+      {
+        postId: item.postId,
+        kind: newest.kind,
+        permalink: permalinkOf(newest),
+        group: { id: newest.groupId, name: newest.groupName },
+        author: author(newest),
+        contentState: contentState(item.postId),
+        snapshot: snapshot(copy),
+        attachments: (attachments.get(item.postId) ?? []).map((a) => serializeAttachment(a, false)),
+        state: item.state,
+        lastReportedAt: item.lastReportedAt.toISOString(),
+        reports: item.reports.map((r) => entryOf(r, reporter)),
+      },
+    ];
+  });
 }
