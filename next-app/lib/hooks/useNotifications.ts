@@ -99,7 +99,8 @@ export function useNotifications({
   enabled = true,
   unreadOnly = false,
   queryKey = listKey(unreadOnly),
-}: { enabled?: boolean; unreadOnly?: boolean; queryKey?: QueryKey } = {}) {
+  keepPrevious = true,
+}: { enabled?: boolean; unreadOnly?: boolean; queryKey?: QueryKey; keepPrevious?: boolean } = {}) {
   const seen = useRef(new Map<string, { state: string; page: Page<Notification> }>());
   const pollAfterMs = useRef<number | null>(null);
 
@@ -133,7 +134,7 @@ export function useNotifications({
     getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
     enabled,
     // Switching between Alle and Ulæste keeps the list on screen until its answer comes.
-    placeholderData: keepPreviousData,
+    placeholderData: keepPrevious ? keepPreviousData : undefined,
 
     refetchInterval: (query) =>
       enabled &&
@@ -317,10 +318,12 @@ export function useDeleteNotification() {
   return useCallback(
     async (id: NotificationId, groupedIds?: NotificationId[]) => {
       const ids = groupedIds && groupedIds.length > 1 ? groupedIds : [id];
+      // By members, not id alone: under `?unreadOnly=true` the same collapsed
+      // row can carry another member's id (`useBellNotifications`).
+      const gone = new Set<NotificationId>([id, ...ids]);
+      const kept = (n: Notification) => !gone.has(n.id) && !n.groupedIds.some((m) => gone.has(m));
       queryClient.setQueriesData<NotificationPages>({ queryKey: notificationsKey }, (old) =>
-        old
-          ? { ...old, pages: old.pages.map((page) => ({ ...page, items: page.items.filter((n) => n.id !== id) })) }
-          : old,
+        old ? { ...old, pages: old.pages.map((page) => ({ ...page, items: page.items.filter(kept) })) } : old,
       );
       try {
         dataOf<DeleteNotificationsResult>(

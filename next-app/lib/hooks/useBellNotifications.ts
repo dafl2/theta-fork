@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   bellUnreadKey,
@@ -27,6 +27,8 @@ function extraUnread(all: Notification[], unread: Notification[]): Notification[
   return unread.filter((n) => !members.has(n.id) && !n.groupedIds.some((id) => members.has(id)));
 }
 
+const newestFirst = (a: Notification, b: Notification) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+
 /**
  * UNREAD ROWS FIRST, THEN THE REST, EACH NEWEST FIRST.
  *
@@ -35,13 +37,13 @@ function extraUnread(all: Notification[], unread: Notification[]): Notification[
  * not pull the list out from under the pointer. Unplaced, a row goes by
  * whether it is read.
  *
- * The unread list's own rows go after the full list's unread ones: anything
- * the full list does not hold is older than every row it does.
+ * The top is sorted, not appended: the two lists poll apart, so a new row can
+ * reach the unread list before the full one.
  */
 export function unreadFirst(all: Notification[], unread: Notification[], places: Places) {
   const isTop = (n: Notification) => places.get(n.id) ?? !n.isRead;
   return {
-    top: [...all, ...extraUnread(all, unread)].filter(isTop),
+    top: [...all, ...extraUnread(all, unread)].filter(isTop).sort(newestFirst),
     rest: all.filter((n) => !isTop(n)),
   };
 }
@@ -76,7 +78,14 @@ export function useBellNotifications({
 }) {
   const queryClient = useQueryClient();
   const allQuery = useNotifications({ enabled: signedIn });
-  const unreadQuery = useNotifications({ enabled: signedIn && open, unreadOnly: true, queryKey: bellUnreadKey });
+  // No placeholder: a reopened dropdown must wait for this open's answer,
+  // not draw the last one as if it were fresh.
+  const unreadQuery = useNotifications({
+    enabled: signedIn && open,
+    unreadOnly: true,
+    queryKey: bellUnreadKey,
+    keepPrevious: false,
+  });
   const all = notificationsOf(allQuery.data);
   const unread = open ? notificationsOf(unreadQuery.data) : [];
 
@@ -97,17 +106,27 @@ export function useBellNotifications({
   if (next) setPlaces(next);
   const { top, rest } = unreadFirst(all, unread, next ?? places);
 
-  // The badge counts rows, so when the full list already holds that many
-  // unread rows the unread list has nothing to add and the rest need not wait.
-  const unreadDone =
+  // The read rows wait until every unread one is drawn. The badge counts
+  // rows, so when the full list already holds that many unread rows the
+  // unread list has nothing to add. Once shown, they stay shown until close:
+  // a poll or a failed retry does not take them away again.
+  const settled =
     !unreadQuery.hasNextPage && (!unreadQuery.isLoading || all.filter((n) => !n.isRead).length >= unreadCount);
+  const [shownRest, setShownRest] = useState(false);
+  if (open && settled && !shownRest) setShownRest(true);
+  if (!open && shownRest) setShownRest(false);
+  const unreadDone = !open || shownRest || settled;
+
+  const { hasNextPage: moreUnread, fetchNextPage: fetchUnread } = unreadQuery;
+  const fetchAll = allQuery.fetchNextPage;
+  const fetchMore = useCallback(() => (moreUnread ? fetchUnread() : fetchAll()), [moreUnread, fetchUnread, fetchAll]);
 
   return {
     rows: unreadDone ? [...top, ...rest] : top,
     /** Still finding unread rows: say so rather than "no notifications". */
     waiting: !unreadDone,
-    hasMore: unreadQuery.hasNextPage || (unreadDone && allQuery.hasNextPage),
+    hasMore: moreUnread || (unreadDone && allQuery.hasNextPage),
     fetchingMore: unreadQuery.isFetchingNextPage || allQuery.isFetchingNextPage,
-    fetchMore: () => (unreadQuery.hasNextPage ? unreadQuery.fetchNextPage() : allQuery.fetchNextPage()),
+    fetchMore,
   };
 }
