@@ -479,6 +479,6 @@ export default defineMessages({
     "ownInviteHeading", "pitchFeatures", "pitchFeedback", "pitchHeadline", "pitchIntro",
     "pitchOwned", "privacyNote", "sendCode", "sendCodeButton", "sendNewLink", "sentAgain",
     "showCurrentPassword", "showNewPassword", "showPassword", "showRepeatedPassword",
-    "signedInAsOther", "signedInAsOtherHeading", "signupCodeSent", "staySignedIn",
+    "signedInAsOther", "signedInAsOtherHeading", "signupCodeInvalid", "signupCodeSent", "staySignedIn",
   ],
 });

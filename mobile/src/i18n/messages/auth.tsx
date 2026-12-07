@@ -80,7 +80,7 @@ export default defineMessages({
     error: (e: LoginError): string =>
       ({
         invalidCredentials: "Login fejlede. Tjek e-mailadresse og adgangskode.",
-        invalidCode: "Koden er forkert eller udløbet. Har du fået flere mails, så brug koden fra den nyeste. Ellers bed om en ny kode, eller log ind med adgangskode.",
+        invalidCode: "Koden er forkert eller udløbet. Tjek koden og prøv igen. Har du fået flere mails, så brug koden fra den nyeste. Ellers bed om en ny kode, eller log ind med adgangskode.",
         rateLimited: "For mange forsøg. Vent et øjeblik og prøv igen.",
         offline: "Ingen forbindelse. Tjek dit netværk og prøv igen.",
         unknown: "Noget gik galt. Prøv igen.",
@@ -155,7 +155,7 @@ export default defineMessages({
     error: (e) =>
       ({
         invalidCredentials: "Sign-in failed. Check your email address and password.",
-        invalidCode: "The code is wrong or has expired. If you got more than one email, use the code from the newest. Otherwise ask for a new code, or sign in with your password.",
+        invalidCode: "The code is wrong or has expired. Check the code and try again. If you got more than one email, use the code from the newest. Otherwise ask for a new code, or sign in with your password.",
         rateLimited: "Too many attempts. Wait a moment and try again.",
         offline: "No connection. Check your network and try again.",
         unknown: "Something went wrong. Try again.",
