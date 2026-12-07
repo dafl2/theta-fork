@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import * as Sentry from "@sentry/nextjs";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Comment, CreateCommentInput } from "@theta/api-client";
 import { createComment } from "@/lib/api/posts";
@@ -71,6 +73,7 @@ export function useCreateComment({
   const queryClient = useQueryClient();
   const { data: currentUser } = useCurrentUser();
   const key = commentsKey(rootPostId);
+  useEffect(loadFormatter, []);
 
   /**
    * `old ?? []` rather than a no-op on `undefined`: the post page has no seed,
@@ -102,7 +105,7 @@ export function useCreateComment({
       // placeholder with a thread that does not have it yet.
       await queryClient.cancelQueries({ queryKey: key });
       if (!currentUser) return { tempId: null };
-      const bodyHtml = await placeholderHtml(vars.bodyMarkdown);
+      const bodyHtml = placeholderHtml(vars.bodyMarkdown);
 
       const tempId = -Date.now();
       rememberLocalComment(rootPostId, tempId);
@@ -143,16 +146,33 @@ export function useCreateComment({
 }
 
 /**
- * The placeholder's body: the text formatted as the server will format it, or,
- * if the formatter cannot be loaded, the text as typed with its tags defused.
+ * The placeholder's formatter, a separate download. Fetched once, when the
+ * first comment box mounts, and never waited for: sending a comment does not
+ * hang on a slow or stalled chunk.
  */
-async function placeholderHtml(raw: string): Promise<string> {
-  try {
-    const { renderMarkdownPreview } = await import("@/lib/markdownPreview");
-    return renderMarkdownPreview(raw);
-  } catch {
-    return `<p>${raw.replace(/</g, "&lt;")}</p>`;
-  }
+let formatter: ((raw: string) => string) | null = null;
+let formatterRequested = false;
+
+function loadFormatter(): void {
+  if (formatterRequested) return;
+  formatterRequested = true;
+  import("@/lib/markdownPreview")
+    .then((module) => {
+      formatter = module.renderMarkdownPreview;
+    })
+    .catch((error: unknown) => {
+      // Most often a chunk gone after a deploy. Tried again on the next mount.
+      formatterRequested = false;
+      Sentry.captureException(error, { tags: { feature: "comment-placeholder-format" } });
+    });
+}
+
+/**
+ * The placeholder's body: the text formatted as the server will format it, or,
+ * while the formatter has not loaded, the text as typed with its tags defused.
+ */
+function placeholderHtml(raw: string): string {
+  return formatter ? formatter(raw) : `<p>${raw.replace(/</g, "&lt;")}</p>`;
 }
 
 /**
