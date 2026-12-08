@@ -22,9 +22,10 @@ const nextConfig: NextConfig = {
    * ignores it. `*.local` is a designer's Mac seen from their iPhone on the
    * same wifi (`http://<mac>.local:3000`; theta-internal/design/figma.md).
    * When the name does not resolve, put the Mac's address in
-   * THETA_DEV_ORIGINS (comma-separated). No address wildcards: Next matches
-   * patterns label by label without checking for an IP, so `192.168.*.*`
-   * also lets in a page at `192.168.evil.com`.
+   * THETA_DEV_ORIGINS (bare hosts; see .env.example). No address wildcards:
+   * Next matches patterns label by label without checking for an IP, so
+   * `192.168.*.*` also lets in a page at `192.168.evil.com`. `*.local` is
+   * kept: only a device on the same network can answer to such a name.
    */
   allowedDevOrigins: [
     "*.theta.dk",
