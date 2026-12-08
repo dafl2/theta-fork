@@ -134,12 +134,6 @@ eq(L.mitidRefusal(withEarlier, "app.x.b", 1, at), null);
 eq(L.mitidRefusal(withEarlier, "app.x.c", 1, at), "stateMismatch");
 eq(L.mitidRefusal({ ...withEarlier, earlier: [{ state: "app.x.a", startedAt: at - 15 * 60_000 }] }, "app.x.a", 1, at), "stateMismatch");
 eq(L.mitidRefusal(withEarlier, "app.x.a", 2, at), "flowExpired");
-// A code with another state goes to the server, which judges it; an error link does not.
-eq(L.mitidRefusal(rec, "app.x.z", 1, at, true), null);
-eq(L.mitidRefusal(rec, "app.x.z", 1, at, false), "stateMismatch");
-eq(L.mitidRefusal(null, "app.x.z", 1, at, true), "flowExpired");
-eq(L.mitidRefusal(rec, "app.x.z", 2, at, true), "flowExpired");
-eq(L.mitidRefusal({ ...rec, startedAt: at - 15 * 60_000 }, "app.x.z", 1, at, true), "flowExpired");
 // mitidEarlier: what a new flow keeps answering.
 eq(L.mitidEarlier(null, 1, at), []);
 eq(L.mitidEarlier(rec, 1, at), [{ state: "app.x.y", startedAt: at - 60_000 }]);

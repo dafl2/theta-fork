@@ -286,15 +286,11 @@ const flowLive = (startedAt: number, nowMs: number) => nowMs - startedAt >= 0 &&
  * Whether a return link answers THIS member's flow, begun under 15 minutes ago
  * by this phone's clock (the server's limit): null if it does, else why not —
  * a live flow with another state (a hand-off bug), or no live flow at all.
- * A live earlier attempt of the same member answers too, and so does a code
- * with any state while this member's flow is live: the server judges it, as
- * PKCE ties a code to its own state and member and the state carries its age
- * (backend mitid-app-flow.ts). An old tab's link used to end each new attempt
- * as `stateMismatch` (THETA-MOBILE-12, 2026-12-08).
+ * A live earlier attempt of the same member answers too.
  */
-export function mitidRefusal(rec: MitidFlowRecord | null, state: string | undefined, userId: number | undefined, nowMs: number, hasCode = false): "stateMismatch" | "flowExpired" | null {
+export function mitidRefusal(rec: MitidFlowRecord | null, state: string | undefined, userId: number | undefined, nowMs: number): "stateMismatch" | "flowExpired" | null {
   if (!rec || rec.userId !== userId || !flowLive(rec.startedAt, nowMs)) return "flowExpired";
-  if (rec.state === state || hasCode) return null;
+  if (rec.state === state) return null;
   return rec.earlier?.some((e) => e.state === state && flowLive(e.startedAt, nowMs)) ? null : "stateMismatch";
 }
 

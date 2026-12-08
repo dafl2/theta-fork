@@ -409,9 +409,12 @@ describe("middleware: the MitID hand-off to the app", () => {
     // A new attempt in the same tab has its own link, and jumps.
     const next = "?code=def-456&state=app.t1x2y4.YmF6cXV4Zm9vYmFycXV1eA";
     expect(jumps(handoffPage(next, CHROME_ANDROID, "da"), tab)).toBe(`theta://verificer${next}`);
-    // Storage refused: it jumps every time, as before.
+    // Storage refused, on reading or only on writing: it jumps every time, as before.
     const refused = { getItem: () => { throw new Error("SecurityError"); }, setItem: () => {} };
     expect(jumps(first, refused)).toBe(`theta://verificer${CODE}`);
+    const full = { getItem: () => null, setItem: () => { throw new Error("QuotaExceededError"); } };
+    expect(jumps(first, full)).toBe(`theta://verificer${CODE}`);
+    expect(jumps(first, full)).toBe(`theta://verificer${CODE}`);
   });
 
   it("cannot be made to close the script or the attribute by the query", () => {

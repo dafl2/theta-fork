@@ -122,7 +122,7 @@ export function useMitidFlow(me: Me | null, openWeb: (path: string) => void, ope
       // Idura's error without a state belongs to the live flow — running, or Android's kept one after `dismiss`.
       const state = back.state ?? ("reason" in back ? rec?.state : undefined);
       if (rec?.outcome && (rec.outcomeState ?? rec.state) === state) return { outcome: rec.outcome, created: false, web: rec.web };
-      const refused = mitidRefusal(rec, state, meId, Date.now(), "code" in back);
+      const refused = mitidRefusal(rec, state, meId, Date.now());
       if (refused) return fromSession ? { outcome: Promise.resolve(failed(refused)), created: true } : null;
       const outcome =
         "reason" in back
