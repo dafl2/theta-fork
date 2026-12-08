@@ -1,6 +1,6 @@
 {
   "date": "2026-12-08",
   "fikset": [
-    "**Opret konto i en oversat side** — med Google Oversæt slået til endte \"Fortsæt\" i \"Noget gik galt\". Nu kommer man videre til koden fra mailen."
+    "**Opret konto med Google Oversæt slået til** — \"Fortsæt\" endte i \"Noget gik galt\" i stedet for at sende koden."
   ]
 }

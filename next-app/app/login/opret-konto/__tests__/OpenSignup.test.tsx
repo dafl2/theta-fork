@@ -164,13 +164,6 @@ describe("open sign-up", () => {
 });
 
 /**
- * FROM AN OPEN INVITATION LINK (2026-12-02): "Ny på Theta? Opret konto" on
- * `/invitationer/link/{token}` is this sign-up with `?link=`. Once the code has
- * made the account, the group is joined through the link and the reader lands
- * in it; any refusal (a join kept until verified, a revoked link) goes back to
- * the link's page, which says which.
- */
-/**
  * What Google Translate does to a page: every text node is taken out and a
  * `<font>` with the translation put in its place, behind React's back.
  */
@@ -204,6 +197,13 @@ describe("open sign-up in a translated page (THETA-APP-3J)", () => {
   });
 });
 
+/**
+ * FROM AN OPEN INVITATION LINK (2026-12-02): "Ny på Theta? Opret konto" on
+ * `/invitationer/link/{token}` is this sign-up with `?link=`. Once the code has
+ * made the account, the group is joined through the link and the reader lands
+ * in it; any refusal (a join kept until verified, a revoked link) goes back to
+ * the link's page, which says which.
+ */
 describe("open sign-up from an invitation link", () => {
   async function signUpWithCode() {
     query.value = "link=t0ken";
