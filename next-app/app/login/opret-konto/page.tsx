@@ -316,10 +316,17 @@ function SignupForm() {
     }
   }
 
+  /**
+   * EACH STEP ITS OWN `key` (THETA-APP-3J, 2026-12-08). Google Translate takes
+   * a page's text nodes out and puts `<font>` in their place; React, changing
+   * one step's card into the next, then removed a text node no longer there and
+   * the page fell over at "Fortsæt" ("Noget gik galt"). With a key the old card
+   * goes as one element and the next is drawn new.
+   */
   // Open sign-up's code step: "Tjek din mail", as the login's.
   if (!inviteToken && codeStep) {
     return (
-      <AuthCard back={{ onClick: () => window.history.back() }}>
+      <AuthCard key="code" back={{ onClick: () => window.history.back() }}>
         <h1 className={AUTH_HEADING}>{t.checkEmail}</h1>
         <p className={AUTH_INTRO}>
           {t.signupCodeSent(<strong className="font-bold [overflow-wrap:anywhere]">{email.trim()}</strong>)}
@@ -355,7 +362,7 @@ function SignupForm() {
 
   if (inviteLoading) {
     return (
-      <AuthCard back={back} title={t.signUpTitle}>
+      <AuthCard key="loading" back={back} title={t.signUpTitle}>
         <p role="status" className={AUTH_INTRO}>{t.validatingInvite}</p>
       </AuthCard>
     );
@@ -363,7 +370,7 @@ function SignupForm() {
 
   if (inviteInvalid) {
     return (
-      <AuthCard back={back}>
+      <AuthCard key="invalid" back={back}>
             <h1 className={AUTH_HEADING}>
               {t.invalidInviteHeading}
             </h1>
@@ -382,7 +389,7 @@ function SignupForm() {
   if (me && invitedEmail && !success && !loading) {
     const own = me.email.trim().toLowerCase() === invitedEmail.trim().toLowerCase();
     return (
-      <AuthCard back={back}>
+      <AuthCard key="signedIn" back={back}>
         <h1 className={AUTH_HEADING}>
           {own ? t.ownInviteHeading : t.signedInAsOtherHeading}
         </h1>
@@ -411,7 +418,7 @@ function SignupForm() {
 
   if (success) {
     return (
-      <AuthCard back={back}>
+      <AuthCard key="sent" back={back}>
             <h1 className={AUTH_HEADING}>
               {t.checkEmail}
             </h1>
@@ -443,7 +450,7 @@ function SignupForm() {
   }
 
   return (
-    <AuthCard back={back}>
+    <AuthCard key="form" back={back}>
           <h1 className={AUTH_HEADING}>
             {t.createAccount}
           </h1>

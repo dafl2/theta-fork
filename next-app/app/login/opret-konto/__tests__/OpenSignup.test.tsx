@@ -170,6 +170,40 @@ describe("open sign-up", () => {
  * in it; any refusal (a join kept until verified, a revoked link) goes back to
  * the link's page, which says which.
  */
+/**
+ * What Google Translate does to a page: every text node is taken out and a
+ * `<font>` with the translation put in its place, behind React's back.
+ */
+function translatePage() {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  while (walker.nextNode()) texts.push(walker.currentNode as Text);
+  for (const text of texts) {
+    if (!text.data.trim()) continue;
+    const font = document.createElement("font");
+    font.textContent = text.data;
+    text.replaceWith(font);
+  }
+}
+
+describe("open sign-up in a translated page (THETA-APP-3J)", () => {
+  it("goes on to the code step and back again without a crash", async () => {
+    renderPage();
+    await screen.findByRole("heading", { name: "Opret konto" });
+    translatePage();
+    fireEvent.change(screen.getByLabelText("Fornavn(e)"), { target: { value: "Ada" } });
+    fireEvent.change(screen.getByLabelText("Efternavn(e)"), { target: { value: "Lund" } });
+    fireEvent.change(screen.getByLabelText("E-mail"), { target: { value: "ada@example.dk" } });
+    fireEvent.change(screen.getByLabelText(/Adgangskode/, { selector: "input" }), { target: { value: "en-lang-kode-1" } });
+    fireEvent.click(screen.getByRole("button", { name: "Fortsæt" }));
+    await screen.findByRole("heading", { name: "Tjek din mail" });
+
+    translatePage();
+    act(() => window.dispatchEvent(new PopStateEvent("popstate", { state: null })));
+    expect(await screen.findByRole("heading", { name: "Opret konto" })).toBeInTheDocument();
+  });
+});
+
 describe("open sign-up from an invitation link", () => {
   async function signUpWithCode() {
     query.value = "link=t0ken";
