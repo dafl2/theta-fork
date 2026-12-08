@@ -2,6 +2,7 @@ import Link from "next/link";
 import { cn } from "@/components/ui/cn";
 import { ABOUT_COLUMN_CLASS } from "@/app/om/aboutColumn";
 import { Item, Mail, Section } from "./parts";
+import { StepBackChip } from "@/components/StepBackChip";
 
 /**
  * THE PRIVACY POLICY IN ENGLISH, shown when Theta is in English: a
@@ -17,6 +18,7 @@ export function PolicyEn({ updated }: { updated: string }) {
         lang="en"
         className={cn(ABOUT_COLUMN_CLASS, "max-w-3xl space-y-4")}
       >
+        <StepBackChip />
         <section className="bg-surface rounded-card border border-border p-6">
           <h1 className="text-2xl font-bold text-foreground native:sr-only">
             Privacy policy for Theta
@@ -218,14 +220,13 @@ export function PolicyEn({ updated }: { updated: string }) {
               encrypted before they are sent, so Hetzner cannot read them.
             </li>
             <li>
-              <strong>Video:</strong> BunnyWay d.o.o. (Slovenia). Videos are
-              stored in Frankfurt and delivered only from servers in the EU.
-            </li>
-            <li>
               <strong>Error reports:</strong> Sentry, in Germany.
             </li>
             <li>
-              <strong>Email:</strong> Resend, in the EU.
+              <strong>Email:</strong> Resend (USA). Emails are sent from
+              Ireland, but details about them (recipient, subject, time and
+              whether they were delivered) and Resend&apos;s logs are stored in
+              the USA.
             </li>
             <li>
               <strong>MitID:</strong> Idura, in Denmark.
@@ -243,7 +244,8 @@ export function PolicyEn({ updated }: { updated: string }) {
           </ul>
           <p>
             Some of them are American companies. Most keep our data in the EU;
-            Expo processes push notifications in the USA. Transfers to the USA
+            Expo processes push notifications in the USA, and Resend stores
+            details about the emails we send in the USA. Transfers to the USA
             happen under the EU-US Data Privacy Framework or the EU&apos;s
             standard contractual clauses.
           </p>

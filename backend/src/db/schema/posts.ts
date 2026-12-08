@@ -168,7 +168,7 @@ export const posts = pgTable(
     hiddenAt: ts(),
     hiddenReason: text(),
     /**
-     * The moderator who hid it (drizzle/0183), shown in the group's "Skjult"
+     * The moderator who hid it (drizzle/0185), shown in the group's "Skjult"
      * tab. NULL for an approval-mode hold, a hide by Theta's staff, and a
      * direct hide from before the column existed.
      */
@@ -204,7 +204,7 @@ export const posts = pgTable(
         sql`${t.deletedAt} IS NULL AND ${t.parentId} IS NULL AND ${t.hiddenAt} IS NULL`,
       ),
     // The group's "Skjult" tab (`GET /groups/{ref}/hidden-posts`), newest
-    // hide first. Partial: only the few hidden rows (drizzle/0183).
+    // hide first. Partial: only the few hidden rows (drizzle/0185).
     index("posts_group_hidden_idx")
       .on(t.groupId, t.hiddenAt.desc(), t.id.desc())
       .where(sql`${t.hiddenAt} IS NOT NULL AND ${t.deletedAt} IS NULL`),

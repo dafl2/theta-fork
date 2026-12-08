@@ -327,9 +327,7 @@ export default defineMessages({
     loading: "Utaqqilaarit…",
     email: "E-mail",
     password: "Isissutissaq",
-    // Unreviewed Greenlandic (OSO-1074): common's "show" with "isissutissaq".
     showPassword: "Isissutissaq takutiguk",
-    // Unreviewed Greenlandic (OSO-1339): the three below are the field's name + "takutiguk".
     showCurrentPassword: "Isissutissaq maanna atorneqartoq takutiguk",
     showNewPassword: "Isissutissaq nutaaq takutiguk",
     showRepeatedPassword: "Isissutissaq nutaaq uppernarsagaq takutiguk",
@@ -341,8 +339,7 @@ export default defineMessages({
 
     signInTitle: "Iserit",
     forgotPassword: "Isissutissara puigorpara",
-    // Unreviewed Greenlandic (OSO-1369): "E-mailip adressia" as scopeEmail has it.
-    invalidCredentials: "Iserneq ajutoorpoq. E-mailip adressia isissutissarlu misissukkit.",
+    invalidCredentials: "Isissut ajutoorpoq. E-mailip allassimanera isissutissarlu misissukkit.",
     signingIn: "Isertinneqarputit…",
     signIn: "Iserit",
 
@@ -357,7 +354,6 @@ export default defineMessages({
     signUpTitle: "Kontomik pilersitsigit",
     validatingInvite: "Qaaqqusissut misissorneqarpoq…",
     invalidInviteHeading: "Qaaqqusissut atorsinnaanngitsoq",
-    // Unreviewed Greenlandic (2026-11-27): the first sentence as before, then "you can still create an account".
     invalidInvite: "Qaaqqusissut una atorsinnaanngilaq imaluunniit atorneqareerpoq. Taamaattoq qaaqqusissut atornagu kontomik pilersitsisinnaavutit.",
     confirmationSent: (email) => (
       <>
@@ -368,16 +364,16 @@ export default defineMessages({
     verifyIdentity: "Kinaassutsit uppernarsaruk",
     verifyIdentityIntro: "MitID atorlugu kinaassutsit maannakkut uppernarsarsinnaavat — imaluunniit kingusinnerusukkut profilinniit.",
     createAccount: "Kontomik pilersitsigit",
-    signedInAsOtherHeading: "Kontomi allami isersimavutit",
+    signedInAsOtherHeading: "Allatut ilisarnaateqarlutit isersimavutit",
     signedInAsOther: (invited, name) => (
       <>
-        Qaaqqusissut {invited}-mut tunngavoq, kisianni {name}-tut isersimavutit. Qaaqqusissummut kontomik pilersitsiniaruit anigit.
+        Qaaqqusissut uunga tunngavoq: {invited}. Illilli ima isersimavutit: {name}. Qaaqqusissummut kontomik pilersitsiniaruit anigit.
       </>
     ),
-    logOutAndSignUp: "Anigit kontomillu pilersitsigit",
+    logOutAndSignUp: "Anigit kontomillu pilersitsillutit",
     staySignedIn: "Isersimaannarit",
     ownInviteHeading: "Qaaqqusissut ilinnut tunngavoq",
-    ownInvite: "Qaaqqusissutip e-mailianik kontoqareerputit.",
+    ownInvite: "Kontoqareerputit qaaqqusissummik nassitiffigisannik.",
     seeInvite: "Qaaqqusissut takuuk",
     invitedTo: (group) => (
       <>
@@ -388,16 +384,15 @@ export default defineMessages({
     firstNames: "Ateq (atit)",
     lastNames: "Naggat (naggatit)",
     realNameHint: "Atit ilumoortoq atoqqullugu kajumissaarpatsigit",
-    // Unreviewed Greenlandic (2026-11-27, open sign-up).
     openSignupIntro: "Peqataaniaruit kontomik pilersitsigit. Eqimattat sorliit peqataaffigerusunnerlugit nammineq aalajangissavat.",
-    signupCodeSent: (email) => <>{email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut. Kontot naammassiniarlugu maani allaguk.</>,
-    signupCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. Kodimik nutaamik qinnuteqarit.",
+    signupCodeSent: (email) => <>E-mailimik kodimik kisitsisinik arfinilinnik imalimmik uunga nassiussaqarpugut: {email}. Kontot naammassiniarlugu kodi maani allaguk.</>,
+    signupCodeInvalid: "Kodi kukkuvoq imaluunniit atorunnaarpoq. E-mailit arlallit tigusimagukkit kodi nutaanerpaami allassimasoq atoruk. Taamaanngippat kodimik nutaamik qinnuteqarit.",
     creatingAccount: "Konto pilersinneqarpoq…",
     privacyNote: (policy, terms) => (
       <>
-        Kontomik pilersitsiguit {terms("atuinermut piumasaqaatitsinnut")} akuersivutit,
-        paasissutissatillu {policy("namminermut paasissutissat pillugit politikkitsinni")}
-        {" "}allaqqasut malillugit suliarissavavut.
+        Kontomik pilersitsiguit {terms("atuinermut piumasaqaativut")} akuerissavatit,
+        paasissutissatillu {policy("paasissutissat namminermut tunngasut")}
+        {" "}pillugit politikkitsinni allaqqasut malillugit suliarissavavut.
       </>
     ),
     haveAccount: "Kontoqareerpit?",
@@ -414,7 +409,7 @@ export default defineMessages({
     continue: "Nangiguk",
     linkExpiredTitle: "Linki atorunnaareerpoq",
     linkGoneTitle: "Linki atorunnaareerpoq imaluunniit atorneqareerpoq",
-    linkExpiredIntro: "Linki atorsinnaajunnaarpoq. Nutaamik e-mailimut taassumunnga nassiussisinnaavugut.",
+    linkExpiredIntro: "Linki atorsinnaajunnaarpoq. E-mailimut atorneqartumut nutaamik nassiussisinnaavugut.",
     sendNewLink: "Linkimik nutaamik nassiussigit",
     newLinkSent: "Linkimik nutaamik nassiussivugut. E-mailit misissoruk, aamma spam. Linki nalunaaquttap akunnerini 48-ni atorsinnaavoq.",
     alreadyHaveAccount: "Kontoqareerputit",
@@ -449,36 +444,31 @@ export default defineMessages({
     // glossary (kodi, Nangiguk, Uterit, Kontomik pilersitsigit, eqimattat,
     // pisussat); the pitch lines are machine-assisted and want a reviewer.
     signInHeading: "Theta-mut iserit",
-    sendCode: "Kodi e-mailikkut nassiutiguk",
-    askCodeHeading: "Kodi e-mailikkut nassiutiguk",
-    askCodeIntro: "E-mailit allaguk, taava kodimik iserfissatut atugassannik nassitsissaagut.",
-    sendCodeButton: "Kodi nassiuguk",
+    sendCode: "Kodimik ataasiaannartakkamik nassitigit",
+    askCodeHeading: "Kodimik e-mailikkut nassiussititsigit",
+    askCodeIntro: "E-mailit allaguk, taava kodimik isernermut atorsinnaasannik nassitsissaagut.",
+    sendCodeButton: "Kodimik ataasiaannartakkamik nassiussigit",
     newHere: "Theta-mi nutaajuvit? Kontomik pilersitsigit",
-    codeSent: (email) => <>Najugaq taanna kontoqarfiuppat {email}-mut kodimik kisitsisinik arfinilinnik imalimmik e-mailimik nassiussaqarpugut.</>,
+    codeSent: (email) => <>Najugaq taanna kontoqarfiuppat e-mailimik kodimik kisitsisinik arfinilinnik imalimmik uunga nassiussaqarpugut: {email}.</>,
     enterCode: "Kodi allaguk",
     continueWithCode: "Nangiguk",
     noMail: (again) => <>E-mail tigusimanngiliuk? {again("Nassiuteqqiguk")}</>,
     back: "Uterit",
-    pitchHeadline: (br) => <>Inuiaqatigiinnit piginneqartoq,{br}iluanaarniutiginngitsoq, inunnut attaveqaatinut pioreersunut taarsiullugu</>,
-    pitchIntro: "Digitalimik inuiaqatigiinni oqartussaaneq peqatigiilluta uterteqqitsigu",
-    pitchOwned:
-      "Theta kooperativimit Os & Data-mit sananeqarpoq. DTU Computerome-mi toqqorneqarpoq, Danmarkimi aningaasaateqarfinnit aningaasalersorneqarpoq aamma Danmarkimi innuttaasut peqatigiiffiinit piginneqarluni.",
+    pitchHeadline: (br) => <>Tamat pigisaat,{br}inuit attaveqatigiittarfiisa atuuttut saniatigut periarfissat iluanaarniutaanngitsut</>,
+    pitchIntro: "Oqartussaaqataanerup digitalimi atuunnissaa atuutilerseqqitsigu",
+    pitchOwned: "Theta piginneqatigiinnit Os & Data-mit sananeqarpoq. DTU Computerome-mit ingerlanneqartarpoq, danskit aningaasaateqarfiinit aningaasalersorneqarpoq piginnittuuppullu oqartussaaqataallutik danskit innuttaasut kattuffii.",
     pitchFeatures:
       "Theta-mi eqimattanik pisussanillu pilersitsisinnaavugut allaqatigiissinnaallutalu, soorlu Facebook-imi, Messenger-imi, WhatsApp-imi Signal-imiluunniit.",
-    pitchFeedback: "Theta suli ineriartortipparput, suut atuuttut suullu atuutinngitsut oqaluttuarigukkit qujassaagut.",
+    pitchFeedback: "Theta suli ineriartortipparput iluarissaqaarpullu suut atorsinnaaneri suullu atorsinnaannginneri oqaluttuarisinnaasuugukkit.",
     // Unreviewed Greenlandic (2026-12-01, an old login mail's link).
     linkRetiredTitle: "Linki atorsinnaajunnaarpoq",
     linkRetiredIntro: "Taarsiullugu e-mailimit kodi atorlugu iserit.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "alreadyHaveAccountIntro", "askCodeHeading", "askCodeIntro", "checkEmail", "codeInvalid",
-    "codeSent", "createAccountAgain", "enterCode", "invalidCredentials", "invalidInvite",
-    "linkExpiredIntro", "linkExpiredTitle", "linkGoneTitle", "linkRetiredIntro", "linkRetiredTitle",
-    "logOutAndSignUp", "newHere", "newLinkSent", "noMail", "openSignupIntro", "ownInvite",
-    "ownInviteHeading", "pitchFeatures", "pitchFeedback", "pitchHeadline", "pitchIntro",
-    "pitchOwned", "privacyNote", "sendCode", "sendCodeButton", "sendNewLink", "sentAgain",
-    "showCurrentPassword", "showNewPassword", "showPassword", "showRepeatedPassword",
-    "signedInAsOther", "signedInAsOtherHeading", "signupCodeInvalid", "signupCodeSent", "staySignedIn",
+    "codeInvalid", "codeSent", "linkRetiredIntro", "linkRetiredTitle",
+    "pitchHeadline", "privacyNote", "signedInAsOther", "signupCodeSent",
+    "askCodeIntro",
+    "signupCodeInvalid",
   ],
 });

@@ -189,16 +189,16 @@ export default defineMessages({
     youAreInvitedTo: "Uunga qaaqqusaavutit:",
     invitedBy: "Qaaqqusisoq:",
     signInToTheta: "Theta-mut iserit",
-    newToTheta: "Theta-mi nutaaviit? Kontomik pilersitsigit",
+    newToTheta: "Theta-mi nutaajuvit? Kontomik pilersitsigit",
     acceptInvitation: "Qaaqqusissut akueriuk",
     noThanks: "Naamik, qujanaq",
     // Unreviewed Greenlandic: *uppernarsaruk* as in the MitID texts.
-    mitidRequiredTitle: "Eqimattat kinaanerit uppernarsarnissaanik piumasaqarput",
-    mitidRequiredBody: "MitID atorlugu kinaanerit uppernarsaruk",
+    mitidRequiredTitle: "Eqimattap uppernarsarneqarsimanissat piumasaraa",
+    mitidRequiredBody: "Illiunerit MitID atorlugu uppernarsaruk",
 
     invitedTo: (group) => `Uunga qaaqqusaavutit: ${group}`,
     ogDescription: "Ilaasortanngorniarlutit linki tooruk.",
-    joinTitle: (group) => `${klCase(group, "-mut", "-imut")} ilanngutigit`,
+    joinTitle: (group) => `${klCase(group, "-mut", "-imut")} ilanngugit`,
     invitingYou: (name) => `${klCase(name, "-p", "-ip")} qaaqquvaatit`,
     invalidLinkHeading: "Linki atorsinnaanngitsoq",
     invalidLink: "Linki atorsinnaajunnaarpoq. Nassiussisoq nutaamik aperiuk.",
@@ -247,8 +247,7 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "invitingYou", "joinTitle", "passwordByEmail",
-    "youAreInvitedTo", "invitedBy", "signInToTheta", "newToTheta", "acceptInvitation", "noThanks",
-    "mitidRequiredTitle", "mitidRequiredBody",
+    "invitingYou", "youAreInvitedTo", "invitedBy", "signInToTheta", "newToTheta",
+    "acceptInvitation", "noThanks", "mitidRequiredTitle", "mitidRequiredBody",
   ],
 });

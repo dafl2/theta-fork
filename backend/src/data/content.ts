@@ -47,7 +47,7 @@ import { byAnonymousRootAuthorSql, rootPostIdSql } from "./thread.ts";
 
 /** `hidden_reason` of a post held by approval mode: written by every insert, matched by the flag queue. */
 export const HELD_REASON = "Afventer godkendelse";
-/** `hidden_reason` of a post a queue verdict hid without citing a rule (drizzle/0183). */
+/** `hidden_reason` of a post a queue verdict hid without citing a rule (drizzle/0185). */
 export const QUEUE_HIDE_REASON = "Skjult efter en anmeldelse";
 
 /**
@@ -3145,7 +3145,7 @@ export async function setHidden(
   postId: number,
   hidden: boolean,
   reason: string | null,
-  /** The moderator hiding it (drizzle/0183). Ignored, and cleared, on unhide. */
+  /** The moderator hiding it (drizzle/0185). Ignored, and cleared, on unhide. */
   hiddenById: number | null,
 ): Promise<void> {
   await ctx.tx

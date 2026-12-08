@@ -81,10 +81,10 @@ export default defineMessages({
       "saaffiginnigit.",
     resetLinkInvalid: "Isissutissamut linki atorsinnaanngilaq imaluunniit atorunnaareerpoq.",
     wrongCurrentPassword: "Isissutissaq atorneqartoq kukkuvoq.",
-    confirmWithPassword: "Kontot isissutissaqarpoq. Taanna atorlugu uppernarsaruk.",
+    confirmWithPassword: "Kontot isissutissaqarpoq. Taanna atorlugu uppernarsaagit.",
     accountCodeMissing: "E-mailikkut kodimik qinnuteqarit, maanilu allaguk.",
-    emailChangeNeedsPassword: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarserit.",
-    emailChangeNeedsCode: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarserit.",
+    emailChangeNeedsPassword: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarseruk.",
+    emailChangeNeedsCode: "E-mailit taarserniarlugu app nutarteruk, imaluunniit theta.dk-mi taarseruk.",
     signupsDisabled: "Nalunaarsuinernut nutaanut matoqqavoq.",
     emailTaken: "E-mail una kontomut allamut atareerpoq.",
     choosePasswordToActivate: "Kontot aallartinniarlugu isissutissamik toqqaagit.",
@@ -94,7 +94,7 @@ export default defineMessages({
     mitidNoIdentity: "MitID-mit akissut kinaassusermik imaqanngilaq.",
     mitidNotConfigured: "MitID uani aaqqissuunneqarsimanngilaq.",
     mitidTakeoverOffer: (email) =>
-      `This MitID already verifies another account (${email}). You can move the verification here.`,
+      `MitID-kinaassuseq una konto alla uppernarsarniarlugu atorneqareerpoq (${email}). Uppernarsaaneq maanga nuussinnaavat.`,
     mitidFlowExpired: "MitID-kkut ingerlatsineq atorunnaareerpoq. Misileeqqigit.",
     mitidFlowUnrecognised: "MitID-kkut ingerlatsineq ilisarineqarsinnaanngilaq. Misileeqqigit.",
     // English until translated: no guessed Greenlandic.
@@ -113,8 +113,6 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "accountCodeMissing", "alreadyVerified", "confirmWithPassword", "emailChangeNeedsCode",
-    "emailChangeNeedsPassword", "loginCodeInvalid", "mitidTakeoverOffer", "verificationReasonHasCpr",
-    "verificationRequestOpen",
+    "emailChangeNeedsCode", "emailChangeNeedsPassword", "loginCodeInvalid", "mitidTakeoverOffer",
   ],
 });

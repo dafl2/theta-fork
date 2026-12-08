@@ -1,5 +1,5 @@
 {
-  "id": "84e8eebb-8a05-4668-8638-18ad01ed2a16",
+  "id": "59f819ae-f5ee-443b-8c25-13d788d05040",
   "prevId": "e3319a7f-9560-456d-8931-212508f13ed3",
   "version": "7",
   "dialect": "postgresql",
@@ -12323,12 +12323,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "hidden_by_id": {
-          "name": "hidden_by_id",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
         "staff_hidden_at": {
           "name": "staff_hidden_at",
           "type": "timestamp with time zone",
@@ -12419,34 +12413,6 @@
           ],
           "isUnique": false,
           "where": "\"posts\".\"deleted_at\" IS NULL AND \"posts\".\"parent_id\" IS NULL AND \"posts\".\"hidden_at\" IS NULL",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "posts_group_hidden_idx": {
-          "name": "posts_group_hidden_idx",
-          "columns": [
-            {
-              "expression": "group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "hidden_at",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"posts\".\"hidden_at\" IS NOT NULL AND \"posts\".\"deleted_at\" IS NULL",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -12736,19 +12702,6 @@
             "id"
           ],
           "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "posts_hidden_by_id_users_id_fk": {
-          "name": "posts_hidden_by_id_users_id_fk",
-          "tableFrom": "posts",
-          "tableTo": "users",
-          "columnsFrom": [
-            "hidden_by_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "set null",
           "onUpdate": "no action"
         },
         "posts_deleted_by_id_users_id_fk": {

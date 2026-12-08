@@ -28,13 +28,25 @@ export async function reportIllegalContent(
   );
 }
 
-/** A report in Theta's staff queue on `/admin/reports`. Site admins only. */
+/** A verdict's answer: the report as it now stands. Site admins only. */
 export type AdminContentReport = Schemas["AdminContentReport"];
 
-export async function getStaffContentReports(cursor?: string | null): Promise<Page<AdminContentReport>> {
-  return pageOf<AdminContentReport>(
+/** A reported post or comment in Theta's staff queue on `/admin/reports`, with every report on it. */
+export type AdminReportedContent = Schemas["AdminReportedContent"];
+export type AdminContentReportEntry = Schemas["AdminContentReportEntry"];
+
+/** Where an item stands: open, or what closed it. The queue starts on `open`. */
+export type ReportedContentState = Schemas["ReportedContentState"];
+export type ReportedContentFilter = ReportedContentState | "all";
+export const REPORTED_CONTENT_FILTERS: readonly ReportedContentFilter[] = ["open", "hidden", "deleted", "dismissed", "all"];
+
+export async function getStaffReportedContent(
+  state: ReportedContentFilter,
+  cursor?: string | null,
+): Promise<Page<AdminReportedContent>> {
+  return pageOf<AdminReportedContent>(
     await thetaApi.http.GET("/admin/content-reports", {
-      params: { query: cursor ? { cursor } : {} },
+      params: { query: cursor ? { state, cursor } : { state } },
     }),
   );
 }

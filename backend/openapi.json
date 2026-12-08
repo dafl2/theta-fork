@@ -1281,6 +1281,15 @@
         ],
         "additionalProperties": false
       },
+      "ReportedContentStateInput": {
+        "type": "string",
+        "enum": [
+          "open",
+          "hidden",
+          "deleted",
+          "dismissed"
+        ]
+      },
       "StaffContentReportVerdictInput": {
         "type": "object",
         "properties": {
@@ -10324,6 +10333,234 @@
           "contentState",
           "snapshot",
           "author"
+        ],
+        "additionalProperties": false
+      },
+      "ReportedContentState": {
+        "type": "string",
+        "enum": [
+          "open",
+          "hidden",
+          "deleted",
+          "dismissed"
+        ]
+      },
+      "AdminContentReportEntry": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "x-theta-entity": "contentReport"
+          },
+          "category": {
+            "$ref": "#/components/schemas/IllegalContentCategory"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "reportedBy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "handled",
+              "dismissed"
+            ]
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hidden",
+                  "deleted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "handledAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "text",
+          "createdAt",
+          "reportedBy",
+          "status",
+          "outcome",
+          "note",
+          "handledAt"
+        ],
+        "additionalProperties": false
+      },
+      "AdminReportedContent": {
+        "type": "object",
+        "properties": {
+          "postId": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "x-theta-entity": "post"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "post",
+              "comment"
+            ]
+          },
+          "permalink": {
+            "type": "string"
+          },
+          "group": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991,
+                "x-theta-entity": "group"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "additionalProperties": false
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UserSummary"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "contentState": {
+            "type": "string",
+            "enum": [
+              "visible",
+              "hidden",
+              "staffHidden",
+              "deleted",
+              "gone"
+            ]
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "bodyHtml": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "title",
+                  "bodyHtml"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          },
+          "state": {
+            "$ref": "#/components/schemas/ReportedContentState"
+          },
+          "lastReportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminContentReportEntry"
+            }
+          }
+        },
+        "required": [
+          "postId",
+          "kind",
+          "permalink",
+          "group",
+          "author",
+          "contentState",
+          "snapshot",
+          "attachments",
+          "state",
+          "lastReportedAt",
+          "reports"
         ],
         "additionalProperties": false
       },
@@ -20085,6 +20322,16 @@
               }
             ]
           },
+          "clientInfo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -20284,6 +20531,7 @@
           "imageUrls",
           "transcript",
           "transcribedAt",
+          "clientInfo",
           "status",
           "linearIssueIdentifier",
           "linearIssueUrl",
@@ -60775,7 +61023,7 @@
     "/admin/content-reports": {
       "get": {
         "summary": "Thetas kø af opslag og kommentarer anmeldt som ulovligt indhold.",
-        "description": "Site admins only (OSO-1594). Cursor-paged on `(createdAt DESC, id DESC)`. Who reported, the category, their words, which group and where the content is; and (OSO-1595) its author, the copy of what was reported, the content's state now and the staff's verdict. A report about the reader's own content is never listed to them. A report stays listed after its group, its post or its reporter's account is deleted.",
+        "description": "Site admins only (OSO-1594). One item per reported post or comment, with every report on it newest first, filtered by `state` (`open` by default: any report pending; else what closed the last one; `all`), cursor-paged on `(lastReportedAt DESC, postId DESC)`. Each item has its author, the copy of what was reported, the content's state now and its pictures as they are now, signed (none once it is gone). A report about the reader's own content is never listed to them. A report stays listed after its group, its post or its reporter's account is deleted.",
         "parameters": [
           {
             "schema": {
@@ -60794,6 +61042,25 @@
             "in": "query",
             "name": "limit",
             "required": false
+          },
+          {
+            "schema": {
+              "default": "open",
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReportedContentStateInput"
+                },
+                {
+                  "type": "string",
+                  "enum": [
+                    "all"
+                  ]
+                }
+              ]
+            },
+            "in": "query",
+            "name": "state",
+            "required": false
           }
         ],
         "x-theta-visibility": "staff",
@@ -60809,7 +61076,7 @@
                     "data": {
                       "type": "array",
                       "items": {
-                        "$ref": "#/components/schemas/AdminContentReport"
+                        "$ref": "#/components/schemas/AdminReportedContent"
                       }
                     },
                     "page": {
@@ -62198,7 +62465,7 @@
     "/groups/{ref}/flags": {
       "get": {
         "summary": "Gruppens modereringskø, med det anmeldte indhold indlejret.",
-        "description": "Cursor-paged on `(createdAt DESC, id DESC)`; `?status=` defaults to `pending` and accepts `all`. NO `total` (D4) — the count already has a home on `Group.pendingCounts.flags`. Each row embeds what was reported as a discriminated union: a live post, a live comment, or a removed row whose attachments and reactions are no longer readable. A non-moderator gets a 404 byte-identical to a group with no queue.",
+        "description": "Cursor-paged on `(createdAt DESC, id DESC)`; `?status=` defaults to `pending` and accepts `all`. NO `total` (D4) — the count already has a home on `Group.pendingCounts.flags`. Each row embeds what was reported as a discriminated union: a live post, a live comment, or a removed row whose attachments and reactions are no longer readable. Several flags can name the same post or comment; a verdict on any of them closes every pending one with the same ruling. A non-moderator gets a 404 byte-identical to a group with no queue.",
         "parameters": [
           {
             "schema": {

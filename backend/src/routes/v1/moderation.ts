@@ -392,6 +392,8 @@ export async function moderationRoutes(app: FastifyInstance): Promise<void> {
       "home on `Group.pendingCounts.flags`. Each row embeds what was " +
       "reported as a discriminated union: a live post, a live comment, or a " +
       "removed row whose attachments and reactions are no longer readable. " +
+      "Several flags can name the same post or comment; a verdict on any of " +
+      "them closes every pending one with the same ruling. " +
       "A non-moderator gets a 404 byte-identical to a group with no queue.",
     schema: { params: RefParams, querystring: QueueQuery },
     response: { collection: FlagSchema },
@@ -514,7 +516,7 @@ export async function moderationRoutes(app: FastifyInstance): Promise<void> {
             request,
             ctx,
           );
-          await applyVerdict(ctx, flag.id, "dismissed", user.id, request.body.note);
+          await applyVerdict(ctx, flag, "dismissed", user.id, request.body.note);
 
           /**
            * BEHAVIOUR PRESERVED, and it is narrower than it looks: the post is
@@ -562,7 +564,7 @@ export async function moderationRoutes(app: FastifyInstance): Promise<void> {
           const { flag, viewer, user } = await requireVerdict(request, ctx);
           const note = request.body.note?.trim() || null;
           const rule = await resolveCitedRule(ctx, flag.groupId, request.body.ruleId);
-          await applyVerdict(ctx, flag.id, "post_hidden", user.id, note, rule?.id ?? null);
+          await applyVerdict(ctx, flag, "post_hidden", user.id, note, rule?.id ?? null);
 
           /**
            * A post an earlier verdict already REMOVED gets the flag closed and
@@ -605,7 +607,7 @@ export async function moderationRoutes(app: FastifyInstance): Promise<void> {
                 ctx,
                 flag.postId,
                 true,
-                // The same words the ⋮-menu's hide records (drizzle/0183).
+                // The same words the ⋮-menu's hide records (drizzle/0185).
                 rule ? `Regel ${rule.position}: ${rule.title}` : QUEUE_HIDE_REASON,
                 user.id,
               );
@@ -640,7 +642,7 @@ export async function moderationRoutes(app: FastifyInstance): Promise<void> {
           const { flag, viewer, user } = await requireVerdict(request, ctx);
           const note = request.body.note?.trim() || null;
           const rule = await resolveCitedRule(ctx, flag.groupId, request.body.ruleId);
-          await applyVerdict(ctx, flag.id, "post_deleted", user.id, note, rule?.id ?? null);
+          await applyVerdict(ctx, flag, "post_deleted", user.id, note, rule?.id ?? null);
 
           if (flag.postDeletedAt == null) {
             // Before the delete, for the same excerpt reason as hide-post.
@@ -852,24 +854,25 @@ async function requireVerdict(
 }
 
 /**
- * The state transition, as ONE conditional UPDATE.
+ * The state transition: the open reports locked, then closed in one UPDATE.
  *
  * `409 conflict` when it did not apply, which means the flag is no longer
- * pending. The guard is inside the statement rather than in a read above it
- * for the reason `test/concurrency.test.ts` exists: two moderators clicking at
+ * pending. Closes the other open reports on the same post or comment too. The
+ * pending rows are locked before the write for the reason
+ * `test/concurrency.test.ts` exists: two moderators clicking at
  * once would both read `pending`, both act, and the author would be told twice
  * that their post was removed while the record of who closed the case was
  * overwritten by whoever finished second.
  */
 async function applyVerdict(
   ctx: DataContext,
-  flagId: number,
+  flag: { id: number; postId: number },
   status: Exclude<FlagStatus, "pending">,
   reviewedById: number,
   note: string | null | undefined,
   ruleId: number | null = null,
 ): Promise<void> {
-  const applied = await moderationRepo.reviewFlagIfPending(ctx, flagId, {
+  const applied = await moderationRepo.reviewFlagIfPending(ctx, flag, {
     status,
     reviewedById,
     reviewNote: note?.trim() || null,

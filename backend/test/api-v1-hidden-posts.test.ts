@@ -16,7 +16,7 @@ import {
 import { signIn } from "./groups-factories.ts";
 
 /**
- * THE "SKJULT" TAB — `GET /groups/{ref}/hidden-posts` (drizzle/0183).
+ * THE "SKJULT" TAB — `GET /groups/{ref}/hidden-posts` (drizzle/0185).
  *
  * The tab used to list flags whose verdict was a hide, so a post hidden
  * straight from its ⋮ menu, with no report behind it, was on no list a

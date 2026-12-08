@@ -1,4 +1,4 @@
-import { defineMessages } from "../core";
+import { defineMessages, klCase } from "../core";
 
 /** Indstillinger: the list, Udseende, Konto, Skift adgangskode and Slet konto (src/settings). */
 export default defineMessages({
@@ -254,27 +254,25 @@ export default defineMessages({
     themeDark: "Taartoq",
 
     textSizeHeading: "Allakkat angissusaat",
-    textSizeIntro: "Allakkat millisikkit allisikkilluunniit, oqarasuaatip nammineq allakkanik angissusaata saniatigut.",
+    textSizeIntro: "Allakkat millisikkit allisillugilluunniit oqarasuaammi naqinnernik allisitsiut atorlugu.",
     textSizeSmall: "Mikisoq",
     textSizeNormal: "Nalinginnaasoq",
-    textSizeLarge: "Angisoq",
+    textSizeLarge: "Angisooq",
     textSizeLarger: "Anginerusoq",
     boldTextHeading: "Allakkat erseqqinnerusut",
-    boldTextIntro: "Allakkat tamarmik erseqqinnerulissapput, atuarnissaat oqinnerulersillugu.",
-    boldTextFromPhone: "Ikumavoq, oqarasuaatip inissiiffiini Fed tekst ikumammat.",
-    highContrastHeading: "Kontrasti annertooq",
-    // Unreviewed Greenlandic (OSO-1300).
-    highContrastIntro: "Allakkat qasertut qernertunngussapput (tema taartumi qaqortunngussapput) allakkallu ersarinnerulissapput. Sinaakkutit erseqqissarneqassapput linkillu ataatigut titarneqassapput. Tema qaamasumi taartumilu atuuppoq.",
-    highContrastFromPhone: "Ikumavoq, oqarasuaat kontrastimut annertunerusumut inissinneqarsimammat.",
-    // Unreviewed Greenlandic (OSO-1339)
-    sampleHeading: "Assersuut: allagaq qalipaatillu",
+    boldTextIntro: "Allakkat tamarmik erseqqinnerulissapput, atuaruminarsillutik.",
+    boldTextFromPhone: "Ikeqqavoq, pissutaalluni oqarasuaatip inissiiffiini Erseqqissakkamik allataq ikumammat.",
+    highContrastHeading: "Assigiinngissut annerusoq",
+    highContrastIntro: "Naqinnerit qasertut qernertunngussapput (taarnerusup qaamanertai) allattallu erseqqinnerulerlutik. Sinai erseqqississapput linkillu erseqqissagaalerlutik. Qaamasumut taartumullu atuuppoq.",
+    highContrastFromPhone: "Ikumavoq oqarasuaammi inissinneqarsimammat assigiinngissutsip erseqqinnerulernissaanut.",
+    sampleHeading: "Allatat qalipaatillu assersuutitaat",
     sampleName: "Karen Holm",
-    sampleTime: "minutsit 5 matuma siorna",
-    sampleText: "Arfininngornermi nal. 10 naatsiivimmi ataatsimoorussami naapissaagut uanitsunillu ikkussuilluta. Aaqqatinik nassarniaritsi, uagut kaffiliussaagut.",
+    sampleTime: "Minuttit tallimat qaangiupput",
+    sampleText: "Arfininngorpat nal. 10 naatsivitsinni naapissaagut uanitsunillu ikkussuilluta. Aaqqatinik nassarisi, uagut kaffiliussaagut.",
     sampleLink: "Pilersaarut tamaat takuuk",
 
     hapticsHeading: "Sajukulaarnerit",
-    hapticsIntro: "Sajukulaarnerit mikisut, assersuutigalugu qisuariaraangavit oqariartuummillu nassiussigaangavit. Oqarasuaammi matumani kisimi atuupput. Nalunaarutit sajukulaarnerat oqarasuaatip inissiiffiini aqunneqarpoq.",
+    hapticsIntro: "Sajukulaarneerannguit, soorlu qisuariaraangavit iml. oqariartuummik nassitsigaangavit. Taamaallaat oqarasuaammi. Sajukulaarnerit oqarasuaatippit inissiiffiini aqunneqarsinnaapput.",
 
     languageHeading: "Oqaatsit · Sprog · Language",
     languageIntro: "Theta-mi oqaatsit takutinneqartut toqqakkit. Inuit allataat nutserneqassanngillat. Kalaallisut suli tamakkiisumik nutserneqanngilaq. Nutserneqanngitsut qallunaatut takutinneqarput.",
@@ -336,26 +334,16 @@ export default defineMessages({
 
     choosePassword: "Isissutissamik toqqaagit",
     choose: "Toqqaruk",
-    choosePasswordIntro: "E-mailikkut linkimik iserputit. Isissutissaq atorlugu aamma iserusukkuit, isissutissamik toqqaagit.",
+    choosePasswordIntro: "Linki e-mailimeersoq isissutigaat. Isissutissamik toqqaagit taanna atorlugu iserusukkuit.",
     passwordChosen: "Isissutissat toqqarneqarpoq.",
     deletionCodeIntro: (email) => `Isissutissaqanngilatit, taamaattumik kodimik ${email}-mut nassiussatsinnik uppernarsaassaatit.`,
-    passwordCodeIntro: (email) => `Illit tassaanerit uppernarsaruk, kodi uunga nassiutissarput atorlugu: ${email}.`,
-    emailProofIntro: (email) => `Siullermik kodi najukkannut maannakkut atukkannut, ${email}, atorlugu illit tassaanerit uppernarsaruk.`,
-    sendProofCode: "Kodi najukkannut maannakkut atukkannut nassiuguk",
+    passwordCodeIntro: (email) => `Illiunerit uppernarsaruk, kodi ${klCase(email, "-kkut", "-ikkut")} nassiussarput atorlugu.`,
+    emailProofIntro: (email) => `Siullermik uppernarsaagit kodi ${klCase(email, "-mi", "-imi")} nassiunneqartoq atorlugu.`,
+    sendProofCode: "Kodi maanna nassitsiffittut atukkannut nassiuguk",
     proofCode: "Kodi e-mailimeersoq",
     sendingCode: "Nassiunneqarpoq...",
     sendAgain: "Nassiuteqqiguk",
     checkCode: "Kodi misissoruk misileeqqillutillu.",
     sendCodeFailed: "Kodi nassiunneqarsinnaanngilaq. Misileeqqigit.",
   },
-  // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
-  klPending: [
-    "boldTextFromPhone", "boldTextHeading", "boldTextIntro", "checkCode", "choose",
-    "choosePasswordIntro", "dangerZone", "deletionCodeIntro", "editName", "emailProofIntro",
-    "hapticsHeading", "hapticsIntro", "highContrastFromPhone", "highContrastHeading",
-    "highContrastIntro", "languageIntro", "passwordChosen", "passwordCodeIntro", "proofCode",
-    "sampleHeading", "sampleLink", "sampleName", "sampleText", "sampleTime", "sendAgain",
-    "sendCodeFailed", "sendProofCode", "textSizeIntro", "textSizeLarge", "textSizeLarger",
-    "textSizeNormal", "textSizeSmall",
-  ],
 });

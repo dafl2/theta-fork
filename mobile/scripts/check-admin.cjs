@@ -125,6 +125,16 @@ assert.match(copied.copyNote, /billeder og filer er ikke med\.$/);
 const onlyCopy = L.flagBody({ content: null, reportedCopy: { because: "unavailable", title: "T", bodyHtml: "<p>c</p>" } });
 eq([onlyCopy.showAuthor, onlyCopy.label, onlyCopy.title, onlyCopy.context], [false, "Anmeldt indhold", "T", null]);
 eq(L.flagBody({ content: null, reportedCopy: null }), null);
+// Several reports of one post or comment are one card; a case per status, an unreadable row alone.
+{
+  const f = (id, postId, status = "pending", reviewedAt = status === "pending" ? null : "t1") => ({ id, status, reviewedAt, content: postId == null ? null : { state: "post", post: { id: postId } } });
+  const c = (id, commentId) => ({ id, status: "pending", reviewedAt: null, content: { state: "comment", comment: { id: commentId } } });
+  const r = (id, postId) => ({ id, status: "pending", reviewedAt: null, content: { state: "removed", removed: { id: postId } } });
+  eq(
+    L.groupFlags([f(9, 1), c(8, 2), f(7, 1), f(6, 1, "dismissed"), r(5, 2), f(4, null), f(3, null), f(2, 1, "dismissed"), f(1, 1, "dismissed", "t0")]).map((g) => g.map((x) => x.id)),
+    [[9, 7], [8, 5], [6, 2], [4], [3], [1]],
+  );
+}
 // OSO-1204: a photo-only post has no body box, and its pictures come along; a removed row's and a copy's do not.
 const photo = { id: 1, kind: "image", status: "ready", url: "/f.png" };
 const photoOnly = L.flagBody({ content: { state: "post", container: { type: "group" }, post: { ...post, bodyBlocks: [], bodyHtml: "", attachments: [photo] } }, reportedCopy: null });

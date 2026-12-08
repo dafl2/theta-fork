@@ -45,10 +45,13 @@ import { mediaAttachments, readyAttachments } from "@/lib/attachments";
 import { ImageLightbox, LightboxThumb } from "./ImageLightbox";
 import { AttachedFiles } from "./AttachedFiles";
 import mi from "@/lib/i18n/messages/cImage";
+import people from "@/lib/i18n/messages/dms";
 import { hasBody, stripCopyImages } from "@/lib/reportedBody";
 import { unlinkHashtags } from "./PostHtml";
 import { describable } from "@/lib/altText";
 import { Notice } from "./ui/Notice";
+import { useV1Member } from "@/lib/hooks/useMembers";
+import { MemberActionMenu, MemberSanctionDialog, canSanction, type MemberAction } from "./MemberSanctions";
 
 type T = (typeof m)["da"];
 
@@ -152,11 +155,14 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
     groupRef: String(groupRef),
     tab: statusFilter === "pending" ? null : statusFilter,
   };
-  const [noteForFlag, setNoteForFlag] = useState<Record<number, string>>({});
+  // Keyed by the CASE, not its newest report: a newer report arriving on a
+  // refetch must not drop a note the moderator is typing.
+  const [noteForCase, setNoteForCase] = useState<Record<string, string>>({});
   /** The delete verdict awaiting its "er du sikker?" — the app's own dialog,
    *  not `window.confirm` (OSO-663); the ratchet counts the difference. */
   const [confirmDelete, setConfirmDelete] = useState<{
     flagId: number;
+    caseKey: string;
     ruleId: GroupRule["id"] | null;
   } | null>(null);
   // The group's numbered rules, for the picker. One bounded read shared with
@@ -199,6 +205,7 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
         ruleId,
       }: {
         flagId: number;
+        caseKey: string;
         note?: string;
         ruleId?: GroupRule["id"] | null;
       }) => run(flagId, note, ruleId),
@@ -206,7 +213,7 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
         // ON SUCCESS ONLY: clearing at click time wiped the moderator's note
         // and rule choice before the request settled, so a 422 (the cited
         // rule was deleted meanwhile) lost both with no way to retry.
-        clearNote(variables.flagId);
+        clearNote(variables.caseKey);
         queryClient.invalidateQueries({ queryKey: ["v1", "moderation-queue", String(groupRef)] });
         // The badge lives on the group document, and `groupRef` is
         // `string | number` — so this drops every cached spelling of it
@@ -249,6 +256,7 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
   });
 
   const flags = flagQuery.data ? flagQuery.data.pages.flatMap((p) => p.items) : [];
+  const cases = groupFlags(flags);
   const hiddenPosts = hiddenQuery.data ? hiddenQuery.data.pages.flatMap((p) => p.items) : [];
   const rowCount = showHidden ? hiddenPosts.length : flags.length;
   const isPending = keep.isPending || hide.isPending || remove.isPending;
@@ -260,10 +268,10 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
     isThetaError(hide.error, "conflict") ||
     isThetaError(remove.error, "conflict");
 
-  function clearNote(flagId: number) {
-    setNoteForFlag((prev) => {
+  function clearNote(caseKey: string) {
+    setNoteForCase((prev) => {
       const next = { ...prev };
-      delete next[flagId];
+      delete next[caseKey];
       return next;
     });
   }
@@ -364,26 +372,29 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
       ) : (
         // Fades in, per tab, so a tab's content arrives rather than snaps in.
         <div key={statusFilter} className="space-y-3 animate-arrive">
-          {flags.map((flag) => (
-            <FlagCard
-              key={flag.id}
-              flag={flag}
-              rules={rules}
-              note={noteForFlag[flag.id] ?? ""}
-              onNoteChange={(val) => setNoteForFlag((prev) => ({ ...prev, [flag.id]: val }))}
-              onKeep={() => {
-                keep.mutate({ flagId: flag.id, note: noteForFlag[flag.id] });
-              }}
-              onHide={(ruleId) => {
-                hide.mutate({ flagId: flag.id, note: noteForFlag[flag.id], ruleId });
-              }}
-              onDelete={(ruleId) => {
-                setConfirmDelete({ flagId: flag.id, ruleId: ruleId ?? null });
-              }}
-              isPending={isPending}
-              returnTo={returnTo}
-            />
-          ))}
+          {cases.map(({ key, reports }) => {
+            const flag = reports[0]!;
+            return (
+              <FlagCard
+                key={key}
+                reports={reports}
+                rules={rules}
+                note={noteForCase[key] ?? ""}
+                onNoteChange={(val) => setNoteForCase((prev) => ({ ...prev, [key]: val }))}
+                onKeep={() => {
+                  keep.mutate({ flagId: flag.id, caseKey: key, note: noteForCase[key] });
+                }}
+                onHide={(ruleId) => {
+                  hide.mutate({ flagId: flag.id, caseKey: key, note: noteForCase[key], ruleId });
+                }}
+                onDelete={(ruleId) => {
+                  setConfirmDelete({ flagId: flag.id, caseKey: key, ruleId: ruleId ?? null });
+                }}
+                isPending={isPending}
+                returnTo={returnTo}
+              />
+            );
+          })}
         </div>
       )}
 
@@ -399,7 +410,8 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
           if (!confirmDelete) return;
           remove.mutate({
             flagId: confirmDelete.flagId,
-            note: noteForFlag[confirmDelete.flagId],
+            caseKey: confirmDelete.caseKey,
+            note: noteForCase[confirmDelete.caseKey],
             ruleId: confirmDelete.ruleId,
           });
           setConfirmDelete(null);
@@ -462,6 +474,49 @@ function contextHref(content: NonNullable<Flag["content"]>): string | null {
       : `/grupper/${group.slug}/opslag/${rootPostId}#kommentar-${id}`;
   }
   return null;
+}
+
+/** The post or comment a flag reports, or null when its row could not be read. */
+function reportedId(flag: Flag): number | null {
+  const content = flag.content;
+  if (!content) return null;
+  return content.state === "post" ? content.post.id : content.state === "comment" ? content.comment.id : content.removed.id;
+}
+
+/**
+ * ONE CARD PER REPORTED POST OR COMMENT. Several members reporting the same
+ * thing arrive as several flags; they are one case, and the server closes the
+ * open ones together when a verdict is given on any of them. A CLOSED report
+ * joins only the reports closed by the same verdict (same status and moment),
+ * so a ruling made separately keeps its own card and its own note. The newest
+ * flag leads (the list is newest first): the card's buttons and ruling are its.
+ */
+export function groupFlags(flags: Flag[]): { key: string; reports: Flag[] }[] {
+  const cases = new Map<string, Flag[]>();
+  for (const flag of flags) {
+    const id = reportedId(flag);
+    const key =
+      id == null ? `flag:${flag.id}` : flag.status === "pending" ? `pending:${id}` : `${flag.status}:${id}:${flag.reviewedAt}`;
+    const reports = cases.get(key);
+    if (reports) reports.push(flag);
+    else cases.set(key, [flag]);
+  }
+  return [...cases].map(([key, reports]) => ({ key, reports }));
+}
+
+/** Who reported, the rule they named and why — one line per report on the card. */
+function ReportMeta({ flag, t, locale }: { flag: Flag; t: T; locale: Locale }) {
+  return (
+    <>
+      <span className="text-xs text-muted-foreground">{reporterLabel(flag, t, locale)}</span>
+      {flag.reportedRule && (
+        <span className="text-xs text-muted-foreground">
+          {t.ruleRef(flag.reportedRule.position, flag.reportedRule.title)}
+        </span>
+      )}
+      {flag.reason && <span className="text-xs text-muted-foreground">{flag.reason}</span>}
+    </>
+  );
 }
 
 /** The three shapes `flag.content` can take, flattened into what this card renders. */
@@ -590,7 +645,7 @@ function describeContent(content: Flag["content"], copy: Flag["reportedCopy"], t
 }
 
 function FlagCard({
-  flag,
+  reports,
   rules,
   note,
   onNoteChange,
@@ -600,7 +655,8 @@ function FlagCard({
   isPending,
   returnTo,
 }: {
-  flag: Flag;
+  /** Every report on one post or comment, newest first; the first leads. */
+  reports: Flag[];
   rules: GroupRule[];
   note: string;
   onNoteChange: (val: string) => void;
@@ -611,10 +667,13 @@ function FlagCard({
   /** Where "Tilbage til Indhold & moderering" on the opened post leads. */
   returnTo: ModerationReturn;
 }) {
+  const flag = reports[0]!;
   const t = useT(m);
   const tc = useT(common);
   const locale = useLocale();
-  const [showNote, setShowNote] = useState(false);
+  // A note already written for this case (kept across a refetch or a tab
+  // switch) is shown, never sent unseen.
+  const [showNote, setShowNote] = useState(note !== "");
   /**
    * The rule this card's Skjul/Slet will cite (OSO-648) — seeded from the
    * REPORTER's claim so upholding a report is one click. Local to the card:
@@ -622,7 +681,7 @@ function FlagCard({
    * needed a resolver just to say what the select already shows.
    */
   const [ruleId, setRuleId] = useState<GroupRule["id"] | null>(
-    flag.reportedRule?.id ?? null,
+    reports.find((r) => r.reportedRule)?.reportedRule?.id ?? null,
   );
   /**
    * ONLY WHAT THE SELECT SHOWS IS SENT. Until the rules list has loaded the
@@ -645,9 +704,8 @@ function FlagCard({
      * named nothing on this page — so a link built to keep a moderator on the
      * screen they are working landed them at the top of it, and the `scroll-mt`
      * that keeps a target clear of the sticky header had nothing to apply to.
-     * One id per FLAG, not per post: two members reporting the same post are
-     * two rows with two anchors, which is exactly why the serializer keys the
-     * permalink on the flag.
+     * One id per FLAG, not per post: two members reporting the same post
+     * share this card, and each of the others has its anchor on its own line.
      */
     <div id={`anmeldelse-${flag.id}`} className="bg-surface-2/50 rounded-lg p-4 space-y-3 scroll-mt-20">
       <div className="flex items-start justify-between gap-2">
@@ -655,18 +713,23 @@ function FlagCard({
             timestamp off a phone. */}
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <StatusBadge status={flag.status} />
-          <span className="text-xs text-muted-foreground">{reporterLabel(flag, t, locale)}</span>
-          {flag.reportedRule && (
-            <span className="text-xs text-muted-foreground">
-              {t.ruleRef(flag.reportedRule.position, flag.reportedRule.title)}
-            </span>
-          )}
-          {flag.reason && (
-            <span className="text-xs text-muted-foreground">{flag.reason}</span>
-          )}
+          <ReportMeta flag={flag} t={t} locale={locale} />
         </div>
         <TimeAgo date={flag.createdAt} />
       </div>
+      {/* The other reports on the same post or comment: one case, one verdict. */}
+      {reports.length > 1 && (
+        <ul className="space-y-1">
+          {reports.slice(1).map((r) => (
+            <li key={r.id} id={`anmeldelse-${r.id}`} className="flex items-start justify-between gap-2 scroll-mt-20">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <ReportMeta flag={r} t={t} locale={locale} />
+              </div>
+              <TimeAgo date={r.createdAt} />
+            </li>
+          ))}
+        </ul>
+      )}
 
       {content && <EmbeddedContent content={content} returnTo={returnTo} />}
 
@@ -792,7 +855,7 @@ function EmbeddedContent({
           "Anonym" there would be a claim about a post that may not be
           anonymous at all, so the header is the label alone. */}
       {content.showAuthor ? (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* The letter comes from the DISPLAY NAME now — `username` is gone
               from the wire (O-21/O-22) and was what the old avatar fell back
               to. An anonymous post has no author row at all. */}
@@ -802,6 +865,7 @@ function EmbeddedContent({
           </span>
           <span className="text-xs text-muted-foreground">{content.label}</span>
           {hiddenChip && content.isHidden && !content.removed && <HiddenChip />}
+          {content.author && <AuthorSanctions groupRef={returnTo.groupRef} author={content.author} />}
         </div>
       ) : (
         <div className="text-xs text-muted-foreground">{content.label}</div>
@@ -960,6 +1024,32 @@ const STATUS_STYLES: Record<FlagStatus, string> = {
   post_hidden: "bg-warning-muted text-warning-muted-foreground",
   post_deleted: "bg-destructive-muted text-destructive-muted-foreground",
 };
+
+/**
+ * THE AUTHOR'S SANCTIONS, FROM THE FLAGGED ITEM: the same ⋮ menu and dialog as
+ * Medlemmer & roller, for whoever wrote what is being ruled on. Drawn only
+ * when their membership allows something, so a 404 (they left the group), the
+ * viewer's own post and an admin's post seen by a moderator draw nothing. An
+ * anonymous post has no author here and never reaches this.
+ */
+function AuthorSanctions({ groupRef, author }: { groupRef: string; author: { id: number; name: string | null } }) {
+  const tp = useT(people);
+  const read = useV1Member(groupRef, author.id);
+  const member = read.data;
+  const [action, setAction] = useState<MemberAction | null>(null);
+  // A re-read that finds them gone (a lifted suspension of somebody who left
+  // deletes the row) leaves the old row in `data`, so the 404 is asked about.
+  // A passing server error keeps the menu.
+  if (isThetaError(read.error, "notFound") || !member || !canSanction(member.can)) return null;
+  return (
+    <span className="ml-auto">
+      <MemberActionMenu name={author.name ?? tp.unknownPerson} can={member.can} onAction={setAction} />
+      {action && (
+        <MemberSanctionDialog slug={groupRef} member={member} action={action} onClose={() => setAction(null)} />
+      )}
+    </span>
+  );
+}
 
 function StatusBadge({ status }: { status: FlagStatus }) {
   const t = useT(m);

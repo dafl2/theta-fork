@@ -182,10 +182,8 @@ export default defineMessages({
     sidebarCardGroupsRequired: "Pick at least one group for the card.",
   },
   kl: {
-    // Unreviewed Greenlandic (OSO-1524)
-    followPublicOnly: "Eqimattanut tamanut ammasunut kisimi malinnaasinnaavutit.",
-    followMember: "Eqimattami ilaasortaavutit, tamaasalu pigereersimavatit.",
-    // Unreviewed Greenlandic (OSO-1527)
+    followPublicOnly: "Taamaallaat eqimattat tamanut ammasut malinnaaffigisinnaavatit.",
+    followMember: "Eqimattami ilaasortaareerputit tamaasalu pisareerlugit.",
     groupReportDuplicate: "Eqimattaq nalunaarutigereerpat. Theta-p sulisui misissuipput.",
     memberToPost: "Ilanngussillutit allanniaruit eqimattamut ilaasortaasiaqarputit.",
     groupNotFound: "Eqimattaq nassaarineqanngilaq.",
@@ -193,9 +191,9 @@ export default defineMessages({
       "Angajoqqaat eqimmattaanni aqutsisut kisimik eqimmattat ataaniittunik pilersitsisinnaapput.",
     // Draft, not yet through a kl review round; klPending.
     listedGroupsPerDay: (n) =>
-      `Ullormut eqimattat annerpaamik ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
+      `Ullormut annerpaamik eqimattat tamanut ammasut matoqqasulluunniit ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
     hiddenGroupsPerDay: (n) =>
-      `Ullormut eqimattat isertorlugit annerpaamik ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
+      `Ullormut annerpaamik eqimattat toqqortat ${n} pilersissinnaavatit. Kingusinnerusukkut misileeqqikkina.`,
     onlyAdminsChangeSettings: "Eqimattat aqutsisuisa kisimik inissiiffiit allanngortissinnaavaat.",
     onlyAdminsDelete: "Eqimattat aqutsisuisa kisimik eqimattat peersinnaavaat.",
     deleteSubgroupsFirst: "Eqimmatta peertinnagit eqimmattat ataaniittut piikkit nuutillugilluunniit.",
@@ -207,13 +205,13 @@ export default defineMessages({
     onlyAdminsBroadcast: "Eqimattanut aqutsisut kisimik ataatsikkut nassiussisinnaapput.",
     onlyParentGroupsBroadcast: "Eqimattaq qullerpaaq kisimi ataatsikkut nassiussaqarsinnaavoq.",
     audienceTopLevel: "Eqimattat ataaniittut kisimik kikkunnut atuunnersut toqqarsinnaavaat.",
-    ancestorOrParent: "ancestor imaluunniit parent ataasiinnaq atoruk.",
+    ancestorOrParent: "ancestor imaluunniit parent ataaseq kisiat atoruk.",
     notParentMemberFlip: (parent: string) =>
-      `${klCase(parent, "-mi", "-imi")} ilaasortaanngilatit, taamaattumik eqimattaq ilaasortanut kisimi atuuttussanngortissinnaanngilat.`,
+      `${klCase(parent, "-mi", "-imi")} ilaasortaanngilatit, taamaammat eqimattaq ilaasortanut taamaallaat atuuttussanngortissinnaanngilat.`,
     moveNeedsBothAdmin: "Eqimattani marluusuni aqutsisuussaatit.",
-    theParentGroup: "eqimattat pingaarnerit",
+    theParentGroup: "Eqimattaq pingaarneq",
     detachNeedsPrivacy: "Eqimattaq tamanut ammasuussanersoq, matoqqasuussanersoq toqqortaassanersorluunniit toqqaruk.",
-    personalLinkMembersOnly: "Eqimattat ataaniittut ilaasortanut kisimi atuuttut linkimi inummut tunngasumi innersuussutigineqarsinnaanngillat.",
+    personalLinkMembersOnly: "Eqimattat ataaniittut ilaasortanut taamaallaat atuuttut linkimi nammineq pigisami innersuussutigineqarsinnaanngillat.",
     chooseSubgroup: "Eqimattat ataaniittut minnerpaamik ataatsit toqqakkit.",
     notSubgroups: "Eqimattat toqqakkat arlaannaalluunniit eqimattami uani eqimattat ataanniittuunngillat.",
 
@@ -225,7 +223,7 @@ export default defineMessages({
     tooManyRules: (max) => `Eqimattat annerpaamik ${max}-inik sinnerlugit malittarisassaqarsinnaapput.`,
 
     bannedFromGroup: "Eqimattanut ukununnga ilaajunaarsitaavutit.",
-    reviewAccountStaysInItsGroups: "Konto misiliut una eqimattani misiliutini namminerisamini kisimi atorneqarsinnaavoq.",
+    reviewAccountStaysInItsGroups: "Konto misiliut eqimattani nammineq misiliutigisani taamaallaat atorneqarsinnaavoq.",
     memberSuspended: (until: string) =>
       `${until} tikillugu eqimattami allanissamut tunuartitaavutit.`,
     rejoinAfterSuspension: (until: string) =>
@@ -244,10 +242,10 @@ export default defineMessages({
     answerQuestion: "Apeqqut akineqassaaq.",
     answerAllQuestions: "Apeqqutit tamarmik akineqassapput.",
 
-    noRightToInvite: "Du kan ikke invitere til denne gruppe.",
-    userExpelled: "Denne person er bortvist fra gruppen. Kun en administrator kan invitere vedkommende igen.",
+    noRightToInvite: "Eqimattamut uunga qaaqqusisinnaanngilatit.",
+    userExpelled: "Inuk una eqimattamit peersinneqarsimavoq. Aqutsisup kisimi qaaqqoqqissinnaavaa.",
     tooManyInvitations: (max: number) =>
-      `Du kan højst sende ${max} invitationer i timen. Grænsen er der, så ingen kan bruge Theta til at sende spam. Prøv igen om en time.`,
+      `Nalunaaquttap akunneranut annerpaamik qaaqqusissutit ${max} nassiussinnaavatit. Killiliineq pissuteqarpoq Theta spam-inik nassiussinermut atorneqaqqunagu. Nalunaaquttap akunnera ataaseq qaangiuppat misileeqqigit.`,
     emailOrPerson: "E-mail imaluunniit inuk taaguk.",
     userBanned: "Atuisoq una eqimattamit anisitaanikuuvoq.",
     userAlreadyMember: "Atuisoq una eqimattani ilaasortaareerpoq.",
@@ -257,34 +255,28 @@ export default defineMessages({
     invalidInviteeEmail: (email) => `E-mail atorsinnaanngitsoq: ${email}`,
     enterYourEmail: "E-mailit allaguk.",
     groupCreationLinkInvalid: "Linki atorneqareerpoq imaluunniit atorunnaareerpoq. Eqimattaq pilersinniarukku immersugassaq immersoqqiguk.",
-    groupCreationCodeInvalid: "Kodi eqqortuunngilaq imaluunniit atorunnaarpoq. Kodi misissoruk, imaluunniit nutaamik pigit.",
+    groupCreationCodeInvalid: "Kodi kukkusuuvoq atorunnaarsimalluniluunniit. Kodi misissoruk nutaamilluunniit piniarit.",
     invitationJustSent: "Qaaqqusissut nassiunneqaqqammerpoq. Utaqqilaarliarlutit misileeqqigit.",
     invitationForOtherEmail: "Qaaqqusissut e-mailimut allamut nassiunneqarpoq.",
     invitationUsed: "Qaaqqusissut atorneqareerpoq.",
     // Not yet translated (group chat; review: OSO-1031) — English until it is.
     onlyAdminsGroupChat: "Eqimattami aqutsisut kisimik eqimattani oqallinneq qamissinnaavaat.",
     // Drafts for the translator (OSO-1693); klPending, so readers get the Danish.
-    onlyAdminsDeleteGroupChat: "Eqimattami aqutsisut kisimik eqimattami oqallinneq peerisinnaavaat.",
-    groupChatInCall: "Maannakkut eqimattami oqallinnermi sianerneqarpoq. Naammassippat eqimattami oqallinneq peerneqarsinnaavoq.",
+    onlyAdminsDeleteGroupChat: "Eqimattap aqutsisuisa kisimik eqimattami oqaloqatigiinneq peersinnaavaat.",
+    groupChatInCall: "Maannakkut eqimattami oqaloqatigiinnermi sianertoqarpoq. Naammassippat eqimattami oqaloqatigiinneq peerneqarsinnaavoq.",
     cannotInvite: "Maannakkut Theta-mut inunnik nutaanik qaaqqusisinnaanngilatit.",
     recommendOwnGroupsOnly: "Eqimattat nammineq ilaasortaaffigisatit kisiisa inassutigisinnaavatit.",
     descriptionTooLong: (n) => `Nassuiaat naqinnernik ${n} sinnerlugit imaqarsinnaanngilaq.`,
     // Not yet through a kl review round (OSO-594).
-    sidebarCardTitleRequired: "Allagaq tamarmi qulequtaqartariaqarpoq.",
-    sidebarCardBodyRequired: "Allagaq tamarmi imaqartariaqarpoq.",
+    sidebarCardTitleRequired: "Allagartat tamarmik taaguuteqassapput.",
+    sidebarCardBodyRequired: "Allagartat tamarmik allassimasoqartussaapput.",
     // Draft, not yet through a kl review round (OSO-1510).
-    sidebarCardGroupsRequired: "Allakkamut eqimattamik minnerpaamik ataatsimik toqqaagit.",
+    sidebarCardGroupsRequired: "Allagartamut eqimattamik ikinnerpaamik ataatsimik toqqaagit.",
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "ancestorOrParent", "audienceTopLevel", "cannotPromoteSuspended", "cannotSuspendStaff",
-    "descriptionTooLong", "detachNeedsPrivacy", "enterYourEmail", "followMember",
-    "followPublicOnly", "groupChatInCall", "groupCreationCodeInvalid", "groupCreationLinkInvalid",
-    "groupReportDuplicate", "hiddenGroupsPerDay", "invalidInviteeEmail", "latLngTogether", "listedGroupsPerDay", "memberSuspended",
-    "moveNeedsBothAdmin", "noRightToInvite", "notParentMemberFlip", "notSuspended",
-    "onlyAdminsDeleteGroupChat", "onlyParentGroupsBroadcast",
-    "personalLinkMembersOnly", "pinOutsideDenmark", "rejoinAfterSuspension",
-    "reviewAccountStaysInItsGroups", "sidebarCardBodyRequired", "sidebarCardGroupsRequired",
-    "sidebarCardTitleRequired", "suspendOnlyActive", "theParentGroup", "tooManyInvitations", "userExpelled",
+    "ancestorOrParent", "groupChatInCall", "hiddenGroupsPerDay", "latLngTogether",
+    "listedGroupsPerDay", "noRightToInvite", "onlyAdminsDeleteGroupChat", "tooManyInvitations",
+    "userExpelled",
   ],
 });

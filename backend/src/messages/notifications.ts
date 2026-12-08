@@ -1,4 +1,4 @@
-import { defineMessages, klCase } from "../lib/i18n.ts";
+import { defineMessages, klCase, klClock } from "../lib/i18n.ts";
 
 /**
  * Greenlandic case endings on a name that is content (a group, a person):
@@ -420,40 +420,48 @@ export default defineMessages({
     reaction: (actors, onComment, emoji) => {
       const target = onComment ? "illit oqaaseqaatinnut" : "illit allagarsiussannut";
       const verb = klVerb(actors, "qisuariarpoq", "qisuariarput");
-      return emoji ? `${actors} ${target} ${verb} ${emoji}` : `${actors} ${target} ${verb}`;
+      return emoji ? `${actors} ${target} ${emoji} atorlugu ${verb}` : `${actors} ${target} ${verb}`;
     },
     membershipApproved: (group) =>
       group ? `${klIn(group)} akuerineqarputit` : "Eqimattami akuerineqarputit",
     membershipSuspended: (group, until, reason) =>
-      `${group ? klIn(group) : "Eqimattami"}` +
-      (until ? ` ${until} tikillugu` : "") +
-      " allanissamut tunuartitaavutit" +
-      (reason ? `. Pissutaa: ${reason}` : ""),
+      `${group ? klIn(group) : "Eqimattami"} allannissannut tunuartitaagallarputit` +
+      (until ? ` ${klClock(until, "-p", "-ip")} tungaanut` : "") +
+      (reason ? `. Pissutaasoq: ${reason}` : ""),
     membershipSuspensionEnded: (group) =>
-      `${group ? klIn(group) : "Eqimattami"} allaqqissinnaalerputit`,
+      `${group ? klIn(group) : "Eqimattami"} allassinnaanngoqqipputit`,
     membershipSuspensionEndedRejoin: (group) =>
-      `${group ? klTo(group) : "Eqimattamut"} ilaasortanngoqqissinnaalerputit`,
-    // Unreviewed Greenlandic (OSO-1527)
+      `${group ? klIn(group) : "Eqimattami"} ilaasortanngoqqissinnaanngorputit`,
     groupReportResolved: (group) =>
-      `Theta-p sulisuisa ${group ? klOf(group) : "eqimattap"} nalunaarutigineqarneranik misissuipput`,
-    // Not yet translated: shown in Danish (`klPending`).
+      `Thetami sulisuisa ${group ? klCase(group, "-mik", "-imik") : "eqimattamik"} nalunaaruteqarsimaneq misissorpaat`,
+    // Unreviewed Greenlandic drafts (round 4): shown in Danish (`klPending`).
     contentRemovedByTheta: (isComment, removal, group, category, note) =>
-      `Theta has ${removal === "deleted" ? "deleted" : "hidden"} ${isComment ? "your comment" : "your post"}` +
-      (group ? ` in ${group}` : "") +
-      `. Reason: ${category}` +
-      (note ? `. Note from Theta: ${note}` : ""),
+      `Theta-p ${isComment ? "oqaaseqaatit" : "allagarsiussat"} ` +
+      (group ? `${klIn(group)} ` : "") +
+      `${removal === "deleted" ? "peerpaa" : "isertorpaa"}. Peqqutaa: ${category}` +
+      (note ? `. Theta-p oqaaseqaataa: ${note}` : ""),
     groupContentRemovedByTheta: (author, isComment, removal, group, category, note) =>
-      `Theta has ${removal === "deleted" ? "deleted" : "hidden"} ${isComment ? "a comment" : "a post"} by ${author}` +
-      (group ? ` in ${group}` : "") +
-      `. Reason: ${category}` +
-      (note ? `. Note from Theta: ${note}` : ""),
+      `Theta-p ${klOf(author)} ${isComment ? "oqaaseqaataa" : "allagarsiussaa"} ` +
+      (group ? `${klIn(group)} ` : "") +
+      `${removal === "deleted" ? "peerpaa" : "isertorpaa"}. Peqqutaa: ${category}` +
+      (note ? `. Theta-p oqaaseqaataa: ${note}` : ""),
     contentReportRemoved: (isComment, group) =>
-      `Theta has removed the ${isComment ? "comment" : "post"} you reported` + (group ? ` in ${group}` : ""),
+      `Theta-p ${isComment ? "oqaaseqaat" : "allagarsiussaq"} ` + (group ? `${klIn(group)} ` : "") + "nalunaarutigisat peerpaa",
     contentReportDismissed: (isComment, group) =>
-      `Theta has looked at your report of ${isComment ? "a comment" : "a post"}` +
-      (group ? ` in ${group}` : "") +
-      " and is not removing it. If it breaks the group's rules, you can report it to the group's admins",
-    illegalCategory: (category) => category,
+      `Theta-p ${isComment ? "oqaaseqaammik" : "allagarsiussamik"} ` +
+      (group ? `${klIn(group)} ` : "") +
+      `nalunaarutiginninnerit misissorpaa, ${isComment ? "oqaaseqaalli" : "allagarsiussarli"} peerneqassanngilaq. ` +
+      "Eqimattap malittarisassaanik unioqqutitsippat eqimattap aqutsisuinut nalunaarutigisinnaavat",
+    // The web's reviewed illegalReport.category.
+    illegalCategory: (category) =>
+      ({
+        threats: "Sioorasaarineq iml. nakuuserneq",
+        hate_speech: "Uumissuilluni oqalunneq",
+        child_sexual_material: "Meeqqanik kinguaassiutitigut kannguttaatsuliornermut tunngasut",
+        intimate_images: "Akuerineqarnani assinik qaninngoornermut tunngasunik siammarterineq",
+        fraud: "Peqquserlunneq",
+        other: "Inerteqqutaasut allat",
+      })[category] ?? category,
     appNotification: (app, text) => `${app}: ${text}`,
     membershipRequest: (actor, group) =>
       group
@@ -492,14 +500,12 @@ export default defineMessages({
         : `${actors} ilanngussamut ${klVerb(actors, "oqaaseqaateqarpoq", "oqaaseqaateqarput")}`,
     inviteAccepted: (actor) => `${actor} qaaqqusissutinnut akuersivoq`,
     inviteeJoined: (actor) => `${actor} linkitigut Theta-mut iserpoq`,
-    // Plural agreement through klVerb, as eventRsvp; to be reviewed by a speaker.
     inviteeJoinedGrouped: (actors) =>
-      `${actors} linkitigut Theta-mut ${klVerb(actors, "iserpoq", "iserput")}`,
-    // OSO-1495, drafted 2026-11-12 (nutserut.gl, back-translated); owed a review round.
+      `${actors} Thetamut ${klVerb(actors, "pivoq", "pipput")} qaaqqusinitit aqqutigalugit`,
     joinedViaSubGroup: (actor, group, sub) =>
-      `${actor} ${group ? klTo(group) : "eqimattamut"} iserpoq, ${sub ?? "eqimattap ataaniittoq"} aqqutigalugu`,
+      `${actor} ${group ? klTo(group) : "eqimattamut"} iserpoq ${sub ?? "eqimattap ataaniittoq"} aqqutigalugu`,
     joinedViaSubGroupGrouped: (actors, group) =>
-      `${actors} ${group ? klTo(group) : "eqimattamut"} ${klVerb(actors, "iserpoq", "iserput")}, eqimattat ataaniittut aqqutigalugit`,
+      `${actors} ${group ? klTo(group) : "eqimattamut"} ${klVerb(actors, "iserpoq", "iserput")} eqimattat ataaniittut aqqutigalugit`,
     inviteReceived: (actor, group) =>
       group ? `${klOf(actor)} ${klTo(group)} qaaqquvaatit` : `${klOf(actor)} eqimattamut qaaqquvaatit`,
     contentFlaggedAutomatic: (group) =>
@@ -543,21 +549,19 @@ export default defineMessages({
     dmAdded: (actor) => `${klOf(actor)} oqaloqatigiinnissamut ilannguppaatit`,
     dmGroup: (actor) => `${actor} eqimattat oqaloqatigiinnerannut allappoq`,
     dmDirect: (actor) => `${klOf(actor)} oqariartuummik nassippaatit`,
-    dmReaction: (actor, emoji) => `${actor} oqariartuutinnut qisuariarpoq ${emoji}`,
-    // Unreviewed Greenlandic (2026-10-21).
+    dmReaction: (actor, emoji) => `${actor} oqariartuutinnut ${emoji} atorlugu qisuariarpoq`,
     dmLeft: (actor, group) => `${actor} ${group ? "eqimattat oqaloqatigiinneranniit" : "oqaloqatigiinnersinniit"} anivoq`,
-    // Unreviewed Greenlandic (2026-10-21).
     dmRejoined: (actor, group) => `${actor} ${group ? "eqimattat oqaloqatigiinneranut" : "oqaloqatigiinnersinnut"} uteqqippoq`,
     // Unreviewed Greenlandic (2026-11-30, OSO-1655): *sianerpoq* (ringer op),
     // *sianerneq* (opkald). On klPending until the translator has read them.
     callStarted: (actor) => `${actor} sianernermik aallartitsivoq`,
     callRinging: (actor) => `${actor} sianerpoq`,
-    callAudio: "Sianerneq",
+    callAudio: "Nipikkut sianerneq",
     callVideo: "Videokkut sianerneq",
     // Unreviewed Greenlandic (2026-11-30, OSO-1655): *akineqanngitsoq* (ikke
     // besvaret). On klPending until the translator has read them.
     callMissed: (video) => (video ? "📹 Videokkut sianerneq akineqanngitsoq" : "📞 Sianerneq akineqanngitsoq"),
-    callMissedFrom: (actor, video) => `${actor} ${video ? "videokkut " : ""}sianerpoq, akineqanngilaq`,
+    callMissedFrom: (actor, video) => `${klCase(actor, "-mit", "-imit")} ${video ? "videokkut " : ""}sianerneq akineqanngitsoq`,
     // nutserut.gl kal2dan: "Han vil gerne skrive til dig", "Han sender en
     // besked", "Han reagerer til din besked". The first two are the app's.
     dmPushOnlyYou: "Illit kisivit",
@@ -565,50 +569,55 @@ export default defineMessages({
     dmPushNoText: "Oqariartuummik nassiussivoq",
     dmPushReaction: (emoji, quote) =>
       quote
-        ? `Illit oqariartuutinnut qisuariarpoq ${emoji}: «${quote}»`
-        : `Illit oqariartuutinnut qisuariarpoq ${emoji}`,
-    // Unreviewed Greenlandic (2026-10-30): `dmReaction`'s sentence with the quote.
+        ? `${klTitle(quote, "-mi", "-imi")} ${emoji}-mik atuilluni qisuariarpoq`
+        : `Oqariartuutit ${emoji} atorlugu qisuariarfigaa`,
     dmPushReactionBy: (actor, emoji, quote) =>
       quote
-        ? `${actor} oqariartuutinnut qisuariarpoq ${emoji}: «${quote}»`
-        : `${actor} oqariartuutinnut qisuariarpoq ${emoji}`,
+        ? `${klTitle(quote, "-mi", "-imi")} ${emoji} atorlugu ${actor} qisuariarpoq`
+        : `${actor} oqariartuutinnut ${emoji} atorlugu qisuariarpoq`,
     dmPushAdded: (actor) => `${actor} ilinnik oqaloqatigiinnermut ilanngussivoq`,
     dmPushAddedYou: "Oqaloqatigiinnermut ilannguppaatit.",
     dmPushRequest: "Allaffigerusuppaatit",
     eventCreated: (actor, title) => `${actor} pisussamik pilersitsivoq: «${title}»`,
-    eventSeriesCreated: (actor, title, when) => `${actor} pisussanik uteqqittartunik pilersitsivoq: «${title}», ${when}`,
+    eventSeriesCreated: (actor, title, when) => `${klOf(actor)} pilersippaa «${title}» nangeqattaartoq, ${when}`,
+    // Round 4 draft: "qaammatip marlunngornerisa aappaanni" (on the second of the month's Tuesdays),
+    // so the ordinal reads on the weekday, not on the month (Naja's round 3 note).
     seriesWhen: (repeat, weekday, nth, time) => {
-      const days: Record<string, [string, string]> = {
-        mandag: ["ataasinngornermi", "ataasinngornerit"],
-        tirsdag: ["marlunngornermi", "marlunngornerit"],
-        onsdag: ["pingasunngornermi", "pingasunngornerit"],
-        torsdag: ["sisamanngornermi", "sisamanngornerit"],
-        fredag: ["tallimanngornermi", "tallimanngornerit"],
-        "l\u00f8rdag": ["arfininngornermi", "arfininngornerit"],
-        "s\u00f8ndag": ["sapaammi", "sapaatit"],
+      // [of the month's …days, every …day, on …days]
+      const days: Record<string, [string, string, string]> = {
+        mandag: ["ataasinngornerisa", "ataasinngornerit", "ataasinngornikkut"],
+        tirsdag: ["marlunngornerisa", "marlunngornerit", "marlunngornikkut"],
+        onsdag: ["pingasunngornerisa", "pingasunngornerit", "pingasunngornikkut"],
+        torsdag: ["sisamanngornerisa", "sisamanngornerit", "sisamanngornikkut"],
+        fredag: ["tallimanngornerisa", "tallimanngornerit", "tallimanngornikkut"],
+        "l\u00f8rdag": ["arfininngornerisa", "arfininngornerit", "arfininngornikkut"],
+        "s\u00f8ndag": ["sapaataasa", "sapaatit", "sapaatikkut"],
       };
-      const [on, all] = days[weekday] ?? [weekday, weekday];
+      const [ofMonth, all, on] = days[weekday] ?? [weekday, weekday, weekday];
       const which = ["siullianni", "aappaanni", "pingajuanni", "sisamaanni", "tallimaanni"][nth - 1] ?? `${nth}.`;
       return repeat === "monthly"
-        ? `qaammatit tamaasa, ${all} ${which} nal. ${time}`
-        : `${repeat === "biweekly" ? "sapaatip akunnerini 2-ni ataasiarluni" : repeat === "triweekly" ? "sapaatip akunnerini 3-ni ataasiarluni" : "sapaatip akunnerani ataasiarluni"}, ${on} nal. ${time}`;
+        ? `qaammatip ${ofMonth} ${which} nal. ${time}`
+        : repeat === "biweekly"
+          ? `sapaatip akunneri marlukkaarlugit ${on} nal. ${time}`
+          : repeat === "triweekly"
+            ? `sapaatip akunneri pingasukkaarlugit ${on} nal. ${time}`
+            : `${all} tamaasa nal. ${time}`;
     },
     eventMention: (actor, title) => `${klOf(actor)} taavaatit ${klTitle(title, "-mi", "-imi")}`,
-    // Not yet translated: shown in Danish (klPending).
-    eventPost: (actor, title) => `${actor} skrev et nyt opslag i «${title}»`,
+    // Unreviewed Greenlandic draft (round 4): shown in Danish (klPending).
+    eventPost: (actor, title) => `${actor} ${klTitle(title, "-mi", "-imi")} allagarsiussamik nutaamik allappoq`,
     eventReminder: (title) => `«${title}» akunneq ataaseq qaangiuppat aallartissaaq`,
     eventUpdated: (title) => `«${title}» nutarterneqarpoq`,
     eventCancelled: (title) => `«${title}» taamaatinneqarpoq`,
-    // Unreviewed (glossary-kl.md): "aallarnerfigalugu", starting from.
-    eventCancelledFrom: (title, from) => `«${title}» ${from} aallarnerfigalugu taamaatinneqarpoq`,
+    eventCancelledFrom: (title, from) => `«${title}» ${klCase(from, "-mit", "-imit")} taamaatinneqarpoq`,
     eventRsvp: (actors, title) => `${actors} ${klVerb(actors, "peqataassaaq", "peqataassapput")} ${klTitle(title, "-mi", "-imi")}`,
     eventFull: (title) => `${klTitle(title, "-mi", "-imi")} inissat tamakkerput`,
-    eventEditorAdded: (actor, title) => `${actor} aaqqissuisunngortippaatit: «${title}»`,
+    eventEditorAdded: (actor, title) => `${klOf(actor)} ${klTitle(title, "-mi", "-imi")} aaqqissuisunngortippaatit`,
     // Unreviewed Greenlandic (2026-10-30): glossary *peqataasoq* (deltager),
     // *qinnuteqaat* (anmodning), *akuerineqarpoq* / *itigartinneqarpoq*
     // (godkendt / afvist).
     eventAttendanceRequested: (actors, title) =>
-      `${actors} ${klTitle(title, "-mi", "-imi")} peqataanissamut ${klVerb(actors, "qinnuteqarpoq", "qinnuteqarput")}`,
+      `${klErg(actors)} ${klTitle(title, "-mi", "-imi")} peqataanissani ${klVerb(actors, "qinnutigaa", "qinnutigaat")}`,
     eventAttendanceApproved: (title) =>
       `${klTitle(title, "-mi", "-imi")} peqataanissamut qinnuteqaatit akuerineqarpoq`,
     eventAttendanceDeclined: (title) =>
@@ -633,14 +642,9 @@ export default defineMessages({
   },
   // Greenlandic not yet reviewed: shown in Danish (OSO-1646).
   klPending: [
-    "appNotification", "callAudio", "contentRemovedByTheta", "contentReportDismissed", "contentReportRemoved",
-    "groupContentRemovedByTheta", "illegalCategory", "callMissed", "callMissedFrom", "callRinging", "callStarted", "callVideo",
-    "dmLeft", "dmPushReaction",
-    "dmPushReactionBy", "dmReaction", "dmRejoined",
-    "eventAttendanceApproved", "eventAttendanceDeclined", "eventAttendanceDeclinedExcerpt",
-    "eventAttendanceRequested", "eventCancelledFrom", "eventEditorAdded", "eventPost", "eventSeriesCreated",
-    "groupReportResolved", "inviteeJoinedGrouped", "joinedViaSubGroup", "joinedViaSubGroupGrouped",
-    "membershipSuspended", "membershipSuspensionEnded", "membershipSuspensionEndedRejoin",
-    "muteOptionUnavailable", "postShared", "reaction", "seriesWhen", "sharedAttachments",
+    "callAudio", "callMissed", "callMissedFrom", "callRinging", "callStarted", "callVideo",
+    "eventPost", "eventSeriesCreated", "seriesWhen",
+    "postShared",
+    "contentRemovedByTheta", "contentReportDismissed", "contentReportRemoved", "groupContentRemovedByTheta", "illegalCategory",
   ],
 });

@@ -323,7 +323,7 @@ export const FlagSchema = z
 /* The hidden posts ("Skjult"). */
 
 /**
- * `GET /groups/{ref}/hidden-posts` (drizzle/0183): ONE ROW PER HIDDEN POST OR
+ * `GET /groups/{ref}/hidden-posts` (drizzle/0185): ONE ROW PER HIDDEN POST OR
  * COMMENT, however it was hidden. Not a flag: a post hidden from its ⋮ menu
  * has no report behind it, and one hidden by a verdict may have several.
  *
