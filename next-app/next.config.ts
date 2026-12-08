@@ -19,18 +19,19 @@ const nextConfig: NextConfig = {
    * Next 16.4 the dev server refuses its HMR websocket and dev resources to
    * any origin not listed here, and without the socket the page never
    * hydrates: it renders, but nothing can be clicked. Dev-only; a build
-   * ignores it. `*.local` and the private address ranges are a designer's
-   * Mac seen from their iPhone on the same wifi (`http://<mac>.local:3000`,
-   * or its address when the name does not resolve; theta-internal/design/figma.md).
+   * ignores it. `*.local` is a designer's Mac seen from their iPhone on the
+   * same wifi (`http://<mac>.local:3000`; theta-internal/design/figma.md).
+   * When the name does not resolve, put the Mac's address in
+   * THETA_DEV_ORIGINS (comma-separated). No address wildcards: Next matches
+   * patterns label by label without checking for an IP, so `192.168.*.*`
+   * also lets in a page at `192.168.evil.com`.
    */
   allowedDevOrigins: [
     "*.theta.dk",
     "*.local",
-    "10.*.*.*",
-    "192.168.*.*",
-    // Only 172.16.0.0/12 is private; Next's patterns wildcard whole segments,
-    // so 172.16 to 172.31 are listed one by one.
-    ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*.*`),
+    ...(process.env.THETA_DEV_ORIGINS?.split(",")
+      .map((o) => o.trim())
+      .filter(Boolean) ?? []),
   ],
   /**
    * Nothing imports `next/image`, so the built-in optimiser at `/_next/image`
