@@ -652,8 +652,8 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                   AND pcv.deleted_at IS NULL
                   AND (
                     CASE WHEN pcv.is_private
-                      THEN pcv.id IN (SELECT app_viewer_member_event_ids())
-                      ELSE (pcv.id IN (SELECT app_group_event_ids(${viewerId}::bigint)) OR (EXISTS (
+                      THEN app_user_sees_event_groups(pcv.id, ${viewerId}::bigint, true)
+                      ELSE (app_user_sees_event_groups(pcv.id, ${viewerId}::bigint, false) OR (EXISTS (
                         SELECT 1 FROM event_rsvps ear
                          WHERE ear.event_id = pcv.id
                            AND ear.user_id = ${viewerId}
@@ -666,7 +666,7 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                         AND NOT EXISTS (SELECT 1 FROM event_removals evr
                                          WHERE evr.event_id = pcv.id AND evr.user_id = ${viewerId})))
                     END
-                    OR ((pcv.invite_only AND app_viewer_is_invited(pcv.id)) AND NOT pcv.groupless)
+                    OR ((pcv.invite_only AND app_user_is_invited(pcv.id, ${viewerId}::bigint)) AND NOT pcv.groupless)
                     OR COALESCE(pcv.groupless
                        AND (pcv.author_id = ${viewerId}
                             OR (EXISTS (SELECT 1 FROM event_editors evoe

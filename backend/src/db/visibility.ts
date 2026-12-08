@@ -435,24 +435,22 @@ export function eventListed(
   viewerId: ViewerId,
   row?: EventRowColumns,
 ): SQL {
-  // BOTH GROUP ARMS ARE SETS read once per statement by a definer function
-  // (2026-12-07). Read inline, `event_groups` runs its RLS policy
-  // (`app_can_see_event OR app_event_is_public`) on every row of the table
-  // once the planner hashes the arm: 450 ms of a 2.2 s list on the launch
-  // evening. `app_group_event_ids` (drizzle/0184) is `groupVisible` over
-  // `event_groups`, for the viewer passed in (NULL included:
-  // `publiclyVisibleEvents` asks for a stranger inside a signed-in session);
-  // `app_viewer_member_event_ids` (0168) is `effectiveMembership` over it, for
-  // the session's viewer, which is this one: the membership arm is never
-  // asked for anybody else. For the rows they return, the policy's own group
-  // arm admits the row, so skipping it changes no answer.
-  const throughAnyGroup = sql`${eventIdColumn} IN (SELECT app_group_event_ids(${viewerId}::bigint))`;
+  // BOTH GROUP ARMS ARE DEFINER PROBES of the one event (2026-12-07). Read
+  // inline, `event_groups` runs its RLS policy (`app_can_see_event OR
+  // app_event_is_public`) on every row of the table once the planner hashes
+  // the arm: 450 ms of a 2.2 s list on the launch evening.
+  // `app_user_sees_event_groups` (drizzle/0184) is `groupVisible`, or with
+  // `true` `effectiveMembership`, over the event's groups, for the viewer
+  // PASSED IN: not always the session's (`publiclyVisibleEvents` asks for a
+  // stranger inside a signed-in session; jobs pass a recipient). For a row
+  // it finds, the policy's own group arm admits it, so no answer changes.
+  const throughAnyGroup = sql`app_user_sees_event_groups(${eventIdColumn}, ${viewerId}::bigint, false)`;
 
   if (viewerId == null) {
     return sql`(NOT ${isPrivateColumn} AND ${throughAnyGroup})`;
   }
 
-  const throughMembership = sql`${eventIdColumn} IN (SELECT app_viewer_member_event_ids())`;
+  const throughMembership = sql`app_user_sees_event_groups(${eventIdColumn}, ${viewerId}::bigint, true)`;
 
   // OSO-1643: a GROUPLESS event has no groups, so its group arms are false;
   // its inside is its organizers' and its attendees' (`eventAttendee`, which
@@ -605,7 +603,8 @@ export function removedFromEvent(eventIdColumn: PgColumn | SQL, viewerId: number
  * typed it into a signup form. Turning `invite_only` off withdraws the arm;
  * the list itself is kept until it is purged.
  *
- * IT ASKS `app_viewer_is_invited`, the RLS twin itself (2026-12-07). It
+ * IT ASKS `app_user_is_invited` (drizzle/0184), the RLS twin
+ * `app_viewer_is_invited` for the viewer passed in (2026-12-07). It
  * used to read `event_invitees` inline, under the viewer's RLS — and that
  * policy is `app_can_manage_event(event_id) OR <own address>`, so the planner
  * hashed the lookup and ran `app_can_manage_event` on EVERY invitation row
@@ -623,8 +622,8 @@ export function eventInvited(
   row?: EventRowColumns,
 ): SQL {
   if (viewerId == null) return sql`false`;
-  if (row) return sql`(${row.inviteOnly} AND app_viewer_is_invited(${eventIdColumn}))`;
-  return sql`app_viewer_is_invited(${eventIdColumn})`;
+  if (row) return sql`(${row.inviteOnly} AND app_user_is_invited(${eventIdColumn}, ${viewerId}::bigint))`;
+  return sql`app_user_is_invited(${eventIdColumn}, ${viewerId}::bigint)`;
 }
 
 /**
