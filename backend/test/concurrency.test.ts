@@ -316,6 +316,32 @@ describe("two moderators removing the same post at once", () => {
     expect([a.statusCode, b.statusCode].sort(), `${a.body} ${b.body}`).toEqual([204, 404]);
     expect(await rejections(author.id, postId)).toBe(1);
   });
+
+  // Each verdict closes every open report on the post, so the two lock the
+  // same rows: one wins, the other is told it was handled, and neither deadlocks.
+  it("hide-post on two reports of one post: one 200, one 409, the author told once", async () => {
+    const { author, modA, modB, postId } = await scenario();
+    const [groupRow] = await admin<{ group_id: number }[]>`SELECT group_id FROM posts WHERE id = ${postId}`;
+    const flags = await admin<{ id: number }[]>`
+      INSERT INTO moderation_flags (post_id, group_id, flagged_by_id, is_automatic, status)
+      VALUES (${postId}, ${groupRow!.group_id}, ${modA.id}, false, 'pending'),
+             (${postId}, ${groupRow!.group_id}, ${modB.id}, false, 'pending')
+      RETURNING id`;
+
+    const [a, b] = await Promise.all(
+      [modA, modB].map(async (mod, i) =>
+        app.inject({
+          method: "POST",
+          url: `/api/v1/flags/${flags[i]!.id}/hide-post`,
+          headers: { ...(await authFor(mod.id)), "content-type": "application/json" },
+          payload: {},
+        }),
+      ),
+    );
+
+    expect([a!.statusCode, b!.statusCode].sort(), `${a!.body} ${b!.body}`).toEqual([200, 409]);
+    expect(await rejections(author.id, postId)).toBe(1);
+  });
 });
 
 /**

@@ -449,6 +449,67 @@ describe("who reported the flagged content", () => {
   });
 });
 
+describe("several reports of the same content", () => {
+  it("are one card listing every reporter, and one verdict on the newest", async () => {
+    const ane = { id: 8, name: "Ane", avatar: AVATAR, isBot: false } as unknown as Flag["reportedBy"];
+    serveQueue([
+      flaggedPost(41, 8140),
+      { ...flaggedPost(40, 8141), reason: "Andet opslag" },
+      { ...flaggedPost(39, 8140), reportedBy: ane, reason: "Upassende" },
+    ]);
+    const dismissed: string[] = [];
+    server.use(
+      http.post("*/api/v1/flags/:id/dismiss", ({ params }) => {
+        dismissed.push(String(params.id));
+        return HttpResponse.json({ data: flaggedPost(Number(params.id), 8140), meta: { requestId: "r" } });
+      }),
+    );
+    const { container } = render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    expect(await screen.findByText("Anmeldt af Ane")).toBeInTheDocument();
+    expect(screen.getByText("Upassende")).toBeInTheDocument();
+    // Two cards for two posts, and every report keeps its anchor.
+    expect(screen.getAllByText("et anmeldt opslag")).toHaveLength(2);
+    for (const id of [39, 40, 41]) expect(container.querySelector(`#anmeldelse-${id}`)).not.toBeNull();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Behold opslaget fra Bo" })[0]!);
+    await waitFor(() => expect(dismissed).toEqual(["41"]));
+  });
+
+  it("keeps reports ruled on separately apart once closed", async () => {
+    const closed = (id: number, reviewedAt: string) =>
+      ({ ...flaggedPost(id, 8150), status: "dismissed", reviewedAt, can: { dismiss: false, hidePost: false, deletePost: false } }) as Flag;
+    serveQueue([closed(52, "2026-02-02T00:00:00.000Z"), closed(51, "2026-02-02T00:00:00.000Z"), closed(50, "2026-01-05T00:00:00.000Z")]);
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+
+    // 52 and 51 were closed by one verdict; 50 by an earlier one of its own.
+    expect(await screen.findAllByText("et anmeldt opslag")).toHaveLength(2);
+  });
+
+  it("keeps the moderator's note when a newer report on the same post arrives", async () => {
+    serveQueue([flaggedPost(61, 8160)]);
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: "set" } });
+
+    serveQueue([flaggedPost(62, 8160), flaggedPost(61, 8160)]);
+    await queryClient.invalidateQueries();
+    await waitFor(() => expect(document.querySelector("#anmeldelse-62")).not.toBeNull());
+    expect(screen.getByRole("textbox", { name: "Note" })).toHaveValue("set");
+  });
+
+  it("shows a note kept for the case after a tab switch, rather than sending it unseen", async () => {
+    serveQueue([flaggedPost(71, 8170)]);
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Note" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Note" }), { target: { value: "gemt" } });
+
+    fireEvent.click(screen.getByRole("button", { name: "Alle" }));
+    fireEvent.click(screen.getByRole("button", { name: "Afventer" }));
+    expect(await screen.findByRole("textbox", { name: "Note" })).toHaveValue("gemt");
+  });
+});
+
 /**
  * A FAILED READ IS NOT AN EMPTY QUEUE.
  *
