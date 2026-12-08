@@ -652,32 +652,8 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                   AND pcv.deleted_at IS NULL
                   AND (
                     CASE WHEN pcv.is_private
-                      THEN EXISTS (
-                        SELECT 1 FROM event_groups eg
-                         WHERE eg.event_id = pcv.id
-                           AND EXISTS (
-                             SELECT 1 FROM effective_memberships em
-                              WHERE em.group_id = eg.group_id
-                                AND em.user_id = ${viewerId}
-                                AND em.is_content_visible
-                           )
-                      )
-                      ELSE (EXISTS (
-                        SELECT 1 FROM event_groups eg
-                         WHERE eg.event_id = pcv.id
-                           AND (EXISTS (
-                             SELECT 1 FROM groups g
-                              WHERE g.id = eg.group_id
-                                AND g.deleted_at IS NULL
-                                AND g.privacy_level = 'public_group'
-                                AND ((g.parent_id IS NULL OR g.audience = 'open') OR app_user_in_group(g.parent_id, ${viewerId}::bigint))
-                           ) OR EXISTS (
-                             SELECT 1 FROM effective_memberships em
-                              WHERE em.group_id = eg.group_id
-                                AND em.user_id = ${viewerId}
-                                AND em.is_content_visible
-                           ))
-                      ) OR (EXISTS (
+                      THEN app_user_sees_event_groups(pcv.id, ${viewerId}::bigint, true)
+                      ELSE (app_user_sees_event_groups(pcv.id, ${viewerId}::bigint, false) OR (EXISTS (
                         SELECT 1 FROM event_rsvps ear
                          WHERE ear.event_id = pcv.id
                            AND ear.user_id = ${viewerId}
@@ -685,27 +661,12 @@ export async function groupActivityMarker(ctx: DataContext): Promise<string | nu
                       ) AND ((
                         pcv.is_public
                         AND NOT pcv.is_private
-                        AND EXISTS (
-                          SELECT 1 FROM event_groups epg
-                            JOIN groups epgg ON epgg.id = epg.group_id
-                           WHERE epg.event_id = pcv.id
-                             AND epgg.deleted_at IS NULL
-                             AND epgg.allow_public_posts
-                             AND (epgg.parent_id IS NULL OR epgg.audience = 'open')
-                        )
+                        AND app_event_is_public(pcv.id)
                       ) OR pcv.groupless)
                         AND NOT EXISTS (SELECT 1 FROM event_removals evr
                                          WHERE evr.event_id = pcv.id AND evr.user_id = ${viewerId})))
                     END
-                    OR ((pcv.invite_only AND EXISTS (
-                      SELECT 1 FROM event_invitees evi
-                        JOIN users eviu ON eviu.id = ${viewerId}
-                       WHERE evi.event_id = pcv.id
-                         AND evi.email = lower(btrim(eviu.email))
-                         AND eviu.active
-                         AND NOT eviu.staged
-                         AND eviu.deleted_at IS NULL
-                    )) AND NOT pcv.groupless)
+                    OR ((pcv.invite_only AND app_user_is_invited(pcv.id, ${viewerId}::bigint)) AND NOT pcv.groupless)
                     OR COALESCE(pcv.groupless
                        AND (pcv.author_id = ${viewerId}
                             OR (EXISTS (SELECT 1 FROM event_editors evoe
