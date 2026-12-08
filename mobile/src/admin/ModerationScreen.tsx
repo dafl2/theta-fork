@@ -16,7 +16,7 @@ import { Lightbox } from "../post/Lightbox";
 import { mediaUrl } from "../ui/Avatar";
 import post from "../i18n/messages/post";
 import { useGroupRules } from "../post/hooks";
-import type { Attachment, Group, GroupRule } from "../post/types";
+import type { Attachment, Group, GroupRule, UserSummary } from "../post/types";
 import { useRefresh } from "../group/ui";
 import { Segmented } from "../ui/Segmented";
 import { KeepColours } from "../ui/KeepColours";
@@ -34,6 +34,8 @@ import { adminKey, refused, useAdminGroup, useAfterAction, usePaged, useAdminPus
 import { FLAG_TABS, flagBody, groupFlags, reporterLabel } from "./logic";
 import { QueueState, failText, useOpenVerdict, type Verdict } from "./ui";
 import { Chip } from "../ui/Chip";
+import { IconButton } from "../ui/IconButton";
+import { Ionicons } from "../ui/icons";
 import { useUpdateGroup } from "./settings/hooks";
 import { Waiting } from "./settings/parts";
 
@@ -261,6 +263,7 @@ function FlagCard({ slug, reports, rules, onVerdict }: { slug: string; reports: 
               <Text style={{ color: t.text, fontSize: 15, fontWeight: "600" }}>{body.author?.name ?? tm.anonymous}</Text>
               <Text style={[styles.small, { color: t.muted }]}>{body.label}</Text>
               {body.isHidden && !body.removed && <Chip label={tm.hidden} tone="warn" />}
+              {body.author && <AuthorActions slug={slug} author={body.author} />}
             </View>
           ) : (
             <Text style={[styles.small, { color: t.muted }]}>{body.label}</Text>
@@ -338,11 +341,41 @@ function FlagCard({ slug, reports, rules, onVerdict }: { slug: string; reports: 
   );
 }
 
+/**
+ * THE AUTHOR'S MEMBER SCREEN, FROM THE FLAGGED ITEM: the web's ⋮ beside the
+ * author. The member screen offers the group's sanctions, so the button is
+ * drawn only when the author's membership allows one. Same key as `useMember`,
+ * but a 404 (they left the group) draws nothing instead of leaving the queue.
+ */
+function AuthorActions({ slug, author }: { slug: string; author: UserSummary }) {
+  const t = useTheme();
+  const api = useApi();
+  const tm = useT(m);
+  const tc = useT(common);
+  const push = useAdminPush(slug);
+  const read = useQuery({
+    queryKey: [...adminKey(slug), "member", author.id],
+    queryFn: async () => (await api.member(slug, author.id)).data,
+    retry: (n, e) => !refused(e) && n < 2,
+  });
+  // A re-read that finds them gone keeps the old row in `data`: a refusal hides the button.
+  const can = refused(read.error) ? undefined : read.data?.can;
+  if (!can || !(can.ban || can.expel || can.suspend || can.liftSuspension)) return null;
+  return (
+    <View style={styles.authorActions}>
+      <IconButton label={tm.authorActions(author.name ?? tc.unknown)} onPress={() => push(`medlem/${author.id}`)}>
+        <Ionicons name="ellipsis-horizontal" size={18} color={t.text} />
+      </IconButton>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   card: { padding: 16, gap: 12 },
   meta: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   small: { fontSize: 13 },
   author: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
+  authorActions: { marginLeft: "auto" },
   note: { borderWidth: StyleSheet.hairlineWidth, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
   body: { borderRadius: 10, padding: 12 },
   context: { minHeight: 32, justifyContent: "center", alignSelf: "flex-start" },
