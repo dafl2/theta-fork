@@ -12,6 +12,7 @@ import { timestampKey, type CursorPosition } from "../http/cursor.ts";
 import type { DataContext } from "./context.ts";
 import { flagInGroupQueue } from "../db/visibility.ts";
 import { HELD_REASON } from "./content.ts";
+import { rootPostIdSql } from "./thread.ts";
 
 /**
  * MODERATION — the queue, the verdicts and the wordlist (spec §2.11)
@@ -277,6 +278,92 @@ export async function listFlagsPage(
     hasMore,
     last: tail
       ? { unpinned: true, key: timestampKey(tail.sortKey), id: tail.id }
+      : null,
+  };
+}
+
+/** One row of the "Skjult" tab, before its content and people are attached. */
+export interface HiddenPostRow {
+  postId: number;
+  groupId: number;
+  groupName: string;
+  hiddenAt: Date;
+  hiddenReason: string | null;
+  /** NULL for a hide from before drizzle/0185, or a moderator since erased. */
+  hiddenById: number | null;
+}
+
+export interface HiddenPostPage {
+  rows: HiddenPostRow[];
+  hasMore: boolean;
+  last: CursorPosition | null;
+}
+
+/**
+ * WHAT THE GROUP'S MODERATORS HAVE HIDDEN, newest hide first: posts and
+ * comments, however they were hidden (a verdict in the queue or the ⋮ menu).
+ *
+ * Until drizzle/0185 the "Skjult" tab listed flags whose verdict was a hide, so
+ * a post hidden from its menu, with no report behind it, was on no list at all.
+ *
+ * Left out: a post approval mode is HOLDING (it waits in "Afventer", and is not
+ * a moderator's decision), one Theta's staff hid (the group's moderators may
+ * not read it, and only the staff undo it), and a deleted one, or a comment
+ * whose top post is deleted or staff-hidden. The scope is the
+ * queue's: the group's own posts, and posts in events shared in it.
+ *
+ * Keyset-paged on `(hidden_at DESC, id DESC)`, the sort key read as `::text`
+ * for the reason `listFlagsPage` gives.
+ */
+export async function listHiddenPostsPage(
+  ctx: DataContext,
+  groupId: number,
+  input: { limit: number; after: CursorPosition | null },
+): Promise<HiddenPostPage> {
+  const where = [
+    flagInGroupQueue(posts.groupId, posts.id, groupId),
+    isNotNull(posts.hiddenAt),
+    sql`${posts.deletedAt} IS NULL`,
+    sql`${posts.staffHiddenAt} IS NULL`,
+    sql`${posts.hiddenReason} IS DISTINCT FROM ${HELD_REASON}`,
+    // A comment goes with its thread: one under a deleted top post, or one
+    // Theta's staff hid, is gone for the moderators too, and its "Vis igen"
+    // could never succeed. A root the viewer cannot read walks to NULL.
+    sql`EXISTS (SELECT 1 FROM posts rp
+                 WHERE rp.id = ${rootPostIdSql(posts.id)}
+                   AND rp.deleted_at IS NULL AND rp.staff_hidden_at IS NULL)`,
+  ];
+  if (input.after) {
+    where.push(
+      sql`(${posts.hiddenAt}, ${posts.id}) < (${input.after.key}::timestamptz, ${input.after.id})`,
+    );
+  }
+
+  const rows = await ctx.tx
+    .select({
+      postId: posts.id,
+      groupId: sql<number>`${posts.groupId}`.mapWith(Number),
+      groupName: groups.name,
+      hiddenAt: posts.hiddenAt,
+      hiddenReason: posts.hiddenReason,
+      hiddenById: posts.hiddenById,
+      sortKey: sql<string>`${posts.hiddenAt}::text`,
+    })
+    .from(posts)
+    .innerJoin(groups, eq(groups.id, posts.groupId))
+    .where(and(...where))
+    .orderBy(desc(posts.hiddenAt), desc(posts.id))
+    .limit(input.limit + 1);
+
+  const hasMore = rows.length > input.limit;
+  const page = hasMore ? rows.slice(0, input.limit) : rows;
+  const tail = page.at(-1);
+
+  return {
+    rows: page.map(({ sortKey: _key, ...row }) => row as HiddenPostRow),
+    hasMore,
+    last: tail
+      ? { unpinned: true, key: timestampKey(tail.sortKey), id: tail.postId }
       : null,
   };
 }

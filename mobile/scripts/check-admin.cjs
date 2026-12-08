@@ -147,6 +147,37 @@ const picCopy = L.flagBody({ content: null, reportedCopy: { because: "deleted", 
 eq([picCopy.hasBody, picCopy.html], [false, "<p></p>"]);
 eq(L.flagBody({ content: { state: "post", container: { type: "group" }, post: { ...post, bodyBlocks: [], bodyHtml: '<p><iframe src="https://x"></iframe></p>' } }, reportedCopy: null }).hasBody, true);
 
+// --- the Skjult tab (hidden-posts) ----------------------------------------------------------
+// Still a tab of its own, under its old key (the label "Skjult").
+assert.ok(L.FLAG_TABS.includes("post_hidden"));
+// Who hid it and when, in the web's words; a hide from before that was recorded says only when.
+eq(L.hiddenLine({ hiddenBy: { id: 4, name: "Mette" } }), "Skjult af Mette");
+eq(L.hiddenLine({ hiddenBy: null }), "Skjult");
+eq(L.hiddenLine({ hiddenBy: { id: 4, name: null } }), "Skjult");
+eq(L.HIDDEN_DA.showAgainOn(true, "Ida"), "Vis igen: kommentaren fra Ida");
+// Its content is read as a flag card's, with no copy: a hidden post and a hidden comment.
+const hiddenPostBody = L.hiddenBody({ content: { state: "post", container: { type: "group" }, post: { ...post, isHidden: true } } });
+eq([hiddenPostBody.label, hiddenPostBody.isHidden, hiddenPostBody.copyNote, hiddenPostBody.context], ["Opslag", true, null, inGroup.context]);
+eq(L.hiddenBody({ content: { state: "comment", container: { type: "group" }, comment } }).context, "/grupper/haven/opslag/9#kommentar-12");
+eq(L.hiddenBody({ content: null }), null);
+eq([L.HIDDEN_DA.noHidden, L.HIDDEN_DA.showAgain], ["Ingen skjulte opslag eller kommentarer", "Vis igen"]);
+// The call: GET /groups/{ref}/hidden-posts, paged as the flags are.
+const A = require(path.resolve("src/admin/api.ts"));
+const calls = [];
+A.adminCalls((req) => (calls.push(req), Promise.resolve({ data: [] }))).hiddenPosts("fælles haven", { cursor: "c2" });
+eq(calls[0], { method: "GET", path: "/groups/f%C3%A6lles%20haven/hidden-posts", query: { limit: 20, cursor: "c2" } });
+// The screen: Skjult reads hidden-posts (not post_hidden flags) under the admin key, and
+// "Vis igen" is the ⋮ menu's unhide, then the queue's re-read (useAfterAction), so the row leaves.
+const screen = fs.readFileSync("src/admin/ModerationScreen.tsx", "utf8");
+assert.match(screen, /usePaged\(\[\.\.\.adminKey\(slug\), "hidden-posts"\], \(cursor\) => api\.hiddenPosts\(slug, \{ cursor \}\), !!group && hiddenTab\)/);
+assert.match(screen, /usePaged\(\[\.\.\.adminKey\(slug\), "flags", status\][^\n]*!!group && !hiddenTab\)/);
+const card = screen.slice(screen.indexOf("function HiddenCard"));
+assert.match(card, /await api\.unhidePost\(row\.id\);[\s\S]*patchPostEverywhere\(qc, row\.id,[\s\S]*await after\(\);/);
+assert.match(card, /\{row\.can\.unhide && \(/);
+assert.match(card, /hiddenLine\(row, tm\)/);
+assert.match(card, /timeAgo\(row\.hiddenAt, locale\)/);
+assert.match(card, /\{row\.reason \?/);
+
 // --- invitations ----------------------------------------------------------------------------
 eq(["Anna@Example.dk ", "anna@example", "anna", "a b@c.dk", "x@y.z"].map(L.typedEmail), ["anna@example.dk", null, null, null, "x@y.z"]);
 eq([0, 1, 4].map(L.joinCountLabel), ["Ingen er kommet ind via linket endnu.", "1 person er kommet ind via linket.", "4 personer er kommet ind via linket."]);

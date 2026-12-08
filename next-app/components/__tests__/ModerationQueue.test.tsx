@@ -6,7 +6,7 @@ import { setupServer } from "msw/node";
 import type { ReactNode } from "react";
 
 import { ModerationQueue } from "../ModerationQueue";
-import type { Flag } from "@/lib/api/moderation";
+import type { Flag, HiddenPost } from "@/lib/api/moderation";
 
 /**
  * "VIS I KONTEKST" WENT NOWHERE, AND THE QUEUE'S ANCHOR HAD NO TARGET
@@ -776,5 +776,116 @@ describe("sanctioning the author from the queue", () => {
     await screen.findByRole("link", { name: /Vis i kontekst/ });
     await waitFor(() => expect(queryClient.getQueryState(["v1", "members", "aarhus", "one", 7])?.fetchStatus).toBe("idle"));
     expect(screen.queryByRole("button", { name: /Handlinger for/ })).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * THE SKJULT TAB LISTS WHAT IS HIDDEN, NOT THE REPORTS THAT HID IT. A post a
+ * moderator hid from its own ⋮ menu has no flag, so the `post_hidden` flags
+ * never showed it. The tab reads `GET /groups/{ref}/hidden-posts` instead.
+ */
+describe("the Skjult tab", () => {
+  const MODERATOR = { id: 9, name: "Mette", avatar: AVATAR };
+
+  function hiddenRow(
+    postId: number,
+    over: Partial<HiddenPost> = {},
+  ): HiddenPost {
+    const content = flaggedPost(0, postId).content;
+    if (content?.state !== "post") throw new Error("a post");
+    content.post.isHidden = true;
+    return {
+      id: postId,
+      group: GROUP,
+      hiddenAt: "2026-01-02T00:00:00.000Z",
+      reason: "Regel 1: Vær venlig",
+      hiddenBy: MODERATOR,
+      content,
+      can: { unhide: true },
+      ...over,
+    } as unknown as HiddenPost;
+  }
+
+  /** The flags the queue asked for, by `?status=`. */
+  let flagStatuses: string[];
+
+  function serveHidden(pages: HiddenPost[][]) {
+    let call = 0;
+    flagStatuses = [];
+    server.use(
+      http.get("*/api/v1/groups/aarhus/flags", ({ request }) => {
+        flagStatuses.push(new URL(request.url).searchParams.get("status") ?? "");
+        return HttpResponse.json({
+          data: [],
+          page: { nextCursor: null, prevCursor: null, hasMore: false, limit: 20 },
+          meta: { requestId: "r" },
+        });
+      }),
+      http.get("*/api/v1/groups/aarhus/hidden-posts", () =>
+        HttpResponse.json({
+          data: pages[Math.min(call++, pages.length - 1)],
+          page: { nextCursor: null, prevCursor: null, hasMore: false, limit: 20 },
+          meta: { requestId: "r" },
+        }),
+      ),
+    );
+  }
+
+  async function openSkjult() {
+    render(<ModerationQueue groupRef="aarhus" />, { wrapper });
+    await screen.findByText("Ingen indhold afventer gennemgang");
+    fireEvent.click(screen.getByRole("button", { name: "Skjult", pressed: false }));
+  }
+
+  it("lists the hidden posts, with who hid them, when and why", async () => {
+    serveHidden([[hiddenRow(8123)]]);
+    await openSkjult();
+
+    expect(await screen.findByText("Skjult af Mette")).toBeInTheDocument();
+    expect(screen.getByText("Regel 1: Vær venlig")).toBeInTheDocument();
+    expect(screen.getByText("et anmeldt opslag")).toBeInTheDocument();
+    // The target of the server's `?fane=post_hidden#skjult-{postId}` permalink.
+    expect(document.getElementById("skjult-8123")).not.toBeNull();
+    const link = screen.getByRole("link", { name: /Vis i kontekst/ });
+    expect(pathOf(link)).toBe("/grupper/aarhus/opslag/8123");
+    // The post_hidden FLAGS are not what this tab shows.
+    expect(flagStatuses).not.toContain("post_hidden");
+  });
+
+  it("says 'Skjult' alone for an old hide, and offers no 'Vis igen' without can.unhide", async () => {
+    serveHidden([[hiddenRow(8124, { hiddenBy: null, reason: null, can: { unhide: false } })]]);
+    await openSkjult();
+
+    await screen.findByText("et anmeldt opslag");
+    const row = document.getElementById("skjult-8124")!;
+    expect(row.textContent).toContain("Skjult");
+    expect(row.textContent).not.toContain("Skjult af");
+    expect(screen.queryByRole("button", { name: /Vis igen/ })).toBeNull();
+  });
+
+  it("'Vis igen' unhides the post, and the row leaves the list", async () => {
+    serveHidden([[hiddenRow(8125)], []]);
+    const unhidden: string[] = [];
+    server.use(
+      http.post("*/api/v1/posts/:id/unhide", ({ params }) => {
+        unhidden.push(String(params.id));
+        return HttpResponse.json({ data: { id: Number(params.id) }, meta: { requestId: "r" } });
+      }),
+    );
+    await openSkjult();
+
+    fireEvent.click(await screen.findByRole("button", { name: "Vis igen: opslaget fra Bo" }));
+
+    await waitFor(() => expect(unhidden).toEqual(["8125"]));
+    expect(await screen.findByText("Ingen skjulte opslag eller kommentarer")).toBeInTheDocument();
+    expect(document.getElementById("skjult-8125")).toBeNull();
+  });
+
+  it("says nothing is hidden when nothing is", async () => {
+    serveHidden([[]]);
+    await openSkjult();
+
+    expect(await screen.findByText("Ingen skjulte opslag eller kommentarer")).toBeInTheDocument();
+    expect(screen.queryByText("Ingen resultater")).toBeNull();
   });
 });

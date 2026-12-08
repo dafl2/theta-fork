@@ -6,12 +6,19 @@ import { isThetaError } from "@theta/api-client";
 import {
   deleteFlaggedPost,
   dismissFlag,
+  getHiddenPosts,
   getModerationQueue,
   hideFlaggedPost,
   type Flag,
   type FlagStatus,
+  type HiddenPost,
 } from "@/lib/api/moderation";
-import { invalidateGroupDocuments } from "@/lib/hooks/useGroupPage";
+import { unhidePost } from "@/lib/api/posts";
+import { groupPostsPrefix, invalidateGroupDocuments } from "@/lib/hooks/useGroupPage";
+import { homeFeedKey } from "@/lib/hooks/useHomeFeed";
+import { commentsKey } from "@/lib/hooks/useComments";
+import { postKey } from "@/lib/hooks/useFeedItem";
+import { eventPostsPrefix } from "@/lib/hooks/useEvents";
 import { useGroupRules } from "@/lib/hooks/useGroupRules";
 import type { GroupRule } from "@/lib/api/groupRules";
 import { useInfiniteScrollRef } from "@/lib/hooks/useInfiniteScrollRef";
@@ -31,7 +38,7 @@ import type { Locale } from "@/lib/i18n/core";
 import m from "@/lib/i18n/messages/cModeration";
 import common from "@/lib/i18n/messages/common";
 import { BUTTON_EDGE, CHOSEN_FILL } from "@/components/ui/forcedColors";
-import { SUCCESS_BUTTON } from "@/components/ui/Button";
+import { Button, SUCCESS_BUTTON } from "@/components/ui/Button";
 import { Loader, useLoadGate } from "./ui/Loading";
 import type { Attachment } from "@theta/api-client";
 import { mediaAttachments, readyAttachments } from "@/lib/attachments";
@@ -109,6 +116,26 @@ export function moderationQueueQuery(groupRef: string | number, statusFilter: Fl
   });
 }
 
+/**
+ * THE SKJULT TAB LISTS WHAT IS HIDDEN, NOT THE REPORTS THAT HID IT. A post a
+ * moderator hid from its own ⋮ menu has no flag, so the `post_hidden` flags
+ * never showed it. `GET /groups/{ref}/hidden-posts` lists every hide, however
+ * it was made; the tab keeps its `?fane=post_hidden` name.
+ *
+ * The key sits under the queue's own prefix, so every verdict's invalidation
+ * (a Skjul in the queue adds a row here) reaches it too.
+ */
+export function hiddenPostsQuery(groupRef: string | number) {
+  return infiniteQueryOptions({
+    queryKey: ["v1", "moderation-queue", String(groupRef), "hidden-posts"],
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam }) => getHiddenPosts(groupRef, pageParam),
+    getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
+    // 404 for a non-moderator, as the queue (D7): a real answer.
+    retry: retryUnlessRefused,
+  });
+}
+
 export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
   const t = useT(m);
   const tc = useT(common);
@@ -142,7 +169,13 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
   // the sidebar and the settings editor.
   const rules = useGroupRules(groupRef).data ?? [];
 
-  const query = useInfiniteQuery(moderationQueueQuery(groupRef, statusFilter));
+  const showHidden = statusFilter === "post_hidden";
+  const flagQuery = useInfiniteQuery({
+    ...moderationQueueQuery(groupRef, statusFilter),
+    enabled: !showHidden,
+  });
+  const hiddenQuery = useInfiniteQuery({ ...hiddenPostsQuery(groupRef), enabled: showHidden });
+  const query = showHidden ? hiddenQuery : flagQuery;
   // Nothing for a second, then the loader — up at least half a second once it is.
   const gate = useLoadGate(!query.isLoading);
 
@@ -194,10 +227,42 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
   const hide = useVerdict(hideFlaggedPost);
   const remove = useVerdict(deleteFlaggedPost);
 
-  const flags = query.data ? query.data.pages.flatMap((p) => p.items) : [];
+  /**
+   * "Vis igen" on the Skjult tab: the same `unhidePost` the post's own ⋮ menu
+   * calls, and the same feeds invalidated after it (`useContentModeration`'s
+   * callers), plus this list, which the row then leaves.
+   */
+  const unhide = useMutation({
+    mutationFn: (row: HiddenPost) => unhidePost(row.id),
+    onSuccess: (_post, row) => {
+      queryClient.invalidateQueries({ queryKey: ["v1", "moderation-queue", String(groupRef)] });
+      queryClient.invalidateQueries({ queryKey: groupPostsPrefix });
+      queryClient.invalidateQueries({ queryKey: homeFeedKey });
+      queryClient.invalidateQueries({ queryKey: eventPostsPrefix });
+      queryClient.invalidateQueries({ queryKey: postKey(row.id) });
+      if (row.content?.state === "comment") {
+        const rootId = row.content.comment.rootPostId;
+        queryClient.invalidateQueries({ queryKey: commentsKey(rootId) });
+        queryClient.invalidateQueries({ queryKey: postKey(rootId) });
+      }
+    },
+    // A 409 or 404 means another moderator got there first: re-read the list,
+    // so the row with a button that can only fail goes away.
+    onError: (error) => {
+      if (isThetaError(error)) {
+        queryClient.invalidateQueries({ queryKey: ["v1", "moderation-queue", String(groupRef)] });
+      }
+    },
+  });
+
+  const flags = flagQuery.data ? flagQuery.data.pages.flatMap((p) => p.items) : [];
   const cases = groupFlags(flags);
+  const hiddenPosts = hiddenQuery.data ? hiddenQuery.data.pages.flatMap((p) => p.items) : [];
+  const rowCount = showHidden ? hiddenPosts.length : flags.length;
   const isPending = keep.isPending || hide.isPending || remove.isPending;
-  const verdictError = keep.error ?? hide.error ?? remove.error;
+  // A 409 from unhide is not "somebody else handled the report", so it is
+  // not one of the `conflict` arms below: it gets the plain error line.
+  const verdictError = keep.error ?? hide.error ?? remove.error ?? unhide.error;
   const conflict =
     isThetaError(keep.error, "conflict") ||
     isThetaError(hide.error, "conflict") ||
@@ -275,7 +340,7 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
       ) : query.isError ? (
         <div className="text-center text-sm py-8 space-y-2">
           <p className="text-destructive-muted-foreground">
-            {t.queueLoadFailed}
+            {showHidden ? t.hiddenLoadFailed : t.queueLoadFailed}
           </p>
           <button
             onClick={() => void query.refetch()}
@@ -284,11 +349,25 @@ export function ModerationQueue({ groupRef }: { groupRef: string | number }) {
             {tc.tryAgain}
           </button>
         </div>
-      ) : flags.length === 0 ? (
+      ) : rowCount === 0 ? (
         <div key={statusFilter} className={`${EMPTY_STATE_BOX} text-subtle-foreground animate-arrive`}>
           {statusFilter === "pending"
             ? t.nothingPending
-            : t.noResults}
+            : showHidden
+              ? t.noHiddenPosts
+              : t.noResults}
+        </div>
+      ) : showHidden ? (
+        <div key={statusFilter} className="space-y-3 animate-arrive">
+          {hiddenPosts.map((row) => (
+            <HiddenPostCard
+              key={row.id}
+              row={row}
+              onUnhide={() => unhide.mutate(row)}
+              isPending={unhide.isPending && unhide.variables?.id === row.id}
+              returnTo={returnTo}
+            />
+          ))}
         </div>
       ) : (
         // Fades in, per tab, so a tab's content arrives rather than snaps in.
@@ -490,9 +569,13 @@ function copyNote(copy: NonNullable<Flag["reportedCopy"]>, isComment: boolean, t
   return `${what} ${t.copyTextOnly}`;
 }
 
-function describeContent(flag: Flag, t: T) {
-  const content = flag.content;
-  const copy = flag.reportedCopy;
+type Described = NonNullable<ReturnType<typeof describeContent>>;
+
+/**
+ * What a card draws of the embedded row. A flag passes its `reportedCopy`; a
+ * hidden post (the Skjult tab) has none and passes `null`.
+ */
+function describeContent(content: Flag["content"], copy: Flag["reportedCopy"], t: T) {
   if (!content) {
     // `content: null` with a copy: the row itself could not be read (its
     // event was deleted, say) and the copy is the only evidence there is.
@@ -608,18 +691,10 @@ function FlagCard({
    * placeholder, so it must not be sent either.
    */
   const citedRuleId = rules.some((r) => r.id === ruleId) ? ruleId : null;
-  const content = describeContent(flag, t);
+  const content = describeContent(flag.content, flag.reportedCopy, t);
   // Behold/Skjul/Slet say whose post they rule on; a copy-only card names nobody (OSO-1339).
   const verdictName = (verb: string) =>
     content?.showAuthor ? t.verdictOn(verb, content.isComment, content.author?.name ?? t.anonymous) : undefined;
-  /**
-   * WHAT WAS REPORTED, PICTURES INCLUDED (OSO-1204): a post that is only a
-   * photo drew an empty grey box, and the moderator had to open it to see
-   * what they were ruling on. Small thumbnails open the lightbox.
-   */
-  const ti = useT(mi);
-  const media = readyAttachments(mediaAttachments(content?.attachments ?? []));
-  const [lightbox, setLightbox] = useState<number | null>(null);
 
   return (
     /**
@@ -656,111 +731,7 @@ function FlagCard({
         </ul>
       )}
 
-      {content && (
-        <div className="space-y-2">
-          {/* An unreadable row (the copy-only card) has no author to draw:
-              "Anonym" there would be a claim about a post that may not be
-              anonymous at all, so the header is the label alone. */}
-          {content.showAuthor ? (
-            <div className="flex flex-wrap items-center gap-2">
-              {/* The letter comes from the DISPLAY NAME now — `username` is gone
-                  from the wire (O-21/O-22) and was what the old avatar fell back
-                  to. An anonymous post has no author row at all. */}
-              <Avatar url={content.author?.avatar.small} name={content.author?.name ?? t.anonymous} size="sm" />
-              <span className="text-sm font-medium text-foreground">
-                {content.author?.name ?? t.anonymous}
-              </span>
-              <span className="text-xs text-muted-foreground">{content.label}</span>
-              {content.isHidden && !content.removed && <HiddenChip />}
-              {content.author && <AuthorSanctions groupRef={returnTo.groupRef} author={content.author} />}
-            </div>
-          ) : (
-            <div className="text-xs text-muted-foreground">{content.label}</div>
-          )}
-
-          {content.copyNote && (
-            <p className="text-xs text-muted-foreground rounded-md border border-border bg-surface px-2 py-1">
-              {content.copyNote}
-            </p>
-          )}
-
-          {content.title && (
-            <p className="text-sm font-semibold text-foreground">{content.title}</p>
-          )}
-
-          {hasBody(content.bodyHtml) ? (
-            <div
-              /* The other body injected without RichContent — see ImageLightbox. */
-              className="text-sm text-foreground bg-surface rounded-lg p-3 border border-border max-h-40 overflow-y-auto prose prose-sm dark:prose-invert prose-p:my-1 prose-headings:my-2 theta-emoji-scale"
-              dangerouslySetInnerHTML={{ __html: unlinkHashtags(content.bodyHtml) }}
-            />
-          ) : (
-            content.removed &&
-            !content.copyNote && <p className="text-sm text-muted-foreground">{t.removedGone}</p>
-          )}
-
-          {media.length > 0 && (
-            <div className="flex flex-wrap gap-2">
-              {media.map((a, i) => (
-                <button
-                  key={a.id}
-                  type="button"
-                  aria-label={(a.kind === "video" ? ti.playVideo : ti.showImage)(i + 1, media.length)}
-                  onClick={() => setLightbox(i)}
-                  className="w-16 h-16 rounded-lg overflow-hidden border border-border hover:opacity-90"
-                >
-                  <LightboxThumb item={a} />
-                </button>
-              ))}
-            </div>
-          )}
-          {/* WHAT EACH PICTURE IS SAID TO SHOW (OSO-1339), in words the moderator
-              can read: a description is the author's text too, held to the
-              word list, and a thumbnail does not show it. Numbered as the
-              thumbnails are. */}
-          {media.some((a) => describable(a.kind) && a.altText) && (
-            <ul className="space-y-1">
-              {media.map((a, i) =>
-                describable(a.kind) && a.altText ? (
-                  <li key={a.id} className="text-xs text-muted-foreground wrap-anywhere">
-                    <span className="font-medium text-foreground">
-                      {a.kind === "video" ? t.videoDescription(i + 1) : t.pictureDescription(i + 1)}
-                    </span>{" "}
-                    {a.altText}
-                  </li>
-                ) : null,
-              )}
-            </ul>
-          )}
-          <AttachedFiles attachments={content.attachments} gap="" />
-          {lightbox !== null && media[lightbox] && (
-            <ImageLightbox
-              items={media}
-              initialIndex={lightbox}
-              onClose={() => setLightbox(null)}
-              sidebar={<p className="p-4 text-sm text-muted-foreground">{content.label}</p>}
-            />
-          )}
-
-          {/* Built from the flag's own post reference — see `contextHref`. NOT
-              `content.permalink`, which the serializer deliberately points at
-              this queue. A removed row has no live address, so it gets no
-              link. */}
-          {content.contextHref && (
-            <a
-              href={withModerationReturn(content.contextHref, returnTo)}
-              className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary-muted-foreground hover:underline font-medium"
-            >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                <polyline points="15 3 21 3 21 9" />
-                <line x1="10" y1="14" x2="21" y2="3" />
-              </svg>
-              {t.showInContext}
-            </a>
-          )}
-        </div>
-      )}
+      {content && <EmbeddedContent content={content} returnTo={returnTo} />}
 
       {flag.reviewedBy && flag.reviewedAt && (
         <div className="text-xs text-muted-foreground border-t border-border pt-2">
@@ -846,6 +817,194 @@ function FlagCard({
               </button>
             )}
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * THE EMBEDDED ROW, AS A CARD DRAWS IT: author, text, pictures and files, and
+ * "Vis i kontekst". One piece for the report card and the Skjult tab's row, so
+ * a moderator sees hidden content exactly as they see reported content.
+ */
+function EmbeddedContent({
+  content,
+  returnTo,
+  hiddenChip = true,
+}: {
+  content: Described;
+  /** Where "Tilbage til Indhold & moderering" on the opened post leads. */
+  returnTo: ModerationReturn;
+  /** Off on the Skjult tab, where every row is hidden (as in the app). */
+  hiddenChip?: boolean;
+}) {
+  const t = useT(m);
+  /**
+   * WHAT WAS REPORTED, PICTURES INCLUDED (OSO-1204): a post that is only a
+   * photo drew an empty grey box, and the moderator had to open it to see
+   * what they were ruling on. Small thumbnails open the lightbox.
+   */
+  const ti = useT(mi);
+  const media = readyAttachments(mediaAttachments(content.attachments));
+  const [lightbox, setLightbox] = useState<number | null>(null);
+
+  return (
+    <div className="space-y-2">
+      {/* An unreadable row (the copy-only card) has no author to draw:
+          "Anonym" there would be a claim about a post that may not be
+          anonymous at all, so the header is the label alone. */}
+      {content.showAuthor ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {/* The letter comes from the DISPLAY NAME now — `username` is gone
+              from the wire (O-21/O-22) and was what the old avatar fell back
+              to. An anonymous post has no author row at all. */}
+          <Avatar url={content.author?.avatar.small} name={content.author?.name ?? t.anonymous} size="sm" />
+          <span className="text-sm font-medium text-foreground">
+            {content.author?.name ?? t.anonymous}
+          </span>
+          <span className="text-xs text-muted-foreground">{content.label}</span>
+          {hiddenChip && content.isHidden && !content.removed && <HiddenChip />}
+          {content.author && <AuthorSanctions groupRef={returnTo.groupRef} author={content.author} />}
+        </div>
+      ) : (
+        <div className="text-xs text-muted-foreground">{content.label}</div>
+      )}
+
+      {content.copyNote && (
+        <p className="text-xs text-muted-foreground rounded-md border border-border bg-surface px-2 py-1">
+          {content.copyNote}
+        </p>
+      )}
+
+      {content.title && (
+        <p className="text-sm font-semibold text-foreground">{content.title}</p>
+      )}
+
+      {hasBody(content.bodyHtml) ? (
+        <div
+          /* The other body injected without RichContent — see ImageLightbox. */
+          className="text-sm text-foreground bg-surface rounded-lg p-3 border border-border max-h-40 overflow-y-auto prose prose-sm dark:prose-invert prose-p:my-1 prose-headings:my-2 theta-emoji-scale"
+          dangerouslySetInnerHTML={{ __html: unlinkHashtags(content.bodyHtml) }}
+        />
+      ) : (
+        content.removed &&
+        !content.copyNote && <p className="text-sm text-muted-foreground">{t.removedGone}</p>
+      )}
+
+      {media.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {media.map((a, i) => (
+            <button
+              key={a.id}
+              type="button"
+              aria-label={(a.kind === "video" ? ti.playVideo : ti.showImage)(i + 1, media.length)}
+              onClick={() => setLightbox(i)}
+              className="w-16 h-16 rounded-lg overflow-hidden border border-border hover:opacity-90"
+            >
+              <LightboxThumb item={a} />
+            </button>
+          ))}
+        </div>
+      )}
+      {/* WHAT EACH PICTURE IS SAID TO SHOW (OSO-1339), in words the moderator
+          can read: a description is the author's text too, held to the
+          word list, and a thumbnail does not show it. Numbered as the
+          thumbnails are. */}
+      {media.some((a) => describable(a.kind) && a.altText) && (
+        <ul className="space-y-1">
+          {media.map((a, i) =>
+            describable(a.kind) && a.altText ? (
+              <li key={a.id} className="text-xs text-muted-foreground wrap-anywhere">
+                <span className="font-medium text-foreground">
+                  {a.kind === "video" ? t.videoDescription(i + 1) : t.pictureDescription(i + 1)}
+                </span>{" "}
+                {a.altText}
+              </li>
+            ) : null,
+          )}
+        </ul>
+      )}
+      <AttachedFiles attachments={content.attachments} gap="" />
+      {lightbox !== null && media[lightbox] && (
+        <ImageLightbox
+          items={media}
+          initialIndex={lightbox}
+          onClose={() => setLightbox(null)}
+          sidebar={<p className="p-4 text-sm text-muted-foreground">{content.label}</p>}
+        />
+      )}
+
+      {/* Built from the flag's own post reference — see `contextHref`. NOT
+          `content.permalink`, which the serializer deliberately points at
+          this queue. A removed row has no live address, so it gets no
+          link. */}
+      {content.contextHref && (
+        <a
+          href={withModerationReturn(content.contextHref, returnTo)}
+          className="inline-flex items-center gap-1 text-xs text-primary hover:text-primary-muted-foreground hover:underline font-medium"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+            <polyline points="15 3 21 3 21 9" />
+            <line x1="10" y1="14" x2="21" y2="3" />
+          </svg>
+          {t.showInContext}
+        </a>
+      )}
+    </div>
+  );
+}
+
+/**
+ * ONE ROW OF THE SKJULT TAB: what was hidden, drawn as a report card draws
+ * it, with who hid it, when and why above it. Its id is the target of the
+ * server's `?fane=post_hidden#skjult-{postId}` permalink. "Vis igen" is
+ * offered on `can.unhide`, the same predicate `POST /posts/{id}/unhide` checks.
+ */
+function HiddenPostCard({
+  row,
+  onUnhide,
+  isPending,
+  returnTo,
+}: {
+  row: HiddenPost;
+  onUnhide: () => void;
+  isPending: boolean;
+  returnTo: ModerationReturn;
+}) {
+  const t = useT(m);
+  const locale = useLocale();
+  const content = describeContent(row.content, null, t);
+  return (
+    <div id={`skjult-${row.id}`} className="bg-surface-2/50 rounded-lg p-4 space-y-3 scroll-mt-20">
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span className="text-xs text-muted-foreground">
+            {row.hiddenBy ? t.hiddenBy(personNameIn(locale)(row.hiddenBy)) : t.hiddenByUnknown}
+          </span>
+          {row.reason && <span className="text-xs text-muted-foreground">{row.reason}</span>}
+        </div>
+        <TimeAgo date={row.hiddenAt} />
+      </div>
+
+      {content && <EmbeddedContent content={content} returnTo={returnTo} hiddenChip={false} />}
+
+      {row.can.unhide && (
+        <div className="border-t border-border pt-3">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={onUnhide}
+            disabled={isPending}
+            aria-label={
+              content?.showAuthor
+                ? t.showAgainOn(content.isComment, content.author?.name ?? t.anonymous)
+                : undefined
+            }
+          >
+            {t.showAgain}
+          </Button>
         </div>
       )}
     </div>

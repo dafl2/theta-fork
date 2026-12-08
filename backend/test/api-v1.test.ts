@@ -431,6 +431,7 @@ describe("GET /api/v1/openapi.json", () => {
       "/groups/{ref}/emojis/{shortcode}",
       "/groups/{ref}/flags",
       "/groups/{ref}/follow",
+      "/groups/{ref}/hidden-posts",
       "/groups/{ref}/invite-link",
       "/groups/{ref}/invites",
       "/groups/{ref}/members",

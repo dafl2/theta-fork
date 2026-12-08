@@ -47,6 +47,8 @@ import { byAnonymousRootAuthorSql, rootPostIdSql } from "./thread.ts";
 
 /** `hidden_reason` of a post held by approval mode: written by every insert, matched by the flag queue. */
 export const HELD_REASON = "Afventer godkendelse";
+/** `hidden_reason` of a post a queue verdict hid without citing a rule (drizzle/0185). */
+export const QUEUE_HIDE_REASON = "Skjult efter en anmeldelse";
 
 /**
  * CONTENT — the feed, posts and comments.
@@ -3143,6 +3145,8 @@ export async function setHidden(
   postId: number,
   hidden: boolean,
   reason: string | null,
+  /** The moderator hiding it (drizzle/0185). Ignored, and cleared, on unhide. */
+  hiddenById: number | null,
 ): Promise<void> {
   await ctx.tx
     .update(posts)
@@ -3151,8 +3155,8 @@ export async function setHidden(
         ? // A hidden post is withdrawn from the listing it was pinned to, so
           // the pin goes with it (OSO-876) — in the same UPDATE, so
           // `can.pin`'s `!isHidden` arm and the row cannot disagree.
-          { hiddenAt: new Date(), hiddenReason: reason, pinnedAt: null }
-        : { hiddenAt: null, hiddenReason: null },
+          { hiddenAt: new Date(), hiddenReason: reason, hiddenById, pinnedAt: null }
+        : { hiddenAt: null, hiddenReason: null, hiddenById: null },
     )
     .where(eq(posts.id, postId));
 }
@@ -3166,7 +3170,7 @@ export async function setHidden(
 export async function holdIfVisible(ctx: DataContext, postId: number): Promise<boolean> {
   const rows = await ctx.tx
     .update(posts)
-    .set({ hiddenAt: new Date(), hiddenReason: HELD_REASON, pinnedAt: null })
+    .set({ hiddenAt: new Date(), hiddenReason: HELD_REASON, hiddenById: null, pinnedAt: null })
     .where(and(eq(posts.id, postId), isNull(posts.hiddenAt)))
     .returning({ id: posts.id });
   return rows.length > 0;
