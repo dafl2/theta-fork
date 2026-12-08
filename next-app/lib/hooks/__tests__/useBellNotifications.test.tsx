@@ -5,7 +5,7 @@ import { setupServer } from "msw/node";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { placeNew, unreadFirst, useBellNotifications } from "../useBellNotifications";
-import { bellUnreadKey, useDeleteNotification, type Notification } from "../useNotifications";
+import { bellUnreadKey, useDeleteNotification, useMarkAllNotificationsRead, type Notification } from "../useNotifications";
 
 function row(id: number, isRead: boolean, groupedIds: number[] = [id]) {
   // Higher id, newer: the order the server lists them in.
@@ -63,8 +63,13 @@ describe("placeNew", () => {
 /** The hook against a real cache: what the pure functions above cannot show. */
 describe("useBellNotifications", () => {
   const meta = { requestId: "req_test" };
+  // A quick poll cadence, so a list that polls would show it within the test.
   const page = (rows: unknown[]) =>
-    HttpResponse.json({ data: rows, page: { nextCursor: null, prevCursor: null, hasMore: false, limit: 20 }, meta });
+    HttpResponse.json({
+      data: rows,
+      page: { nextCursor: null, prevCursor: null, hasMore: false, limit: 20 },
+      meta: { ...meta, pollAfterMs: 10 },
+    });
   const full = (id: number, isRead: boolean) => ({
     ...row(id, isRead),
     unreadCount: isRead ? 0 : 1,
@@ -81,6 +86,7 @@ describe("useBellNotifications", () => {
       return page(unreadRows);
     }),
     http.post("/api/v1/notifications/delete", () => HttpResponse.json({ data: { results: [] }, meta })),
+    http.post("/api/v1/notifications/read", () => HttpResponse.json({ data: { results: [] }, meta })),
     http.get("/api/v1/me", () => HttpResponse.json({ data: null, meta })),
   );
   beforeAll(() => server.listen());
@@ -123,6 +129,25 @@ describe("useBellNotifications", () => {
     expect(ids(bell.result.current.rows)).toEqual([]);
     release();
     await waitFor(() => expect(ids(bell.result.current.rows)).toEqual([3]));
+  });
+
+  it("keeps an older unread row in place when it is read while open (the unread list does not poll)", async () => {
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    unreadRows = [full(1, false)];
+    gate = Promise.resolve();
+    const bell = renderHook(() => useBellNotifications({ signedIn: true, open: true, unreadCount: 1 }), { wrapper });
+    const markAll = renderHook(() => useMarkAllNotificationsRead(), { wrapper });
+    await waitFor(() => expect(ids(bell.result.current.rows)).toEqual([1, 3]));
+
+    unreadRows = [];
+    await act(() => markAll.result.current());
+    // Many poll ticks' worth of time.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
+    expect(ids(bell.result.current.rows)).toEqual([1, 3]);
+    expect(bell.result.current.rows.every((n) => n.isRead)).toBe(true);
   });
 
   it("Slet takes the collapsed row out of the unread list too, whatever id it has there", async () => {

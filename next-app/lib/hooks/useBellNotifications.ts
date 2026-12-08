@@ -64,8 +64,8 @@ export function placeNew(all: Notification[], unread: Notification[], places: Pl
  * below the fold while the heading said it was there. Open, the dropdown also
  * reads `?unreadOnly=true` and draws those rows first; the read rows follow
  * once every unread one is drawn, so nothing is inserted above them later.
- * Closed, that list is dropped: the next open starts from the server again,
- * and the bell does not poll it in the background.
+ * It is read once per open and dropped on close: the next open starts from
+ * the server again, and nothing polls it.
  */
 export function useBellNotifications({
   signedIn,
@@ -78,13 +78,16 @@ export function useBellNotifications({
 }) {
   const queryClient = useQueryClient();
   const allQuery = useNotifications({ enabled: signedIn });
-  // No placeholder: a reopened dropdown must wait for this open's answer,
-  // not draw the last one as if it were fresh.
+  // Read once per open. No placeholder: a reopened dropdown waits for this
+  // open's answer rather than drawing the last one as fresh. No poll: a row
+  // read while open would drop out of the answer and vanish from under the
+  // pointer, and a new notification is the newest, so the full list's own
+  // poll brings it.
   const unreadQuery = useNotifications({
     enabled: signedIn && open,
     unreadOnly: true,
     queryKey: bellUnreadKey,
-    keepPrevious: false,
+    snapshot: true,
   });
   const all = notificationsOf(allQuery.data);
   const unread = open ? notificationsOf(unreadQuery.data) : [];

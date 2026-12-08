@@ -99,8 +99,14 @@ export function useNotifications({
   enabled = true,
   unreadOnly = false,
   queryKey = listKey(unreadOnly),
-  keepPrevious = true,
-}: { enabled?: boolean; unreadOnly?: boolean; queryKey?: QueryKey; keepPrevious?: boolean } = {}) {
+  snapshot = false,
+}: {
+  enabled?: boolean;
+  unreadOnly?: boolean;
+  queryKey?: QueryKey;
+  /** Read once per mount of the list: no placeholder, no poll, no refetch on focus (the bell's unread list). */
+  snapshot?: boolean;
+} = {}) {
   const seen = useRef(new Map<string, { state: string; page: Page<Notification> }>());
   const pollAfterMs = useRef<number | null>(null);
 
@@ -134,17 +140,18 @@ export function useNotifications({
     getNextPageParam: (last) => (last.hasMore ? last.nextCursor : undefined),
     enabled,
     // Switching between Alle and Ulæste keeps the list on screen until its answer comes.
-    placeholderData: keepPrevious ? keepPreviousData : undefined,
+    placeholderData: snapshot ? undefined : keepPreviousData,
 
     refetchInterval: (query) =>
       enabled &&
+      !snapshot &&
       typeof document !== "undefined" &&
       document.visibilityState !== "hidden" &&
       (query.state.data?.pages.length ?? 0) <= 1
         ? (pollAfterMs.current ?? FALLBACK_POLL_MS)
         : (false as const),
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: !snapshot,
     staleTime: 0,
     gcTime: 5 * 60 * 1000,
   });
