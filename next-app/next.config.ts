@@ -23,7 +23,15 @@ const nextConfig: NextConfig = {
    * Mac seen from their iPhone on the same wifi (`http://<mac>.local:3000`,
    * or its address when the name does not resolve; theta-internal/design/figma.md).
    */
-  allowedDevOrigins: ["*.theta.dk", "*.local", "10.*.*.*", "192.168.*.*", "172.*.*.*"],
+  allowedDevOrigins: [
+    "*.theta.dk",
+    "*.local",
+    "10.*.*.*",
+    "192.168.*.*",
+    // Only 172.16.0.0/12 is private; Next's patterns wildcard whole segments,
+    // so 172.16 to 172.31 are listed one by one.
+    ...Array.from({ length: 16 }, (_, i) => `172.${16 + i}.*.*`),
+  ],
   /**
    * Nothing imports `next/image`, so the built-in optimiser at `/_next/image`
    * served no page of ours and was only surface: an anonymous endpoint that
