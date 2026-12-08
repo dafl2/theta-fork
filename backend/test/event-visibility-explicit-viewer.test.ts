@@ -71,7 +71,7 @@ describe("event visibility for an explicit viewer", () => {
     const asMember = [...(await withData({ id: member, isStaff: false }, ask))][0]!;
     expect(asMember).toEqual({ g: true, i: true });
     const asStranger = [...(await withData({ id: stranger, isStaff: false }, ask))][0]!;
-    expect(Boolean(asStranger.g)).toBe(false);
-    expect(Boolean(asStranger.i)).toBe(false);
+    expect(asStranger.g).toBe(false);
+    expect(asStranger.i).toBe(false);
   });
 });

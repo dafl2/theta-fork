@@ -28,9 +28,9 @@ CREATE OR REPLACE FUNCTION app_user_sees_event_groups(
   LANGUAGE sql STABLE SECURITY DEFINER PARALLEL SAFE
   SET search_path = public, pg_temp
 AS $$
-  SELECT (p_user_id IS NULL
+  SELECT coalesce(p_user_id IS NULL
           OR p_user_id = nullif(current_setting('app.user_id', true), '')::bigint
-          OR session_user <> 'theta_app')
+          OR session_user <> 'theta_app', false)
      AND EXISTS (
        SELECT 1 FROM event_groups eg
         WHERE eg.event_id = p_event_id
@@ -57,8 +57,8 @@ CREATE OR REPLACE FUNCTION app_user_is_invited(p_event_id bigint, p_user_id bigi
   LANGUAGE sql STABLE SECURITY DEFINER PARALLEL SAFE
   SET search_path = public, pg_temp
 AS $$
-  SELECT (p_user_id = nullif(current_setting('app.user_id', true), '')::bigint
-          OR session_user <> 'theta_app')
+  SELECT coalesce(p_user_id = nullif(current_setting('app.user_id', true), '')::bigint
+          OR session_user <> 'theta_app', false)
      AND EXISTS (
        SELECT 1 FROM events e
          JOIN users u ON u.id = p_user_id
